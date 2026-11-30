@@ -177,7 +177,11 @@ export function columnsFromTypes(table: string): Set<string> | undefined {
 export function loadSchema(): DatabaseSchema {
   if (cached) return cached;
 
-  const source = readFileSync(TYPES_PATH, "utf8");
+  // Only the `public` schema. Newer generators emit a `graphql_public` schema
+  // ahead of it with empty `Tables`/`Views` blocks, and searching the whole
+  // file found those first, leaving every public table undeclared.
+  const file = readFileSync(TYPES_PATH, "utf8");
+  const source = sliceBlock(file, "\n  public: {") || file;
   const tables = new Map<string, TableSchema>();
 
   for (const header of ["    Tables: {", "    Views: {"]) {
