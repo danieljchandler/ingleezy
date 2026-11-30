@@ -64,10 +64,9 @@ function createsColumn(sql: string, table: string, column: string): boolean {
 }
 
 describe("the generated Supabase types are stale in a known, pinned set of places", () => {
-  it("lists something — otherwise the plumbing in schema.ts is dead code", () => {
-    expect(COLUMNS_MISSING_FROM_TYPES.length).toBeGreaterThan(0);
-  });
-
+  // The list may be empty: regenerating the types from a real project is how
+  // drift gets fixed, and an empty list is that fix landing. The plumbing in
+  // schema.ts stays for the next migration that outruns a regeneration.
   it("has no duplicate entries", () => {
     const keys = COLUMNS_MISSING_FROM_TYPES.map((e) => `${e.table}.${e.column}`);
     expect(keys).toEqual([...new Set(keys)]);
