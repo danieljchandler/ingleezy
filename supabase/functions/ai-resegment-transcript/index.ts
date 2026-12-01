@@ -1,5 +1,6 @@
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { chatTarget, missingAiKey, missingAiKeyError, NO_AI_KEY_MESSAGE } from "../_shared/aiGateway.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 // AI Re-segment Transcript
 // Takes existing word-level segments and asks an LLM to restructure them into
 // thought-by-thought lines, starting a new line on speaker changes. Word
@@ -249,7 +250,7 @@ async function callGateway(
   // Flash is fast enough for re-segmentation and stays well under the 150s
   // edge-function idle timeout. Pro was timing out on long transcripts.
   const primary = "google/gemini-3-flash-preview";
-  const fallback = "google/gemini-2.5-flash";
+  const fallback = MODEL_IDS.GEMINI_FLASH;
 
   try {
     return await tryModel(primary);

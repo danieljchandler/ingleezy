@@ -21,7 +21,7 @@ import { chatCompletion, json } from "./upstreams.ts";
 
 const GATEWAY = "ai.gateway.lovable.dev";
 const OPENROUTER = "openrouter.ai";
-const STRONG = "google/gemini-2.5-pro";
+const STRONG = "google/gemini-3.1-pro-preview";
 const ARABIC = "mistralai/mistral-saba";
 
 interface ValidatorLeak {

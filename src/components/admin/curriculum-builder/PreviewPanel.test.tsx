@@ -61,7 +61,7 @@ const aMessage = (over: Partial<ChatMessage> = {}): ChatMessage => ({
   session_id: "sess-1",
   role: "assistant",
   content: "Here is the lesson.",
-  llm_model: "google/gemini-2.5-pro",
+  llm_model: "google/gemini-3.1-pro-preview",
   structured_output: { title: "At the market", stage: 2 },
   output_type: "lesson_preview",
   created_at: new Date().toISOString(),

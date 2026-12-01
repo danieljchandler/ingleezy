@@ -27,6 +27,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { askBrain } from "../_shared/aiBrain.ts";
 import { primeDialectPrompt, type Dialect } from "../_shared/dialectHelpers.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -115,7 +116,7 @@ Deno.serve(async (req) => {
       dialect: targetDialect,
       strategy: "solo",
       skipRepair: true,
-      models: ["google/gemini-2.5-flash"],
+      models: [MODEL_IDS.GEMINI_FLASH],
       systemPromptExtra: `You are processing a real ENGLISH text into line-by-line reading practice for an Arabic speaker learning English.
 
 1. Split the English text into logical lines — each a complete sentence or short paragraph suitable for reading one at a time. Reproduce the English EXACTLY as given: do not translate it, summarise it, correct it or rewrite it. The English is the text the learner is here to read.

@@ -7,8 +7,7 @@ import { Badge } from '@/components/ui/badge';
 export type LLMModelId =
   | 'google/gemini-3.5-flash'
   | 'google/gemini-3-flash-preview'
-  | 'google/gemini-2.5-flash'
-  | 'google/gemini-2.5-pro'
+  | 'google/gemini-3.1-pro-preview'
   | 'anthropic/claude-sonnet-4-5'
   | 'qwen/qwen3-max'
   | 'qwen/qwen3-235b-a22b'
@@ -67,22 +66,16 @@ const MODEL_OPTIONS: ModelOption[] = [
     description: 'Strong reasoning, large context.',
   },
   {
-    id: 'google/gemini-2.5-pro',
-    name: 'Gemini 2.5 Pro',
+    id: 'google/gemini-3.1-pro-preview',
+    name: 'Gemini 3.1 Pro (preview)',
     provider: 'Lovable',
-    description: 'Previous-gen strong Gemini.',
+    description: 'Strongest Gemini, slower.',
   },
   {
     id: 'google/gemini-3-flash-preview',
     name: 'Gemini 3 Flash',
     provider: 'Lovable',
     description: 'Fast preview, lower cost.',
-  },
-  {
-    id: 'google/gemini-2.5-flash',
-    name: 'Gemini 2.5 Flash',
-    provider: 'Lovable',
-    description: 'Fast, reliable.',
   },
   {
     id: 'google/gemma-3-12b-it',

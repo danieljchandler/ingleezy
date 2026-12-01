@@ -18,7 +18,7 @@ type Brain = typeof import("../_shared/aiBrain.ts");
 const LOVABLE = "ai.gateway.lovable.dev";
 const OPENROUTER = "openrouter.ai";
 const GOOGLE = "generativelanguage.googleapis.com";
-const GEMINI = "google/gemini-2.5-flash";
+const GEMINI = "google/gemini-3.5-flash";
 
 const ONLY_OPENROUTER = { LOVABLE_API_KEY: undefined, GEMINI_API_KEY: undefined };
 const ONLY_GEMINI = { LOVABLE_API_KEY: undefined, OPENROUTER_API_KEY: undefined };
@@ -66,7 +66,7 @@ Deno.test("with only a Gemini key, Gemini goes to Google without the vendor pref
     const target = gw.chatTarget(GEMINI);
     assertEquals(target.route, "gemini");
     assertEquals(target.url, gw.GEMINI_CHAT_URL);
-    assertEquals(target.model, "gemini-2.5-flash");
+    assertEquals(target.model, "gemini-3.5-flash");
     assertEquals(target.headers.Authorization, "Bearer fixture-gemini");
 
     // Google cannot serve an OpenAI model or Claude. With no OpenRouter key they
@@ -74,7 +74,7 @@ Deno.test("with only a Gemini key, Gemini goes to Google without the vendor pref
     for (const model of ["openai/gpt-5-mini", "anthropic/claude-sonnet-4.5", "qwen/qwen3-235b-a22b"]) {
       const swapped = gw.chatTarget(model);
       assertEquals(swapped.route, "gemini");
-      assertEquals(swapped.model, "gemini-2.5-flash");
+      assertEquals(swapped.model, "gemini-3.5-flash");
       assertEquals(swapped.requestedModel, model);
       assertEquals(swapped.substituted, true);
       assertEquals(swapped.missingKey, null);
@@ -83,8 +83,8 @@ Deno.test("with only a Gemini key, Gemini goes to Google without the vendor pref
 });
 
 Deno.test("AI_FALLBACK_MODEL picks the stand-in for OpenRouter-only models", async () => {
-  await withGateway({ ...ONLY_GEMINI, AI_FALLBACK_MODEL: "google/gemini-2.5-flash-lite" }, (gw) => {
-    assertEquals(gw.chatTarget("anthropic/claude-sonnet-4.5").model, "gemini-2.5-flash-lite");
+  await withGateway({ ...ONLY_GEMINI, AI_FALLBACK_MODEL: "google/gemini-3.5-flash-lite" }, (gw) => {
+    assertEquals(gw.chatTarget("anthropic/claude-sonnet-4.5").model, "gemini-3.5-flash-lite");
   });
 });
 
@@ -232,7 +232,7 @@ Deno.test("the Brain answers with only a Gemini key, through Google", async () =
   assertEquals(result.raw, "hello");
   const [call] = up.callsTo(GOOGLE);
   assertStringIncludes(call.url, "/v1beta/openai/chat/completions");
-  assertEquals(JSON.parse(call.body ?? "{}").model, "gemini-2.5-flash");
+  assertEquals(JSON.parse(call.body ?? "{}").model, "gemini-3.5-flash");
   // OpenRouter-only extras stay off Google's endpoint, which rejects unknown fields.
   assert(!("usage" in JSON.parse(call.body ?? "{}")));
 });
@@ -254,7 +254,7 @@ Deno.test("the Brain answers a Claude task on a Gemini key alone", async () => {
     });
     assertEquals(result.raw, "hello");
     assertEquals(up.callsTo(OPENROUTER).length, 0);
-    assertEquals(JSON.parse(up.callsTo(GOOGLE)[0].body ?? "{}").model, "gemini-2.5-flash");
+    assertEquals(JSON.parse(up.callsTo(GOOGLE)[0].body ?? "{}").model, "gemini-3.5-flash");
   } finally {
     up.restore();
   }

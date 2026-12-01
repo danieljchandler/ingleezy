@@ -24,7 +24,7 @@ export const MODEL_IDS = {
   CLAUDE: 'anthropic/claude-sonnet-4.5',          // one tier below Opus (cheaper)
   CLAUDE_CHAT: 'anthropic/claude-sonnet-5',        // newest Sonnet — Ask AI text chat
   GEMINI_FLASH: 'google/gemini-3.5-flash',         // via the configured gateway
-  GEMINI_PRO: 'google/gemini-2.5-pro',             // heavy reasoning fallback
+  GEMINI_PRO: 'google/gemini-3.1-pro-preview',             // heavy reasoning fallback
   GEMINI_FAST: 'google/gemini-3-flash-preview',    // cheapest utility default
   QWEN: 'qwen/qwen3-max',                          // third-leg verifier
   SABA: 'mistralai/mistral-saba',                  // Arabic-native 24B, via OpenRouter

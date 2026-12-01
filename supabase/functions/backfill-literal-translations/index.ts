@@ -3,6 +3,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { chatTarget, missingAiKeyError } from "../_shared/aiGateway.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -25,8 +26,8 @@ Length MUST equal number of lines.
 Lines:
 ${numbered}`;
 
-  const ai = chatTarget("google/gemini-2.5-flash");
-  if (!ai.apiKey) throw new Error(missingAiKeyError("google/gemini-2.5-flash")!);
+  const ai = chatTarget(MODEL_IDS.GEMINI_FLASH);
+  if (!ai.apiKey) throw new Error(missingAiKeyError(MODEL_IDS.GEMINI_FLASH)!);
   const resp = await fetch(ai.url, {
     method: "POST",
     headers: ai.route === "lovable" ? { ...ai.headers, "Lovable-API-Key": ai.apiKey } : ai.headers,

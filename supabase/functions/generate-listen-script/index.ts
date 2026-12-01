@@ -9,6 +9,7 @@ import { primeEnglishPrompt } from "../_shared/englishHelpers.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { learnerPromptBlock } from "../_shared/learnerProfile.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -144,7 +145,7 @@ ${learnerBlock}`;
         dialect,
         target: "english",
         strategy: "solo",
-        models: ["google/gemini-2.5-flash"],
+        models: [MODEL_IDS.GEMINI_FLASH],
         systemPromptExtra: systemExtra,
         userPrompt,
         maxTokens: 8000,

@@ -96,7 +96,7 @@ serve(async (req) => {
       cefr: (cefrLevel ?? "A2").toUpperCase(),
       systemPromptExtra: buildTutorExtras(effectiveDialect, cefrLevel ?? "A2", topicHint) + driftNudge,
       messages,
-      model: "google/gemini-2.5-pro",
+      model: "google/gemini-3.1-pro-preview",
       temperature: 0.7,
       responseHeaders: corsHeaders,
       signal: req.signal,

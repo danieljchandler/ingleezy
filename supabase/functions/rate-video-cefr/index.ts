@@ -17,6 +17,7 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { chatTarget } from "../_shared/aiGateway.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -376,7 +377,7 @@ ${transcript.slice(0, 6000)}
 Respond ONLY with valid JSON:
 {"cefr_level":"A1|A2|B1|B2|C1|C2","rationale":"1-2 sentences referencing concrete evidence from the transcript and metrics"}`;
 
-  const ai = chatTarget("google/gemini-2.5-flash");
+  const ai = chatTarget(MODEL_IDS.GEMINI_FLASH);
   const res = await fetch(ai.url, {
     method: "POST",
     headers: ai.headers,

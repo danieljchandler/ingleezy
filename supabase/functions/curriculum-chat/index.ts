@@ -37,7 +37,6 @@ const MODEL_REGISTRY: Record<string, ModelConfig> = {
   [MODEL_IDS.GEMINI_FAST]: gateway(MODEL_IDS.GEMINI_FAST),
   [MODEL_IDS.GEMINI_FLASH]: gateway(MODEL_IDS.GEMINI_FLASH),
   [MODEL_IDS.GEMINI_PRO]: gateway(MODEL_IDS.GEMINI_PRO),
-  "google/gemini-2.5-flash": gateway("google/gemini-2.5-flash"),
   // Selector sends the hyphenated id; OpenRouter resolves the dotted one —
   // the hyphen form 404s on that route.
   "anthropic/claude-sonnet-4-5": openRouter(MODEL_IDS.CLAUDE),
@@ -585,7 +584,7 @@ serve(async (req) => {
             new Set([
               modelId,
               "google/gemini-3-flash-preview",
-              "google/gemini-2.5-pro",
+              "google/gemini-3.1-pro-preview",
             ]),
           ).slice(0, 3),
           maxTokens: 4096,
@@ -627,7 +626,7 @@ serve(async (req) => {
           `curriculum-chat MSA leaks detected (non-brain path): dialect=${dialect} leaks=${leakResult.leaks.join(",")} severity=${leakResult.severity}`,
         );
         try {
-          const repair = chatTarget("google/gemini-2.5-flash");
+          const repair = chatTarget(MODEL_IDS.GEMINI_FLASH);
           if (repair.apiKey) {
             const repairSys = `You are a ${dialect} Arabic editor working on English-teaching material. The Arabic in the text below leaked MSA tokens: ${leakResult.leaks.join(", ")}. Rewrite ONLY the Arabic strings into authentic ${dialect} dialect. Leave every English string exactly as it is — do NOT translate English into Arabic, and do NOT translate Arabic into English. Preserve any \`\`\`json code blocks and all field names and structure EXACTLY. Return ONLY the corrected text — no commentary.`;
             const repairResp = await fetch(repair.url, {

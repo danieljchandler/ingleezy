@@ -40,7 +40,7 @@ otherwise the first of Lovable, OpenRouter, Gemini whose key is configured. So:
 - **For free, set only `GEMINI_API_KEY`** (a Google AI Studio key). Gemini
   goes to Google directly, and with no `OPENROUTER_API_KEY` every Claude, Qwen
   or Saba call is answered by `AI_FALLBACK_MODEL` (default
-  `google/gemini-2.5-flash`) instead of failing. Every feature works, at
+  `google/gemini-3.5-flash`) instead of failing. Every feature works, at
   Gemini's quality and the free tier's rate limits. Image generation and Lyria
   jingles may still need billing enabled on the Google project.
 - **On Lovable Cloud**, `LOVABLE_API_KEY` is injected and routing is exactly
