@@ -19,12 +19,14 @@
 //
 // With no OPENROUTER_API_KEY, a model only OpenRouter carries (Claude, Qwen,
 // Saba, openai/* on the gemini gateway) is swapped for AI_FALLBACK_MODEL
-// (default google/gemini-2.5-flash) on whichever gateway is configured, so a
+// (default google/gemini-3.5-flash) on whichever gateway is configured, so a
 // project running on a free Gemini key alone still gets an answer from every
 // lineup rather than a 500. The swap is logged once per model.
 //
 // Every function here reads the environment when it is called, not when the
 // module loads, so tests can change the env between calls.
+
+import { MODEL_IDS } from './modelRegistry.ts';
 
 export type AiRoute = 'lovable' | 'openrouter' | 'gemini';
 
@@ -87,7 +89,7 @@ export function wireModel(model: string, route: AiRoute): string {
   return route === 'gemini' ? model.replace(/^google\//, '') : model;
 }
 
-const DEFAULT_FALLBACK_MODEL = 'google/gemini-2.5-flash';
+const DEFAULT_FALLBACK_MODEL = MODEL_IDS.GEMINI_FLASH;
 const warnedSubstitutions = new Set<string>();
 
 /** The model that stands in for an OpenRouter-only model when OpenRouter has no key. */
@@ -153,7 +155,7 @@ function missingKeyName(route: AiRoute): string {
  * Functions check this up front so a missing key is a clear 500 rather than a
  * 401 from upstream. Defaults to a google/* model, the common case.
  */
-export function missingAiKey(model = 'google/gemini-2.5-flash'): string | null {
+export function missingAiKey(model: string = MODEL_IDS.GEMINI_FLASH): string | null {
   return chatTarget(model).missingKey;
 }
 

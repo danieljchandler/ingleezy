@@ -184,18 +184,16 @@ describe("the no-hardcoding rule", () => {
     "suggest-stories/index.ts → google/gemini-3-flash-preview",
     "generate-suggested-story-text/index.ts → google/gemini-3-flash-preview",
     "generate-story/index.ts → google/gemini-3-flash-preview",
-    "free-chat/index.ts → google/gemini-2.5-pro",
-    "curriculum-chat/index.ts → google/gemini-2.5-pro",
+    "free-chat/index.ts → google/gemini-3.1-pro-preview",
+    "curriculum-chat/index.ts → google/gemini-3.1-pro-preview",
     "curriculum-chat/index.ts → google/gemini-3-flash-preview",
     "analyze-gulf-arabic/index.ts → anthropic/claude-sonnet-4.5",
     "analyze-gulf-arabic/index.ts → google/gemini-3.5-flash",
     "analyze-gulf-arabic/index.ts → qwen/qwen3-max",
     "analyze-gulf-arabic/index.ts → Fanar-C-2-27B",
     "ai-resegment-transcript/index.ts → google/gemini-3-flash-preview",
-    "_shared/dialectValidator.ts → google/gemini-2.5-pro",
+    "_shared/dialectValidator.ts → google/gemini-3.1-pro-preview",
     "_shared/dialectValidator.ts → mistralai/mistral-saba",
-    "_shared/aiBrain.ts → google/gemini-2.5-pro",
-    "_shared/aiBrain.ts → google/gemini-3-flash-preview",
   ]);
 
   it("finds the sources it is scanning", async () => {

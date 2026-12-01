@@ -1573,7 +1573,7 @@ async function lovableAITranslate(arabicLines: string[], apiKey: string, dialect
   try {
     const [qwenText, geminiText] = await Promise.all([
       callModel('qwen/qwen3-235b-a22b'),
-      callModel('google/gemini-2.5-flash'),
+      callModel('google/gemini-3.5-flash'),
     ]);
 
     const generatedText = qwenText ?? geminiText ?? '';
@@ -2483,7 +2483,7 @@ serve(async (req) => {
 
       const glossPromise = (unknownWords.length > 0)
         ? callAI({
-            model: 'google/gemini-2.5-flash',
+            model: 'google/gemini-3.5-flash',
             systemPrompt: getGlossEnrichmentPrompt(detectedDialect),
             userContent: `Translate each of these Arabic words to English:\n\n${unknownWords.join('\n')}`,
             apiKey: '',

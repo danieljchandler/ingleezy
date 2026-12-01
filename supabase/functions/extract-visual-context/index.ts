@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { chatTarget } from '../_shared/aiGateway.ts';
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
 
 interface VideoFrame {
@@ -128,7 +129,7 @@ serve(async (req) => {
       );
     }
 
-    const ai = chatTarget('google/gemini-2.5-flash');
+    const ai = chatTarget(MODEL_IDS.GEMINI_FLASH);
     if (!ai.apiKey) {
       return new Response(
         JSON.stringify({ error: 'AI service not configured' }),

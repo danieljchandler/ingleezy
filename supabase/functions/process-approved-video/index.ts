@@ -1377,7 +1377,7 @@ async function runPipeline(
           const sampleLines = sanitizedLines.slice(0, 6).map((l) =>
             `${l.arabic ?? ""}${l.translation ? " — " + l.translation : ""}`
           ).join("\n");
-          const titleAi = chatTarget("google/gemini-2.5-flash-lite");
+          const titleAi = chatTarget("google/gemini-3.5-flash-lite");
           if (titleAi.apiKey && sampleLines.trim()) {
             const aiResp = await fetch(titleAi.url, {
               method: "POST",

@@ -10,7 +10,7 @@ import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 
 
-const GROUNDED_MODEL = "gemini-2.5-flash";
+const GROUNDED_MODEL = "gemini-3.5-flash";
 
 function buildSystemPrompt(dialect: string): string {
   const dialectLabel = getDialectLabel(dialect);

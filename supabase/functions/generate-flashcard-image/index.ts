@@ -48,7 +48,7 @@ serve(async (req) => {
       });
     }
 
-    const IMAGE_MODEL = "google/gemini-2.5-flash-image";
+    const IMAGE_MODEL = "google/gemini-3.1-flash-image";
     const ai = chatTarget(IMAGE_MODEL);
     if (ai.missingKey) throw new Error(missingAiKeyError(IMAGE_MODEL)!);
 

@@ -12,7 +12,7 @@ import {
 } from './dialectHelpers.ts';
 import { chatTarget } from './aiGateway.ts';
 
-const VALIDATOR_MODEL = 'google/gemini-2.5-pro';
+const VALIDATOR_MODEL = 'google/gemini-3.1-pro-preview';
 // Arabic-native second opinion. Mistral Saba is a 24B Arabic-focused model on
 // the OpenRouter key the app already uses — roughly an order of magnitude
 // cheaper than Gemini 2.5 Pro on this single-snippet task.

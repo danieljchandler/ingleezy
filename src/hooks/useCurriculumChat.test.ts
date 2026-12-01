@@ -53,7 +53,7 @@ const aSession = (over: Record<string, unknown> = {}) =>
     admin_id: TEST_USER_ID,
     target_dialect: "Gulf",
     target_cefr: "A2",
-    llm_model: "google/gemini-2.5-pro",
+    llm_model: "google/gemini-3.1-pro-preview",
     status: "active",
     ...over,
   });
@@ -173,7 +173,7 @@ describe("starting a session", () => {
     await act(async () => {
       await result.current.createSession.mutateAsync({
         dialect: "Gulf",
-        model: "google/gemini-2.5-pro",
+        model: "google/gemini-3.1-pro-preview",
         stageId: "stage-1",
         cefr: "A2",
       });
@@ -184,7 +184,7 @@ describe("starting a session", () => {
     expect(backend.db.lastWriteTo("curriculum_chat_sessions")?.payload[0]).toMatchObject({
       admin_id: TEST_USER_ID,
       target_dialect: "Gulf",
-      llm_model: "google/gemini-2.5-pro",
+      llm_model: "google/gemini-3.1-pro-preview",
       target_stage_id: "stage-1",
       target_cefr: "A2",
     });
@@ -197,7 +197,7 @@ describe("starting a session", () => {
     await act(async () => {
       await result.current.createSession.mutateAsync({
         dialect: "Gulf",
-        model: "google/gemini-2.5-pro",
+        model: "google/gemini-3.1-pro-preview",
       });
     });
 
@@ -214,7 +214,7 @@ describe("starting a session", () => {
     await act(async () => {
       await result.current.createSession.mutateAsync({
         dialect: "Gulf",
-        model: "google/gemini-2.5-pro",
+        model: "google/gemini-3.1-pro-preview",
       });
     });
 
@@ -256,7 +256,7 @@ describe("sending a turn", () => {
     // against generic Arabic at an unstated level is the content problem the
     // curriculum pipeline exists to prevent.
     expect(harness.backend.lastCallTo("curriculum-chat")?.body).toMatchObject({
-      model: "google/gemini-2.5-pro",
+      model: "google/gemini-3.1-pro-preview",
       dialect: "Gulf",
       stage_context: { cefr: "A2" },
       mode: "lesson",
@@ -315,7 +315,7 @@ describe("sending a turn", () => {
     const harness = render(
       withReply({
         content: "Here is a lesson.",
-        model: "google/gemini-2.5-pro",
+        model: "google/gemini-3.1-pro-preview",
         structured_output: structured,
         output_type: "lesson",
       }),
@@ -426,7 +426,7 @@ describe("when a turn fails", () => {
 
   it("treats an empty reply as a failure", async () => {
     const error = vi.spyOn(await import("sonner").then((m) => m.toast), "error");
-    const harness = render(withReply({ model: "google/gemini-2.5-pro" }));
+    const harness = render(withReply({ model: "google/gemini-3.1-pro-preview" }));
     await openSession(harness);
 
     await act(async () => {

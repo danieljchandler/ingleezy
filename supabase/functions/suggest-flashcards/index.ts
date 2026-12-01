@@ -7,6 +7,7 @@
 // offered words they already own whenever two English words share a gloss.
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { chatTarget, missingAiKeyError } from "../_shared/aiGateway.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
 
 // The dialect the GLOSS is written in. The words themselves are English; this
@@ -31,8 +32,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const ai = chatTarget("google/gemini-2.5-flash");
-    if (ai.missingKey) throw new Error(missingAiKeyError("google/gemini-2.5-flash")!);
+    const ai = chatTarget(MODEL_IDS.GEMINI_FLASH);
+    if (ai.missingKey) throw new Error(missingAiKeyError(MODEL_IDS.GEMINI_FLASH)!);
 
     const dialectGuide = DIALECT_GUIDE[dialect] ?? DIALECT_GUIDE.Gulf;
     const existingList = (existingWords as string[]).slice(0, 500);

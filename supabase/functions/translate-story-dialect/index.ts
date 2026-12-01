@@ -17,6 +17,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { askBrain } from "../_shared/aiBrain.ts";
 import { primeDialectPrompt, type Dialect } from "../_shared/dialectHelpers.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -98,7 +99,7 @@ Deno.serve(async (req) => {
       purpose: "utility",
       dialect: targetDialect,
       strategy: "draft_critic",
-      models: ["google/gemini-2.5-flash"],
+      models: [MODEL_IDS.GEMINI_FLASH],
       systemPromptExtra: `You are a native ${targetDialect} Arabic speaker glossing an English text for a ${targetDialect} speaker learning English.
 
 For each numbered English line, return:
