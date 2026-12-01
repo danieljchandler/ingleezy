@@ -20,6 +20,7 @@ import type { TranscriptLine } from "@/types/transcript";
 import { TimeRangeSelector } from "@/components/transcript/TimeRangeSelector";
 import { extractFramesWithTimestamps } from "@/lib/videoFrameExtractor";
 import { extractAudioForAsr } from "@/lib/audioToWav";
+import { readFunctionError } from "@/lib/functionError";
 
 const DIALECTS = ["Saudi", "Kuwaiti", "UAE", "Bahraini", "Qatari", "Omani", "Gulf", "MSA", "Egyptian", "Yemeni", "Levantine", "Maghrebi"];
 const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced", "Expert"];
@@ -551,15 +552,19 @@ const AdminVideoForm = () => {
 
         if (invokeErr) {
           console.error("process-english-video failed:", invokeErr);
+          // The function records its own error on the row before answering
+          // non-2xx; writing supabase-js's generic message over it hid the
+          // cause (a missing DEEPGRAM_API_KEY read as "non-2xx status code").
+          const detail = await readFunctionError(invokeErr);
 
           await (supabase.from("discover_videos" as any) as any)
             .update({
               transcription_status: "failed",
-              transcription_error: `Failed to start processing: ${invokeErr.message ?? "unknown"}`,
+              transcription_error: `Processing failed: ${detail}`.slice(0, 500),
             })
             .eq("id", targetVideoId);
 
-          throw new Error(invokeErr.message || "Failed to start processing");
+          throw new Error(detail);
         }
 
         invokeData = data;
