@@ -187,7 +187,7 @@ told apart from the ones that can wait.
 | `GEMINI_API_KEY` | direct Gemini, and the dialect validator's escalation path |
 | `ELEVENLABS_API_KEY` | English TTS and the Scribe ASR leg |
 | `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` | pronunciation assessment and Azure TTS |
-| `DEEPGRAM_API_KEY` | the English video pipeline's transcription |
+| `DEEPGRAM_API_KEY` | transcription (English video pipeline, Transcribe, memes). Optional: without it `deepgram-transcribe` and `process-english-video` transcribe on Gemini (`GEMINI_API_KEY`), with coarser timings |
 
 **Per-feature; each one degrades alone**
 

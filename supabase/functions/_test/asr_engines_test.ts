@@ -329,16 +329,18 @@ Deno.test("deepgram-transcribe passes an upstream failure's status through", asy
   assertStringIncludes(String(body.details), "bad key");
 });
 
-Deno.test("deepgram-transcribe says so when its key is missing", async () => {
+Deno.test("deepgram-transcribe says so when no speech-to-text key is set", async () => {
+  // Without DEEPGRAM_API_KEY it falls back to Gemini (gemini_asr_test.ts), so
+  // only a project with neither key has nothing to transcribe with.
   const { status, body, calls } = await run(
     "deepgram-transcribe",
     formRequest("deepgram-transcribe", { audio: audioFile() }),
     caller({ "api.deepgram.com": deepgram("مرحبا") }),
-    { DEEPGRAM_API_KEY: undefined },
+    { DEEPGRAM_API_KEY: undefined, GEMINI_API_KEY: undefined },
   );
 
   assertEquals(status, 500);
-  assertStringIncludes(String(body.error), "DEEPGRAM_API_KEY is not configured");
+  assertStringIncludes(String(body.error), "DEEPGRAM_API_KEY or GEMINI_API_KEY");
   assert(!calls.some((url) => url.includes("api.deepgram.com")));
 });
 
