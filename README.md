@@ -117,7 +117,12 @@ Whatever it is set to also belongs in the edge functions' `ALLOWED_ORIGINS`.
 
 Live since 2026-12-01 at **https://ingleezy.pages.dev** (Cloudflare Pages, free
 plan, project `ingleezy`), backed by the Supabase project `rawkvbehwsigjbjdqrhj`.
-Deploys are manual for now:
+Every merge to main deploys itself once CI is green
+(`.github/workflows/deploy.yml`): the site to Pages, and the edge functions to
+Supabase when `supabase/functions` changed. It needs three repository secrets
+and four variables, listed at the top of that file; a job whose secret is
+missing skips rather than fails. The Actions tab's "Run workflow" redeploys
+everything. By hand, from a checkout:
 
 ```sh
 VITE_PUBLIC_SITE_URL=https://ingleezy.pages.dev npm run build
