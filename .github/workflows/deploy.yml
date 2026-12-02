@@ -122,4 +122,4 @@ jobs:
       # Uses supabase/config.toml's verify_jwt settings, same as a local deploy.
       - name: Deploy
         if: steps.gate.outputs.ready == 'true'
-        run: supabase functions deploy --project-ref "$PROJECT_REF"
+        run: supabase functions deploy --remote="$PROJECT_REF" --yes
