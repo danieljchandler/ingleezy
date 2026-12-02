@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { estimateWords, geminiAsrAvailable, geminiTranscribe } from "../_shared/geminiTranscribe.ts";
 
 
 const DEEPGRAM_TIMEOUT_MS = 5 * 60 * 1000;
@@ -35,17 +36,20 @@ serve(async (req) => {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
-    const DEEPGRAM_API_KEY = Deno.env.get("DEEPGRAM_API_KEY");
-    if (!DEEPGRAM_API_KEY) {
-      console.error("DEEPGRAM_API_KEY is not configured");
-      throw new Error("DEEPGRAM_API_KEY is not configured");
-    }
-
     // The language is per-call now that the app transcribes both directions:
     // an English meme's audio came back as garbled Arabic while this was
     // pinned. Arabic stays the default so the Arabic-era callers (tutor
     // upload, Transcribe) are unaffected until they flip.
-    const language = (raw: unknown) => (raw === "en" || raw === "ar" ? raw : "ar");
+    const language = (raw: unknown): "en" | "ar" => (raw === "en" || raw === "ar" ? raw : "ar");
+
+    const DEEPGRAM_API_KEY = Deno.env.get("DEEPGRAM_API_KEY")?.trim();
+    if (!DEEPGRAM_API_KEY) {
+      if (!geminiAsrAvailable()) {
+        console.error("No speech-to-text key: DEEPGRAM_API_KEY and GEMINI_API_KEY are both unset");
+        throw new Error("No speech-to-text key configured: set DEEPGRAM_API_KEY or GEMINI_API_KEY");
+      }
+      return await transcribeWithGemini(req, language, corsHeaders);
+    }
     const paramsFor = (lang: string) =>
       new URLSearchParams({
         model: "nova-3",
@@ -202,3 +206,49 @@ serve(async (req) => {
     );
   }
 });
+
+/**
+ * No Deepgram key: same request shapes in, same `{ text, words }` shape out,
+ * transcribed by Gemini. Word timings are estimated from Gemini's segment
+ * timings, so they are approximate; no speaker labels.
+ */
+async function transcribeWithGemini(
+  req: Request,
+  language: (raw: unknown) => "en" | "ar",
+  corsHeaders: Record<string, string>,
+): Promise<Response> {
+  const reply = (body: unknown, status = 200) =>
+    new Response(JSON.stringify(body), {
+      status,
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  let bytes: ArrayBuffer;
+  let mimeType: string;
+  let lang: "en" | "ar";
+  const contentType = req.headers.get("content-type") || "";
+  if (contentType.includes("application/json")) {
+    const body = await req.json();
+    if (!body?.audioUrl) return reply({ error: "audioUrl is required for JSON requests" }, 400);
+    const audioResponse = await fetch(body.audioUrl);
+    if (!audioResponse.ok) {
+      return reply({ error: `Failed to fetch audio from storage: ${audioResponse.status}` }, 502);
+    }
+    bytes = await audioResponse.arrayBuffer();
+    mimeType = audioResponse.headers.get("content-type") || "audio/mpeg";
+    lang = language(body?.language);
+  } else {
+    const formData = await req.formData();
+    const audioFile = (formData.get("audio") || formData.get("file")) as File | null;
+    if (!audioFile) return reply({ error: "No audio file provided" }, 400);
+    bytes = await audioFile.arrayBuffer();
+    mimeType = audioFile.type || "audio/mpeg";
+    lang = language(formData.get("language"));
+  }
+
+  console.log(`Transcribing with Gemini (no DEEPGRAM_API_KEY): ${(bytes.byteLength / 1048576).toFixed(2)} MB, ${mimeType}, ${lang}`);
+  const result = await geminiTranscribe(bytes, mimeType, lang);
+  const words = estimateWords(result.segments);
+  console.log(`Gemini transcription completed: ${result.text.length} chars, ${result.segments.length} segments`);
+  return reply({ text: result.text, words, engine: "gemini" });
+}
