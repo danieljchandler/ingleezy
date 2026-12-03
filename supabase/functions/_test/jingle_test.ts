@@ -186,8 +186,8 @@ Deno.test("generate-word-jingle sings the lyrics it wrote", async () => {
     aWord,
     caller({
       "ai.gateway.lovable.dev": promptWriter({
-        lyrics: "كِتاب كِتاب، بَين إيديّ",
-        prompt: "Khaliji pop, upbeat",
+        lyrics: "Book, book, read a book today!",
+        prompt: "Upbeat English pop",
       }),
       "generativelanguage.googleapis.com": lyria(new Uint8Array([1]), "audio/mpeg"),
     }),
@@ -198,8 +198,9 @@ Deno.test("generate-word-jingle sings the lyrics it wrote", async () => {
   // Two calls in series: the first writes lyrics and a style, the second sings
   // them. Sending only the style produces a tune with no word in it, which is
   // not a mnemonic.
-  assertStringIncludes(sent, "كِتاب كِتاب، بَين إيديّ");
-  assertStringIncludes(sent, "Khaliji pop, upbeat");
+  assertStringIncludes(sent, "Lyrics to sing clearly (English):");
+  assertStringIncludes(sent, "Book, book, read a book today!");
+  assertStringIncludes(sent, "Upbeat English pop");
 });
 
 Deno.test("generate-word-jingle falls back to the raw text when the plan is unparsable", async () => {
@@ -233,26 +234,56 @@ Deno.test("generate-word-jingle strips markdown fences from the plan", async () 
   assertEquals(body.lyrics, "كتاب");
 });
 
-Deno.test("generate-word-jingle picks a style per dialect", async () => {
-  for (
-    const [dialect, marker] of [
-      ["Gulf", "Khaliji"],
-      ["Egyptian", "shaabi"],
-      ["Yemeni", "Yemeni folk-pop"],
-    ] as const
-  ) {
+Deno.test("generate-word-jingle targets English lyrics without Arabic-word or tashkeel instructions", async () => {
+  for (const dialect of ["Gulf", "Egyptian", "Yemeni"] as const) {
     const { bodies, calls } = await call(
       { ...aWord, dialect },
       caller({
-        "ai.gateway.lovable.dev": promptWriter({ lyrics: "x", prompt: "p" }),
+        "ai.gateway.lovable.dev": promptWriter({ lyrics: "Book, book, book", prompt: "English pop" }),
         "generativelanguage.googleapis.com": lyria(new Uint8Array([1]), "audio/mpeg"),
       }),
     );
 
     const i = calls.findIndex((u) => u.includes("chat/completions"));
-    // A Gulf word sung in shaabi teaches the wrong prosody along with the word.
-    assertStringIncludes(bodies[i] ?? "", marker);
+    const payload = JSON.parse(bodies[i] ?? "{}") as {
+      messages?: Array<{ role: string; content: string }>;
+    };
+    const system = payload.messages?.find((m) => m.role === "system")?.content ?? "";
+    const user = payload.messages?.find((m) => m.role === "user")?.content ?? "";
+
+    assertStringIncludes(system, "memorizing ENGLISH words");
+    assertStringIncludes(system, "simple, clear English");
+    assertStringIncludes(system, "at least 3 times");
+    assertStringIncludes(user, `English word "${aWord.word_english}"`);
+    assertStringIncludes(user, aWord.word_arabic);
+
+    const combined = `${system}\n${user}`.toLowerCase();
+    assert(!combined.includes("arabic word"));
+    assert(!combined.includes("tashkeel"));
+    assert(!combined.includes("harakat"));
   }
+});
+
+Deno.test("generate-word-jingle fallback prompt sings the English word", async () => {
+  const { bodies, calls } = await call(
+    aWord,
+    caller({
+      "ai.gateway.lovable.dev": promptWriter({ lyrics: "book", prompt: "pop" }),
+      "generativelanguage.googleapis.com": () =>
+        json({ candidates: [{ finishReason: "SAFETY", content: { parts: [] } }] }),
+    }),
+  );
+
+  const lyriaCalls = calls
+    .map((u, idx) => (u.includes("generativelanguage") ? bodies[idx] ?? "" : null))
+    .filter((v): v is string => v !== null);
+  assertEquals(lyriaCalls.length, 2);
+  const fallbackPayload = JSON.parse(lyriaCalls[1]) as {
+    contents?: Array<{ parts?: Array<{ text?: string }> }>;
+  };
+  const fallbackText = fallbackPayload.contents?.[0]?.parts?.[0]?.text ?? "";
+  assertStringIncludes(fallbackText, `English word "${aWord.word_english}"`);
+  assert(!fallbackText.toLowerCase().includes("arabic word"));
 });
 
 Deno.test("generate-word-jingle refuses a request missing either half", async () => {
