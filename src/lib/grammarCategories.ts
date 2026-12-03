@@ -38,6 +38,8 @@ export const GRAMMAR_CATEGORIES: GrammarCategory[] = [
   // from the Arabic era unchanged. articles + prepositions were added with
   // the retarget — the two highest-frequency Arabic-speaker error areas.
   { id: "articles", label: "Articles (a/an/the)", labelAr: "أدوات التعريف والتنكير", icon: "🅰️" },
+  { id: "present-perfect", label: "Present Perfect vs Past Simple", labelAr: "المضارع التام والماضي البسيط", icon: "⏳" },
+  { id: "phrasal-verbs", label: "Phrasal Verbs", labelAr: "الأفعال المركبة", icon: "🔗" },
   { id: "verb-conjugation", label: "Verb Tenses", labelAr: "تصريف الأفعال", icon: "🔄" },
   { id: "prepositions", label: "Prepositions", labelAr: "حروف الجر", icon: "📍" },
   { id: "pronouns", label: "Pronouns", labelAr: "الضمائر", icon: "👤" },

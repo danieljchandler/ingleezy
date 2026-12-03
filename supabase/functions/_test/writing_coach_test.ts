@@ -235,6 +235,41 @@ Deno.test("writing-coach folds an off-list correction kind to other", async () =
   assertEquals(recordedErrors(result)[0].error_kind, "other");
 });
 
+Deno.test("writing-coach instructs catching capitalization and Arabic punctuation without nitpicking suppression", async () => {
+  const result = await call(
+    { ...englishReply, text: "i went home. it was late؟" },
+    upstreams(),
+  );
+
+  const gateway = result.calls.findIndex((u) => u.includes("gateway") || u.includes("openrouter"));
+  const sent = result.bodies[gateway] ?? "";
+  assert(!sent.includes("Do NOT nitpick informal punctuation"));
+  assertStringIncludes(sent, "capitalization");
+  assertStringIncludes(sent, "punctuation");
+  assertStringIncludes(sent, "،");
+  assertStringIncludes(sent, "؟");
+  assertStringIncludes(sent, "؛");
+});
+
+Deno.test("writing-coach records capitalization and punctuation kinds without folding to other", async () => {
+  const result = await call(
+    { ...englishReply, text: "i went home؟" },
+    upstreams(
+      emitting({
+        ...review,
+        corrections: [
+          { original: "i", corrected: "I", kind: "capitalization", explanation: "الضمير I يُكتب كبيراً دائماً." },
+          { original: "؟", corrected: "?", kind: "punctuation", explanation: "استخدم علامة الاستفهام الإنجليزية ?." },
+        ],
+      }),
+    ),
+  );
+
+  assertEquals(result.status, 200);
+  const rows = recordedErrors(result);
+  assertEquals(rows.map((r) => r.error_kind), ["capitalization", "punctuation"]);
+});
+
 Deno.test("writing-coach passes the learner's text and the prompt to the model", async () => {
   const result = await call(
     { ...englishReply, promptEnglish: "wanna head to the beach?" },

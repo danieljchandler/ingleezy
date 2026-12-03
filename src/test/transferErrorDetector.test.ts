@@ -68,6 +68,35 @@ describe("detectTransferErrors", () => {
     expect(r.errors[0].rule_id).toBe("rule-1");
     expect(r.errors[0].suggestion).toBe("switch on the light");
   });
+
+  it("flags lowercase standalone 'i' and contractions without flagging words containing 'i'", () => {
+    const r = detectTransferErrors("Yesterday i went home and i'm using wifi.");
+    const caps = r.errors.filter((e) => e.category === "capitalization");
+    expect(caps).toHaveLength(2);
+    expect(caps[0]).toMatchObject({ match: "i", suggestion: "I" });
+    expect(caps[1]).toMatchObject({ match: "i", suggestion: "I" });
+    expect(detectTransferErrors("I went home using wifi, i.e. fast.").errors).toHaveLength(0);
+  });
+
+  it("flags uncapitalized sentence starts after . / ! / ?", () => {
+    const r = detectTransferErrors("I went home. it was late! really? yes.");
+    const caps = r.errors.filter((e) => e.category === "capitalization");
+    expect(caps.map((e) => [e.match, e.suggestion])).toEqual([
+      ["it", "It"],
+      ["really", "Really"],
+      ["yes", "Yes"],
+    ]);
+  });
+
+  it("flags Arabic punctuation (، ؟ ؛) inside English text", () => {
+    const r = detectTransferErrors("Yes، are you ready؟ wait؛");
+    const punct = r.errors.filter((e) => e.category === "punctuation");
+    expect(punct.map((e) => [e.match, e.suggestion])).toEqual([
+      ["،", ","],
+      ["؟", "?"],
+      ["؛", ";"],
+    ]);
+  });
 });
 
 describe("pattern harvesting", () => {
@@ -121,5 +150,12 @@ describe("prompt rendering", () => {
 
   it("guidance is empty for an empty rulebook", () => {
     expect(renderInterferenceGuidance([])).toBe("");
+  });
+
+  it("includes present perfect, phrasal verb, and capitalization/punctuation fallback rules", () => {
+    const g = renderInterferenceGuidance(FALLBACK_INTERFERENCE_RULES);
+    expect(g).toContain("present perfect");
+    expect(g).toContain("Phrasal verbs");
+    expect(g).toContain("capital letters");
   });
 });

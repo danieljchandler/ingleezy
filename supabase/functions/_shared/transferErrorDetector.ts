@@ -58,6 +58,63 @@ function patternRegex(pattern: string): RegExp {
   return re;
 }
 
+const ARABIC_PUNCTUATION_MAP: Record<string, string> = {
+  '،': ',',
+  '؟': '?',
+  '؛': ';',
+};
+
+const ARABIC_PUNCTUATION_RE = /[،؟؛]/g;
+const LOWERCASE_I_RE =
+  /(^|[^A-Za-z0-9_'.])(i)(?=(?:'(?:m|ve|ll|d))?(?:\s|[!?,;:"')\]…]|\.(?![A-Za-z])|$))/g;
+const SENTENCE_START_RE = /([.!?])(\s+)([a-z][A-Za-z']*)/g;
+
+function detectMechanicsErrors(text: string): TransferError[] {
+  const out: TransferError[] = [];
+  const capIndices = new Set<number>();
+
+  ARABIC_PUNCTUATION_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
+  while ((m = ARABIC_PUNCTUATION_RE.exec(text)) !== null) {
+    out.push({
+      match: m[0],
+      category: 'punctuation',
+      index: m.index,
+      suggestion: ARABIC_PUNCTUATION_MAP[m[0]],
+    });
+  }
+
+  LOWERCASE_I_RE.lastIndex = 0;
+  while ((m = LOWERCASE_I_RE.exec(text)) !== null) {
+    const idx = m.index + m[1].length;
+    capIndices.add(idx);
+    out.push({
+      match: m[2],
+      category: 'capitalization',
+      index: idx,
+      suggestion: 'I',
+    });
+  }
+
+  SENTENCE_START_RE.lastIndex = 0;
+  while ((m = SENTENCE_START_RE.exec(text)) !== null) {
+    const before = text.slice(Math.max(0, m.index - 3), m.index + 1).toLowerCase();
+    if (before.endsWith('e.g.') || before.endsWith('i.e.')) continue;
+    const idx = m.index + m[1].length + m[2].length;
+    if (capIndices.has(idx)) continue;
+    const word = m[3];
+    capIndices.add(idx);
+    out.push({
+      match: word,
+      category: 'capitalization',
+      index: idx,
+      suggestion: word[0].toUpperCase() + word.slice(1),
+    });
+  }
+
+  return out;
+}
+
 /**
  * Scan English text for known transfer patterns. `extraPatterns` lets the
  * caller add rulebook-derived patterns from the DB cache (englishHelpers'
@@ -90,6 +147,7 @@ export function detectTransferErrors(
       });
     }
   }
+  errors.push(...detectMechanicsErrors(text));
   errors.sort((a, b) => a.index - b.index);
   return { errors, severity: severityFor(errors.length) };
 }

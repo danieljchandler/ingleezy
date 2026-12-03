@@ -6,8 +6,8 @@ import { MilestoneBanner } from "./MilestoneBanner";
  * The banner that congratulates a learner for crossing a quarter of the
  * English Sounds journey.
  *
- * Twenty-eight sounds is a long climb with no natural finish line before the
- * end, so the trainer plants four: 7, 14, 21, 28. Each is meant to be seen
+ * Thirty sounds is a long climb with no natural finish line before the
+ * end, so the trainer plants four: 7, 14, 21, 30. Each is meant to be seen
  * once and then never again, which is the only interesting thing about the
  * component — the celebration is trivial, and remembering that it has already
  * happened is not.
@@ -53,7 +53,7 @@ describe("MilestoneBanner — when it appears", () => {
     expect(screen.getByText(`أتقنت ${countText(7)}!`)).toBeInTheDocument();
   });
 
-  it.each([7, 14, 21, 28])("celebrates %i sounds", (count) => {
+  it.each([7, 14, 21, 30])("celebrates %i sounds", (count) => {
     render(<MilestoneBanner masteredCount={count} />);
     expect(screen.getByText(`أتقنت ${countText(count)}!`)).toBeInTheDocument();
   });
@@ -66,8 +66,8 @@ describe("MilestoneBanner — when it appears", () => {
   it("shows the highest one reached rather than the first", () => {
     // A learner who comes back after a long break, or whose progress loads all
     // at once, should see the achievement they actually have.
-    render(<MilestoneBanner masteredCount={28} />);
-    expect(screen.getByText(`أتقنت ${countText(28)}!`)).toBeInTheDocument();
+    render(<MilestoneBanner masteredCount={30} />);
+    expect(screen.getByText(`أتقنت ${countText(30)}!`)).toBeInTheDocument();
   });
 
   it("appears when a later sound pushes the count over the line", () => {
@@ -91,7 +91,7 @@ describe("MilestoneBanner — what it says", () => {
   });
 
   it("marks the whole journey differently", () => {
-    render(<MilestoneBanner masteredCount={28} />);
+    render(<MilestoneBanner masteredCount={30} />);
     expect(screen.getByText("أنهيت رحلة الأصوات كاملة")).toBeInTheDocument();
   });
 
@@ -168,20 +168,20 @@ describe("MilestoneBanner — remembering it has been seen", () => {
     // account restored from the server — used to be congratulated on 28, then
     // 21, then 14, then 7: four celebrations of milestones long past, each a
     // smaller number than the last.
-    const first = render(<MilestoneBanner masteredCount={28} />);
-    expect(screen.getByText(`أتقنت ${countText(28)}!`)).toBeInTheDocument();
+    const first = render(<MilestoneBanner masteredCount={30} />);
+    expect(screen.getByText(`أتقنت ${countText(30)}!`)).toBeInTheDocument();
     dismiss();
     first.unmount();
 
-    render(<MilestoneBanner masteredCount={28} />);
+    render(<MilestoneBanner masteredCount={30} />);
     expect(banner()).not.toBeInTheDocument();
   });
 
   it("records every threshold the dismissed one implies", () => {
-    render(<MilestoneBanner masteredCount={28} />);
+    render(<MilestoneBanner masteredCount={30} />);
     dismiss();
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).sort((a: number, b: number) => a - b))
-      .toEqual([7, 14, 21, 28]);
+      .toEqual([7, 14, 21, 30]);
   });
 
   it("leaves the milestones above the dismissed one still to come", () => {
@@ -198,14 +198,14 @@ describe("MilestoneBanner — remembering it has been seen", () => {
   it("stays dismissed when one more sound is mastered", () => {
     // The effect reruns on `masteredCount`, so before the fix the next lower
     // threshold arrived without even a reload.
-    const { rerender } = render(<MilestoneBanner masteredCount={28} />);
+    const { rerender } = render(<MilestoneBanner masteredCount={30} />);
     dismiss();
     expect(banner()).not.toBeInTheDocument();
 
-    rerender(<MilestoneBanner masteredCount={28} />);
+    rerender(<MilestoneBanner masteredCount={30} />);
     expect(banner()).not.toBeInTheDocument();
 
-    rerender(<MilestoneBanner masteredCount={27} />);
+    rerender(<MilestoneBanner masteredCount={29} />);
     expect(banner()).not.toBeInTheDocument();
   });
 });
