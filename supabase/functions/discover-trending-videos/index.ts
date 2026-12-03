@@ -19,7 +19,7 @@
  * even to natives.
  */
 import { getCorsHeaders } from '../_shared/cors.ts';
-import { enforceDailyCap } from '../_shared/usageCap.ts';
+import { requireContentManager } from '../_shared/requireRole.ts';
 
 const YOUTUBE_API_KEY = Deno.env.get('YOUTUBE_API_KEY');
 
@@ -99,10 +99,11 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Admin-only in the UI, and it drives the paid YouTube Data API. Require a
-  // signed-in user (admins bypass the cap) so it can't be triggered anonymously.
-  const cap = await enforceDailyCap(req, 'discover-trending-videos', 100, corsHeaders);
-  if (cap.limited) return cap.response;
+  // Admin tool: each call costs about 1,200 units of the shared YouTube quota
+  // (one search per region per query), so a daily call cap is not a gate.
+  // Staff only, decided server-side from user_roles.
+  const gate = await requireContentManager(req, corsHeaders);
+  if (gate.denied) return gate.response;
 
   if (!YOUTUBE_API_KEY) {
     return new Response(

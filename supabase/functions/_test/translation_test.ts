@@ -680,6 +680,20 @@ Deno.test("translate-phrase refuses a request with no phrase", async () => {
   assertEquals(body.error, "Missing phrase");
 });
 
+Deno.test("translate-phrase refuses an oversize phrase with a 413", async () => {
+  const { status, body, calls } = await call(
+    "translate-phrase",
+    { phrase: "ا".repeat(501), dialect: "Gulf" },
+    caller({
+      "generativelanguage.googleapis.com/v1beta/openai": () => chatCompletion("x"),
+      "openrouter.ai": () => chatCompletion("x"),
+    }),
+  );
+  assertEquals(status, 413);
+  assertEquals(body.error, "input_too_large");
+  assert(!calls.some((u) => u.includes("openai") || u.includes("openrouter")));
+});
+
 // ── CORS ────────────────────────────────────────────────────────────────────
 
 for (const name of ["how-do-i-say", "translate-text", "translate-phrase"]) {

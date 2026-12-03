@@ -1,9 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  canMint,
   clampReportedSeconds,
+  holdSeconds,
   MAX_REPORT_SECONDS,
+  MAX_SESSION_SECONDS,
   monthWindow,
   remainingSeconds,
+  SETTLE_GRACE_SECONDS,
+  settledSeconds,
   VOICE_MONTHLY_SECONDS,
 } from "../../supabase/functions/_shared/voiceBudgetCore";
 
@@ -81,5 +86,38 @@ describe("the allowance table", () => {
     // exact numbers — paying more must never buy fewer minutes.
     expect(VOICE_MONTHLY_SECONDS.free).toBeLessThan(VOICE_MONTHLY_SECONDS.standard);
     expect(VOICE_MONTHLY_SECONDS.standard).toBeLessThan(VOICE_MONTHLY_SECONDS.allin);
+  });
+});
+
+describe("reservations", () => {
+  it("holds a full session, or what is left if less", () => {
+    expect(holdSeconds(10_000)).toBe(MAX_SESSION_SECONDS);
+    expect(holdSeconds(300)).toBe(300);
+    expect(holdSeconds(0)).toBe(0);
+    expect(holdSeconds(Number.NaN)).toBe(0);
+  });
+
+  it("will not open a call on a sliver of budget", () => {
+    expect(canMint(5)).toBe(false);
+    expect(canMint(30)).toBe(true);
+  });
+
+  it("settles to the reported duration when it is plausible", () => {
+    // 200s since mint, reported 110s: within the start-up grace, so 110.
+    expect(settledSeconds(110, 1200, 200)).toBe(110);
+  });
+
+  it("never charges more than was reserved", () => {
+    expect(settledSeconds(7200, 1200, 10)).toBe(1200);
+  });
+
+  it("does not let a low report undercut the time that has passed", () => {
+    expect(settledSeconds(1, 1200, 900)).toBe(900 - SETTLE_GRACE_SECONDS);
+    expect(settledSeconds(0, 1200, 5000)).toBe(1200);
+  });
+
+  it("treats garbage as a zero claim", () => {
+    expect(settledSeconds("abc", 1200, 10)).toBe(0);
+    expect(settledSeconds(-5, 1200, Number.NaN)).toBe(0);
   });
 });

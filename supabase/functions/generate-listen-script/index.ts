@@ -8,6 +8,7 @@ import type { Dialect } from "../_shared/dialectHelpers.ts";
 import { primeEnglishPrompt } from "../_shared/englishHelpers.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { DIALECTS, clampText, oneOf } from "../_shared/inputLimits.ts";
 import { learnerPromptBlock } from "../_shared/learnerProfile.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
@@ -69,10 +70,10 @@ Deno.serve(async (req) => {
     const userId = cap.userId;
 
     const body = await req.json().catch(() => ({}));
-    const dialect = (body?.dialect as Dialect) || "Gulf";
+    const dialect: Dialect = oneOf(body?.dialect, DIALECTS, "Gulf");
     const format = (body?.format as Format) || "podcast";
-    const topic = String(body?.topic ?? "").trim();
-    const topicCategory = body?.topicCategory ? String(body.topicCategory) : null;
+    const topic = clampText(body?.topic, 300).trim();
+    const topicCategory = body?.topicCategory ? clampText(body.topicCategory, 60) : null;
     const length = (body?.length as Length) || "medium";
     const audioMode = (body?.audioMode as "full" | "on_demand") || "on_demand";
 

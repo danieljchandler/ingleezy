@@ -16,6 +16,7 @@
 // and once complete the transcript's English for the library's search.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { readBodyCapped, safeFetch } from "../_shared/safeFetch.ts";
 import { hasSharedSecret } from "../_shared/requireRole.ts";
 
 const SECRET_HEADER = "x-library-secret";
@@ -34,12 +35,67 @@ function escapeLikePattern(literal: string): string {
 }
 
 function parseVideoUrl(url: string): { platform: string; videoId: string; embedUrl: string; canonicalUrl: string } | null {
-  const tt = url.match(/tiktok\.com\/@[^/]+\/video\/(\d+)/) ?? url.match(/tiktok\.com\/(?:video|embed\/v2|player\/v1|v)\/(\d{8,})/);
-  if (tt) return { platform: "tiktok", videoId: tt[1], embedUrl: `https://www.tiktok.com/player/v1/${tt[1]}`, canonicalUrl: url.split("?")[0] };
-  const yt = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/|live\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-  if (yt) return { platform: "youtube", videoId: yt[1], embedUrl: `https://www.youtube-nocookie.com/embed/${yt[1]}?enablejsapi=1&rel=0&modestbranding=1&playsinline=1`, canonicalUrl: `https://www.youtube.com/watch?v=${yt[1]}` };
-  const ig = url.match(/instagram\.com\/(?:reel|p)\/([A-Za-z0-9_-]+)/);
-  if (ig) return { platform: "instagram", videoId: ig[1], embedUrl: `https://www.instagram.com/p/${ig[1]}/embed`, canonicalUrl: `https://www.instagram.com/reel/${ig[1]}/` };
+  let u: URL;
+  try {
+    u = new URL(url);
+  } catch {
+    return null;
+  }
+  if (u.protocol !== "https:" || u.username || u.password) return null;
+  const host = u.hostname.toLowerCase().replace(/\.+$/, "");
+  const path = u.pathname;
+  const is = (...hosts: string[]) => hosts.includes(host);
+
+  if (is("tiktok.com", "www.tiktok.com", "m.tiktok.com")) {
+    const user = path.match(/^\/@([A-Za-z0-9_.-]+)\/video\/(\d+)\/?$/);
+    if (user) {
+      return {
+        platform: "tiktok",
+        videoId: user[2],
+        embedUrl: `https://www.tiktok.com/player/v1/${user[2]}`,
+        canonicalUrl: `https://www.tiktok.com/@${user[1]}/video/${user[2]}`,
+      };
+    }
+    const bare = path.match(/^\/(?:video|embed\/v2|player\/v1|v)\/(\d{8,})\/?$/);
+    if (bare) {
+      return {
+        platform: "tiktok",
+        videoId: bare[1],
+        embedUrl: `https://www.tiktok.com/player/v1/${bare[1]}`,
+        canonicalUrl: `https://www.tiktok.com/video/${bare[1]}`,
+      };
+    }
+    return null;
+  }
+
+  let ytId: string | null = null;
+  if (is("youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com", "youtube-nocookie.com", "www.youtube-nocookie.com")) {
+    if (path === "/watch") ytId = u.searchParams.get("v");
+    else ytId = path.match(/^\/(?:embed|shorts|live)\/([A-Za-z0-9_-]{11})\/?$/)?.[1] ?? null;
+  } else if (is("youtu.be")) {
+    ytId = path.match(/^\/([A-Za-z0-9_-]{11})\/?$/)?.[1] ?? null;
+  }
+  if (ytId && /^[A-Za-z0-9_-]{11}$/.test(ytId)) {
+    return {
+      platform: "youtube",
+      videoId: ytId,
+      embedUrl: `https://www.youtube-nocookie.com/embed/${ytId}?enablejsapi=1&rel=0&modestbranding=1&playsinline=1`,
+      canonicalUrl: `https://www.youtube.com/watch?v=${ytId}`,
+    };
+  }
+
+  if (is("instagram.com", "www.instagram.com")) {
+    const ig = path.match(/^\/(?:reel|p)\/([A-Za-z0-9_-]+)\/?/);
+    if (ig) {
+      return {
+        platform: "instagram",
+        videoId: ig[1],
+        embedUrl: `https://www.instagram.com/p/${ig[1]}/embed`,
+        canonicalUrl: `https://www.instagram.com/reel/${ig[1]}/`,
+      };
+    }
+  }
+
   return null;
 }
 
@@ -141,13 +197,15 @@ Deno.serve(async (req) => {
     let audioStaged = false;
     if (typeof body.audio_url === "string" && body.audio_url) {
       try {
-        const resp = await fetch(body.audio_url, { signal: AbortSignal.timeout(60_000) });
+        const { response: resp } = await safeFetch(body.audio_url, { signal: AbortSignal.timeout(60_000) });
         if (resp.ok) {
-          const buf = await resp.arrayBuffer();
-          if (buf.byteLength > 0 && buf.byteLength <= MAX_AUDIO_BYTES) {
+          // Content-Length first, then a streamed cap: an oversize body is
+          // refused before it is held in memory.
+          const buf = await readBodyCapped(resp, MAX_AUDIO_BYTES);
+          if (buf.byteLength > 0) {
             const mime = resp.headers.get("content-type")?.split(";")[0] ?? "audio/mpeg";
             const ext = mime.includes("mp4") || mime.includes("m4a") ? "m4a" : mime.includes("webm") ? "webm" : mime.includes("wav") ? "wav" : "mp3";
-            const { error } = await sb.storage.from("video-audio").upload(`${videoId}.${ext}`, new Blob([buf], { type: mime }), { contentType: mime, upsert: true });
+            const { error } = await sb.storage.from("video-audio").upload(`${videoId}.${ext}`, new Blob([buf as BlobPart], { type: mime }), { contentType: mime, upsert: true });
             audioStaged = !error;
           }
         }

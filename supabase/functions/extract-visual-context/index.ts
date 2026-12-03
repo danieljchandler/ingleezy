@@ -1,8 +1,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { chatTarget } from '../_shared/aiGateway.ts';
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
+import { enforceDailyCap } from "../_shared/usageCap.ts";
+import {
+  InputTooLargeError,
+  boundedText,
+  clampInt,
+  clampText,
+  inputTooLargeResponse,
+} from "../_shared/inputLimits.ts";
 
 
 interface VideoFrame {
@@ -113,6 +121,14 @@ serve(async (req) => {
       });
     }
 
+    // A vision call over up to 16 images: counted per account. Admins bypass
+    // inside the cap.
+    const cap = await enforceDailyCap(req, 'extract-visual-context', 5, corsHeaders, {
+      standard: 15,
+      allin: 40,
+    });
+    if (cap.limited) return cap.response;
+
     const body = await req.json();
     const { frames, audioDuration, videoTitle, videoId, kickoffProcessing } = body as {
       frames: VideoFrame[];
@@ -129,6 +145,27 @@ serve(async (req) => {
       );
     }
 
+    // Writing a catalogue row is staff-only. Decide that before paying for the
+    // model call, not after it.
+    if (videoId) {
+      const { data: isAdmin, error: adminError } = await supabaseAuth.rpc('is_admin');
+      if (adminError || !isAdmin) {
+        return new Response(JSON.stringify({ error: 'Admin access required' }), {
+          status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+    }
+
+    try {
+      // 768px JPEG frames are ~0.3M characters of base64; 1.5M is generous.
+      for (const f of frames.slice(0, 16)) {
+        boundedText((f as VideoFrame)?.dataUri, 'frames[].dataUri', 1_500_000);
+      }
+    } catch (e) {
+      if (e instanceof InputTooLargeError) return inputTooLargeResponse(e, corsHeaders);
+      throw e;
+    }
+
     const ai = chatTarget(MODEL_IDS.GEMINI_FLASH);
     if (!ai.apiKey) {
       return new Response(
@@ -139,7 +176,16 @@ serve(async (req) => {
 
     // Keep the full client sample set. Meme punchlines/captions often appear
     // on the final frame, so do not silently drop the end sample.
-    const cappedFrames = frames.slice(0, 16);
+    const cappedFrames = frames
+      .slice(0, 16)
+      .filter((f) => f && typeof f.dataUri === 'string' && f.dataUri.length > 0)
+      .map((f) => ({ dataUri: f.dataUri, timestampSeconds: clampInt(f.timestampSeconds, 0, 86_400, 0) }));
+    if (cappedFrames.length === 0) {
+      return new Response(
+        JSON.stringify({ error: 'frames array is required and must not be empty' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
     console.log(`extract-visual-context: analyzing ${cappedFrames.length} frames (duration: ${audioDuration}s)`);
 
     // Build multimodal message: one image_url block per frame + a text block
@@ -152,8 +198,8 @@ serve(async (req) => {
       userContent.push({ type: 'image_url', image_url: { url: dataUri } });
     });
 
-    const durationNote = audioDuration ? ` (total duration: ${audioDuration}s)` : '';
-    const titleNote = videoTitle ? ` titled "${videoTitle}"` : '';
+    const durationNote = audioDuration ? ` (total duration: ${clampInt(audioDuration, 0, 86_400, 0)}s)` : '';
+    const titleNote = videoTitle ? ` titled "${clampText(videoTitle, 200).replace(/"/g, "'")}"` : '';
     const timestampList = cappedFrames
       .map((f, i) => `Frame ${i + 1}: ${f.timestampSeconds}s`)
       .join(', ');

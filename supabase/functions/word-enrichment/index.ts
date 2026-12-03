@@ -3,6 +3,7 @@ import { askBrain, BrainHttpError } from "../_shared/aiBrain.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getDialectTransliterationRules, type Dialect } from "../_shared/dialectHelpers.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { DIALECTS, clampText, oneOf } from "../_shared/inputLimits.ts";
 
 
 interface EnrichmentOut {
@@ -32,11 +33,13 @@ serve(async (req) => {
   }
 
   // Free-tier daily cap (anonymous → 401, paid/admin unlimited).
-  const cap = await enforceDailyCap(req, 'word-enrichment', 60, corsHeaders);
+  const cap = await enforceDailyCap(req, 'word-enrichment', 60, corsHeaders, { standard: 180, allin: 360 });
   if (cap.limited) return cap.response;
 
   try {
-    const { word, dialect, sentenceArabic, sentenceEnglish, isPhrase: isPhraseFlag } = await req.json();
+    const { word, dialect, isPhrase: isPhraseFlag, ...rest } = await req.json();
+    const sentenceArabic = clampText(rest.sentenceArabic, 600);
+    const sentenceEnglish = clampText(rest.sentenceEnglish, 600);
     if (!word || typeof word !== 'string') {
       return new Response(JSON.stringify({ error: 'word is required' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -61,7 +64,7 @@ serve(async (req) => {
       : {};
     const phraseRequired = isPhrase ? ['literal'] : [];
 
-    const resolvedDialect = (dialect ?? 'Gulf') as Dialect;
+    const resolvedDialect = oneOf(dialect, DIALECTS, 'Gulf') as Dialect;
     const userPrompt = `${isPhrase ? 'Phrase' : 'Word'}: ${trimmed}${contextLine}`;
 
     const result = await askBrain<EnrichmentOut>({

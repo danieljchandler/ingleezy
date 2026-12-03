@@ -2,9 +2,29 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
-import { resolveUserId } from "../_shared/usageCap.ts";
+import { resolveUserId, enforceAnonymousDailyCap } from "../_shared/usageCap.ts";
 import { normalizeDialect } from "../_shared/transcriptDiffCore.ts";
 import { chatTarget, missingAiKeyError } from "../_shared/aiGateway.ts";
+import { CEFR_LEVELS as CEFR_LEVEL_LIST, clampArray, clampInt, clampText, oneOf } from "../_shared/inputLimits.ts";
+
+/** The only actions this endpoint answers. Anything else is a 400, never a model call. */
+const ACTIONS = ["generate", "score", "history"] as const;
+
+/** A run is 20 questions; leave room for a retake mid-run without letting a body grow without bound. */
+const MAX_HISTORY = 60;
+
+type HistoryEntry = { correct: boolean; difficulty: string; skill_type: string };
+
+/** Reduce a client-posted history to well-formed entries with known levels. */
+function sanitizeHistory(raw: unknown): HistoryEntry[] {
+  return clampArray<Record<string, unknown>>(raw, MAX_HISTORY)
+    .filter((h) => h && typeof h === "object")
+    .map((h) => ({
+      correct: h.correct === true,
+      difficulty: oneOf(h.difficulty, CEFR_LEVEL_LIST, "B1"),
+      skill_type: clampText(h.skill_type, 32) || "general",
+    }));
+}
 
 // Service-role client for the placement_history trajectory, cached per
 // isolate like every other function's.
@@ -85,9 +105,23 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const { action, current_difficulty, question_number, history, dialect } = await req.json();
+    const body = await req.json();
+    const { action, current_difficulty, question_number, dialect } = body ?? {};
+    if (typeof action !== "string" || !(ACTIONS as readonly string[]).includes(action)) {
+      return new Response(JSON.stringify({ error: "unknown_action" }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    const history = sanitizeHistory(body?.history);
     const ai = chatTarget(MODEL_IDS.GEMINI_FAST);
     if (ai.missingKey) throw new Error(missingAiKeyError(MODEL_IDS.GEMINI_FAST)!);
+
+    // Every model-calling path is behind this cap; `history` makes no model call.
+    if (action === "generate" || action === "score") {
+      const cap = await enforceAnonymousDailyCap(req, "placement-quiz", 40, corsHeaders);
+      if (cap.limited) return cap.response;
+    }
 
     // The learner's assessment trajectory (C4) — server-written rows only,
     // so the chart can't be self-reported.
@@ -118,7 +152,7 @@ serve(async (req) => {
 
     // Score action — no AI needed
     if (action === "score") {
-      const result = calculateCEFR(history || []);
+      const result = calculateCEFR(history);
       // Append the trajectory row (fire-and-forget: scoring must not fail on
       // bookkeeping). Anonymous callers simply record nothing.
       try {
@@ -151,13 +185,17 @@ serve(async (req) => {
     }
 
     // Generate questions
-    const difficulty = current_difficulty || adjustDifficulty(history || []);
-    const batchNum = Math.floor((question_number || 0) / 5) + 1;
-    const dialectName = dialect || "Gulf";
+    const difficulty = oneOf(
+      current_difficulty,
+      CEFR_LEVEL_LIST,
+      adjustDifficulty(history) as (typeof CEFR_LEVEL_LIST)[number],
+    );
+    const batchNum = Math.floor(clampInt(question_number, 0, 100, 0) / 5) + 1;
+    const dialectName = normalizeDialect(dialect) ?? "Gulf";
 
     const historyStr =
-      history && history.length > 0
-        ? `Previous performance: ${history.filter((h: any) => h.correct).length}/${history.length} correct. `
+      history.length > 0
+        ? `Previous performance: ${history.filter((h) => h.correct).length}/${history.length} correct. `
         : "";
 
     const prompt = `You are an ENGLISH placement test generator for native ${dialectName} Arabic speakers.

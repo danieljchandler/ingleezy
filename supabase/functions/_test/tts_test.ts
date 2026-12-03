@@ -140,24 +140,84 @@ Deno.test("azure-tts asks for mp3 output", async () => {
   assertStringIncludes(headers[i]["x-microsoft-outputformat"], "mp3");
 });
 
-Deno.test("azure-tts accepts any voice string it is handed", async () => {
+Deno.test("azure-tts accepts an allow-listed English voice", async () => {
   const { status, bodies, calls } = await call(
     "azure-tts",
-    { text: "مرحبا", voice: "en-US-JennyNeural" },
+    { text: "hello", voice: "en-US-JennyNeural" },
     caller({ "tts.speech.microsoft.com": audioBytes() }),
   );
 
   const i = calls.findIndex((url) => url.includes("tts.speech.microsoft.com"));
-  // Pinned, not endorsed. `SUPPORTED_VOICES` is declared in this file and never
-  // read — there is no allow-list check — so the caller-supplied voice goes
-  // straight into the SSML and out to Azure. `elevenlabs-tts` does gate its
-  // voice ids ("an attacker can't select arbitrary/premium voices by injecting
-  // a voiceId"), so the two functions disagree about whether this matters. The
-  // voice is also interpolated into an XML attribute without the escaping the
-  // text gets.
   assertEquals(status, 200);
   assertStringIncludes(bodies[i] ?? "", "en-US-JennyNeural");
   assertStringIncludes(bodies[i] ?? "", "xml:lang='en-US'");
+});
+
+Deno.test("azure-tts refuses a voice it does not know", async () => {
+  const { status, calls } = await call(
+    "azure-tts",
+    { text: "hello", voice: "fr-FR-DeniseNeural" },
+    caller({ "tts.speech.microsoft.com": audioBytes() }),
+  );
+
+  // The voice name is interpolated into SSML attributes, so only the names in
+  // SUPPORTED_VOICES get through.
+  assertEquals(status, 400);
+  assert(!calls.some((url) => url.includes("tts.speech.microsoft.com")));
+});
+
+Deno.test("azure-tts cannot be handed markup through the voice", async () => {
+  const { status, calls } = await call(
+    "azure-tts",
+    { text: "مرحبا", voice: "ar-AE-HamdanNeural'><prosody volume='x'>" },
+    caller({ "tts.speech.microsoft.com": audioBytes() }),
+  );
+
+  assertEquals(status, 400);
+  assert(!calls.some((url) => url.includes("tts.speech.microsoft.com")));
+});
+
+Deno.test("azure-tts refuses oversize text before it reaches Azure", async () => {
+  const { status, body, calls } = await call(
+    "azure-tts",
+    { text: "ا".repeat(1001) },
+    caller({ "tts.speech.microsoft.com": audioBytes() }),
+  );
+
+  assertEquals(status, 413);
+  assertEquals(body.error, "input_too_large");
+  assert(!calls.some((url) => url.includes("tts.speech.microsoft.com")));
+});
+
+Deno.test("elevenlabs-tts refuses oversize text before it reaches ElevenLabs", async () => {
+  const { status, calls } = await call(
+    "elevenlabs-tts",
+    { text: "a".repeat(1001) },
+    caller({ "api.elevenlabs.io": audioBytes() }),
+  );
+
+  assertEquals(status, 413);
+  assert(!calls.some((url) => url.includes("api.elevenlabs.io")));
+});
+
+Deno.test("munsit-tts refuses oversize text and ignores a foreign voice", async () => {
+  const big = await call(
+    "munsit-tts",
+    { text: "ا".repeat(1001) },
+    caller({ "api.munsit.com": munsit() }),
+  );
+  assertEquals(big.status, 413);
+
+  const { calls, bodies } = await call(
+    "munsit-tts",
+    { text: "شلونك", voice: "someone-elses-clone", stability: 99, speed: -4 },
+    caller({ "api.munsit.com": munsit() }),
+  );
+  const i = calls.findIndex((u) => u.includes("text-to-speech"));
+  const sent = JSON.parse(bodies[i] ?? "{}") as Record<string, unknown>;
+  assertEquals(sent.voice_id, "gulf-1");
+  assertEquals(sent.stability, 1);
+  assertEquals(sent.speed, 0.5);
 });
 
 Deno.test("azure-tts refuses empty text", async () => {

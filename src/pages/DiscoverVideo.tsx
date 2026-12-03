@@ -1,3 +1,4 @@
+import { safeEmbedUrl, safeExternalHttpsUrl } from "@/lib/safeEmbedUrl";
 import { useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from "react";
 import { usePageAiContext } from "@/contexts/AiAssistantContext";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
@@ -1257,12 +1258,16 @@ const DiscoverVideo = () => {
 
   const resolvedEmbedUrl = useMemo(() => {
     if (!video) return "";
-    if (video.platform !== "tiktok") return video.embed_url;
+    // embed_url is stored data and lands in an iframe src: only allow-listed
+    // https embed hosts get through (javascript:/data: URLs render nothing).
+    if (video.platform !== "tiktok") return safeEmbedUrl(video.embed_url) ?? "";
 
     return (
-      getTikTokEmbedUrl(video.embed_url) ||
-      getTikTokEmbedUrl(video.source_url) ||
-      video.embed_url
+      safeEmbedUrl(
+        getTikTokEmbedUrl(video.embed_url) ||
+          getTikTokEmbedUrl(video.source_url) ||
+          video.embed_url,
+      ) ?? ""
     );
   }, [video]);
 
@@ -1277,7 +1282,10 @@ const DiscoverVideo = () => {
   const resolvedTikTokCiteUrl = useMemo(() => {
     if (!video || video.platform !== "tiktok") return "";
     if (resolvedTikTokVideoId && resolvedTikTokAuthorUrl) {
-      return `${resolvedTikTokAuthorUrl.replace(/\/$/, "")}/video/${resolvedTikTokVideoId}`;
+      return (
+        safeExternalHttpsUrl(`${resolvedTikTokAuthorUrl.replace(/\/$/, "")}/video/${resolvedTikTokVideoId}`) ??
+        ""
+      );
     }
 
     // Prefer a canonical watch URL whenever we have an ID.
@@ -1286,7 +1294,7 @@ const DiscoverVideo = () => {
       return `https://www.tiktok.com/video/${resolvedTikTokVideoId}`;
     }
 
-    return video.source_url || resolvedEmbedUrl || video.embed_url;
+    return safeExternalHttpsUrl(video.source_url) || safeExternalHttpsUrl(resolvedEmbedUrl || video.embed_url) || "";
   }, [video, resolvedEmbedUrl, resolvedTikTokAuthorUrl, resolvedTikTokVideoId]);
 
   // Use TikTok's official player iframe as a muted visual companion only.
@@ -1437,6 +1445,9 @@ const DiscoverVideo = () => {
     const onMessage = (e: MessageEvent) => {
       const data = e?.data as { type?: string; value?: any; "x-tiktok-player"?: boolean } | undefined;
       if (!data || data["x-tiktok-player"] !== true) return;
+      // Only the TikTok frame we rendered may drive playback state.
+      const frameWindow = tiktokIframeElRef.current?.contentWindow;
+      if (!frameWindow || e.source !== frameWindow) return;
       // Re-assert mute whenever the player talks to us (defense in depth).
       const audio = tiktokAudioRef.current;
       switch (data.type) {
@@ -1547,8 +1558,17 @@ const DiscoverVideo = () => {
           if (resolvedId) {
             setResolvedTikTokVideoId(resolvedId);
           }
-          if (typeof data?.author_url === "string" && data.author_url.includes("tiktok.com/@")) {
-            setResolvedTikTokAuthorUrl(data.author_url);
+          const safeAuthorUrl = safeExternalHttpsUrl(typeof data?.author_url === "string" ? data.author_url : null);
+          if (safeAuthorUrl) {
+            try {
+              const authorParsed = new URL(safeAuthorUrl);
+              const host = authorParsed.hostname.toLowerCase();
+              if ((host === "tiktok.com" || host.endsWith(".tiktok.com")) && authorParsed.pathname.startsWith("/@")) {
+                setResolvedTikTokAuthorUrl(safeAuthorUrl);
+              }
+            } catch {
+              /* ignore malformed author_url */
+            }
           }
         }
       } catch {
@@ -1647,7 +1667,7 @@ const DiscoverVideo = () => {
                       allow="autoplay; fullscreen; picture-in-picture"
                       referrerPolicy="strict-origin-when-cross-origin"
                     />
-                  ) : (
+                  ) : resolvedTikTokCiteUrl ? (
                     <a
                       href={resolvedTikTokCiteUrl}
                       target="_blank"
@@ -1656,7 +1676,7 @@ const DiscoverVideo = () => {
                     >
                       شاهد على تيك توك
                     </a>
-                  )}
+                  ) : null}
                   {/* Fallback prompt when the muted iframe never confirms it
                       started. pointer-events-none is essential: the hint must
                       never intercept the tap meant for TikTok's own play button
@@ -1673,13 +1693,15 @@ const DiscoverVideo = () => {
             </div>
           ) : (
             <div className={cn("aspect-video mx-auto", horizontalVideoMaxHeightClass)}>
-              <iframe
-                src={resolvedEmbedUrl}
-                className="w-full h-full"
-                title={video.title}
-                allowFullScreen
-                allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"
-              />
+              {resolvedEmbedUrl ? (
+                <iframe
+                  src={resolvedEmbedUrl}
+                  className="w-full h-full"
+                  title={video.title}
+                  allowFullScreen
+                  allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"
+                />
+              ) : null}
             </div>
           )}
 

@@ -1,7 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { assertContentLengthWithin, assertOwnStorageUrl, MAX_FETCH_BYTES, ResponseTooLargeError, safeFetch } from "../_shared/safeFetch.ts";
 import { SONIOX_MODEL, buildSonioxContext, type DialectModule } from "../_shared/asrConfig.ts";
 
 
@@ -79,6 +80,42 @@ serve(async (req) => {
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+
+      // Soniox fetches this URL itself, so it must be audio in our own
+      // storage, and a size check here keeps an enormous file from being
+      // billed through us.
+      try {
+        assertOwnStorageUrl(audioUrl);
+        const { response: head } = await safeFetch(audioUrl, { method: "HEAD" });
+        head.body?.cancel().catch(() => {});
+        if (head.status === 403 || head.status === 405) {
+          const { response: probe } = await safeFetch(audioUrl, {
+            method: "GET",
+            headers: { Range: "bytes=0-0" },
+          });
+          probe.body?.cancel().catch(() => {});
+          if (!probe.ok) throw new Error("audio not readable");
+          const contentRange = probe.headers.get("content-range") ?? "";
+          const match = contentRange.match(/^bytes\s+\d+-\d+\/(\d+)$/i);
+          if (match) {
+            const total = Number(match[1]);
+            if (Number.isFinite(total) && total > MAX_FETCH_BYTES) {
+              throw new ResponseTooLargeError(MAX_FETCH_BYTES);
+            }
+          } else {
+            assertContentLengthWithin(probe, MAX_FETCH_BYTES);
+          }
+        } else {
+          if (!head.ok) throw new Error("audio not readable");
+          assertContentLengthWithin(head, MAX_FETCH_BYTES);
+        }
+      } catch (e) {
+        const tooLarge = e instanceof ResponseTooLargeError;
+        return new Response(
+          JSON.stringify({ error: tooLarge ? "Audio file is too large" : "audioUrl must point to readable audio in this app's storage" }),
+          { status: tooLarge ? 413 : 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
     } else {
       // FormData upload — upload to Soniox Files API
       const formData = await req.formData();
@@ -150,7 +187,7 @@ serve(async (req) => {
       if (!createResp.ok) {
         const errText = await createResp.text();
         console.error(`soniox-transcribe: create failed: ${createResp.status} — ${errText}`);
-        return { ok: false, error: `create_error_${createResp.status}: ${errText}` };
+        return { ok: false, error: `create_error_${createResp.status}` };
       }
 
       const transcription = await createResp.json();
@@ -163,6 +200,8 @@ serve(async (req) => {
       while (status !== "completed" && status !== "error") {
         if (Date.now() - startTime > MAX_POLL_MS) {
           console.error(`soniox-transcribe: polling timed out after ${MAX_POLL_MS / 1000}s`);
+          // Stop the job so it does not keep running (and billing) unattended.
+          fetch(`${SONIOX_BASE}/transcriptions/${tId}`, { method: "DELETE", headers }).catch(() => {});
           return { ok: false, error: "polling_timeout" };
         }
 
@@ -180,7 +219,7 @@ serve(async (req) => {
 
       if (status === "error") {
         console.error(`soniox-transcribe: transcription failed. Full error response:`, JSON.stringify(lastPollData));
-        return { ok: false, transcriptionId: tId, error: `transcription_error: ${lastPollData.error_message || lastPollData.error || JSON.stringify(lastPollData)}` };
+        return { ok: false, transcriptionId: tId, error: "transcription_error" };
       }
 
       return { ok: true, transcriptionId: tId };
@@ -296,10 +335,7 @@ serve(async (req) => {
     );
   } catch (error) {
     console.error("soniox-transcribe error:", error);
-    let errorMessage = "Unknown error";
-    if (error instanceof Error) {
-      errorMessage = error.message;
-    }
+    const errorMessage = "transcription_error";
     return new Response(
       JSON.stringify({ text: null, sonioxUsed: false, reason: errorMessage }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }

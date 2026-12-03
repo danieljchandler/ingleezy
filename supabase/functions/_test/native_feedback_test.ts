@@ -36,8 +36,10 @@ function backend(options: {
       return json(
         session ?? {
           id: "cs_pack",
+          mode: "payment",
           payment_status: "paid",
           metadata: { user_id: USER, credits: "5" },
+          line_items: { data: [{ price: { id: "price_pack" } }] },
         },
       );
     },
@@ -145,6 +147,35 @@ Deno.test("native-feedback confirm refuses an unpaid or foreign session", async 
   );
   // A session paid by another account must never credit this one.
   assertEquals(foreign.status, 400);
+});
+
+Deno.test("native-feedback confirm refuses a session for another price or a subscription", async () => {
+  const paid = { payment_status: "paid", metadata: { user_id: USER, credits: "5" } };
+  const wrongPrice = await call(
+    { action: "confirm", sessionId: "cs_pack" },
+    backend({ session: { ...paid, mode: "payment", line_items: { data: [{ price: { id: "price_cheap" } }] } } }),
+  );
+  assertEquals(wrongPrice.status, 400);
+
+  const subscription = await call(
+    { action: "confirm", sessionId: "cs_pack" },
+    backend({ session: { ...paid, mode: "subscription", line_items: { data: [{ price: { id: "price_pack" } }] } } }),
+  );
+  assertEquals(subscription.status, 400);
+});
+
+Deno.test("native-feedback purchase never builds return URLs from a foreign Origin", async () => {
+  const fn = await loadFunction("native-feedback", {
+    upstreams: backend(),
+    env: { STRIPE_FEEDBACK_PACK_PRICE: "price_pack", STRIPE_SECRET_KEY: "sk_fixture" },
+  });
+  try {
+    await fn.handler(jsonRequest("native-feedback", { action: "purchase" }, { origin: "https://evil.example" }));
+    const body = fn.calls.find((c) => c.url.includes("checkout/sessions"))?.body ?? "";
+    assert(!decodeURIComponent(body).includes("evil.example"));
+  } finally {
+    fn.restore();
+  }
 });
 
 Deno.test("native-feedback turns anonymous callers away", async () => {

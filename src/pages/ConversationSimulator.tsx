@@ -16,6 +16,7 @@ import { splitLatinRuns } from "@/lib/latinRuns";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { showCapToastIfLimited } from "@/lib/handleCapResponse";
+import { FREECHAT_KEY_PREFIX } from "@/lib/storageKeys";
 import { streamChat, SseChatError } from "@/lib/sseChat";
 import {
   Loader2,
@@ -42,7 +43,6 @@ interface ChatMsg {
   streaming?: boolean;
 }
 
-const STORAGE_KEY = "ingleezy_freechat_v1";
 const STORAGE_TTL_MS = 4 * 60 * 60 * 1000;
 
 // Labels are what the learner reads; hints are the English prompt sent to the
@@ -95,9 +95,12 @@ export default function ConversationSimulator() {
   const cefr = (placementLevel || "A2").toUpperCase();
 
   // ── Persistence ──────────────────────────────────────────────────────────
+  const storageKey = user?.id ? `${FREECHAT_KEY_PREFIX}:${user.id}` : null;
+
   useEffect(() => {
+    if (!storageKey) return;
     try {
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(storageKey);
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed?.dialect !== activeDialect) return;
@@ -106,16 +109,17 @@ export default function ConversationSimulator() {
       if (typeof parsed.topic === "string") setTopic(parsed.topic);
     } catch {/* ignore */}
      
-  }, [activeDialect]);
+  }, [activeDialect, storageKey]);
 
   useEffect(() => {
+    if (!storageKey) return;
     try {
       localStorage.setItem(
-        STORAGE_KEY,
+        storageKey,
         JSON.stringify({ dialect: activeDialect, savedAt: Date.now(), messages, topic }),
       );
     } catch {/* ignore */}
-  }, [messages, activeDialect, topic]);
+  }, [messages, activeDialect, topic, storageKey]);
 
   // The page scrolls, not a box inside it, so follow the newest message down.
   useEffect(() => {
@@ -351,7 +355,7 @@ export default function ConversationSimulator() {
     audioRef.current?.pause();
     setMessages([]);
     setTopic(DEFAULT_TOPIC);
-    try { localStorage.removeItem(STORAGE_KEY); } catch {/* ignore */}
+    try { if (storageKey) localStorage.removeItem(storageKey); } catch {/* ignore */}
   };
 
   return (

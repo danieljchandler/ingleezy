@@ -1,9 +1,15 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { InputTooLargeError, boundedText, clampArray, clampText, inputTooLargeResponse } from "../_shared/inputLimits.ts";
 import { logEdgeError } from "../_shared/logError.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 import { chatTarget, missingAiKeyError } from "../_shared/aiGateway.ts";
+
+/** Shapes the client posts; every field is treated as untrusted and clamped. */
+interface WordDiff { status?: unknown; ref?: unknown; said?: unknown }
+interface ScoredPhoneme { phoneme?: unknown; accuracy?: unknown }
+interface ScoredWord { word?: unknown; accuracy?: unknown; errorType?: unknown; phonemes?: unknown }
 
 /**
  * The learner's L1, from either an Azure locale code or the canonical dialect
@@ -24,7 +30,7 @@ serve(async (req) => {
   }
 
   // Free-tier daily cap (anonymous → 401, paid/admin unlimited).
-  const cap = await enforceDailyCap(req, "pronunciation-feedback", 60, corsHeaders);
+  const cap = await enforceDailyCap(req, "pronunciation-feedback", 60, corsHeaders, { standard: 180, allin: 360 });
   if (cap.limited) return cap.response;
 
   try {
@@ -40,7 +46,11 @@ serve(async (req) => {
     //    exact words the native speaker said in this clip. ──────────────────
     let prompt: string;
     if (mode === "shadow") {
-      const { referenceText, recognizedText, closeness, wordDiffs, locale, dialect: shadowDialect } = payload;
+      const { closeness, locale, dialect: shadowDialect } = payload;
+      // A clip's reference line is short; refuse rather than score against a cut-off one.
+      const referenceText = boundedText(payload.referenceText, "referenceText", 1000);
+      const recognizedText = clampText(payload.recognizedText, 1000);
+      const wordDiffs = clampArray<WordDiff>(payload.wordDiffs, 100);
       if (!referenceText) {
         return new Response(JSON.stringify({ error: "referenceText is required" }), {
           status: 400,
@@ -48,8 +58,9 @@ serve(async (req) => {
         });
       }
 
-      const diffSummary = (Array.isArray(wordDiffs) ? wordDiffs : [])
-        .map((d: any) => {
+      const diffSummary = wordDiffs
+        .map((raw: WordDiff) => {
+          const d = { status: raw?.status, ref: clampText(raw?.ref, 60), said: clampText(raw?.said, 60) };
           if (d.status === "match") return null;
           if (d.status === "missing") return `missed "${d.ref}"`;
           if (d.status === "extra") return `added "${d.said}"`;
@@ -86,7 +97,9 @@ ${diffSummary ? `Differences from the clip: ${diffSummary}.` : "The words matche
 Give exactly 2-3 short, actionable tips (one sentence each) to help them match the native clip more closely. Reference the specific Arabic words/sounds they missed or changed. Be encouraging but specific. If they matched well, give tips on rhythm/intonation. Do not repeat the score.`;
     } else {
       // ── Legacy Azure-scores mode (unchanged). ──────────────────────────────
-      const { word_arabic, word_english, scores, dialect } = payload;
+      const { scores, dialect } = payload;
+      const word_arabic = clampText(payload.word_arabic, 300);
+      const word_english = clampText(payload.word_english, 200);
 
       if (!scores) {
         return new Response(JSON.stringify({ error: "scores is required" }), {
@@ -98,13 +111,13 @@ Give exactly 2-3 short, actionable tips (one sentence each) to help them match t
       const isSingleWord = (word_arabic || "").trim().split(/\s+/).length === 1;
 
     // Build a concise summary of the scores for the prompt
-    const wordBreakdown = (scores.words || [])
-      .map((w: any) => {
-        const phonemeDetail = (w.phonemes || [])
-          .filter((p: any) => p.accuracy < 70)
-          .map((p: any) => `${p.phoneme}(${Math.round(p.accuracy)})`)
+    const wordBreakdown = clampArray<ScoredWord>(scores.words, 60)
+      .map((w: ScoredWord) => {
+        const phonemeDetail = clampArray<ScoredPhoneme>(w.phonemes, 40)
+          .filter((p: ScoredPhoneme) => Number(p.accuracy) < 70)
+          .map((p: ScoredPhoneme) => `${clampText(p.phoneme, 20)}(${Math.round(Number(p.accuracy))})`)
           .join(", ");
-        return `"${w.word}" accuracy=${Math.round(w.accuracy)} error=${w.errorType}${phonemeDetail ? ` weak_phonemes=[${phonemeDetail}]` : ""}`;
+        return `"${clampText(w.word, 60)}" accuracy=${Math.round(Number(w.accuracy))} error=${clampText(w.errorType, 30)}${phonemeDetail ? ` weak_phonemes=[${phonemeDetail}]` : ""}`;
       })
       .join("\n");
 
@@ -117,7 +130,7 @@ Here are their Azure Speech Assessment scores:
 - Accuracy: ${Math.round(scores.accuracy)}/100
 - Fluency: ${Math.round(scores.fluency)}/100
 - Completeness: ${Math.round(scores.completeness)}/100
-- Recognized text: "${scores.recognizedText}"
+- Recognized text: "${clampText(scores.recognizedText, 500)}"
 
 Per-word breakdown:
 ${wordBreakdown || "N/A"}
@@ -203,6 +216,7 @@ Give exactly 2-3 short, actionable tips (one sentence each) to improve their pro
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
+    if (e instanceof InputTooLargeError) return inputTooLargeResponse(e, corsHeaders);
     console.error("pronunciation-feedback error:", e);
     await logEdgeError("pronunciation-feedback", e);
     return new Response(

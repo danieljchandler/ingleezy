@@ -7,6 +7,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { getDialectIdentity, getDialectVocabRules, getDialectLabel } from "../_shared/dialectHelpers.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
+import { DIALECTS, lastTurns, oneOf } from "../_shared/inputLimits.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 
 
@@ -87,7 +88,11 @@ serve(async (req) => {
   if (cap.limited) return cap.response;
 
   try {
-    const { messages, dialect = "Gulf" } = await req.json();
+    const body = await req.json();
+    // Preserve `undefined` when `messages` is omitted (pinned by robustness_test.ts);
+    // bound arrays to the last 20 turns of <= 4000 chars each.
+    const messages = Array.isArray(body?.messages) ? lastTurns(body.messages, 20, 4000) : body?.messages;
+    const dialect = oneOf(body?.dialect, DIALECTS, "Gulf");
     const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY");
     if (!GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
 
