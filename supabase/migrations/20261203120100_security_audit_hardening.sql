@@ -5,10 +5,10 @@
 -- target relation before altering it and is idempotent.
 
 -- ── D1: leaderboard_profiles read-only + institution masking + security_barrier ─
--- Ingleezy already kept security_invoker = true (20260529154932), so keep
--- security_invoker = true while adding security_barrier = true, masking
--- institution_id / custom_institution when show_institution is false, and
--- revoking write privileges from PUBLIC, anon, and authenticated.
+-- security_invoker = false so callers can read opted-in learners' rows while
+-- profiles RLS stays closed; security_barrier prevents filter pushdown leaks;
+-- institution_id / custom_institution are masked when show_institution is false;
+-- write privileges are revoked from PUBLIC, anon, and authenticated.
 DO $$
 BEGIN
   IF to_regclass('public.profiles') IS NULL THEN
@@ -18,7 +18,7 @@ BEGIN
 
   EXECUTE $v$
     CREATE OR REPLACE VIEW public.leaderboard_profiles
-      WITH (security_invoker = true, security_barrier = true) AS
+      WITH (security_invoker = false, security_barrier = true) AS
       SELECT user_id,
              display_name,
              avatar_url,
@@ -28,7 +28,7 @@ BEGIN
         FROM public.profiles
        WHERE show_on_leaderboard = true
   $v$;
-  EXECUTE 'ALTER VIEW public.leaderboard_profiles SET (security_invoker = true, security_barrier = true)';
+  EXECUTE 'ALTER VIEW public.leaderboard_profiles SET (security_invoker = false, security_barrier = true)';
 
   REVOKE ALL ON public.leaderboard_profiles FROM PUBLIC, anon, authenticated;
   GRANT SELECT ON public.leaderboard_profiles TO anon, authenticated;
@@ -156,6 +156,10 @@ BEGIN
             OR NEW.challenger_played_at IS DISTINCT FROM OLD.challenger_played_at) THEN
       RAISE EXCEPTION 'The challenger has already played this battle' USING ERRCODE = '42501';
     END IF;
+    IF NEW.challenger_score IS DISTINCT FROM OLD.challenger_score
+       OR NEW.challenger_time_ms IS DISTINCT FROM OLD.challenger_time_ms THEN
+      NEW.challenger_played_at := COALESCE(NEW.challenger_played_at, now());
+    END IF;
     RETURN NEW;
   END IF;
 
@@ -173,6 +177,9 @@ BEGIN
     END IF;
 
     IF NEW.status = 'completed' THEN
+      IF OLD.challenger_played_at IS NULL THEN
+        RAISE EXCEPTION 'Cannot complete battle before challenger has played' USING ERRCODE = '42501';
+      END IF;
       _ch_score := COALESCE(OLD.challenger_score, 0);
       _ch_time := OLD.challenger_time_ms;
       _op_score := COALESCE(NEW.opponent_score, 0);
@@ -259,7 +266,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.discover_videos
       ADD CONSTRAINT discover_videos_embed_url_https_known_host
-      CHECK (embed_url IS NULL OR embed_url ~* '^https://([a-z0-9-]+\.)*(youtube\.com|youtube-nocookie\.com|youtu\.be|tiktok\.com|instagram\.com)([/?#:]|$)')
+      CHECK (embed_url IS NULL OR embed_url ~* '^https://([a-z0-9-]+\.)*(youtube\.com|youtube-nocookie\.com|youtu\.be|tiktok\.com|instagram\.com)(:[0-9]+)?([/?#]|$)')
       NOT VALID;
   END IF;
 END;
@@ -280,7 +287,7 @@ BEGIN
   ) THEN
     ALTER TABLE public.beta_feedback
       ADD CONSTRAINT beta_feedback_route_same_origin_path
-      CHECK (route IS NULL OR route ~ '^/([^/\\]|$)')
+      CHECK (route IS NULL OR (route ~ '^/([^/\\]|$)' AND route !~ '[[:cntrl:]]'))
       NOT VALID;
   END IF;
 END;

@@ -321,24 +321,34 @@ describe.skipIf(!DATABASE_URL)("review bookkeeping functions", () => {
   });
 });
 
+/** Shared helpers for the psql-backed security replay blocks below. */
+function runSql(query: string): string {
+  return execFileSync(
+    "psql",
+    [DATABASE_URL!, "-q", "-v", "ON_ERROR_STOP=1", "-At", "-c", query],
+    { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+  ).trim();
+}
+
+const sqlLines = (out: string) => (out ? out.split("\n") : []);
+
+const setClaims = (claims: Record<string, string>) =>
+  `DO $$ BEGIN PERFORM set_config('request.jwt.claims', '${JSON.stringify(claims)}', true); END $$;`;
+
+const asAuthUser = (id: string) => setClaims({ sub: id, role: "authenticated" });
+
+const attemptSql = (what: string, call: string) => `
+  DO $$ BEGIN ${call}; INSERT INTO outcomes VALUES ('${what}:ok');
+  EXCEPTION WHEN OTHERS THEN INSERT INTO outcomes VALUES ('${what}:' || SQLSTATE); END $$;`;
+
 /**
  * has_role closed to anon and restricted to the caller's own user_id
  * (20261203120000_has_role_closed_and_caller_only.sql, ported from Hikaya
  * 20261012130000 and 20261017130000).
  */
 describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => {
-  const sql = (query: string) =>
-    execFileSync(
-      "psql",
-      [DATABASE_URL!, "-q", "-v", "ON_ERROR_STOP=1", "-At", "-c", query],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-    ).trim();
-  const lines = (out: string) => (out ? out.split("\n") : []);
-  const as = (id: string) =>
-    `SELECT set_config('request.jwt.claims', '{"sub":"${id}","role":"authenticated"}', true);`;
-
   it("is executable by signed-in callers and the service role, and by no visitor and not through PUBLIC", () => {
-    const out = sql(`
+    const out = runSql(`
       SELECT 'grants:' ||
         has_function_privilege('anon', 'public.has_role(uuid, public.app_role)', 'EXECUTE') || ':' ||
         has_function_privilege('authenticated', 'public.has_role(uuid, public.app_role)', 'EXECUTE') || ':' ||
@@ -346,22 +356,22 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
       SELECT 'public:' || count(*) FROM pg_proc p, aclexplode(p.proacl) a
         WHERE p.oid = 'public.has_role(uuid, public.app_role)'::regprocedure AND a.grantee = 0;
     `);
-    expect(lines(out)).toEqual(["grants:false:true:true", "public:0"]);
+    expect(sqlLines(out)).toEqual(["grants:false:true:true", "public:0"]);
   });
 
   it("still lets a visitor be asked whether they are an admin: is_admin() runs with its owner's rights", () => {
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       SET LOCAL ROLE anon;
       SELECT 'visitor:' || public.is_admin();
       RESET ROLE;
       ROLLBACK;
     `);
-    expect(lines(out)).toContain("visitor:false");
+    expect(sqlLines(out)).toContain("visitor:false");
   });
 
   it("has the three bible_lessons write policies for signed-in callers through is_admin()", () => {
-    const out = sql(`
+    const out = runSql(`
       SELECT 'policy:' || polname || ':' || polcmd::text || ':' ||
              coalesce((SELECT string_agg(rolname, ',') FROM pg_roles WHERE oid = ANY (polroles)), 'public') || ':' ||
              (e ~ 'is_admin') || ':' || (e ~ 'has_role')
@@ -370,7 +380,7 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
                WHERE polrelid = 'public.bible_lessons'::regclass AND polcmd IN ('a', 'w', 'd')) policies
         ORDER BY polname;
     `);
-    expect(lines(out)).toEqual([
+    expect(sqlLines(out)).toEqual([
       "policy:Admins can delete bible lessons:d:authenticated:true:false",
       "policy:Admins can insert bible lessons:a:authenticated:true:false",
       "policy:Admins can update bible lessons:w:authenticated:true:false",
@@ -378,7 +388,7 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
   });
 
   it("is called by no function that runs with its caller's rights, which the policy dependency check cannot see", () => {
-    const out = sql(`
+    const out = runSql(`
       SELECT 'invoker:' || p.oid::regprocedure
         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
        WHERE n.nspname NOT IN ('pg_catalog', 'information_schema') AND p.prokind = 'f'
@@ -391,9 +401,9 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
          AND p.proowner <> (SELECT proowner FROM pg_proc WHERE oid = 'public.has_role(uuid, public.app_role)'::regprocedure)
        ORDER BY 1;
     `);
-    expect(lines(out).filter(Boolean)).toEqual([]);
+    expect(sqlLines(out).filter(Boolean)).toEqual([]);
 
-    const seen = sql(`
+    const seen = runSql(`
       SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace
        WHERE n.nspname = 'public' AND p.prokind = 'f' AND p.prosecdef
          AND pg_get_functiondef(p.oid) ~* '\\mhas_role"?\\s*\\(' AND p.proname = 'is_admin';
@@ -410,7 +420,7 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
     const insert = (title: string) =>
       `INSERT INTO public.bible_lessons (title, book_usfm, book_name, chapter, created_by)
          VALUES ('${title}', 'GEN', 'Genesis', 1, '${admin}')`;
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       INSERT INTO auth.users (id) VALUES ('${admin}'), ('${learner}') ON CONFLICT DO NOTHING;
       INSERT INTO public.user_roles (user_id, role) VALUES ('${admin}', 'admin');
@@ -421,11 +431,11 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
         VALUES ('00000000-0000-4000-8000-0000000000b3', 'seed', 'GEN', 'Genesis', 1, '${admin}');
 
       SET LOCAL ROLE authenticated;
-      ${as(admin)}
+      ${asAuthUser(admin)}
       ${attempt("admin-insert", insert("by admin"))}
       ${attempt("admin-update", "UPDATE public.bible_lessons SET title = 'edited' WHERE id = '00000000-0000-4000-8000-0000000000b3'; IF NOT FOUND THEN RAISE EXCEPTION 'nothing updated'; END IF")}
       ${attempt("admin-delete", "DELETE FROM public.bible_lessons WHERE id = '00000000-0000-4000-8000-0000000000b3'; IF NOT FOUND THEN RAISE EXCEPTION 'nothing deleted'; END IF")}
-      ${as(learner)}
+      ${asAuthUser(learner)}
       ${attempt("learner-insert", insert("by learner"))}
       RESET ROLE;
       SET LOCAL ROLE anon;
@@ -435,7 +445,7 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
       SELECT 'outcome:' || what FROM outcomes;
       ROLLBACK;
     `);
-    const outcomes = lines(out).filter((line) => line.startsWith("outcome:"));
+    const outcomes = sqlLines(out).filter((line) => line.startsWith("outcome:"));
     expect(outcomes).toEqual([
       "outcome:admin-insert:ok",
       "outcome:admin-update:ok",
@@ -454,14 +464,14 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
       VALUES ('${admin}', 'admin'), ('${otherAdmin}', 'admin'), ('${learner}', 'complimentary');`;
 
   it("tells a signed-in caller about themselves and tells them nothing about anyone else", () => {
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       ${seedRoles}
       SET LOCAL ROLE authenticated;
-      ${as(admin)}
+      ${asAuthUser(admin)}
       SELECT 'admin-self:' || public.has_role('${admin}', 'admin');
       SELECT 'admin-asks-other:' || public.has_role('${otherAdmin}', 'admin');
-      ${as(learner)}
+      ${asAuthUser(learner)}
       SELECT 'learner-self-held:' || public.has_role('${learner}', 'complimentary');
       SELECT 'learner-self-not:' || public.has_role('${learner}', 'admin');
       SELECT 'learner-asks-admin:' || public.has_role('${admin}', 'admin');
@@ -469,7 +479,7 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
       RESET ROLE;
       ROLLBACK;
     `);
-    expect(lines(out).filter((line) => /^(admin|learner)-/.test(line))).toEqual([
+    expect(sqlLines(out).filter((line) => /^(admin|learner)-/.test(line))).toEqual([
       "admin-self:true",
       "admin-asks-other:false",
       "learner-self-held:true",
@@ -480,37 +490,37 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
   });
 
   it("still answers about anyone when nobody is signed in: the service role and a session on the database", () => {
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       ${seedRoles}
       SET LOCAL ROLE service_role;
-      SELECT set_config('request.jwt.claims', '{"role":"service_role"}', true);
+      ${setClaims({ role: "service_role" })}
       SELECT 'service:' || public.has_role('${admin}', 'admin') || ':' || public.has_role('${learner}', 'admin');
       RESET ROLE;
       RESET request.jwt.claims;
       SELECT 'database:' || public.has_role('${admin}', 'admin') || ':' || public.has_role('${learner}', 'admin');
       ROLLBACK;
     `);
-    expect(lines(out)).toEqual(expect.arrayContaining(["service:true:false", "database:true:false"]));
+    expect(sqlLines(out)).toEqual(expect.arrayContaining(["service:true:false", "database:true:false"]));
   });
 
   it("still tells the wrappers built on it what they ask for the caller", () => {
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       ${seedRoles}
       SET LOCAL ROLE authenticated;
-      ${as(admin)}
+      ${asAuthUser(admin)}
       SELECT 'wrapper-admin:' || public.is_admin() || ':' || public.has_bible_access();
-      ${as(learner)}
+      ${asAuthUser(learner)}
       SELECT 'wrapper-learner:' || public.is_admin() || ':' || public.has_bible_access();
       RESET ROLE;
       ROLLBACK;
     `);
-    expect(lines(out)).toEqual(expect.arrayContaining(["wrapper-admin:true:true", "wrapper-learner:false:false"]));
+    expect(sqlLines(out)).toEqual(expect.arrayContaining(["wrapper-admin:true:true", "wrapper-learner:false:false"]));
   });
 
   it("is asked with an id other than auth.uid() by nothing but the server-only user_has_bible_access", () => {
-    const out = sql(`
+    const out = runSql(`
       WITH hr AS (SELECT 'public.has_role(uuid, public.app_role)'::regprocedure AS oid),
       pat AS (SELECT '\\m(has_role|user_has_bible_access)"?\\s*\\(\\s*(?!\\(?\\s*(select\\s+)?auth\\.uid\\(\\))'::text AS re)
       SELECT 'caller:' || what FROM (
@@ -543,11 +553,11 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
         SELECT 'constraint ' || conname FROM pg_constraint, pat WHERE pg_get_constraintdef(oid) ~* pat.re
       ) found ORDER BY 1;
     `);
-    expect(lines(out).filter(Boolean)).toEqual(["caller:function public.user_has_bible_access"]);
+    expect(sqlLines(out).filter(Boolean)).toEqual(["caller:function public.user_has_bible_access"]);
   });
 
   it("does not flag the (select auth.uid()) idiom, or a caller of user_has_bible_access that passes another id", () => {
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       CREATE FUNCTION public.zz_wrapped() RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER AS
         $f$ SELECT public.has_role((SELECT auth.uid()), 'admin') $f$;
@@ -559,7 +569,7 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
        ORDER BY 1;
       ROLLBACK;
     `);
-    expect(lines(out).filter((line) => line.startsWith("flagged:"))).toEqual(["flagged:zz_other"]);
+    expect(sqlLines(out).filter((line) => line.startsWith("flagged:"))).toEqual(["flagged:zz_other"]);
   });
 });
 
@@ -569,23 +579,10 @@ describe.skipIf(!DATABASE_URL)("has_role closed to anon and caller-only", () => 
  * 20261107120000_security_audit_hardening.sql).
  */
 describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
-  const sql = (query: string) =>
-    execFileSync(
-      "psql",
-      [DATABASE_URL!, "-q", "-v", "ON_ERROR_STOP=1", "-At", "-c", query],
-      { encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
-    ).trim();
-  const as = (id: string) =>
-    `SELECT set_config('request.jwt.claims', '{"sub":"${id}","role":"authenticated"}', true);`;
-  const lines = (out: string) => (out ? out.split("\n") : []);
-  const attempt = (what: string, call: string) => `
-    DO $$ BEGIN ${call}; INSERT INTO outcomes VALUES ('${what}:ok');
-    EXCEPTION WHEN OTHERS THEN INSERT INTO outcomes VALUES ('${what}:' || SQLSTATE); END $$;`;
-
-  it("D1: leaderboard_profiles is read-only to visitors and learners, keeps security_invoker/security_barrier, and masks hidden institutions", () => {
+  it("D1: leaderboard_profiles is read-only to visitors and learners, uses security_invoker=false with security_barrier=true, and masks hidden institutions", () => {
     const open = "00000000-0000-4000-8000-0000000000f1";
     const hidden = "00000000-0000-4000-8000-0000000000f2";
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       SET LOCAL session_replication_role = replica;
       INSERT INTO public.profiles (user_id, display_name, show_on_leaderboard, show_institution, custom_institution)
@@ -596,30 +593,26 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
       GRANT ALL ON outcomes TO anon, authenticated;
 
       SET LOCAL ROLE anon;
-      ${attempt("anon-update", `UPDATE public.leaderboard_profiles SET display_name = 'pwned'`)}
-      ${attempt("anon-delete", `DELETE FROM public.leaderboard_profiles`)}
-      ${attempt("anon-insert", `INSERT INTO public.leaderboard_profiles (user_id, display_name) VALUES (gen_random_uuid(), 'x')`)}
-      ${attempt("anon-read", `PERFORM 1 FROM public.leaderboard_profiles`)}
+      ${attemptSql("anon-update", `UPDATE public.leaderboard_profiles SET display_name = 'pwned'`)}
+      ${attemptSql("anon-delete", `DELETE FROM public.leaderboard_profiles`)}
+      ${attemptSql("anon-insert", `INSERT INTO public.leaderboard_profiles (user_id, display_name) VALUES (gen_random_uuid(), 'x')`)}
+      ${attemptSql("anon-read", `PERFORM 1 FROM public.leaderboard_profiles`)}
       RESET ROLE;
       SET LOCAL ROLE authenticated;
-      ${as(open)}
-      ${attempt("auth-update", `UPDATE public.leaderboard_profiles SET display_name = 'pwned'`)}
-      ${attempt("auth-delete", `DELETE FROM public.leaderboard_profiles`)}
-      ${attempt("auth-read", `PERFORM 1 FROM public.leaderboard_profiles`)}
-      ${as(hidden)}
-      SELECT 'self-hidden:' || display_name || ':' || coalesce(custom_institution, '-') || ':' || show_institution
-        FROM public.leaderboard_profiles WHERE user_id = '${hidden}';
-      RESET ROLE;
+      ${asAuthUser(open)}
+      ${attemptSql("auth-update", `UPDATE public.leaderboard_profiles SET display_name = 'pwned'`)}
+      ${attemptSql("auth-delete", `DELETE FROM public.leaderboard_profiles`)}
+      ${attemptSql("auth-read", `PERFORM 1 FROM public.leaderboard_profiles`)}
       SELECT 'seen:' || display_name || ':' || coalesce(custom_institution, '-') || ':' || show_institution
         FROM public.leaderboard_profiles WHERE user_id IN ('${open}', '${hidden}') ORDER BY display_name;
+      RESET ROLE;
       SELECT 'profiles:' || string_agg(display_name, ',' ORDER BY display_name) FROM public.profiles WHERE user_id IN ('${open}', '${hidden}');
       SELECT 'opts:' || array_to_string(reloptions, ',') FROM pg_class WHERE oid = 'public.leaderboard_profiles'::regclass;
       SELECT 'outcome:' || what FROM outcomes;
       ROLLBACK;
     `);
-    const rows = lines(out);
-    expect(rows.filter((line) => /^(outcome|seen|self-hidden|profiles):/.test(line))).toEqual([
-      "self-hidden:Hidden:-:false",
+    const rows = sqlLines(out);
+    expect(rows.filter((line) => /^(outcome|seen|profiles):/.test(line))).toEqual([
       "seen:Hidden:-:false",
       "seen:Open:Open School:true",
       "profiles:Hidden,Open",
@@ -632,14 +625,14 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
       "outcome:auth-read:ok",
     ]);
     const optsLine = rows.find((line) => line.startsWith("opts:")) ?? "";
-    expect(optsLine).toContain("security_invoker=true");
+    expect(optsLine).toContain("security_invoker=false");
     expect(optsLine).toContain("security_barrier=true");
   });
 
   it("D2: only the system buckets are listable by everyone; the user buckets list to their owner's folder alone", () => {
     const me = "00000000-0000-4000-8000-0000000000f3";
     const you = "00000000-0000-4000-8000-0000000000f4";
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       GRANT SELECT ON storage.objects TO anon, authenticated;
       INSERT INTO storage.objects (bucket_id, name) VALUES
@@ -651,12 +644,12 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
       SELECT 'anon:' || coalesce(string_agg(bucket_id, ',' ORDER BY bucket_id), '') FROM storage.objects;
       RESET ROLE;
       SET LOCAL ROLE authenticated;
-      ${as(me)}
+      ${asAuthUser(me)}
       SELECT 'me:' || coalesce(string_agg(bucket_id || '/' || name, ',' ORDER BY bucket_id, name), '') FROM storage.objects;
       RESET ROLE;
       ROLLBACK;
     `);
-    expect(lines(out).filter((line) => /^(anon|me):/.test(line))).toEqual([
+    expect(sqlLines(out).filter((line) => /^(anon|me):/.test(line))).toEqual([
       "anon:audio,flashcard-audio,flashcard-images",
       `me:audio/a.mp3,avatars/${me}/me.png,flashcard-audio/a.mp3,flashcard-images/a.png,tutor-audio-clips/${me}/mine.wav`,
     ]);
@@ -667,7 +660,7 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
     const admin = "00000000-0000-4000-8000-0000000000d2";
     const episode = "00000000-0000-4000-8000-0000000000d3";
     const refusedMake = "00000000-0000-4000-8000-0000000000d5";
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       SELECT 'play_count:' ||
         has_column_privilege('authenticated', 'public.listen_episodes', 'play_count', 'UPDATE') || ':' ||
@@ -697,23 +690,23 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
       GRANT ALL ON outcomes TO authenticated;
 
       SET LOCAL ROLE authenticated;
-      ${as(creator)}
-      ${attempt("creator-patch-count", `UPDATE public.listen_episodes SET play_count = 999999 WHERE id = '${episode}'`)}
-      ${attempt("creator-rename", `UPDATE public.listen_episodes SET title = 'Renamed' WHERE id = '${episode}'`)}
-      ${attempt("creator-script", `UPDATE public.listen_episodes SET script = '[]'::jsonb WHERE id = '${episode}'`)}
-      ${attempt("creator-make", `INSERT INTO public.listen_episodes (id, creator_id, dialect, format, topic, length_bucket, title)
+      ${asAuthUser(creator)}
+      ${attemptSql("creator-patch-count", `UPDATE public.listen_episodes SET play_count = 999999 WHERE id = '${episode}'`)}
+      ${attemptSql("creator-rename", `UPDATE public.listen_episodes SET title = 'Renamed' WHERE id = '${episode}'`)}
+      ${attemptSql("creator-script", `UPDATE public.listen_episodes SET script = '[]'::jsonb WHERE id = '${episode}'`)}
+      ${attemptSql("creator-make", `INSERT INTO public.listen_episodes (id, creator_id, dialect, format, topic, length_bucket, title)
           VALUES ('${refusedMake}', '${creator}', 'Gulf', 'story', 'souq', 'short', 'Mine')`)}
-      ${as(admin)}
-      ${attempt("admin-rename", `UPDATE public.listen_episodes SET title = 'Moderated' WHERE id = '${episode}'`)}
-      ${as(creator)}
-      ${attempt("creator-read", `PERFORM 1 FROM public.listen_episodes WHERE id = '${episode}'; IF NOT FOUND THEN RAISE EXCEPTION 'unreadable'; END IF`)}
-      ${attempt("creator-delete", `DELETE FROM public.listen_episodes WHERE id = '${episode}'; IF NOT FOUND THEN RAISE EXCEPTION 'nothing deleted'; END IF`)}
+      ${asAuthUser(admin)}
+      ${attemptSql("admin-rename", `UPDATE public.listen_episodes SET title = 'Moderated' WHERE id = '${episode}'`)}
+      ${asAuthUser(creator)}
+      ${attemptSql("creator-read", `PERFORM 1 FROM public.listen_episodes WHERE id = '${episode}'; IF NOT FOUND THEN RAISE EXCEPTION 'unreadable'; END IF`)}
+      ${attemptSql("creator-delete", `DELETE FROM public.listen_episodes WHERE id = '${episode}'; IF NOT FOUND THEN RAISE EXCEPTION 'nothing deleted'; END IF`)}
       RESET ROLE;
       SELECT 'outcome:' || what FROM outcomes;
       SELECT 'refused:' || count(*) FROM public.listen_episodes WHERE id = '${refusedMake}';
       ROLLBACK;
     `);
-    expect(lines(out)).toEqual([
+    expect(sqlLines(out)).toEqual([
       "play_count:false:false:false:false:true:true",
       "writable:0",
       "policies:0",
@@ -731,23 +724,23 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
 
   it("D4: a learner cannot write their own streak, and can still read it", () => {
     const user = "00000000-0000-4000-8000-0000000000f5";
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       INSERT INTO auth.users (id) VALUES ('${user}') ON CONFLICT DO NOTHING;
       INSERT INTO public.review_streaks (user_id, current_streak, longest_streak) VALUES ('${user}', 2, 3);
       CREATE TEMP TABLE outcomes (what text);
       GRANT ALL ON outcomes TO authenticated;
       SET LOCAL ROLE authenticated;
-      ${as(user)}
-      ${attempt("update", `UPDATE public.review_streaks SET current_streak = 999, longest_streak = 999 WHERE user_id = '${user}'`)}
-      ${attempt("insert", `INSERT INTO public.review_streaks (user_id, current_streak) VALUES (gen_random_uuid(), 5)`)}
-      ${attempt("read", `PERFORM 1 FROM public.review_streaks WHERE user_id = '${user}'; IF NOT FOUND THEN RAISE EXCEPTION 'unreadable'; END IF`)}
+      ${asAuthUser(user)}
+      ${attemptSql("update", `UPDATE public.review_streaks SET current_streak = 999, longest_streak = 999 WHERE user_id = '${user}'`)}
+      ${attemptSql("insert", `INSERT INTO public.review_streaks (user_id, current_streak) VALUES (gen_random_uuid(), 5)`)}
+      ${attemptSql("read", `PERFORM 1 FROM public.review_streaks WHERE user_id = '${user}'; IF NOT FOUND THEN RAISE EXCEPTION 'unreadable'; END IF`)}
       RESET ROLE;
       SELECT 'outcome:' || what FROM outcomes;
       SELECT 'streak:' || current_streak || ':' || longest_streak FROM public.review_streaks WHERE user_id = '${user}';
       ROLLBACK;
     `);
-    expect(lines(out).filter((line) => /^(outcome|streak):/.test(line))).toEqual([
+    expect(sqlLines(out).filter((line) => /^(outcome|streak):/.test(line))).toEqual([
       "outcome:update:42501",
       "outcome:insert:42501",
       "outcome:read:ok",
@@ -755,7 +748,7 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
     ]);
   });
 
-  it("D4: a battle's opponent cannot touch the challenger's result, and the winner is worked out by the database", () => {
+  it("D4: a battle's opponent cannot touch the challenger's result, cannot complete before challenger plays, and the winner is worked out by the database", () => {
     const challenger = "00000000-0000-4000-8000-0000000000f6";
     const opponent = "00000000-0000-4000-8000-0000000000f7";
     const stranger = "00000000-0000-4000-8000-0000000000f8";
@@ -764,7 +757,7 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
       `UPDATE public.vocab_battles SET opponent_score = ${score}, opponent_time_ms = ${time},
          opponent_played_at = now(), status = 'completed', winner_id = '${claimed}', completed_at = now()
        WHERE id = '${id}'`;
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       INSERT INTO auth.users (id) VALUES ('${challenger}'), ('${opponent}'), ('${stranger}') ON CONFLICT DO NOTHING;
       GRANT SELECT, INSERT, UPDATE ON public.vocab_battles TO authenticated;
@@ -774,24 +767,27 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
         ('${battle(3)}', '${challenger}', '${opponent}', 5, 30000, now()),
         ('${battle(4)}', '${challenger}', '${opponent}', 5, 30000, now()),
         ('${battle(5)}', '${challenger}', '${opponent}', NULL, NULL, NULL),
-        ('${battle(6)}', '${challenger}', '${opponent}', 5, 30000, now());
+        ('${battle(6)}', '${challenger}', '${opponent}', 5, 30000, now()),
+        ('${battle(7)}', '${challenger}', '${opponent}', NULL, NULL, NULL);
       CREATE TEMP TABLE outcomes (what text);
       GRANT ALL ON outcomes TO authenticated;
       SET LOCAL ROLE authenticated;
 
-      ${as(opponent)}
-      ${attempt("opp-rewrites-challenger", `UPDATE public.vocab_battles SET challenger_score = 0 WHERE id = '${battle(1)}'`)}
-      ${attempt("opp-swaps-players", `UPDATE public.vocab_battles SET challenger_id = '${opponent}', opponent_id = '${challenger}' WHERE id = '${battle(1)}'`)}
-      ${attempt("opp-lower-claims-win", complete(battle(1), 3, 10000, opponent))}
-      ${attempt("opp-higher", complete(battle(2), 8, 90000, challenger))}
-      ${attempt("opp-tie-faster", complete(battle(3), 5, 20000, challenger))}
-      ${attempt("opp-tie-slower", complete(battle(4), 5, 40000, opponent))}
-      ${attempt("opp-vs-unplayed", complete(battle(5), 1, 40000, challenger))}
-      ${attempt("opp-edits-after", `UPDATE public.vocab_battles SET opponent_score = 99, winner_id = '${opponent}' WHERE id = '${battle(1)}'`)}
+      ${asAuthUser(opponent)}
+      ${attemptSql("opp-rewrites-challenger", `UPDATE public.vocab_battles SET challenger_score = 0 WHERE id = '${battle(1)}'`)}
+      ${attemptSql("opp-swaps-players", `UPDATE public.vocab_battles SET challenger_id = '${opponent}', opponent_id = '${challenger}' WHERE id = '${battle(1)}'`)}
+      ${attemptSql("opp-lower-claims-win", complete(battle(1), 3, 10000, opponent))}
+      ${attemptSql("opp-higher", complete(battle(2), 8, 90000, challenger))}
+      ${attemptSql("opp-tie-faster", complete(battle(3), 5, 20000, challenger))}
+      ${attemptSql("opp-tie-slower", complete(battle(4), 5, 40000, opponent))}
+      ${attemptSql("opp-vs-unplayed", complete(battle(5), 1, 40000, challenger))}
+      ${attemptSql("opp-edits-after", `UPDATE public.vocab_battles SET opponent_score = 99, winner_id = '${opponent}' WHERE id = '${battle(1)}'`)}
 
-      ${as(challenger)}
-      ${attempt("chal-sets-winner", `UPDATE public.vocab_battles SET winner_id = '${challenger}', status = 'completed' WHERE id = '${battle(6)}'`)}
-      ${attempt("chal-rewrites-opponent", `UPDATE public.vocab_battles SET opponent_score = 0 WHERE id = '${battle(4)}'`)}
+      ${asAuthUser(challenger)}
+      ${attemptSql("chal-sets-winner", `UPDATE public.vocab_battles SET winner_id = '${challenger}', status = 'completed' WHERE id = '${battle(6)}'`)}
+      ${attemptSql("chal-rewrites-opponent", `UPDATE public.vocab_battles SET opponent_score = 0 WHERE id = '${battle(4)}'`)}
+      ${attemptSql("chal-omits-played-at", `UPDATE public.vocab_battles SET challenger_score = 4, challenger_time_ms = 25000 WHERE id = '${battle(7)}'`)}
+      ${attemptSql("chal-rewrites-score", `UPDATE public.vocab_battles SET challenger_score = 10 WHERE id = '${battle(7)}'`)}
       RESET ROLE;
       SELECT 'outcome:' || what FROM outcomes;
       SELECT 'result:' || right(id::text, 1) || ':' || status || ':' || coalesce(opponent_score::text, '-') || ':' ||
@@ -799,28 +795,31 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
         FROM public.vocab_battles ORDER BY id;
       ROLLBACK;
     `);
-    expect(lines(out).filter((line) => /^(outcome|result):/.test(line))).toEqual([
+    expect(sqlLines(out).filter((line) => /^(outcome|result):/.test(line))).toEqual([
       "outcome:opp-rewrites-challenger:42501",
       "outcome:opp-swaps-players:42501",
       "outcome:opp-lower-claims-win:ok",
       "outcome:opp-higher:ok",
       "outcome:opp-tie-faster:ok",
       "outcome:opp-tie-slower:ok",
-      "outcome:opp-vs-unplayed:ok",
+      "outcome:opp-vs-unplayed:42501",
       "outcome:opp-edits-after:42501",
       "outcome:chal-sets-winner:42501",
       "outcome:chal-rewrites-opponent:42501",
+      "outcome:chal-omits-played-at:ok",
+      "outcome:chal-rewrites-score:42501",
       "result:1:completed:3:challenger",
       "result:2:completed:8:opponent",
       "result:3:completed:5:opponent",
       "result:4:completed:5:challenger",
-      "result:5:completed:1:opponent",
+      "result:5:pending:-:none",
       "result:6:pending:-:none",
+      "result:7:pending:-:none",
     ]);
   });
 
   it("D4: the battle guard is a trigger function nobody can call", () => {
-    const out = sql(`
+    const out = runSql(`
       SELECT 'exec:' ||
         has_function_privilege('anon', 'public.guard_vocab_battle_update()', 'EXECUTE') || ':' ||
         has_function_privilege('authenticated', 'public.guard_vocab_battle_update()', 'EXECUTE');
@@ -856,23 +855,25 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
       ["video-http", video("http://www.youtube.com/embed/abc"), false],
       ["video-lookalike", video("https://youtube.com.evil.test/embed/abc"), false],
       ["video-userinfo", video("https://youtube.com@evil.test/embed/abc"), false],
+      ["video-userinfo-port", video("https://www.youtube.com:pw@evil.test/embed/x"), false],
       ["route-root", route("'/'"), true],
       ["route-path", route("'/review'"), true],
       ["route-null", route("NULL"), true],
       ["route-javascript", route("'javascript:alert(1)'"), false],
       ["route-protocol-relative", route("'//evil.test'"), false],
       ["route-backslash", route(String.raw`E'/\\evil.test'`), false],
+      ["route-tab", route(String.raw`E'/\t/evil.test'`), false],
       ["route-absolute", route("'https://evil.test'"), false],
     ];
-    const out = sql(`
+    const out = runSql(`
       BEGIN;
       SET LOCAL session_replication_role = replica;
       CREATE TEMP TABLE outcomes (what text);
-      ${cases.map(([what, call]) => attempt(what, call)).join("\n")}
+      ${cases.map(([what, call]) => attemptSql(what, call)).join("\n")}
       SELECT 'outcome:' || what FROM outcomes;
       ROLLBACK;
     `);
-    expect(lines(out).filter((line) => line.startsWith("outcome:"))).toEqual(
+    expect(sqlLines(out).filter((line) => line.startsWith("outcome:"))).toEqual(
       cases.map(([what, , admitted]) => `outcome:${what}:${admitted ? "ok" : "23514"}`),
     );
   });
