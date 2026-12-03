@@ -1,5 +1,3 @@
-import { cn } from "@/lib/utils";
-
 /**
  * The illustration set: six grainy 3D objects in firoza and gold, one per
  * thing the app does (a clip, a story, a conversation, the tutor, a streak,
@@ -8,30 +6,21 @@ import { cn } from "@/lib/utils";
  *
  * Always decorative: the label beside an object says what it is, so the
  * image carries no alt text of its own.
+ *
+ * Currently renders nothing (see below).
  */
 export type ArtName = "mic" | "bubbles" | "headphones" | "book" | "coffee" | "flame";
 
-export function Art({
-  name,
-  className,
-  eager = false,
-}: {
+export function Art(_props: {
   name: ArtName;
   className?: string;
   /** Load straight away: for art in the first screen of a page. */
   eager?: boolean;
 }) {
-  return (
-    <img
-      src={`/art/${name}.webp`}
-      alt=""
-      aria-hidden
-      width={640}
-      height={640}
-      loading={eager ? "eager" : "lazy"}
-      decoding="async"
-      draggable={false}
-      className={cn("select-none object-contain", className)}
-    />
-  );
+  // Retired with the 2026-12-03 rebrand ("Caption · Rec"): the teal and gold
+  // objects belong to the old palette, and the new look leans on type,
+  // caption chips and video instead. Every call site renders nothing until a
+  // new set exists or the call sites are removed; the files stay in
+  // public/art for now.
+  return null;
 }

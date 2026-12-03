@@ -6,6 +6,10 @@
  * stored under `ingleezy:theme`, or "system", which follows
  * `prefers-color-scheme` live. Applied before first paint from main.tsx so
  * there is no light flash on a dark device.
+ *
+ * Nothing stored means dark: the brand ("Caption · Rec", 2026-12-03) is a
+ * graphite design, and index.html ships `class="dark"` so the first paint
+ * matches. "system" is therefore stored as a choice of its own.
  */
 
 export type ThemePreference = "light" | "dark" | "system";
@@ -15,11 +19,11 @@ const KEY = "ingleezy:theme";
 export function getThemePreference(): ThemePreference {
   try {
     const raw = localStorage.getItem(KEY);
-    if (raw === "light" || raw === "dark") return raw;
+    if (raw === "light" || raw === "dark" || raw === "system") return raw;
   } catch {
-    /* storage unavailable → system */
+    /* storage unavailable → the default */
   }
-  return "system";
+  return "dark";
 }
 
 function systemPrefersDark(): boolean {
@@ -38,13 +42,12 @@ function apply(pref: ThemePreference) {
   document.documentElement.classList.toggle("dark", dark);
   // Keep the browser chrome (address bar, status bar) on-brand per mode.
   const meta = document.querySelector('meta[name="theme-color"]:not([media])');
-  if (meta) meta.setAttribute("content", dark ? "#0E181B" : "#FAF9F5");
+  if (meta) meta.setAttribute("content", dark ? "#161616" : "#F2F2F2");
 }
 
 export function setThemePreference(pref: ThemePreference) {
   try {
-    if (pref === "system") localStorage.removeItem(KEY);
-    else localStorage.setItem(KEY, pref);
+    localStorage.setItem(KEY, pref);
   } catch {
     /* storage unavailable — still apply for this session */
   }

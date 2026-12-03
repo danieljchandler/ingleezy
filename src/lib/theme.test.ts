@@ -3,7 +3,8 @@ import { getThemePreference, initTheme, resolvedTheme, setThemePreference } from
 
 /**
  * Dark mode is three states, not two: an explicit choice survives everything,
- * and "system" follows the OS live. The failure this guards against is the
+ * and "system" follows the OS live. Nothing stored means dark, the brand's
+ * default theme since the 2026-12-03 rebrand. The failure this guards against is the
  * classic one — a `.dark` token block that nothing ever applies, which is
  * exactly what this app shipped with until the brand pass.
  */
@@ -31,11 +32,15 @@ afterEach(() => {
 });
 
 describe("theme preference", () => {
-  it("defaults to system when nothing is stored", () => {
-    expect(getThemePreference()).toBe("system");
+  it("defaults to dark when nothing is stored, whatever the OS says", () => {
+    expect(getThemePreference()).toBe("dark");
+    systemDark = false;
+    initTheme();
+    expect(document.documentElement.classList.contains("dark")).toBe(true);
   });
 
-  it("applies the system preference on init", () => {
+  it("applies the system preference on init when system is chosen", () => {
+    localStorage.setItem("ingleezy:theme", "system");
     systemDark = true;
     initTheme();
     expect(document.documentElement.classList.contains("dark")).toBe(true);
@@ -49,6 +54,7 @@ describe("theme preference", () => {
   });
 
   it("follows the OS live only in system mode", () => {
+    setThemePreference("system");
     const unsub = initTheme();
     expect(document.documentElement.classList.contains("dark")).toBe(false);
 
@@ -65,12 +71,13 @@ describe("theme preference", () => {
     unsub();
   });
 
-  it("returns to following the system when the choice is cleared", () => {
+  it("stores system as a choice of its own, since nothing stored means dark", () => {
     setThemePreference("dark");
     expect(localStorage.getItem("ingleezy:theme")).toBe("dark");
     systemDark = false;
     setThemePreference("system");
-    expect(localStorage.getItem("ingleezy:theme")).toBeNull();
+    expect(localStorage.getItem("ingleezy:theme")).toBe("system");
+    expect(getThemePreference()).toBe("system");
     expect(document.documentElement.classList.contains("dark")).toBe(false);
   });
 });
