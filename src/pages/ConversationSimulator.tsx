@@ -221,13 +221,15 @@ export default function ConversationSimulator() {
         if (blob.size === 0) return;
         setTranscribing(true);
         try {
-          const b64 = await blobToBase64(blob);
-          const { data, error } = await supabase.functions.invoke("munsit-transcribe", {
-            body: { audioBase64: b64, mimeType: "audio/webm" },
+          const formData = new FormData();
+          formData.append("audio", blob, "recording.webm");
+          formData.append("language", "en");
+          const { data, error } = await supabase.functions.invoke("deepgram-transcribe", {
+            body: formData,
           });
           if (showCapToastIfLimited(error, data)) return;
           if (error) throw error;
-          const text = (data as any)?.text?.trim();
+          const text = (data as { text?: string } | null)?.text?.trim();
           if (!text) {
             toast({ title: "لم نسمع ذلك", description: "أعد التسجيل.", variant: "destructive" });
             return;
@@ -644,15 +646,4 @@ function CorrectionCard({ text }: { text: string }) {
       </p>
     </section>
   );
-}
-
-async function blobToBase64(blob: Blob): Promise<string> {
-  const buf = await blob.arrayBuffer();
-  const bytes = new Uint8Array(buf);
-  let binary = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < bytes.length; i += chunk) {
-    binary += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunk)) as any);
-  }
-  return btoa(binary);
 }
