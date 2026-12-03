@@ -64,27 +64,41 @@ const ARABIC_PUNCTUATION_MAP: Record<string, string> = {
   '؛': ';',
 };
 
+const ARABIC_LETTERS_RE = /[\u0621-\u064A\u066E-\u066F\u0671-\u06D3\u06EE-\u06EF\u06FA-\u06FF]/;
 const ARABIC_PUNCTUATION_RE = /[،؟؛]/g;
 const LOWERCASE_I_RE =
-  /(^|[^A-Za-z0-9_'.])(i)(?=(?:'(?:m|ve|ll|d))?(?:\s|[!?,;:"')\]…]|\.(?![A-Za-z])|$))/g;
-const SENTENCE_START_RE = /([.!?])(\s+)([a-z][A-Za-z']*)/g;
+  /(^|\s|[,"'“‘،؛])(i)(?=(?:'(?:m|ve|ll|d))?(?:\s|[!?,;:"'”’؟،؛]|\.(?![A-Za-z])|$))/g;
+const SENTENCE_START_RE = /([.!?]+)(\s+)([a-z][A-Za-z']*)/g;
+const ABBREVIATION_END_RE = /(?:^|[\s("'])(?:a\.m|p\.m|e\.g|i\.e|u\.s|etc|mr|mrs|ms|dr)\.$/i;
+
+export interface DetectTransferOptions {
+  /**
+   * When true, also flag written-English mechanics errors (lowercase `i`,
+   * uncapitalized sentence starts, and Arabic punctuation in English text).
+   * Off by default so spoken ASR transcripts are not graded on punctuation.
+   */
+  mechanics?: boolean;
+}
 
 function detectMechanicsErrors(text: string): TransferError[] {
   const out: TransferError[] = [];
   const capIndices = new Set<number>();
 
-  ARABIC_PUNCTUATION_RE.lastIndex = 0;
-  let m: RegExpExecArray | null;
-  while ((m = ARABIC_PUNCTUATION_RE.exec(text)) !== null) {
-    out.push({
-      match: m[0],
-      category: 'punctuation',
-      index: m.index,
-      suggestion: ARABIC_PUNCTUATION_MAP[m[0]],
-    });
+  if (!ARABIC_LETTERS_RE.test(text)) {
+    ARABIC_PUNCTUATION_RE.lastIndex = 0;
+    let pm: RegExpExecArray | null;
+    while ((pm = ARABIC_PUNCTUATION_RE.exec(text)) !== null) {
+      out.push({
+        match: pm[0],
+        category: 'punctuation',
+        index: pm.index,
+        suggestion: ARABIC_PUNCTUATION_MAP[pm[0]],
+      });
+    }
   }
 
   LOWERCASE_I_RE.lastIndex = 0;
+  let m: RegExpExecArray | null;
   while ((m = LOWERCASE_I_RE.exec(text)) !== null) {
     const idx = m.index + m[1].length;
     capIndices.add(idx);
@@ -98,8 +112,12 @@ function detectMechanicsErrors(text: string): TransferError[] {
 
   SENTENCE_START_RE.lastIndex = 0;
   while ((m = SENTENCE_START_RE.exec(text)) !== null) {
-    const before = text.slice(Math.max(0, m.index - 3), m.index + 1).toLowerCase();
-    if (before.endsWith('e.g.') || before.endsWith('i.e.')) continue;
+    // Skip ellipses ("wait... what") and common abbreviations ("7 a.m. or 5 p.m.").
+    if (m[1].includes('..')) continue;
+    if (m[1] === '.') {
+      const prefix = text.slice(0, m.index + 1);
+      if (ABBREVIATION_END_RE.test(prefix)) continue;
+    }
     const idx = m.index + m[1].length + m[2].length;
     if (capIndices.has(idx)) continue;
     const word = m[3];
@@ -123,6 +141,7 @@ function detectMechanicsErrors(text: string): TransferError[] {
 export function detectTransferErrors(
   text: string,
   extraPatterns: TransferPattern[] = [],
+  options: DetectTransferOptions = {},
 ): TransferScanResult {
   if (!text || !/[A-Za-z]/.test(text)) return { errors: [], severity: 'none' };
 
@@ -147,7 +166,9 @@ export function detectTransferErrors(
       });
     }
   }
-  errors.push(...detectMechanicsErrors(text));
+  if (options.mechanics === true) {
+    errors.push(...detectMechanicsErrors(text));
+  }
   errors.sort((a, b) => a.index - b.index);
   return { errors, severity: severityFor(errors.length) };
 }

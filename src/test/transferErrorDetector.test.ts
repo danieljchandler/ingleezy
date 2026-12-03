@@ -69,33 +69,52 @@ describe("detectTransferErrors", () => {
     expect(r.errors[0].suggestion).toBe("switch on the light");
   });
 
-  it("flags lowercase standalone 'i' and contractions without flagging words containing 'i'", () => {
-    const r = detectTransferErrors("Yesterday i went home and i'm using wifi.");
+  it("omits written mechanics checks by default so spoken transcripts are not flagged", () => {
+    const r = detectTransferErrors("i went home. it was late؟");
+    expect(r.errors).toHaveLength(0);
+    expect(r.severity).toBe("none");
+  });
+
+  it("flags lowercase standalone 'i' and contractions when mechanics is enabled", () => {
+    const r = detectTransferErrors("Yesterday i went home and i'm using wifi.", [], { mechanics: true });
     const caps = r.errors.filter((e) => e.category === "capitalization");
     expect(caps).toHaveLength(2);
     expect(caps[0]).toMatchObject({ match: "i", suggestion: "I" });
     expect(caps[1]).toMatchObject({ match: "i", suggestion: "I" });
-    expect(detectTransferErrors("I went home using wifi, i.e. fast.").errors).toHaveLength(0);
+    expect(
+      detectTransferErrors("See (i) and a/i, using wifi, i.e. fast.", [], { mechanics: true }).errors,
+    ).toHaveLength(0);
   });
 
-  it("flags uncapitalized sentence starts after . / ! / ?", () => {
-    const r = detectTransferErrors("I went home. it was late! really? yes.");
+  it("flags uncapitalized sentence starts after . / ! / ? while exempting abbreviations and ellipses", () => {
+    const r = detectTransferErrors("I went home. it was late! really? yes.", [], { mechanics: true });
     const caps = r.errors.filter((e) => e.category === "capitalization");
     expect(caps.map((e) => [e.match, e.suggestion])).toEqual([
       ["it", "It"],
       ["really", "Really"],
       ["yes", "Yes"],
     ]);
+
+    const exempt = detectTransferErrors(
+      "At 7 a.m. or 5 p.m. today, bring books, pens, etc. and more from the U.S. office. Ask Mr. smith, Mrs. jones, Ms. lee, Dr. brown, e.g. first... wait... what?",
+      [],
+      { mechanics: true },
+    );
+    expect(exempt.errors).toHaveLength(0);
   });
 
-  it("flags Arabic punctuation (، ؟ ؛) inside English text", () => {
-    const r = detectTransferErrors("Yes، are you ready؟ wait؛");
+  it("flags Arabic punctuation (، ؟ ؛) in English-only text while ignoring code-switched Arabic", () => {
+    const r = detectTransferErrors("Yes، are you ready؟ wait؛", [], { mechanics: true });
     const punct = r.errors.filter((e) => e.category === "punctuation");
     expect(punct.map((e) => [e.match, e.suggestion])).toEqual([
       ["،", ","],
       ["؟", "?"],
       ["؛", ";"],
     ]);
+
+    expect(
+      detectTransferErrors("Hello، كيف حالك؟", [], { mechanics: true }).errors,
+    ).toHaveLength(0);
   });
 });
 
