@@ -177,23 +177,33 @@ test.describe("saving", () => {
     await expect(page.getByText(/تم حفظ الإعدادات/)).toHaveCount(0);
   });
 
-  test("offers dialects the app cannot actually switch to", async ({ page, db }) => {
+  test("offers only the three supported dialects and saves Yemeni", async ({ page, db }) => {
     await page.goto("/settings");
 
-    // Recording current behaviour, not endorsing it. DialectContext recognises
-    // only Gulf, Egyptian and Yemeni; Settings offers six Gulf countries as if
-    // they were separate modules and does not offer Yemeni at all. Picking
-    // "Kuwaiti" saves, and every dialect-scoped query then falls back to Gulf
-    // with nothing on screen to say so. Onboarding was fixed for exactly this;
-    // Settings was not. This test fails when it is.
-    await expect(page.getByRole("button", { name: /كويتي/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /يمني/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /خليجي/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /مصري/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /يمني/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /كويتي/ })).toHaveCount(0);
 
-    await page.getByRole("button", { name: /كويتي/ }).click();
+    await page.getByRole("button", { name: /يمني/ }).click();
     await page.getByRole("button", { name: "حفظ التغييرات" }).click();
     await expect(page.getByText(/تم حفظ الإعدادات/)).toBeVisible();
 
-    expect(db.rows("profiles")[0].preferred_dialect).toBe("Kuwaiti");
+    expect(db.rows("profiles")[0].preferred_dialect).toBe("Yemeni");
+  });
+
+  test("normalizes a legacy Gulf sub-dialect profile to Gulf on load and save", async ({
+    page,
+    db,
+  }) => {
+    db.seed("profiles", [aProfile({ preferred_dialect: "Kuwaiti" })]);
+    await page.goto("/settings");
+
+    await expect(page.getByRole("button", { name: /خليجي/ })).toHaveClass(/border-primary/);
+    await page.getByRole("button", { name: "حفظ التغييرات" }).click();
+    await expect(page.getByText(/تم حفظ الإعدادات/)).toBeVisible();
+
+    expect(db.rows("profiles")[0].preferred_dialect).toBe("Gulf");
   });
 });
 
