@@ -563,3 +563,51 @@ Deno.test("munsit-transcribe turns an anonymous caller away", async () => {
   assertEquals(status, 401);
   assert(!calls.some((url) => url.includes("api.munsit.com")));
 });
+
+// ── soniox-transcribe Range-GET fallback ────────────────────────────────────
+
+Deno.test("soniox-transcribe falls back to Range GET when HEAD returns 403", async () => {
+  const ownUrl = "https://e2e.supabase.co/storage/v1/object/sign/tutor-audio-clips/u/clip.mp3?token=abc";
+  const { status, body, calls } = await run(
+    "soniox-transcribe",
+    jsonRequest("soniox-transcribe", { audioUrl: ownUrl }),
+    caller({
+      "/storage/v1/object/sign/tutor-audio-clips/u/clip.mp3": (request) => {
+        if (request.method === "HEAD") return new Response(null, { status: 403 });
+        assertEquals(request.headers.get("range"), "bytes=0-0");
+        return new Response(new Uint8Array([0]), {
+          status: 206,
+          headers: { "content-range": "bytes 0-0/1024" },
+        });
+      },
+      "api.soniox.com/v1/transcriptions/tr-range/transcript": () =>
+        json({ text: "مرحبا", tokens: [] }),
+      "api.soniox.com/v1/transcriptions": () => json({ id: "tr-range", status: "completed" }),
+    }),
+  );
+
+  assertEquals(status, 200);
+  assertEquals(body.sonioxUsed, true);
+  assertEquals(body.text, "مرحبا");
+  assert(calls.some((u) => u.includes("api.soniox.com/v1/transcriptions")));
+});
+
+Deno.test("soniox-transcribe rejects oversize Content-Range when HEAD returns 403", async () => {
+  const ownUrl = "https://e2e.supabase.co/storage/v1/object/sign/tutor-audio-clips/u/big.mp3?token=abc";
+  const { status, calls } = await run(
+    "soniox-transcribe",
+    jsonRequest("soniox-transcribe", { audioUrl: ownUrl }),
+    caller({
+      "/storage/v1/object/sign/tutor-audio-clips/u/big.mp3": (request) => {
+        if (request.method === "HEAD") return new Response(null, { status: 403 });
+        return new Response(new Uint8Array([0]), {
+          status: 206,
+          headers: { "content-range": `bytes 0-0/${500 * 1024 * 1024}` },
+        });
+      },
+    }),
+  );
+
+  assertEquals(status, 413);
+  assert(!calls.some((u) => u.includes("api.soniox.com")));
+});

@@ -149,14 +149,13 @@ Deno.serve(async (req) => {
     // a stale bundle's, or a hold that could not be written — is recorded as
     // a new row.
     const reported = clampReportedSeconds(body.seconds);
-    const hasExplicitNullReservation =
-      Object.prototype.hasOwnProperty.call(body, "reservation_id") &&
-      body.reservation_id === null;
-    const settled = hasExplicitNullReservation
-      ? null
-      : (reported > 0 || body.reservation_id
-          ? await settleVoiceReservation(userId, mode, body.reservation_id, body.seconds)
-          : null);
+    const reservationIdArg =
+      typeof body.reservation_id === "string" && body.reservation_id.trim().length > 0
+        ? body.reservation_id.trim()
+        : null;
+    const settled = reservationIdArg
+      ? await settleVoiceReservation(userId, mode, reservationIdArg, body.seconds)
+      : null;
     if (settled === null && reported > 0) await recordVoiceUsage(userId, mode, reported);
     if (await isAdminUser(userId)) {
       return new Response(
@@ -284,6 +283,23 @@ Deno.serve(async (req) => {
     };
 
     await reserve();
+    if (voiceLimitSeconds !== null && reservationId) {
+      const usedAfter = await getMonthUsedSeconds(cap.userId);
+      if (usedAfter > voiceLimitSeconds) {
+        await release();
+        return new Response(
+          JSON.stringify({
+            error: "voice_minutes_exhausted",
+            message:
+              `You've used this month's live voice minutes (${Math.round(voiceLimitSeconds / 60)} min on your plan). ` +
+              "Your balance resets at the start of next month — or upgrade for more.",
+            limit_seconds: voiceLimitSeconds,
+            upgrade_url: "/pricing",
+          }),
+          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+    }
     const tokenUpstream = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
       method: "POST",
       headers: {

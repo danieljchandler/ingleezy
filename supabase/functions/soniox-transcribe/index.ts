@@ -88,8 +88,27 @@ serve(async (req) => {
         assertOwnStorageUrl(audioUrl);
         const { response: head } = await safeFetch(audioUrl, { method: "HEAD" });
         head.body?.cancel().catch(() => {});
-        if (!head.ok) throw new Error("audio not readable");
-        assertContentLengthWithin(head, MAX_FETCH_BYTES);
+        if (head.status === 403 || head.status === 405) {
+          const { response: probe } = await safeFetch(audioUrl, {
+            method: "GET",
+            headers: { Range: "bytes=0-0" },
+          });
+          probe.body?.cancel().catch(() => {});
+          if (!probe.ok) throw new Error("audio not readable");
+          const contentRange = probe.headers.get("content-range") ?? "";
+          const match = contentRange.match(/^bytes\s+\d+-\d+\/(\d+)$/i);
+          if (match) {
+            const total = Number(match[1]);
+            if (Number.isFinite(total) && total > MAX_FETCH_BYTES) {
+              throw new ResponseTooLargeError(MAX_FETCH_BYTES);
+            }
+          } else {
+            assertContentLengthWithin(probe, MAX_FETCH_BYTES);
+          }
+        } else {
+          if (!head.ok) throw new Error("audio not readable");
+          assertContentLengthWithin(head, MAX_FETCH_BYTES);
+        }
       } catch (e) {
         const tooLarge = e instanceof ResponseTooLargeError;
         return new Response(

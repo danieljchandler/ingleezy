@@ -191,17 +191,33 @@ Deno.test("deepgram-transcribe accepts the file under either part name", async (
   assertEquals(body.text, "مرحبا");
 });
 
-Deno.test("deepgram-transcribe reports an upstream refusal as a generic 502", async () => {
-  const { status, body } = await callWithFile(
+Deno.test("deepgram-transcribe surfaces 429 and 413 safely and reports other upstream failures as 502", async () => {
+  const rateLimited = await callWithFile(
     "deepgram-transcribe",
     { audio: audioFile() },
     allowed({ "api.deepgram.com": () => json({ err_msg: "quota exceeded" }, 429) }),
   );
+  assertEquals(rateLimited.status, 429);
+  assertEquals(rateLimited.body.error, "Transcription rate limited — please try again shortly");
+  assert(!JSON.stringify(rateLimited.body).includes("quota"));
 
-  // Not passed through: the provider's status and message stay in the logs.
-  assertEquals(status, 502);
-  assertEquals(body.error, "Transcription failed");
-  assert(!JSON.stringify(body).includes("quota"));
+  const tooLarge = await callWithFile(
+    "deepgram-transcribe",
+    { audio: audioFile() },
+    allowed({ "api.deepgram.com": () => json({ err_msg: "payload too big" }, 413) }),
+  );
+  assertEquals(tooLarge.status, 413);
+  assertEquals(tooLarge.body.error, "Audio file is too large");
+  assert(!JSON.stringify(tooLarge.body).includes("payload too big"));
+
+  const upstreamErr = await callWithFile(
+    "deepgram-transcribe",
+    { audio: audioFile() },
+    allowed({ "api.deepgram.com": () => json({ err_msg: "internal details" }, 500) }),
+  );
+  assertEquals(upstreamErr.status, 502);
+  assertEquals(upstreamErr.body.error, "Transcription failed");
+  assert(!JSON.stringify(upstreamErr.body).includes("internal details"));
 });
 
 Deno.test("munsit-transcribe reads the file from its own part name", async () => {

@@ -921,29 +921,74 @@ Deno.test("realtime-session-token releases the hold when OpenAI fetch throws", a
   assert(del >= 0, "outer catch must release the hold when upstream fetch throws");
 });
 
-Deno.test("realtime-session-token records a new row when reservation_id is explicitly null", async () => {
-  const { status, calls, methods, bodies } = await callWithMethods(
+Deno.test("realtime-session-token records a new row when reservation_id is omitted or null without altering an open hold", async () => {
+  for (const reportBody of [
     { action: "report", mode: "practice", seconds: 42, reservation_id: null },
+    { action: "report", mode: "practice", seconds: 42 },
+  ]) {
+    const { status, calls, methods, bodies } = await callWithMethods(
+      reportBody,
+      subscriber({
+        "/rest/v1/voice_usage": (request) =>
+          request.method === "GET"
+            ? json([{ id: "res-open", seconds: 1200, created_at: new Date().toISOString() }])
+            : json([]),
+      }),
+    );
+
+    assertEquals(status, 200);
+    // Neither explicit null nor omitted reservation_id may alter an open hold.
+    assert(!calls.some((url, i) => url.includes("voice_usage") && methods[i] === "PATCH"));
+    const post = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "POST");
+    assert(post >= 0, "expected a new voice_usage POST row");
+    assertStringIncludes(bodies[post] ?? "", '"seconds":42');
+  }
+});
+
+Deno.test("realtime-session-token releases the hold and returns 429 when concurrent mints overshoot the budget", async () => {
+  let reads = 0;
+  const { status, body, calls, methods } = await callWithMethods(
+    { dialect: "Gulf" },
     subscriber({
-      "/rest/v1/voice_usage": () => json([]),
+      "api.openai.com": openai(),
+      "/rest/v1/subscribers": () => json(null),
+      "/rest/v1/voice_usage": (request) => {
+        if (request.method === "POST") return json([{ id: "res-race" }], 201);
+        if (request.method === "GET") {
+          reads += 1;
+          // Pre-reserve check sees 100s remaining (1700 used < 1800), but after
+          // reserving 100s a concurrent mint pushed total usage to 1900 > 1800.
+          return json([{ seconds: reads === 1 ? 1700 : 1900 }]);
+        }
+        return json([]);
+      },
     }),
   );
 
-  assertEquals(status, 200);
-  // Explicit null must bypass the 3-hour lookup/PATCH and record a new 42s row.
-  assert(!calls.some((url, i) => url.includes("voice_usage") && methods[i] === "PATCH"));
-  const post = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "POST");
-  assert(post >= 0, "expected a new voice_usage POST row");
-  assertStringIncludes(bodies[post] ?? "", '"seconds":42');
+  assertEquals(status, 429);
+  assertEquals(body.error, "voice_minutes_exhausted");
+  assertEquals(body.limit_seconds, 1800);
+  assert(!calls.some((url) => url.includes("client_secrets")), "must not call OpenAI on overshoot");
+  assert(
+    calls.some((url, i) => url.includes("voice_usage") && methods[i] === "DELETE"),
+    "must release the hold on concurrent overshoot",
+  );
 });
 
 async function callWithMethods(body: unknown, upstreams: Record<string, UpstreamHandler>) {
   const fn = await loadFunction("realtime-session-token", { upstreams });
   try {
     const response = await fn.handler(jsonRequest("realtime-session-token", body, {}));
-    await response.text();
+    const text = await response.text();
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      // non-JSON response
+    }
     return {
       status: response.status,
+      body: parsed,
       calls: fn.calls.map((c) => c.url),
       methods: fn.calls.map((c) => c.method),
       bodies: fn.calls.map((c) => c.body),

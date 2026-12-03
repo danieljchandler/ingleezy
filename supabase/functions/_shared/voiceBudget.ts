@@ -115,37 +115,31 @@ export async function releaseVoiceReservation(userId: string, reservationId: str
   }
 }
 
-/** A reservation older than this is not the call a fresh report describes. */
-const LOOKUP_WINDOW_MS = 3 * 60 * 60 * 1000;
-
 /**
- * Settle the caller's reservation to what the call is charged
- * (voiceBudgetCore.settledSeconds). `reservationId` is what the mint returned;
- * a client that predates it names none, so the learner's most recent row in
- * that mode stands in. Returns the seconds now charged, or null when there was
- * no reservation to settle (the caller then records the report as a new row).
+ * Settle the caller's explicit reservation to what the call is charged
+ * (voiceBudgetCore.settledSeconds). Only an explicit non-empty `reservationId`
+ * settles an existing row; omitted or null ids return null so a stale bundle
+ * cannot shrink another live call's hold.
  */
 export async function settleVoiceReservation(
   userId: string,
-  mode: "practice" | "assistant",
+  _mode: "practice" | "assistant",
   reservationId: unknown,
   reportedSeconds: unknown,
   now: Date = new Date(),
 ): Promise<number | null> {
+  if (typeof reservationId !== "string" || reservationId.trim().length === 0) {
+    return null;
+  }
   try {
     const db = admin();
-    let query = db
+    const { data, error } = await db
       .from("voice_usage")
       .select("id, seconds, created_at")
-      .eq("user_id", userId);
-    if (typeof reservationId === "string" && reservationId) {
-      query = query.eq("id", reservationId);
-    } else {
-      query = query
-        .eq("mode", mode)
-        .gte("created_at", new Date(now.getTime() - LOOKUP_WINDOW_MS).toISOString());
-    }
-    const { data, error } = await query.order("created_at", { ascending: false }).limit(1);
+      .eq("user_id", userId)
+      .eq("id", reservationId.trim())
+      .order("created_at", { ascending: false })
+      .limit(1);
     if (error) {
       console.warn("[voiceBudget] settle lookup failed:", error.message);
       return null;

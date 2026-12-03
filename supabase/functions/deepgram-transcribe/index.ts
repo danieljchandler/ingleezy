@@ -202,6 +202,18 @@ serve(async (req) => {
     if (!response.ok) {
       const errorText = await response.text();
       console.error(`Deepgram API error: ${response.status} - ${errorText}`);
+      if (response.status === 429) {
+        return new Response(
+          JSON.stringify({ error: "Transcription rate limited — please try again shortly" }),
+          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (response.status === 413) {
+        return new Response(
+          JSON.stringify({ error: "Audio file is too large" }),
+          { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
       return new Response(
         JSON.stringify({ error: "Transcription failed" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
