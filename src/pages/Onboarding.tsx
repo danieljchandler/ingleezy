@@ -15,6 +15,7 @@ import {
   Target,
   Check
 } from 'lucide-react';
+import { DIALECT_OPTIONS, type Dialect } from '@/config';
 import { getTopicCategories } from '@/data/listenTopics';
 import { LEARNING_REASONS, reasonLabel } from '@/data/learningReasons';
 import { ChevronBack, ChevronOpen } from '@/components/shared/DirectionalIcon';
@@ -25,16 +26,6 @@ const lahjaIcon = "/brand/ingleezy-icon.svg";
 type Step = 'welcome' | 'dialect' | 'level' | 'purpose' | 'goal';
 
 const STEPS: Step[] = ['welcome', 'dialect', 'level', 'purpose', 'goal'];
-
-// Must match DialectModule ('Gulf' | 'Egyptian' | 'Yemeni') — the only values
-// DialectContext actually recognizes. Anything else silently falls back to
-// Gulf, which previously happened for every Saudi/Kuwaiti/Emirati/etc. pick,
-// while Egyptian and Yemeni (real, supported dialects) weren't offered at all.
-const DIALECTS = [
-  { id: 'Gulf', labelAr: 'خليجي', desc: 'لهجة أهل الخليج', flag: '🌊' },
-  { id: 'Egyptian', labelAr: 'مصري', desc: 'اللهجة المصرية', flag: '🇪🇬' },
-  { id: 'Yemeni', labelAr: 'يمني', desc: 'اللهجة اليمنية', flag: '🇾🇪' },
-];
 
 const LEVELS = [
   { id: 'beginner', label: 'مبتدئ تماماً', desc: 'لا أعرف أي إنجليزية', icon: '🌱', cefr: 'Pre-A1' },
@@ -56,7 +47,7 @@ const Onboarding = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading } = useAuth();
   const [step, setStep] = useState<Step>('welcome');
-  const [dialect, setDialect] = useState('Gulf');
+  const [dialect, setDialect] = useState<Dialect>('Gulf');
   const [level, setLevel] = useState('beginner');
   const [goal, setGoal] = useState('regular');
   const [reason, setReason] = useState<string | null>(null);
@@ -221,12 +212,12 @@ const Onboarding = () => {
             </div>
 
             <div className="space-y-2">
-              {DIALECTS.map((d) => (
+              {DIALECT_OPTIONS.map((d) => (
                 <button
                   key={d.id}
                   onClick={() => setDialect(d.id)}
                   className={cn(
-                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-left',
+                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-start',
                     dialect === d.id
                       ? 'border-primary bg-primary/5 shadow-sm'
                       : 'border-border bg-card hover:border-primary/30'
