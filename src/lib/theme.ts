@@ -54,8 +54,33 @@ export function setThemePreference(pref: ThemePreference) {
   apply(pref);
 }
 
+const MIGRATED = "ingleezy:theme-migrated";
+
+/**
+ * Dark became the default on 2026-12-03. Before that, "system" was stored by
+ * deleting the key, so an existing user with no key had been following the OS,
+ * possibly by explicit choice. Keep them there; only a device that has never
+ * run the app starts dark. Runs once per device.
+ */
+export function migrateThemeDefault() {
+  try {
+    if (localStorage.getItem(MIGRATED)) return;
+    const hasChoice = localStorage.getItem(KEY) !== null;
+    // Startup flags (this one, and brandMigration's "ingleezy:migrated:v1",
+    // written on every device) say nothing about having used the app.
+    const usedBefore = Object.keys(localStorage).some(
+      (k) => k.startsWith("ingleezy:") && k !== MIGRATED && !k.startsWith("ingleezy:migrated:"),
+    );
+    if (!hasChoice && usedBefore) localStorage.setItem(KEY, "system");
+    localStorage.setItem(MIGRATED, "1");
+  } catch {
+    /* storage unavailable: nothing to migrate */
+  }
+}
+
 /** Call once at startup, before render. Returns an unsubscribe for tests. */
 export function initTheme(): () => void {
+  migrateThemeDefault();
   apply(getThemePreference());
   const media = window.matchMedia?.("(prefers-color-scheme: dark)");
   if (!media?.addEventListener) return () => {};

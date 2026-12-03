@@ -2,13 +2,29 @@
 <!-- Arabic-first: the app chrome speaks the learner's language and lays out
      right-to-left. English CONTENT blocks opt back out via .font-english
      (direction:ltr + bidi isolation) and per-element dir attributes. -->
-<!-- class="dark": dark is the default theme, so the first paint is graphite
-     even before src/lib/theme.ts runs; it removes the class for a light choice. -->
+<!-- class="dark": dark is the default theme. The script below corrects it for
+     a stored light or "system" choice before first paint; src/lib/theme.ts
+     owns the logic and re-applies it once the app loads. -->
 <html lang="ar" dir="rtl" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#161616" />
+    <script>
+      // Pre-paint theme: mirrors resolvedTheme() in src/lib/theme.ts, so a light
+      // choice never flashes graphite while the bundle loads.
+      (function () {
+        try {
+          var p = localStorage.getItem("ingleezy:theme");
+          var light = p === "light" ||
+            (p === "system" && !window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (light) {
+            document.documentElement.classList.remove("dark");
+            document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F2F2F2");
+          }
+        } catch (e) { /* storage blocked: stay on the dark default */ }
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 

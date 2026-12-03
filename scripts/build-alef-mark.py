@@ -13,7 +13,9 @@ colour to even the weight.
 Output: JSON on stdout with the two SVG path strings in Inter Tight font
 units (2048 per em, y down, baseline at 0), the advance width, and the
 stroke. src/components/brand/alefMark.ts holds the result; rerun this and
-paste it there if either font changes.
+paste it there if either font changes, then run scripts/render-brand-icons.mjs
+and scripts/render-og-image.mjs, which read alefMark.ts for the app icon,
+favicon, PWA icons and share card.
 
 Needs: pip install fonttools brotli
 Run:   python scripts/build-alef-mark.py

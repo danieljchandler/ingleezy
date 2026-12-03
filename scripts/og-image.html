@@ -7,8 +7,8 @@
   scripts/render-og-image.mjs. Brand "Caption · Rec" (2026-12-03): graphite,
   the wordmark with its alef and red "eezy", and a clip with one caption word
   lit up, which is the product in one picture. Fonts load from public/, so
-  the card matches the app exactly. The alef paths are copied from
-  src/components/brand/alefMark.ts.
+  the card matches the app exactly. The __ALEF_*__ placeholders are filled
+  from src/components/brand/alefMark.ts when the card is served.
 -->
 <link rel="stylesheet" href="/fonts.css">
 <style>
@@ -36,7 +36,7 @@
 <body>
   <div class="clip" aria-hidden="true"><div class="head"></div><div class="shoulders"></div><div class="cap"><span class="cw">Can</span><span class="cw">I</span><span class="hl">grab</span><span class="cw">a</span><span class="cw">coffee</span><span class="cw">real</span><span class="cw">quick?</span></div></div>
   <div class="copy">
-    <div class="wordmark"><svg class="alef" viewBox="0 -1984 524 2583" aria-hidden="true"><path d="M440 -1490V0H84.4V-1490Z"/><path d="M34.1 583.7V399.9H87.2Q80.6 388.8 75 368.9Q69.5 348.9 69.5 324.6Q69.5 231.6 134.8 176.2Q200.2 120.8 310.9 120.8Q357.4 120.8 399.5 131.9Q441.6 143 474.8 160.7L406.2 324.6Q386.2 315.7 367.4 311.3Q348.6 306.9 328.6 306.9Q295.4 306.9 278.8 320.1Q262.2 333.4 262.2 353.4Q262.2 364.4 270 375.5Q277.7 386.6 297.6 393.2Q317.6 399.9 357.4 399.9H490.3V583.7Z" stroke="currentColor" stroke-width="30" stroke-linejoin="round"/></svg>ngl<span class="eezy">eezy</span></div>
+    <div class="wordmark"><svg class="alef" viewBox="__ALEF_VIEWBOX__" aria-hidden="true"><path d="__ALEF_BAR__"/><path d="__ALEF_HAMZA__" stroke="currentColor" stroke-width="__ALEF_STROKE__" stroke-linejoin="round"/></svg>ngl<span class="eezy">eezy</span></div>
     <h1>إنجليزي محكي حقيقي،<br>كلمة كلمة.</h1>
     <p class="en">Real spoken English, word by word.</p>
     <span class="tag">شرح بالخليجي · المصري · اليمني</span>

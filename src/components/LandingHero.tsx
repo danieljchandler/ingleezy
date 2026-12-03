@@ -29,11 +29,9 @@ export function LandingHero() {
     <div className="pb-6">
       <section className="-mx-4 -mt-4 overflow-hidden rounded-b-[32px] bg-wash-hero sm:mx-0 sm:mt-0 sm:rounded-[32px]">
         <div className="mx-auto flex max-w-md flex-col items-center px-6 pb-8 pt-7 text-center">
-          <IngleezyLogo className="text-[30px]" />
+          <IngleezyLogo className="text-[34px]" />
 
-          <Art name="bubbles" eager className="mt-4 h-[260px] w-[260px] sm:h-[290px] sm:w-[290px]" />
-
-          <span className="mt-1 rounded-full bg-card px-3 py-1 text-[13px] font-semibold leading-5 shadow-soft">
+          <span className="mt-4 rounded-full bg-card px-3 py-1 text-[13px] font-semibold leading-5 shadow-soft">
             مقاطع حقيقية · شرح بلهجتك
           </span>
 
