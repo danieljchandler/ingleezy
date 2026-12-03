@@ -128,6 +128,33 @@ export const FALLBACK_INTERFERENCE_RULES: InterferenceRule[] = [
     examples: { bad: ['broblem', 'bicnic', 'beper'], good: ['problem', 'picnic', 'pepper'] },
     priority: 3,
   },
+  {
+    category: 'morphology',
+    rule: 'Arabic has one past form and no present perfect; distinguish past simple (finished time like yesterday) from present perfect (have/has + past participle for life experience, unfinished time with since/for, or present result).',
+    examples: {
+      bad: ['I saw this movie already', 'I have seen him yesterday', 'She lives here since 2020'],
+      good: ['I have seen this movie already', 'I saw him yesterday', 'She has lived here since 2020'],
+    },
+    priority: 4,
+  },
+  {
+    category: 'morphology',
+    rule: 'Phrasal verbs pair a verb with a particle that changes its meaning; object pronouns go between verb and particle (turn it on, not turn on it), and avoid stiff literal translations.',
+    examples: {
+      bad: ['turn on it', 'pick up him', 'I will search my keys'],
+      good: ['turn it on', 'pick him up', 'I will look for my keys'],
+    },
+    priority: 3,
+  },
+  {
+    category: 'register',
+    rule: 'Arabic has no capital letters and uses Arabic punctuation (، ؟ ؛); English requires uppercase I, capitalized sentence starts, and ASCII punctuation (, ? ;).',
+    examples: {
+      bad: ['i went home. it was late؟', 'yes، i agree'],
+      good: ['I went home. It was late?', 'Yes, I agree'],
+    },
+    priority: 3,
+  },
 ];
 
 // ---------------------------------------------------------------------------

@@ -55,6 +55,13 @@ describe("matchGrammarCategory", () => {
     expect(matchGrammarCategory("possessive suffixes on verbs")).toBe("possessives");
   });
 
+  it("prefers present-perfect and phrasal-verbs over generic verb-conjugation", () => {
+    expect(matchGrammarCategory("Present perfect vs past simple")).toBe("present-perfect");
+    expect(matchGrammarCategory("المضارع التام والماضي البسيط")).toBe("present-perfect");
+    expect(matchGrammarCategory("Common phrasal verbs with up")).toBe("phrasal-verbs");
+    expect(matchGrammarCategory("الأفعال المركبة")).toBe("phrasal-verbs");
+  });
+
   it("still reaches verb-conjugation when nothing more specific applies", () => {
     expect(matchGrammarCategory("Past tense conjugation")).toBe("verb-conjugation");
     expect(matchGrammarCategory("تصريف الأفعال")).toBe("verb-conjugation");
@@ -121,7 +128,7 @@ describe("Arabic definite article", () => {
 });
 
 describe("the migration's keyword table stays in step with this module", () => {
-  // 20260813180000 (superseding 20260801150000's copy for parity purposes)
+  // 20261203150000 (superseding 20260813180000's copy for parity purposes)
   // re-keys curriculum_concepts rows onto the taxonomy, which means it carries
   // a copy of CATEGORY_KEYWORDS in SQL. A copy that silently drifts would
   // re-key old rows one way and new writes another — recreating exactly the
@@ -132,7 +139,7 @@ describe("the migration's keyword table stays in step with this module", () => {
     const { resolve } = await import("node:path");
     // Vitest runs from the repo root; import.meta.url is not a file URL here.
     const sql = await readFile(
-      resolve("supabase/migrations/20260813180000_english_grammar_keywords.sql"),
+      resolve("supabase/migrations/20261203150000_english_gaps_taxonomy_and_phrasal_verbs.sql"),
       "utf8",
     );
 

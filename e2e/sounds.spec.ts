@@ -3,12 +3,12 @@ import { TEST_USER_ID } from "../src/test/support/factories";
 import type { MemoryDb } from "../src/test/support/postgrest/store";
 
 /**
- * The English Sounds journey — 28 stops, six steps each, unlocked in order.
+ * The English Sounds journey — 30 stops, six steps each, unlocked in order.
  * Replaces the old Alphabet Journey (which taught the Arabic alphabet — the
  * wrong direction once the app itself flipped); see src/data/englishSounds.ts.
  *
  * The gate is entirely client-side and entirely derived: `currentIndex()`
- * walks the 28 sounds and stops at the first one with no `mastered_at`, and
+ * walks the 30 sounds and stops at the first one with no `mastered_at`, and
  * everything past it is locked. There is no "unlocked" column, so the lock is
  * only ever as good as the progress rows that arrive — a learner with no rows
  * is at stop 1, and a learner whose progress fails to load is too.
@@ -50,13 +50,13 @@ test.describe("the trail", () => {
     await signInAs("free");
   });
 
-  test("shows all 28 stops", async ({ page, db }) => {
+  test("shows all 30 stops", async ({ page, db }) => {
     seedProgress(db);
 
     await page.goto("/sounds");
 
     await expect(page.getByRole("heading", { name: /رحلة أصوات الإنجليزية/ })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^الصوت / })).toHaveCount(28);
+    await expect(page.getByRole("button", { name: /^الصوت / })).toHaveCount(30);
   });
 
   test("unlocks only the first stop for a new learner", async ({ page, db }) => {
@@ -83,7 +83,7 @@ test.describe("the trail", () => {
 
     await page.goto("/sounds");
 
-    await expect(page.getByText("2 / 28")).toBeVisible();
+    await expect(page.getByText("2 / 30")).toBeVisible();
   });
 
   test("shows how far through a part-finished stop the learner is", async ({ page, db }) => {
@@ -108,7 +108,7 @@ test.describe("the trail", () => {
 
     // `mastered_at` is the gate, not the step count — a learner who did five of
     // six steps has not finished the stop.
-    await expect(page.getByText("0 / 28")).toBeVisible();
+    await expect(page.getByText("0 / 30")).toBeVisible();
     await expect(page.getByRole("button", { name: "الصوت b (مقفل)" })).toBeDisabled();
   });
 
@@ -134,7 +134,7 @@ test.describe("the trail", () => {
     // is the intended shop window.
     await expect(page.getByRole("button", { name: "الصوت m", exact: true })).toBeEnabled();
     await expect(page.getByRole("button", { name: "الصوت b (مقفل)" })).toBeDisabled();
-    await expect(page.getByText("0 / 28")).toBeVisible();
+    await expect(page.getByText("0 / 30")).toBeVisible();
   });
 
   test("relocks the whole trail when progress cannot be read", async ({
@@ -152,7 +152,7 @@ test.describe("the trail", () => {
     // indistinguishable from having made no progress: a learner four stops in
     // is put back at stop 1 with nothing to say why. Recorded as the cost of
     // deriving the gate client-side, not as an argument against it.
-    await expect(page.getByText("0 / 28")).toBeVisible();
+    await expect(page.getByText("0 / 30")).toBeVisible();
     await expect(page.getByRole("button", { name: "الصوت b (مقفل)" })).toBeDisabled();
   });
 });
@@ -310,7 +310,7 @@ test.describe("when the step cannot be saved", () => {
 
     // `completeStep` throws "Not signed in" and `handleStepDone` swallows it
     // into console.error — but the tick and the +5 XP were already applied
-    // optimistically. A signed-out learner can walk all six steps of all 28
+    // optimistically. A signed-out learner can walk all six steps of all 30
     // sounds, collect the XP animation every time, and have nothing saved,
     // with no prompt to sign in anywhere on the page.
     await expect(page.getByText("الخطوة 2 من 6")).toBeVisible();

@@ -71,6 +71,8 @@ const KIND_LABEL: Record<string, string> = {
   article: "أدوات التعريف",
   preposition: "حروف الجر",
   verb_tense: "زمن الفعل",
+  capitalization: "الأحرف الكبيرة",
+  punctuation: "علامات الترقيم",
   msa_leak: "تسرب فصحى",
   spelling: "الإملاء",
   grammar: "القواعد",

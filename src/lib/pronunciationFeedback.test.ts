@@ -44,8 +44,12 @@ describe("soundForPhoneme", () => {
     expect(soundForPhoneme("ɹ")?.code).toBe("r");
   });
 
+  it("finds schwa now that the journey teaches it", () => {
+    expect(soundForPhoneme("ə")?.code).toBe("schwa");
+  });
+
   it("returns nothing for a sound the journey does not teach", () => {
-    expect(soundForPhoneme("ə")).toBeUndefined();
+    expect(soundForPhoneme("ɔɪ")).toBeUndefined();
   });
 });
 
@@ -63,7 +67,7 @@ describe("weakestSound", () => {
   });
 
   it("prefers, on a tie, the sound it can teach", () => {
-    const weak = weakestSound({ words: [word("the van", [["ə", 30], ["v", 30]])] });
+    const weak = weakestSound({ words: [word("boy van", [["ɔɪ", 30], ["v", 30]])] });
     expect(weak?.phoneme).toBe("v");
   });
 

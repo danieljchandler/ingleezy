@@ -101,6 +101,8 @@ describe("buildCategoryProgress", () => {
     // record-grammar-outcome allowlist would reject it.
     expect(GRAMMAR_CATEGORIES.map((c) => c.id)).toEqual([
       "articles",
+      "present-perfect",
+      "phrasal-verbs",
       "verb-conjugation",
       "prepositions",
       "pronouns",
