@@ -156,7 +156,7 @@ const App = () => {
               ? parsed.payload
               : "";
 
-        toast.error("التطبيق وقف فجأة قبل شوي", {
+        toast.error("توقّف التطبيق فجأة قبل قليل", {
           description: msg || "سجّلنا التفاصيل في الكونسول. جرّب مرة ثانية.",
         });
         console.error("Recovered last crash:", parsed);
@@ -173,8 +173,8 @@ const App = () => {
         stack: event.reason instanceof Error ? event.reason.stack ?? null : null,
         meta: { kind: "unhandledrejection" },
       });
-      toast.error("صار خطأ ما توقعناه", {
-        description: "جرّب مرة ثانية. لو تكرّر، خبّرنا وش كنت تسوي.",
+      toast.error("حدث خطأ غير متوقّع", {
+        description: "حاول مرة أخرى. وإذا تكرّر، أخبرنا بما كنت تفعله.",
       });
       // Prevent browser/dev overlay from treating it as fatal.
       event.preventDefault();

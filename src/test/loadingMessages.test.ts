@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   LOADING_DECKS,
@@ -90,5 +92,118 @@ describe("arabicCompanionFor", () => {
   it("falls back rather than returning nothing", () => {
     const fallback = arabicCompanionFor("Something entirely new");
     expect(fallback).toMatch(ARABIC);
+  });
+});
+
+/**
+ * Shared-chrome register guard (D2): chrome and metadata use simple MSA,
+ * never Gulf/Egyptian colloquial tells or Gulf heritage motifs.
+ */
+describe("shared chrome MSA register", () => {
+  const CHROME_FILES = [
+    "src/lib/strings.ts",
+    "src/data/loadingMessages.ts",
+    "src/lib/pageHints.ts",
+    "index.html",
+  ] as const;
+
+  // Bounded by Arabic letter boundaries rather than ASCII `\b` (which ignores Arabic).
+  const COLLOQUIAL_TELLS: readonly string[] = [
+    "وش",
+    "ايش",
+    "إيش",
+    "ما فيه",
+    "مافي",
+    "مافيش",
+    "مفيش",
+    "يلا",
+    "يلّا",
+    "الحين",
+    "دقايق",
+    "بكرة",
+    "بكره",
+    "عشان",
+    "لسه",
+    "لسا",
+    "شوي",
+    "شوية",
+    "زين",
+    "خوش",
+    "شلون",
+    "ابغى",
+    "أبغى",
+    "ابي",
+    "أبي",
+    "ودي",
+    "ورّني",
+    "ورني",
+    "ورّهم",
+    "ورهم",
+    "خبّرنا",
+    "خبرنا",
+    "خلّصت",
+    "خلصت",
+    "نخلص",
+    "خلّنا",
+    "خلنا",
+    "لا تخلّها",
+    "تخلّها",
+    "تخلّي",
+    "شغالين",
+    "شغال",
+    "مين",
+    "ايه",
+    "إيه",
+    "كده",
+    "برضه",
+    "برضو",
+    "بتتكلمه",
+    "بتقول",
+    "بيمرّ",
+    "بيمر",
+    "اللي",
+    "اتعلم",
+    "جاوب",
+    "كمّل",
+    "نزوق",
+    "نحط",
+    "نجيب",
+    "ندور",
+    "نقرا",
+    "البوست",
+    "بوست",
+    "الدلة",
+    "السدو",
+    "المجلس",
+    "الحركات",
+    "عنده",
+    "عندك",
+    "كلمة وحدة",
+    "خطوة وحدة",
+    "ما قدرنا",
+    "صار خطأ",
+    "على السكة",
+    "نكسرها",
+    "جاية",
+    "بس",
+    "مرة ثانية",
+  ];
+
+  function stripComments(src: string, file: string): string {
+    if (file.endsWith(".html")) {
+      return src.replace(/<!--[\s\S]*?-->/g, "");
+    }
+    return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
+  }
+
+  it.each(CHROME_FILES)("%s contains no Gulf/Egyptian colloquial tells", (relPath) => {
+    const raw = readFileSync(join(process.cwd(), relPath), "utf8");
+    const text = stripComments(raw, relPath);
+    const hits = COLLOQUIAL_TELLS.filter((tell) => {
+      const escaped = tell.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`(?<![\\u0600-\\u06FF])${escaped}(?![\\u0600-\\u06FF])`);
+      return re.test(text);
+    });
+    expect(hits).toEqual([]);
   });
 });

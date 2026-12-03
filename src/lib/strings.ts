@@ -4,8 +4,8 @@
  * Deliberately a plain module rather than an i18n library: there is exactly
  * one UI language (Arabic; English is the *studied content*, never the
  * chrome), so a translation framework would be machinery without a job.
- * Strings are written in a neutral, cross-dialect register — the dialect
- * machinery governs generated content, not the chrome.
+ * Strings are written in simple Modern Standard Arabic (MSA) — dialect
+ * appears only in generated explanations, not the chrome.
  *
  * Pages migrate onto this module incrementally; a string belongs here once
  * more than one component needs it or once its page has been flipped.
@@ -81,7 +81,7 @@ export const AR = {
     reviewNow: "راجع الآن",
     placementTitle: "اختبار تحديد المستوى",
     placementBody:
-      "جاوب على 20 سؤالاً تكيفياً حتى نضبط الدروس والمفردات والتمارين على مستواك بدقة.",
+      "أجب عن 20 سؤالاً تكيفياً حتى نضبط الدروس والمفردات والتمارين على مستواك بدقة.",
     placementMinutes: "~5 دقائق",
   },
 
@@ -98,42 +98,42 @@ export const AR = {
     planProgress: (done: number, total: number) => `${done} من ${total}`,
     next: "التالي",
     start: "ابدأ",
-    keepGoing: "كمّل",
-    extrasTitle: "إذا عندك وقت",
-    planDoneTitle: "خلّصت خطة اليوم",
-    planDoneBody: "ارجع بكرة عشان تحافظ على سلسلتك.",
+    keepGoing: "واصل",
+    extrasTitle: "إذا كان لديك وقت",
+    planDoneTitle: "أتممت خطة اليوم",
+    planDoneBody: "عد غداً للحفاظ على سلسلتك.",
     minutes: (n: number) =>
-      arCount(n, { one: "دقيقة", two: "دقيقتين", few: "دقائق", many: "دقيقة" }),
-    talkTitle: "تكلّم مع المعلّم",
-    talkAll: "كل أدوات الكلام",
+      arCount(n, { one: "دقيقة", two: "دقيقتان", few: "دقائق", many: "دقيقة" }),
+    talkTitle: "تحدّث مع المعلّم",
+    talkAll: "كل أدوات المحادثة",
     talkAsk: "كيف أقول…؟",
     talkCall: "مكالمة مع المعلّم",
-    talkCallBody: "تكلّم 5 دقايق عن يومك، والتصحيح بلهجتك.",
+    talkCallBody: "تحدّث 5 دقائق عن يومك، مع التصحيح بلهجتك.",
     /** The unit under the streak number. The number is set apart, so the
      *  dual and the 3–10 plural are the only forms that change. */
     streakUnit: (n: number) =>
-      n === 2 ? "يومين متواصلين" : n >= 3 && n <= 10 ? "أيام متواصلة" : "يوم متواصل",
+      n === 2 ? "يومان متواصلان" : n >= 3 && n <= 10 ? "أيام متواصلة" : "يوم متواصل",
     /** The unit under the word-count number. */
     wordsUnit: (n: number) =>
-      n === 2 ? "كلمتين في بطاقاتك" : n >= 3 && n <= 10 ? "كلمات في بطاقاتك" : "كلمة في بطاقاتك",
+      n === 2 ? "كلمتان في بطاقاتك" : n >= 3 && n <= 10 ? "كلمات في بطاقاتك" : "كلمة في بطاقاتك",
     wordsLabel: "كلماتك",
     /** My Words' header line: how many words are saved. */
     savedWords: (n: number) =>
       n === 0
-        ? "ما فيه كلمات محفوظة بعد"
-        : arCount(n, { one: "كلمة وحدة محفوظة", two: "كلمتين محفوظتين", few: "كلمات محفوظة", many: "كلمة محفوظة" }),
+        ? "لا توجد كلمات محفوظة بعد"
+        : arCount(n, { one: "كلمة واحدة محفوظة", two: "كلمتان محفوظتان", few: "كلمات محفوظة", many: "كلمة محفوظة" }),
     /** The unit under My Words' due number. */
     dueUnit: (n: number) =>
       n === 0
-        ? "ما فيه كلمات مستحقة الحين"
-        : n === 2 ? "كلمتين مستحقتين للمراجعة" : n >= 3 && n <= 10 ? "كلمات مستحقة للمراجعة" : "كلمة مستحقة للمراجعة",
+        ? "لا توجد كلمات مستحقة الآن"
+        : n === 2 ? "كلمتان مستحقتان للمراجعة" : n >= 3 && n <= 10 ? "كلمات مستحقة للمراجعة" : "كلمة مستحقة للمراجعة",
     /** The plan card's line: where the learner is in today's steps. */
     planHeadline: (done: number, total: number) => {
-      const steps = (n: number) =>
-        arCount(n, { one: "خطوة وحدة", two: "خطوتين", few: "خطوات", many: "خطوة" });
-      if (done >= total) return "يومك كامل، أحسنت";
-      if (done === 0) return `يومك في ${steps(total)}`;
-      return `كمّل، باقي ${steps(total - done)}`;
+      if (done >= total) return "أتممت مهام يومك، أحسنت";
+      if (done === 0) {
+        return `يومك في ${arCount(total, { one: "خطوة واحدة", two: "خطوتين", few: "خطوات", many: "خطوة" })}`;
+      }
+      return `واصل، تبقّت ${arCount(total - done, { one: "خطوة واحدة", two: "خطوتان", few: "خطوات", many: "خطوة" })}`;
     },
   },
 
@@ -145,13 +145,13 @@ export const AR = {
     dailyChallenge: "تحدي اليوم",
     streakMultiplier: "مضاعف السلسلة",
     todaysStory: "قصة اليوم",
-    builtFromYourWords: "مبنية من كلماتك",
+    builtFromYourWords: "مبنية على كلماتك",
     readPassage: "اقرأ نصاً قصيراً",
     readingPractice: "تدريب القراءة",
     watchVideo: "شاهد فيديو اليوم",
     discover: "اكتشف",
     souqArticle: "مقال من أخبار السوق",
-    newsInEnglish: "أخبار بالإنجليزي",
+    newsInEnglish: "أخبار بالإنجليزية",
     practicePhrases: (n: number) =>
       `تدرّب على ${arCount(n, { one: "عبارة واحدة", two: "عبارتين", few: "عبارات", many: "عبارة" })}`,
     phrasesDone: "أنجزت مراجعة العبارات",
@@ -175,7 +175,7 @@ export const AR = {
     },
     reading: {
       title: "تدريب القراءة",
-      body: "نصوص قصيرة بالإنجليزي مع ترجمة بالضغط. ابنِ فهمك دون الحاجة إلى قاموس.",
+      body: "نصوص قصيرة بالإنجليزية مع ترجمة بالضغط. ابنِ فهمك دون الحاجة إلى قاموس.",
     },
     "daily-story": {
       title: "قصة اليوم",
@@ -183,11 +183,11 @@ export const AR = {
     },
     souq: {
       title: "أخبار السوق",
-      body: "أخبار اليوم من منطقتك محكية بإنجليزي سهل — أحداث تعرفها بلغة تتعلمها.",
+      body: "أخبار اليوم من منطقتك محكية بإنجليزية سهلة — أحداث تعرفها بلغة تتعلمها.",
     },
     "set-phrases": {
       title: "العبارات الجاهزة",
-      body: "التحيات والمجاملات والمواقف اليومية — العبارات التي يقولها الناطقون بالإنجليزي تلقائياً. اختبر نفسك صوتياً.",
+      body: "التحيات والمجاملات والمواقف اليومية — العبارات التي يقولها الناطقون بالإنجليزية تلقائياً. اختبر نفسك صوتياً.",
     },
   },
 } as const;
