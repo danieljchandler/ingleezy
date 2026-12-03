@@ -140,3 +140,37 @@ Deno.test("a preflight never reaches an upstream service", async () => {
 
   assertEquals(failures, [], `Functions doing work during a preflight:\n${failures.join("\n")}`);
 });
+
+Deno.test("local-origin allowance is exact, not a prefix match", async () => {
+  const { getCorsHeaders, isLocalOrigin, getSafeReturnOrigin, getProductionOrigin } = await import(
+    "../_shared/cors.ts"
+  );
+  const acao = (origin: string) =>
+    getCorsHeaders(new Request("https://x.test/", { headers: { origin } }))["Access-Control-Allow-Origin"];
+
+  for (const ok of ["http://localhost", "http://localhost:8080", "http://127.0.0.1:5173"]) {
+    assertEquals(isLocalOrigin(ok), true, ok);
+    assertEquals(acao(ok), ok, ok);
+  }
+  for (const bad of [
+    "http://localhost.attacker.com",
+    "http://localhost:8080.attacker.com",
+    "http://127.0.0.1.attacker.com",
+    "http://localhostevil.com",
+    "https://localhost",
+    "http://user@localhost.attacker.com",
+    "not a url",
+  ]) {
+    assertEquals(isLocalOrigin(bad), false, bad);
+    assertEquals(acao(bad), undefined, bad);
+  }
+
+  // Redirect URLs only ever use an allow-listed or local origin.
+  const ret = (origin?: string) =>
+    getSafeReturnOrigin(new Request("https://x.test/", origin ? { headers: { origin } } : {}));
+  assertEquals(ret("https://evil.example"), getProductionOrigin());
+  assertEquals(ret("http://localhost.attacker.com"), getProductionOrigin());
+  assertEquals(ret(), getProductionOrigin());
+  assertEquals(ret("http://localhost:8080"), "http://localhost:8080");
+  assertEquals(ret(getProductionOrigin()), getProductionOrigin());
+});

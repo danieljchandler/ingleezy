@@ -32,14 +32,38 @@ async function generateSceneImage(prompt: string): Promise<Uint8Array> {
   return dataUrlToBytes(dataUrl);
 }
 
+/**
+ * The only types a scene image may be stored as. The object lands in the public
+ * listen-audio bucket, so a type taken from the upload (text/html, image/svg+xml)
+ * would be served as a page on the storage origin. The extension is derived from
+ * this list, never from the uploaded string.
+ */
+const ALLOWED_IMAGE_TYPES: Record<string, string> = {
+  "image/png": "png",
+  "image/jpeg": "jpg",
+  "image/webp": "webp",
+};
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
+
+class BadImageError extends Error {
+  constructor(readonly status: number, readonly code: string) {
+    super(code);
+  }
+}
+
 function decodeDataUrl(dataUrl: string): { bytes: Uint8Array; contentType: string; ext: string } {
-  const m = dataUrl.match(/^data:([^;]+);base64,(.+)$/);
+  const m = typeof dataUrl === "string" ? dataUrl.match(/^data:([^;,]+);base64,([A-Za-z0-9+/]+={0,2})$/) : null;
   if (!m) throw new Error("image_data_url must be a base64 data URL");
-  const contentType = m[1] || "image/png";
+  const contentType = m[1].toLowerCase();
+  const ext = ALLOWED_IMAGE_TYPES[contentType];
+  if (!ext) throw new BadImageError(400, "unsupported_image_type");
+  // Bound before decoding so an oversize payload never allocates.
+  if (Math.floor((m[2].length * 3) / 4) > MAX_IMAGE_BYTES) {
+    throw new BadImageError(413, "image_too_large");
+  }
   const bin = atob(m[2]);
   const bytes = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  const ext = contentType.includes("jpeg") ? "jpg" : contentType.split("/")[1] || "png";
   return { bytes, contentType, ext };
 }
 
@@ -125,6 +149,11 @@ Deno.serve(async (req) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (err) {
+    if (err instanceof BadImageError) {
+      return new Response(JSON.stringify({ error: err.code }), {
+        status: err.status, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     const message = err instanceof Error ? err.message : "Unknown error";
     console.error("edit-story-scene-image error", message);
     return new Response(JSON.stringify({ error: message }), {

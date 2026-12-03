@@ -1,6 +1,8 @@
 import type { Dialect } from "../_shared/dialectHelpers.ts";
 import { askBrain } from "../_shared/aiBrain.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { DIALECTS, clampText, oneOf } from "../_shared/inputLimits.ts";
+import { enforceDailyCap } from "../_shared/usageCap.ts";
 
 
 Deno.serve(async (req) => {
@@ -9,8 +11,17 @@ Deno.serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  // Free-tier daily cap, like every other paid-model endpoint.
+  const cap = await enforceDailyCap(req, "souq-news-quiz", 15, corsHeaders, { standard: 45, allin: 90 });
+  if (cap.limited) return cap.response;
+
   try {
-    const { dialect = "Gulf", title_english, body_english, title_arabic, summary_arabic } = await req.json();
+    const body = await req.json();
+    const dialect = oneOf(body?.dialect, DIALECTS, "Gulf");
+    const title_english = clampText(body?.title_english, 300);
+    const body_english = clampText(body?.body_english, 6000);
+    const title_arabic = clampText(body?.title_arabic, 300);
+    const summary_arabic = clampText(body?.summary_arabic, 1000);
 
     if (!body_english) {
       return new Response(

@@ -1,3 +1,4 @@
+import { safeEmbedUrl } from "@/lib/safeEmbedUrl";
 import { useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from "react";
 import { usePageAiContext } from "@/contexts/AiAssistantContext";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
@@ -1257,12 +1258,16 @@ const DiscoverVideo = () => {
 
   const resolvedEmbedUrl = useMemo(() => {
     if (!video) return "";
-    if (video.platform !== "tiktok") return video.embed_url;
+    // embed_url is stored data and lands in an iframe src: only allow-listed
+    // https embed hosts get through (javascript:/data: URLs render nothing).
+    if (video.platform !== "tiktok") return safeEmbedUrl(video.embed_url) ?? "";
 
     return (
-      getTikTokEmbedUrl(video.embed_url) ||
-      getTikTokEmbedUrl(video.source_url) ||
-      video.embed_url
+      safeEmbedUrl(
+        getTikTokEmbedUrl(video.embed_url) ||
+          getTikTokEmbedUrl(video.source_url) ||
+          video.embed_url,
+      ) ?? ""
     );
   }, [video]);
 
@@ -1437,6 +1442,9 @@ const DiscoverVideo = () => {
     const onMessage = (e: MessageEvent) => {
       const data = e?.data as { type?: string; value?: any; "x-tiktok-player"?: boolean } | undefined;
       if (!data || data["x-tiktok-player"] !== true) return;
+      // Only the TikTok frame we rendered may drive playback state.
+      const frameWindow = tiktokIframeElRef.current?.contentWindow;
+      if (!frameWindow || e.source !== frameWindow) return;
       // Re-assert mute whenever the player talks to us (defense in depth).
       const audio = tiktokAudioRef.current;
       switch (data.type) {
@@ -1673,13 +1681,15 @@ const DiscoverVideo = () => {
             </div>
           ) : (
             <div className={cn("aspect-video mx-auto", horizontalVideoMaxHeightClass)}>
-              <iframe
-                src={resolvedEmbedUrl}
-                className="w-full h-full"
-                title={video.title}
-                allowFullScreen
-                allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"
-              />
+              {resolvedEmbedUrl ? (
+                <iframe
+                  src={resolvedEmbedUrl}
+                  className="w-full h-full"
+                  title={video.title}
+                  allowFullScreen
+                  allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"
+                />
+              ) : null}
             </div>
           )}
 

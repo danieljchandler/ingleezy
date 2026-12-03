@@ -53,3 +53,55 @@ export function monthWindow(now: Date): { start: string; end: string } {
 export function remainingSeconds(limitSeconds: number, usedSeconds: number): number {
   return Math.max(0, limitSeconds - Math.max(0, usedSeconds));
 }
+
+/**
+ * Longest single live call the budget will reserve for. Minting holds this
+ * much (or what is left of the month, if less) against the learner's balance
+ * up front, so a client that never reports a duration is still charged for the
+ * call it opened. Sits below MAX_REPORT_SECONDS: that one caps what a *report*
+ * may claim, this one is what a *mint* commits to.
+ */
+export const MAX_SESSION_SECONDS = 20 * 60;
+
+/** Below this much remaining budget a call is not worth opening. */
+export const MIN_MINT_SECONDS = 30;
+
+/**
+ * Slack between minting and the call actually starting (permission prompt,
+ * WebRTC negotiation) that a settlement does not bill, and the margin that
+ * keeps an honest client from being charged for time it did not talk.
+ */
+export const SETTLE_GRACE_SECONDS = 90;
+
+/** How much to reserve at mint: the session ceiling, or what is left if less. */
+export function holdSeconds(remaining: number): number {
+  const r = Math.floor(Number.isFinite(remaining) ? remaining : 0);
+  return Math.max(0, Math.min(r, MAX_SESSION_SECONDS));
+}
+
+/** Whether there is enough budget left to open a call at all. */
+export function canMint(remaining: number): boolean {
+  return remaining >= MIN_MINT_SECONDS;
+}
+
+/**
+ * What a reserved call is finally charged.
+ *
+ * The client's report is a claim, never a fact, so it is bounded on both
+ * sides. Above: never more than was reserved. Below: a call cannot have lasted
+ * less than the time that has passed since it was minted, less the grace for
+ * starting up — so reporting "1 second" and then talking for twenty minutes
+ * still settles at roughly twenty minutes. A report that never comes leaves
+ * the whole reservation charged, which is the other half of the same rule.
+ */
+export function settledSeconds(
+  reported: unknown,
+  heldSeconds: number,
+  elapsedSinceMintSeconds: number,
+): number {
+  const held = Math.max(0, Math.floor(heldSeconds));
+  const claimed = clampReportedSeconds(reported);
+  const elapsed = Number.isFinite(elapsedSinceMintSeconds) ? Math.max(0, elapsedSinceMintSeconds) : 0;
+  const floor = Math.max(0, Math.floor(elapsed) - SETTLE_GRACE_SECONDS);
+  return Math.min(held, Math.max(claimed, floor));
+}

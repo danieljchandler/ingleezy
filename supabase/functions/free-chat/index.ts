@@ -9,6 +9,7 @@ import { getTransferPatterns } from "../_shared/englishHelpers.ts";
 import { detectTransferErrors } from "../_shared/transferErrorDetector.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { CEFR_LEVELS, DIALECTS, clampText, lastTurns, oneOf } from "../_shared/inputLimits.ts";
 
 
 interface ChatMessage {
@@ -70,12 +71,16 @@ serve(async (req) => {
       });
     }
 
-    const effectiveDialect = (dialect ?? "Gulf") as Dialect;
+    const effectiveDialect = oneOf(dialect, DIALECTS, "Gulf") as Dialect;
+    const level = oneOf(typeof cefrLevel === "string" ? cefrLevel.toUpperCase() : "", CEFR_LEVELS, "A2");
+    const topic = clampText(topicHint, 200) || undefined;
+    // Bound what the Pro model is fed: last 20 well-formed turns, 4000 chars each.
+    const turns = lastTurns(messages, 20, 4000);
 
     // Transfer-error tracking: scan the learner's recent turns for known
     // Arabic-shaped English so a [[CORRECTION]] can name the natural form —
     // the deterministic detector means a known calque never slides by.
-    const recentLearnerTurns = messages
+    const recentLearnerTurns = turns
       .filter((m) => m.role === "user")
       .slice(-3)
       .map((m) => m.content)
@@ -93,9 +98,9 @@ serve(async (req) => {
       purpose: "free_chat_turn",
       dialect: effectiveDialect,
       target: "english",
-      cefr: (cefrLevel ?? "A2").toUpperCase(),
-      systemPromptExtra: buildTutorExtras(effectiveDialect, cefrLevel ?? "A2", topicHint) + driftNudge,
-      messages,
+      cefr: level,
+      systemPromptExtra: buildTutorExtras(effectiveDialect, level, topic) + driftNudge,
+      messages: turns,
       model: "google/gemini-3.1-pro-preview",
       temperature: 0.7,
       responseHeaders: corsHeaders,

@@ -391,3 +391,32 @@ Deno.test("download-media survives an unreachable host", async () => {
   // fetch must fall through to the strategies rather than 500.
   assertEquals(status, 400);
 });
+
+Deno.test("download-media does not treat a look-alike host as TikTok", async () => {
+  const { calls } = await call(
+    { url: "https://eviltiktok.com/@someone/video/123" },
+    caller({
+      "eviltiktok.com": () => new Response("<html></html>", { status: 200 }),
+      "co.imput.net": () => json({ status: "error" }, 500),
+      "cobalt.canine.tools": () => json({ status: "error" }, 500),
+      "api.cobalt.tools": () => json({ status: "error" }, 500),
+    }),
+  );
+
+  // The TikTok path would have asked tikwm and TikTok's oEmbed.
+  assertEquals(calls.some((u) => u.includes("tikwm.com") || u.includes("www.tiktok.com/oembed")), false);
+});
+
+Deno.test("download-media's TikTok short-link resolution refuses a hop into internal space", async () => {
+  const { calls } = await call(
+    { url: "https://vm.tiktok.com/ZMabc/" },
+    caller({
+      "vm.tiktok.com": () => new Response(null, { status: 302, headers: { location: "http://169.254.169.254/latest/" } }),
+      "co.imput.net": () => json({ status: "error" }, 500),
+      "cobalt.canine.tools": () => json({ status: "error" }, 500),
+      "api.cobalt.tools": () => json({ status: "error" }, 500),
+    }),
+  );
+
+  assertEquals(calls.some((u) => u.includes("169.254.169.254")), false);
+});

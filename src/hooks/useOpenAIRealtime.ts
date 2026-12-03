@@ -48,6 +48,10 @@ interface ClientSecretResponse {
   client_secret?: string | { value?: string };
   /** Monthly minute budget, in seconds. null = unmetered (admins). */
   voice_remaining_seconds?: number | null;
+  /** The minute hold the mint placed; reported back to settle it. Absent from older servers. */
+  reservation_id?: string | null;
+  /** Hard ceiling for this call, in seconds. Absent from older servers. */
+  max_session_seconds?: number | null;
 }
 
 const ARABIC_RE = /[\u0600-\u06FF\u0750-\u077F\u08A0-\u08FF\uFB50-\uFDFF\uFE70-\uFEFF]+/g;
@@ -92,6 +96,12 @@ export function useOpenAIRealtime(opts: Options = {}) {
   // Set when the data channel opens; consumed (and cleared) by reportUsage so
   // a call is billed exactly once, and never billed if it failed to go live.
   const liveSinceRef = useRef<number | null>(null);
+  // The minute hold placed at mint time. Cleared once reported, so a hold is
+  // settled at most once; a call that never connects still releases it.
+  const reservationIdRef = useRef<string | null>(null);
+  // Server-set ceiling for the call, and the timer that enforces it once live.
+  const maxSessionSecondsRef = useRef<number | null>(null);
+  const maxSessionTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Buffers per item_id so deltas concat cleanly.
   const userBufRef = useRef<Map<string, string>>(new Map());
@@ -146,9 +156,13 @@ export function useOpenAIRealtime(opts: Options = {}) {
   const reportUsage = useCallback(() => {
     const startedAt = liveSinceRef.current;
     liveSinceRef.current = null;
-    if (startedAt == null) return;
-    const seconds = Math.round((Date.now() - startedAt) / 1000);
-    if (seconds < 1) return;
+    const reservationId = reservationIdRef.current;
+    reservationIdRef.current = null;
+    // A call that never went live reports zero seconds, but only when it
+    // holds a reservation: that is what releases the hold.
+    if (startedAt == null && !reservationId) return;
+    const seconds = startedAt == null ? 0 : Math.round((Date.now() - startedAt) / 1000);
+    if (seconds < 1 && !reservationId) return;
     const mode = modeRef.current;
     void (async () => {
       try {
@@ -162,7 +176,12 @@ export function useOpenAIRealtime(opts: Options = {}) {
             "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({ action: "report", mode, seconds }),
+          body: JSON.stringify({
+            action: "report",
+            mode,
+            seconds,
+            ...(reservationId ? { reservation_id: reservationId } : {}),
+          }),
         });
         if (resp.ok) {
           const payload = (await resp.json().catch(() => null)) as ClientSecretResponse | null;
@@ -178,6 +197,11 @@ export function useOpenAIRealtime(opts: Options = {}) {
 
   const cleanup = useCallback(() => {
     reportUsage();
+    if (maxSessionTimerRef.current) {
+      clearTimeout(maxSessionTimerRef.current);
+      maxSessionTimerRef.current = null;
+    }
+    maxSessionSecondsRef.current = null;
     try { dcRef.current?.close(); } catch { /* noop */ }
     dcRef.current = null;
     try { pcRef.current?.getSenders().forEach((s) => s.track?.stop()); } catch { /* noop */ }
@@ -267,6 +291,8 @@ export function useOpenAIRealtime(opts: Options = {}) {
     if (status === "connecting" || status === "live") return;
     modeRef.current = mode === "assistant" ? "assistant" : "practice";
     setError(null);
+    reservationIdRef.current = null;
+    maxSessionSecondsRef.current = null;
     setStatus("connecting");
     setTurns([]);
     userBufRef.current.clear();
@@ -348,6 +374,18 @@ export function useOpenAIRealtime(opts: Options = {}) {
       dc.onopen = () => {
         liveSinceRef.current = Date.now();
         setStatus("live");
+        const maxSeconds = maxSessionSecondsRef.current;
+        if (maxSessionTimerRef.current) clearTimeout(maxSessionTimerRef.current);
+        maxSessionTimerRef.current = null;
+        if (maxSeconds != null && maxSeconds > 0) {
+          maxSessionTimerRef.current = setTimeout(() => {
+            maxSessionTimerRef.current = null;
+            if (endingRef.current || pcRef.current !== pc) return;
+            setError("This call reached its time limit. Start a new call to carry on.");
+            setStatus("error");
+            cleanup();
+          }, maxSeconds * 1000);
+        }
       };
       dc.onerror = (e) => {
         console.error("[realtime] dc error", e);
@@ -390,6 +428,14 @@ export function useOpenAIRealtime(opts: Options = {}) {
       if (typeof tokenPayload.voice_remaining_seconds === "number") {
         setRemainingSeconds(tokenPayload.voice_remaining_seconds);
       }
+      reservationIdRef.current =
+        typeof tokenPayload.reservation_id === "string" && tokenPayload.reservation_id
+          ? tokenPayload.reservation_id
+          : null;
+      maxSessionSecondsRef.current =
+        typeof tokenPayload.max_session_seconds === "number" && tokenPayload.max_session_seconds > 0
+          ? tokenPayload.max_session_seconds
+          : null;
       const clientSecret = extractClientSecret(tokenPayload);
       if (!clientSecret) {
         throw new Error("Voice token response was missing a client secret.");

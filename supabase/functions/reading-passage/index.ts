@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { getDialectLabel, type Dialect } from "../_shared/dialectHelpers.ts";
 import { primeEnglishPrompt } from "../_shared/englishHelpers.ts";
 import { askBrain } from "../_shared/aiBrain.ts";
+import { DIALECTS, clampText, oneOf } from "../_shared/inputLimits.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { learnerPromptBlock } from "../_shared/learnerProfile.ts";
@@ -73,7 +74,10 @@ serve(async (req) => {
   const mark = (stage: string, from: number) => { timing[stage] = Date.now() - from; };
 
   try {
-    const { difficulty = "beginner", topic, dialect = "Gulf" } = await req.json();
+    const body = await req.json();
+    const dialect = oneOf(body?.dialect, DIALECTS, "Gulf");
+    const difficulty = oneOf(body?.difficulty, Object.keys(PASSAGE_SHAPE), "beginner");
+    const topic = clampText(body?.topic, 300).trim();
 
     // Warm the interference rulebook cache now. It depends on nothing else in
     // the request, so it has no business sitting behind the auth and
@@ -82,7 +86,7 @@ serve(async (req) => {
 
     // Free-tier daily cap
     const capStart = Date.now();
-    const cap = await enforceDailyCap(req, "reading-passage", 15, corsHeaders);
+    const cap = await enforceDailyCap(req, "reading-passage", 15, corsHeaders, { standard: 45, allin: 90 });
     mark("cap", capStart);
     if (cap.limited) return cap.response;
 

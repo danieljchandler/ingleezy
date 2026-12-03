@@ -200,3 +200,52 @@ Deno.test("ingest-from-library refuses rather than attributing a row to nobody",
   assertEquals(body.error, "bridge_not_configured");
   assertEquals(requests.filter((c) => c.url.includes("/rest/v1/discover_videos") && c.method === "POST").length, 0);
 });
+
+Deno.test("ingest-from-library does not accept an attacker host that merely contains a platform path", async () => {
+  for (
+    const source_url of [
+      "https://evil.test/x/tiktok.com/@a/video/7301234567890123456",
+      "https://eviltiktok.com/@a/video/7301234567890123456",
+      "http://www.tiktok.com/@a/video/7301234567890123456",
+      "https://evil.test/?u=youtube.com/watch?v=abcdefghijk",
+    ]
+  ) {
+    const { status, requests } = await call({ ...payload, source_url }, bridgeUpstreams(), { "x-library-secret": SECRET });
+    assertEquals(status, 400, source_url);
+    assertEquals(requests.filter((c) => c.url.includes("/rest/v1/discover_videos") && c.method === "POST").length, 0);
+  }
+});
+
+Deno.test("ingest-from-library stores the canonical URL, not the caller's spelling", async () => {
+  const { status, requests } = await call(
+    { ...payload, source_url: `${YOUTUBE_URL}&utm_source=x&junk=1#frag` },
+    bridgeUpstreams(),
+    { "x-library-secret": SECRET },
+  );
+  assertEquals(status, 200);
+  const insert = requests.find((c) => c.url.includes("/rest/v1/discover_videos") && c.method === "POST");
+  assert(insert);
+  const row = JSON.parse(insert.body ?? "{}") as Record<string, unknown>;
+  assertEquals(row.source_url, YOUTUBE_URL);
+});
+
+Deno.test("ingest-from-library refuses to stage audio from an internal address", async () => {
+  const { body, requests } = await call(
+    { ...payload, audio_url: "http://169.254.169.254/latest/meta-data/" },
+    bridgeUpstreams(),
+    { "x-library-secret": SECRET },
+  );
+  assertEquals(body.audio_staged, false);
+  assertEquals(requests.some((c) => c.url.includes("169.254.169.254")), false);
+});
+
+Deno.test("ingest-from-library does not stage audio over the size cap", async () => {
+  const { body } = await call(
+    { ...payload, audio_url: "https://library.test/a.mp3" },
+    bridgeUpstreams({
+      "library.test": () => new Response("x", { status: 200, headers: { "content-length": String(200 * 1024 * 1024) } }),
+    }),
+    { "x-library-secret": SECRET },
+  );
+  assertEquals(body.audio_staged, false);
+});

@@ -74,6 +74,22 @@ test.describe("the queue", () => {
     await expect(page.getByText("/review")).toBeVisible();
   });
 
+  test("links an in-app route but shows any other route as plain text", async ({ page, db }) => {
+    seedFeedback(db, [
+      aFeedbackRow(1, { message: "In-app", route: "/review" }),
+      aFeedbackRow(2, { message: "Hostile one", route: "javascript:alert(1)" }),
+      aFeedbackRow(3, { message: "Hostile two", route: "//evil.example/x" }),
+    ]);
+
+    await page.goto("/admin/feedback");
+
+    await expect(page.getByText("In-app")).toBeVisible();
+    await expect(page.locator('a[href="/review"]')).toHaveCount(1);
+    await expect(page.getByText("javascript:alert(1)")).toBeVisible();
+    await expect(page.getByText("//evil.example/x")).toBeVisible();
+    await expect(page.locator('a[href^="javascript:"], a[href^="//"]')).toHaveCount(0);
+  });
+
   test("puts the newest report first", async ({ page, db }) => {
     seedFeedback(db, [
       aFeedbackRow(1, { message: "Newer", created_at: new Date().toISOString() }),

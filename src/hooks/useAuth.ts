@@ -63,6 +63,18 @@ export const useAuth = () => {
 
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
+    // The free-chat transcript is per user but lives in localStorage: drop it
+    // (and the old unscoped key) so the next person on this browser cannot read it.
+    try {
+      const stale: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith("ingleezy_freechat_v1")) stale.push(key);
+      }
+      stale.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      /* storage unavailable: nothing to clear */
+    }
     return { error };
   }, []);
 

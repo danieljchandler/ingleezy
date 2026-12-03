@@ -37,6 +37,7 @@
 
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { boundedText, InputTooLargeError, inputTooLargeResponse } from "../_shared/inputLimits.ts";
 
 
 const AZURE_SPEECH_KEY = Deno.env.get('AZURE_SPEECH_KEY') ?? '';
@@ -52,6 +53,9 @@ function getTtsEndpoint(): string {
   }
   return `https://${AZURE_SPEECH_REGION}.tts.speech.microsoft.com/cognitiveservices/v1`;
 }
+
+// Azure bills per character; callers send a word, phrase or sentence.
+const MAX_TEXT_CHARS = 1000;
 
 const DEFAULT_VOICE = 'ar-AE-HamdanNeural';
 
@@ -72,6 +76,9 @@ const SUPPORTED_VOICES = [
   'ar-EG-SalmaNeural',
   'ar-YE-MaryamNeural',
   'ar-YE-SalehNeural',
+  'en-US-JennyNeural',
+  'en-US-GuyNeural',
+  'en-US-AriaNeural',
 ];
 
 /** Build SSML for the Azure TTS request */
@@ -96,11 +103,14 @@ Deno.serve(async (req: Request) => {
 
   // Generous free-tier daily cap: blocks anonymous abuse of paid TTS while
   // leaving normal (even heavy) logged-in playback unaffected. Paid/admin bypass.
-  const cap = await enforceDailyCap(req, 'azure-tts', 400, corsHeaders);
+  const cap = await enforceDailyCap(req, 'azure-tts', 400, corsHeaders, {
+    standard: 1500,
+    allin: 3000,
+  });
   if (cap.limited) return cap.response;
 
   try {
-    let body: { text: string; voice?: string };
+    let body: { text?: unknown; voice?: unknown };
     try {
       body = await req.json();
     } catch {
@@ -110,9 +120,19 @@ Deno.serve(async (req: Request) => {
       );
     }
 
-    const { text, voice = DEFAULT_VOICE } = body;
+    const text = boundedText(body?.text, 'text', MAX_TEXT_CHARS);
+    // The voice name is interpolated into SSML attributes, so it must be one
+    // of the known names; anything else is a 400, never passed through.
+    const requestedVoice = body?.voice ?? DEFAULT_VOICE;
+    if (typeof requestedVoice !== 'string' || !SUPPORTED_VOICES.includes(requestedVoice)) {
+      return new Response(
+        JSON.stringify({ error: 'unsupported voice' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
+      );
+    }
+    const voice = requestedVoice;
 
-    if (!text || typeof text !== 'string' || text.trim() === '') {
+    if (text.trim() === '') {
       return new Response(
         JSON.stringify({ error: 'text is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } },
@@ -178,6 +198,7 @@ Deno.serve(async (req: Request) => {
       },
     });
   } catch (err: unknown) {
+    if (err instanceof InputTooLargeError) return inputTooLargeResponse(err, corsHeaders);
     const message = err instanceof Error ? err.message : String(err);
     console.error('azure-tts error:', message);
     return new Response(

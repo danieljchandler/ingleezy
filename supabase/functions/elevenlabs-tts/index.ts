@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { boundedText, InputTooLargeError, inputTooLargeResponse } from "../_shared/inputLimits.ts";
 import { EMPTY_USAGE } from "../_shared/llmUsageCore.ts";
 import { logLlmUsage } from "../_shared/llmUsageLogger.ts";
 
@@ -21,6 +22,9 @@ const GENERIC_VOICE_ID = "JBFqnCBsd6RMkjVDRZzb"; // George (English premade)
 const DEFAULT_VOICE_ID = EGYPTIAN_VOICE_IDS[1]; // Ahmed Yahia — native ar-EG
 const ALLOWED_VOICE_IDS = new Set<string>([...EGYPTIAN_VOICE_IDS, GENERIC_VOICE_ID]);
 // A/B knob shared with listenTts: ELEVENLABS_TTS_MODEL (e.g. eleven_v3).
+// ElevenLabs bills per character. Real callers send a word, a phrase or a
+// sentence; a paragraph is the practical ceiling.
+const MAX_TEXT_CHARS = 1000;
 const MODEL_ID = Deno.env.get("ELEVENLABS_TTS_MODEL")?.trim() || "eleven_multilingual_v2";
 
 serve(async (req) => {
@@ -33,12 +37,19 @@ serve(async (req) => {
   // This function runs with verify_jwt=false; there is NO gateway auth. The
   // daily cap below is the only access control — it requires a signed-in user
   // and blocks anonymous abuse of the paid TTS API. Paid/admin users bypass.
-  const cap = await enforceDailyCap(req, "elevenlabs-tts", 300, corsHeaders);
+  const cap = await enforceDailyCap(req, "elevenlabs-tts", 300, corsHeaders, {
+    standard: 1000,
+    allin: 2000,
+  });
   if (cap.limited) return cap.response;
 
   try {
-    const { text, voiceId: requestedVoiceId } = await req.json();
-    const voiceId = ALLOWED_VOICE_IDS.has(requestedVoiceId) ? requestedVoiceId : DEFAULT_VOICE_ID;
+    const reqBody = await req.json();
+    const requestedVoiceId = reqBody?.voiceId;
+    const text = boundedText(reqBody?.text, "text", MAX_TEXT_CHARS);
+    const voiceId = typeof requestedVoiceId === "string" && ALLOWED_VOICE_IDS.has(requestedVoiceId)
+      ? requestedVoiceId
+      : DEFAULT_VOICE_ID;
 
     if (!text) {
       return new Response(
@@ -56,7 +67,7 @@ serve(async (req) => {
       );
     }
 
-    console.log(`Generating TTS for: "${text}" with voice: ${voiceId}`);
+    console.log(`Generating TTS for ${text.length} chars with voice: ${voiceId}`);
 
     const response = await fetch(
       `https://api.elevenlabs.io/v1/text-to-speech/${voiceId}?output_format=mp3_44100_128`,
@@ -98,7 +109,7 @@ serve(async (req) => {
       model: MODEL_ID,
       provider: "elevenlabs",
       usage: EMPTY_USAGE,
-      units: typeof text === "string" ? text.length : null,
+      units: text.length,
       unitKind: "characters",
     });
 
@@ -109,6 +120,7 @@ serve(async (req) => {
       },
     });
   } catch (error) {
+    if (error instanceof InputTooLargeError) return inputTooLargeResponse(error, corsHeaders);
     console.error("TTS error:", error);
     return new Response(
       JSON.stringify({ error: (error as Error).message || "TTS generation failed" }),

@@ -18,6 +18,7 @@ import { json, type UpstreamHandler } from "./upstreams.ts";
 
 const USER = "00000000-0000-4000-8000-000000000001";
 const EPISODE = "cccccccc-0000-4000-8000-000000000000";
+const FRESH = "2026-11-07T10:00:00.000Z";
 
 const script = [
   { arabic: "مرحبا بالجميع", speaker: "Layla", speaker_role: "host_a" },
@@ -40,9 +41,12 @@ function backend(
   const { cached = null, episode = { dialect: "Gulf", script }, extra = {} } = options;
   return {
     "/auth/v1/user": () => json({ id: USER, aud: "authenticated", role: "authenticated" }),
+    "/rest/v1/subscribers": () => json({ subscribed: true, subscription_end: null }),
+    "/rest/v1/user_roles": () => json(null),
+    "/rest/v1/rpc/increment_usage_counter": () => json(1),
     "/rest/v1/listen_line_audio": (request) =>
       request.method === "GET" ? json(cached ? { audio_url: cached } : null) : json([], 201),
-    "/rest/v1/listen_episodes": () => json(episode),
+    "/rest/v1/listen_episodes": () => json(episode ? { creator_id: USER, ...episode } : null),
     "/storage/v1": () => json({ Key: "listen-audio/episodes/line.mp3" }),
     ...extra,
   };
@@ -309,4 +313,87 @@ Deno.test("generate-listen-line-audio reports a TTS outage", async () => {
 
   assertEquals(result.status, 500);
   assertEquals(result.body.error, "internal");
+});
+
+// ── ownership, bounds and atomic start ──────────────────────────────────────
+
+Deno.test("generate-listen-line-audio refuses a line of someone else's episode", async () => {
+  const result = await call(
+    { episodeId: EPISODE, lineIndex: 0 },
+    backend({ episode: { creator_id: "00000000-0000-4000-8000-0000000000ff", dialect: "Gulf", script } }),
+  );
+
+  assertEquals(result.status, 404);
+  assert(!result.calls.some((url) => url.includes("/storage/v1/object")));
+});
+
+Deno.test("generate-listen-line-audio refuses an oversize line before synthesis", async () => {
+  const result = await call(
+    { episodeId: EPISODE, lineIndex: 0 },
+    backend({ episode: { dialect: "Gulf", script: [{ english: "a".repeat(601), speaker_role: "host_a" }] } }),
+  );
+
+  assertEquals(result.status, 413);
+  assert(!result.calls.some((url) => url.includes("/storage/v1/object")));
+});
+
+async function dispatch(body: unknown, upstreams: Record<string, UpstreamHandler>) {
+  const fn = await loadFunction("generate-listen-audio", { upstreams });
+  try {
+    const response = await fn.handler(jsonRequest("generate-listen-audio", body));
+    return {
+      status: response.status,
+      body: (await response.json().catch(() => ({}))) as Record<string, unknown>,
+    };
+  } finally {
+    fn.restore();
+  }
+}
+
+Deno.test("generate-listen-audio refuses another learner's episode", async () => {
+  const { status, body } = await dispatch(
+    { episodeId: EPISODE },
+    backend({
+      episode: {
+        creator_id: "00000000-0000-4000-8000-0000000000ff",
+        audio_status: "failed",
+        created_at: FRESH,
+        updated_at: FRESH,
+      },
+    }),
+  );
+
+  assertEquals(status, 404);
+  assertEquals(body.error, "episode_not_found");
+});
+
+Deno.test("generate-listen-audio skips a start that lost the race", async () => {
+  const { status, body } = await dispatch(
+    { episodeId: EPISODE },
+    backend({
+      extra: {
+        "/rest/v1/listen_episodes": (request) =>
+          request.method === "PATCH"
+            ? json([])
+            : json({ creator_id: USER, audio_status: "failed", created_at: FRESH, updated_at: FRESH }),
+      },
+    }),
+  );
+
+  assertEquals(status, 200);
+  assertEquals(body.accepted, false);
+  assertEquals(body.already, "running");
+});
+
+Deno.test("generate-listen-audio leaves a live job alone", async () => {
+  const beat = new Date(Date.now() - 20_000).toISOString();
+  const { body } = await dispatch(
+    { episodeId: EPISODE },
+    backend({
+      episode: { creator_id: USER, audio_status: "pending", created_at: FRESH, updated_at: beat },
+    }),
+  );
+
+  assertEquals(body.accepted, false);
+  assertEquals(body.already, "running");
 });

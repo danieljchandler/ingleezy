@@ -191,17 +191,17 @@ Deno.test("deepgram-transcribe accepts the file under either part name", async (
   assertEquals(body.text, "مرحبا");
 });
 
-Deno.test("deepgram-transcribe surfaces an upstream refusal with its status", async () => {
+Deno.test("deepgram-transcribe reports an upstream refusal as a generic 502", async () => {
   const { status, body } = await callWithFile(
     "deepgram-transcribe",
     { audio: audioFile() },
     allowed({ "api.deepgram.com": () => json({ err_msg: "quota exceeded" }, 429) }),
   );
 
-  // Passed through rather than flattened to 500: the caller's `Promise.allSettled`
-  // records the reason, and 429 is the one an operator needs to see.
-  assertEquals(status, 429);
-  assert(String(body.error).length > 0);
+  // Not passed through: the provider's status and message stay in the logs.
+  assertEquals(status, 502);
+  assertEquals(body.error, "Transcription failed");
+  assert(!JSON.stringify(body).includes("quota"));
 });
 
 Deno.test("munsit-transcribe reads the file from its own part name", async () => {

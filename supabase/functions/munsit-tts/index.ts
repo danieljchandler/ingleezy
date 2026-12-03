@@ -15,6 +15,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import {
+  boundedText,
+  InputTooLargeError,
+  inputTooLargeResponse,
+} from "../_shared/inputLimits.ts";
+
+// Munsit bills per character; callers send a word, phrase or sentence.
+const MAX_TEXT_CHARS = 1000;
 
 
 const MUNSIT_BASE = "https://api.munsit.com/api/v1";
@@ -113,13 +121,23 @@ async function getVoice(apiKey: string): Promise<{ voiceId: string; modelId: str
   return voicePickPromise;
 }
 
+/** A finite number within [min, max]; anything else becomes `fallback`. */
+function clampNumber(value: unknown, min: number, max: number, fallback: number): number {
+  return typeof value === "number" && Number.isFinite(value)
+    ? Math.min(max, Math.max(min, value))
+    : fallback;
+}
+
 serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   // Generous free-tier daily cap: blocks anonymous abuse of paid TTS while
   // leaving normal (even heavy) logged-in playback unaffected. Paid/admin bypass.
-  const cap = await enforceDailyCap(req, "munsit-tts", 400, corsHeaders);
+  const cap = await enforceDailyCap(req, "munsit-tts", 400, corsHeaders, {
+    standard: 1500,
+    allin: 3000,
+  });
   if (cap.limited) return cap.response;
 
   const apiKey = Deno.env.get("MUNSIT_API_KEY");
@@ -130,7 +148,7 @@ serve(async (req) => {
     );
   }
 
-  let body: { text?: string; voice?: string; stability?: number; speed?: number };
+  let body: { text?: unknown; voice?: unknown; stability?: unknown; speed?: unknown };
   try {
     body = await req.json();
   } catch {
@@ -140,7 +158,13 @@ serve(async (req) => {
     );
   }
 
-  const text = (body.text ?? "").trim();
+  let text: string;
+  try {
+    text = boundedText(body?.text, "text", MAX_TEXT_CHARS).trim();
+  } catch (err) {
+    if (err instanceof InputTooLargeError) return inputTooLargeResponse(err, corsHeaders);
+    throw err;
+  }
   if (!text) {
     return new Response(
       JSON.stringify({ error: "text is required" }),
@@ -149,7 +173,11 @@ serve(async (req) => {
   }
 
   let resolved: { voiceId: string; modelId: string } | null;
-  if (body.voice) {
+  // A caller may only name the voice the server already uses (the configured
+  // override or the one it picked); any other id would reach arbitrary voices
+  // on the app's account, so it falls through to the server's own choice.
+  const allowedVoice = Deno.env.get("MUNSIT_GULF_VOICE_ID")?.trim() || cachedVoiceId;
+  if (typeof body.voice === "string" && allowedVoice && body.voice === allowedVoice) {
     const modelId = Deno.env.get("MUNSIT_TTS_MODEL_ID")?.trim()
       || (await pickModelId(apiKey));
     resolved = modelId ? { voiceId: body.voice, modelId } : null;
@@ -176,8 +204,8 @@ serve(async (req) => {
       body: JSON.stringify({
         voice_id: voiceId,
         text,
-        stability: typeof body.stability === "number" ? body.stability : 0.6,
-        speed: typeof body.speed === "number" ? body.speed : 1.0,
+        stability: clampNumber(body.stability, 0, 1, 0.6),
+        speed: clampNumber(body.speed, 0.5, 1.5, 1.0),
         streaming: false,
       }),
       signal: AbortSignal.timeout(20_000),

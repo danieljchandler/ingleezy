@@ -506,6 +506,41 @@ Deno.test("edit-story-scene-image names each edit uniquely", async () => {
   assertStringIncludes(upload, `authentic-stories/${STORY}/scene-0-edit-`);
 });
 
+Deno.test("edit-story-scene-image refuses a type that is not an allow-listed image", async () => {
+  for (const type of ["text/html", "image/svg+xml", "image/gif"]) {
+    const result = await call(
+      "edit-story-scene-image",
+      { story_id: STORY, scene_index: 0, image_data_url: `data:${type};base64,${PNG_B64}` },
+      sceneBackend(),
+    );
+    assertEquals(result.status, 400, type);
+    assertEquals(result.body.error, "unsupported_image_type");
+    assertEquals(result.calls.some((url) => url.includes("/storage/v1/object")), false);
+  }
+});
+
+Deno.test("edit-story-scene-image stores a webp under .webp and refuses an oversize image", async () => {
+  const ok = await call(
+    "edit-story-scene-image",
+    { story_id: STORY, scene_index: 0, image_data_url: `data:image/webp;base64,${PNG_B64}` },
+    sceneBackend(),
+  );
+  assertEquals(ok.status, 200);
+  assertStringIncludes(ok.calls.find((url) => url.includes("/storage/v1/object")) ?? "", ".webp");
+
+  const big = await call(
+    "edit-story-scene-image",
+    {
+      story_id: STORY,
+      scene_index: 0,
+      image_data_url: `data:image/png;base64,${"A".repeat(14 * 1024 * 1024 + 8)}`,
+    },
+    sceneBackend(),
+  );
+  assertEquals(big.status, 413);
+  assertEquals(big.body.error, "image_too_large");
+});
+
 Deno.test("edit-story-scene-image reports an image model that returned nothing", async () => {
   const result = await call(
     "edit-story-scene-image",

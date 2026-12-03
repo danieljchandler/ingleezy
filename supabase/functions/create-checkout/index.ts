@@ -1,7 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
-import { getCorsHeaders } from "../_shared/cors.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2?deps=@supabase/storage-js@2.10.4";
+import { getCorsHeaders, getSafeReturnOrigin } from "../_shared/cors.ts";
+import { resolveStripeCustomerId } from "../_shared/stripeCustomer.ts";
 
 
 const logStep = (step: string, details?: any) => {
@@ -53,7 +54,13 @@ serve(async (req) => {
     }
     logStep("Tier selected", { tier, billing, priceId });
 
-    const authHeader = req.headers.get("Authorization")!;
+    const authHeader = req.headers.get("Authorization");
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: "auth_required", message: "Please sign in to subscribe." }), {
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401,
+      });
+    }
     const token = authHeader.replace("Bearer ", "");
     const { data } = await supabaseClient.auth.getUser(token);
     const user = data.user;
@@ -61,11 +68,26 @@ serve(async (req) => {
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     const stripe = new Stripe(Deno.env.get("STRIPE_SECRET_KEY") || "", { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    let customerId;
-    if (customers.data.length > 0) {
-      customerId = customers.data[0].id;
+    // Customer binding is by user id (stored on subscribers, or tagged in
+    // Stripe metadata), with a confirmed-email fallback; see stripeCustomer.ts.
+    const service = createClient(
+      Deno.env.get("SUPABASE_URL") ?? "",
+      Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+      { auth: { persistSession: false } },
+    );
+    let customerId: string | undefined =
+      (await resolveStripeCustomerId(stripe, service, user, logStep)) ?? undefined;
+    if (customerId) {
       logStep("Existing customer found", { customerId });
+    } else if (user.email_confirmed_at ?? user.confirmed_at) {
+      // Create the customer ourselves so it is tagged with this user's id from
+      // the start; an unconfirmed address gets Stripe's own throwaway customer
+      // via customer_email below and is never matched by email later.
+      const created = await stripe.customers.create({
+        email: user.email,
+        metadata: { user_id: user.id },
+      });
+      customerId = created.id;
     }
 
     // Referred learners get their first month via the env-configured coupon
@@ -77,11 +99,6 @@ serve(async (req) => {
     const referralCoupon = Deno.env.get("STRIPE_REFERRAL_COUPON");
     if (referralCoupon) {
       try {
-        const service = createClient(
-          Deno.env.get("SUPABASE_URL") ?? "",
-          Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
-          { auth: { persistSession: false } },
-        );
         const { data: redemption } = await service
           .from("referral_redemptions")
           .select("status")
@@ -97,7 +114,8 @@ serve(async (req) => {
       }
     }
 
-    const origin = req.headers.get("origin") || "https://laha-arabic.lovable.app";
+    // Only an allow-listed origin may steer where Stripe sends the browser back to.
+    const origin = getSafeReturnOrigin(req);
     const session = await stripe.checkout.sessions.create({
       customer: customerId,
       customer_email: customerId ? undefined : user.email,
@@ -108,6 +126,8 @@ serve(async (req) => {
         },
       ],
       mode: "subscription",
+      client_reference_id: user.id,
+      subscription_data: { metadata: { user_id: user.id } },
       discounts,
       success_url: `${origin}/?checkout=success`,
       cancel_url: `${origin}/?checkout=cancelled`,

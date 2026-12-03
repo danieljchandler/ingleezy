@@ -1,6 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { assertPublicHttpUrl, BlockedUrlError, safeFetch } from "../_shared/safeFetch.ts";
+import { isServiceRoleCall } from "../_shared/requireRole.ts";
 
 function encodeBase64(data: Uint8Array): string {
   const binString = Array.from(data, (b) => String.fromCharCode(b)).join('');
@@ -27,10 +29,15 @@ function isSocialMediaUrl(url: string): boolean {
   }
 }
 
+/** Exact host or a true subdomain: "eviltiktok.com" is neither. */
+function hostIsOrUnder(hostname: string, domain: string): boolean {
+  const h = hostname.toLowerCase().replace(/\.+$/, '');
+  return h === domain || h.endsWith('.' + domain);
+}
+
 function isTikTokUrl(url: string): boolean {
   try {
-    const hostname = new URL(url).hostname;
-    return /tiktok\.com$/i.test(hostname);
+    return hostIsOrUnder(new URL(url).hostname, 'tiktok.com');
   } catch {
     return false;
   }
@@ -617,8 +624,7 @@ async function downloadAsBase64(
 ): Promise<{ base64: string; contentType: string; size: number } | null> {
   try {
     console.log(`Downloading: ${url.substring(0, 120)}...`);
-    const resp = await fetch(url, {
-      redirect: 'follow',
+    const { response: resp } = await safeFetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
         'Accept': '*/*',
@@ -712,15 +718,14 @@ async function downloadTikTok(url: string): Promise<{ base64: string; contentTyp
   console.log('Trying TikTok-specific download...');
 
   try {
-    const resolveResp = await fetch(url, {
-      redirect: 'follow',
+    const { response: resolveResp, finalUrl } = await safeFetch(url, {
       headers: {
         'User-Agent': 'Mozilla/5.0 (Linux; Android 14; SM-S928B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36',
       },
       signal: AbortSignal.timeout(15000),
     });
 
-    const finalUrl = resolveResp.url;
+    resolveResp.body?.cancel().catch(() => {});
     console.log(`Resolved to: ${finalUrl}`);
 
     const videoIdMatch = finalUrl.match(/\/video\/(\d+)/);
@@ -823,8 +828,9 @@ serve(async (req) => {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
-    const token = authHeader.slice('Bearer '.length).trim();
-    const isInternalServiceCall = token === (Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '\u0000');
+    // Constant-time, and against the secret alone — a public key is not a
+    // credential, whatever it is prefixed with.
+    const isInternalServiceCall = await isServiceRoleCall(req);
 
     if (!isInternalServiceCall) {
       const supabaseAuth = createClient(
@@ -867,10 +873,10 @@ serve(async (req) => {
           let platform = 'other';
           let videoId = '';
 
-          if (hostname.includes('youtube.com') || hostname === 'youtu.be') {
+          if (hostIsOrUnder(hostname, 'youtube.com') || hostname === 'youtu.be') {
             platform = 'youtube';
             videoId = extractYouTubeVideoId(url) || '';
-          } else if (hostname.includes('tiktok.com')) {
+          } else if (hostIsOrUnder(hostname, 'tiktok.com')) {
             platform = 'tiktok';
             const match = url.match(/\/video\/(\d+)/);
             videoId = match?.[1] || '';
@@ -922,19 +928,13 @@ serve(async (req) => {
 
     console.log(`Processing URL: ${normalizedUrl}`);
 
-    let parsedUrl: URL;
     try {
-      parsedUrl = new URL(normalizedUrl);
-    } catch {
+      assertPublicHttpUrl(normalizedUrl);
+    } catch (e: unknown) {
       return new Response(
-        JSON.stringify({ error: "Invalid URL format" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (!['http:', 'https:'].includes(parsedUrl.protocol)) {
-      return new Response(
-        JSON.stringify({ error: "Only HTTP/HTTPS URLs are supported" }),
+        JSON.stringify({
+          error: e instanceof BlockedUrlError ? e.message : "Invalid URL format",
+        }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -954,13 +954,11 @@ serve(async (req) => {
 
     // Strategy 1: Direct media file check
     try {
-      const headResp = await fetch(normalizedUrl, {
+      const { response: headResp, finalUrl } = await safeFetch(normalizedUrl, {
         method: 'HEAD',
-        redirect: 'follow',
         signal: AbortSignal.timeout(10000),
       });
       const ct = headResp.headers.get('content-type') || '';
-      const finalUrl = headResp.url || normalizedUrl;
 
       if (looksLikeMedia(finalUrl, ct)) {
         console.log(`Direct media URL detected (${ct}), downloading...`);

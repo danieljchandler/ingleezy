@@ -1,8 +1,16 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 import { chatTarget, missingAiKeyError } from "../_shared/aiGateway.ts";
+import { enforceDailyCap } from "../_shared/usageCap.ts";
+import {
+  InputTooLargeError,
+  boundedArray,
+  clampInt,
+  clampText,
+  inputTooLargeResponse,
+} from "../_shared/inputLimits.ts";
 
 
 interface TimestampedSegment {
@@ -55,11 +63,42 @@ serve(async (req) => {
         status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });
     }
-    const { segments, words: rawWords, dialectModule } = await req.json() as { 
+    // A tutor session is transcribed into at most a few hundred segments and
+    // about ten thousand words an hour; the caps leave room above that.
+    const cap = await enforceDailyCap(req, 'classify-tutor-segments', 5, corsHeaders, {
+      standard: 15,
+      allin: 40,
+    });
+    if (cap.limited) return cap.response;
+
+    const reqBody = await req.json() as {
       segments: TimestampedSegment[];
       words?: TranscriptWord[];
       dialectModule?: 'Gulf' | 'Egyptian' | 'Yemeni';
     };
+    const { dialectModule } = reqBody;
+    let segments: TimestampedSegment[];
+    let rawWords: TranscriptWord[];
+    try {
+      segments = boundedArray<TimestampedSegment>(reqBody?.segments, 'segments', 1500)
+        .filter((x) => x && typeof x === 'object')
+        .map((x) => ({
+          text: clampText(x.text, 600),
+          startMs: clampInt(x.startMs, 0, 86_400_000, 0),
+          endMs: clampInt(x.endMs, 0, 86_400_000, 0),
+        }));
+      rawWords = boundedArray<TranscriptWord>(reqBody?.words, 'words', 20000)
+        .filter((x) => x && typeof x === 'object')
+        .map((x) => ({
+          text: clampText(x.text, 80),
+          startMs: clampInt(x.startMs, 0, 86_400_000, 0),
+          endMs: clampInt(x.endMs, 0, 86_400_000, 0),
+          index: clampInt(x.index, 0, 1_000_000, 0),
+        }));
+    } catch (e) {
+      if (e instanceof InputTooLargeError) return inputTooLargeResponse(e, corsHeaders);
+      throw e;
+    }
     
     if (!segments || !Array.isArray(segments) || segments.length === 0) {
       return new Response(JSON.stringify({ error: "No segments provided" }), {

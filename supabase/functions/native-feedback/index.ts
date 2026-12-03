@@ -12,7 +12,7 @@
 // mirrors their answer back to the learner (or refunds on dismissal).
 import Stripe from "https://esm.sh/stripe@18.5.0";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
-import { getCorsHeaders } from "../_shared/cors.ts";
+import { getCorsHeaders, getSafeReturnOrigin } from "../_shared/cors.ts";
 import { normalizeDialect } from "../_shared/transcriptDiffCore.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -148,7 +148,7 @@ Deno.serve(async (req) => {
         );
       }
       const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-      const origin = req.headers.get("origin") || "https://ingleezy.app";
+      const origin = getSafeReturnOrigin(req);
       const session = await stripe.checkout.sessions.create({
         customer_email: user.email ?? undefined,
         line_items: [{ price: priceId, quantity: 1 }],
@@ -164,8 +164,15 @@ Deno.serve(async (req) => {
       const sessionId = typeof body.sessionId === "string" ? body.sessionId : "";
       if (!sessionId || !stripeKey) return json({ error: "bad_request" }, 400, corsHeaders);
       const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-      const session = await stripe.checkout.sessions.retrieve(sessionId);
-      if (session.payment_status !== "paid" || session.metadata?.user_id !== user.id) {
+      const session = await stripe.checkout.sessions.retrieve(sessionId, { expand: ["line_items"] });
+      const items = session.line_items?.data ?? [];
+      const boughtThePack = !!priceId && items.length === 1 && items[0].price?.id === priceId;
+      if (
+        session.mode !== "payment" ||
+        session.payment_status !== "paid" ||
+        session.metadata?.user_id !== user.id ||
+        !boughtThePack
+      ) {
         return json({ error: "not_paid" }, 400, corsHeaders);
       }
       const credits = Number(session.metadata?.credits) || CREDITS_PER_PACK;

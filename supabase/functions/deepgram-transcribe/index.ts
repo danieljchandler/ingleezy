@@ -1,8 +1,18 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { estimateWords, geminiAsrAvailable, geminiTranscribe } from "../_shared/geminiTranscribe.ts";
+import {
+  assertContentLengthWithin,
+  assertOwnStorageUrl,
+  BlockedUrlError,
+  capStream,
+  MAX_FETCH_BYTES,
+  readBodyCapped,
+  ResponseTooLargeError,
+  safeFetch,
+} from "../_shared/safeFetch.ts";
 
 
 const DEEPGRAM_TIMEOUT_MS = 5 * 60 * 1000;
@@ -100,13 +110,37 @@ serve(async (req) => {
         );
       }
 
-      console.log(`Fetching and streaming to Deepgram: ${audioUrl.substring(0, 100)}...`);
+      // Only audio in this app's own storage may be fetched on a caller's behalf.
+      try {
+        assertOwnStorageUrl(audioUrl);
+      } catch {
+        return new Response(
+          JSON.stringify({ error: "audioUrl must point to this app's storage" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
 
-      const audioResponse = await fetch(audioUrl);
+      let audioResponse: Response;
+      try {
+        ({ response: audioResponse } = await safeFetch(audioUrl));
+        if (audioResponse.ok) assertContentLengthWithin(audioResponse, MAX_FETCH_BYTES);
+      } catch (e) {
+        if (e instanceof ResponseTooLargeError) {
+          return new Response(
+            JSON.stringify({ error: "Audio file is too large" }),
+            { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        console.error("deepgram-transcribe: audio fetch refused or failed:", e instanceof BlockedUrlError ? e.message : e);
+        return new Response(
+          JSON.stringify({ error: "Failed to fetch audio" }),
+          { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
       if (!audioResponse.ok || !audioResponse.body) {
         console.error(`Failed to fetch audio from storage: ${audioResponse.status}`);
         return new Response(
-          JSON.stringify({ error: `Failed to fetch audio from storage: ${audioResponse.status}` }),
+          JSON.stringify({ error: "Failed to fetch audio" }),
           { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
@@ -120,7 +154,7 @@ serve(async (req) => {
           "Authorization": `Token ${DEEPGRAM_API_KEY}`,
           "Content-Type": audioContentType,
         },
-        body: audioResponse.body,
+        body: capStream(audioResponse.body, MAX_FETCH_BYTES),
         signal: controller.signal,
       });
     } else {
@@ -136,6 +170,12 @@ serve(async (req) => {
         return new Response(
           JSON.stringify({ error: "No audio file provided" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+      if (audioFile.size > MAX_FETCH_BYTES) {
+        return new Response(
+          JSON.stringify({ error: "Audio file is too large" }),
+          { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
@@ -163,8 +203,8 @@ serve(async (req) => {
       const errorText = await response.text();
       console.error(`Deepgram API error: ${response.status} - ${errorText}`);
       return new Response(
-        JSON.stringify({ error: "Transcription failed", details: errorText, status: response.status }),
-        { status: response.status, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        JSON.stringify({ error: "Transcription failed" }),
+        { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
@@ -229,18 +269,37 @@ async function transcribeWithGemini(
   const contentType = req.headers.get("content-type") || "";
   if (contentType.includes("application/json")) {
     const body = await req.json();
-    if (!body?.audioUrl) return reply({ error: "audioUrl is required for JSON requests" }, 400);
-    const audioResponse = await fetch(body.audioUrl);
-    if (!audioResponse.ok) {
-      return reply({ error: `Failed to fetch audio from storage: ${audioResponse.status}` }, 502);
+    if (!body?.audioUrl || typeof body.audioUrl !== "string") {
+      return reply({ error: "audioUrl is required for JSON requests" }, 400);
     }
-    bytes = await audioResponse.arrayBuffer();
+    try {
+      assertOwnStorageUrl(body.audioUrl);
+    } catch {
+      return reply({ error: "audioUrl must point to this app's storage" }, 400);
+    }
+    let audioResponse: Response;
+    let capped: Uint8Array;
+    try {
+      ({ response: audioResponse } = await safeFetch(body.audioUrl));
+      if (!audioResponse.ok) {
+        return reply({ error: "Failed to fetch audio" }, 502);
+      }
+      capped = await readBodyCapped(audioResponse, MAX_FETCH_BYTES);
+    } catch (e) {
+      if (e instanceof ResponseTooLargeError) {
+        return reply({ error: "Audio file is too large" }, 413);
+      }
+      console.error("deepgram-transcribe (gemini): audio fetch failed:", e instanceof BlockedUrlError ? e.message : e);
+      return reply({ error: "Failed to fetch audio" }, 502);
+    }
+    bytes = capped.buffer.slice(capped.byteOffset, capped.byteOffset + capped.byteLength) as ArrayBuffer;
     mimeType = audioResponse.headers.get("content-type") || "audio/mpeg";
     lang = language(body?.language);
   } else {
     const formData = await req.formData();
     const audioFile = (formData.get("audio") || formData.get("file")) as File | null;
     if (!audioFile) return reply({ error: "No audio file provided" }, 400);
+    if (audioFile.size > MAX_FETCH_BYTES) return reply({ error: "Audio file is too large" }, 413);
     bytes = await audioFile.arrayBuffer();
     mimeType = audioFile.type || "audio/mpeg";
     lang = language(formData.get("language"));

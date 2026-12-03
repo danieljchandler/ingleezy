@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { askBrain, BrainHttpError } from "../_shared/aiBrain.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { DIALECTS, clampText, oneOf } from "../_shared/inputLimits.ts";
 
 
 serve(async (req) => {
@@ -27,11 +28,13 @@ serve(async (req) => {
       });
     }
 
+    // The only caller (src/lib/huggingface.ts) sends no strategy. A client must
+    // not pick the multi-model strategies (council fans out to 3-4 models).
     const result = await askBrain<string>({
       purpose: 'chat',
-      dialect,
-      userPrompt: prompt,
-      strategy: strategy ?? 'ensemble',
+      dialect: oneOf(dialect, DIALECTS, 'Gulf'),
+      userPrompt: clampText(prompt, 3000),
+      strategy: oneOf(strategy, ['solo', 'ensemble'] as const, 'ensemble'),
       maxTokens: 1024,
       temperature: 0.3,
       systemPromptExtra: 'You are an expert tutor. Respond accurately using the requested dialect, focusing on authenticity and cultural nuance.',

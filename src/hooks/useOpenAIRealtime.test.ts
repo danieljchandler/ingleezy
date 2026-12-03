@@ -751,6 +751,111 @@ describe("the minute meter", () => {
     expect(calls.some((call) => String(call.init?.body ?? "").includes('"report"'))).toBe(false);
   });
 
+  describe("with a minute hold", () => {
+    const reportsOf = () =>
+      calls
+        .filter((call) => String(call.init?.body ?? "").includes('"report"'))
+        .map((call) => JSON.parse(String(call.init?.body)));
+    const withHold = (extra: Record<string, unknown> = {}) => {
+      tokenReply = {
+        status: 200,
+        body: JSON.stringify({
+          client_secret: { value: "ephemeral-key" },
+          reservation_id: "res-1",
+          max_session_seconds: 1200,
+          ...extra,
+        }),
+      };
+    };
+
+    it("sends the reservation id with the report of a finished call", async () => {
+      withHold();
+      const { result } = renderHook(() => useOpenAIRealtime());
+      const pc = await startSession(result, { ...START, mode: "practice" });
+      vi.useFakeTimers({ toFake: ["Date"] });
+      goLive(pc);
+      vi.setSystemTime(Date.now() + 40_000);
+      act(() => {
+        result.current.stop();
+      });
+      vi.useRealTimers();
+
+      await waitFor(() => {
+        expect(reportsOf()).toHaveLength(1);
+      });
+      expect(reportsOf()[0]).toMatchObject({ action: "report", seconds: 40, reservation_id: "res-1" });
+    });
+
+    it("releases the hold with zero seconds when the call never connects", async () => {
+      withHold();
+      sdpReply = { status: 500, body: "nope" };
+      const { result } = renderHook(() => useOpenAIRealtime());
+
+      await startSession(result);
+
+      await waitFor(() => {
+        expect(reportsOf()).toHaveLength(1);
+      });
+      expect(reportsOf()[0]).toMatchObject({ action: "report", seconds: 0, reservation_id: "res-1" });
+    });
+
+    it("settles a hold at most once", async () => {
+      withHold();
+      const { result, unmount } = renderHook(() => useOpenAIRealtime());
+      await startSession(result);
+      act(() => {
+        result.current.stop();
+      });
+      act(() => {
+        result.current.stop();
+      });
+      unmount();
+
+      await waitFor(() => {
+        expect(reportsOf()).toHaveLength(1);
+      });
+      expect(reportsOf()[0]).toMatchObject({ seconds: 0, reservation_id: "res-1" });
+    });
+
+    it("hangs up when the call has been live for the server's ceiling", async () => {
+      withHold({ max_session_seconds: 90 });
+      const { result } = renderHook(() => useOpenAIRealtime());
+      const pc = await startSession(result);
+      vi.useFakeTimers({ toFake: ["Date", "setTimeout", "clearTimeout"] });
+      goLive(pc);
+      expect(result.current.status).toBe("live");
+
+      act(() => {
+        vi.advanceTimersByTime(90_000);
+      });
+      vi.useRealTimers();
+
+      expect(result.current.status).toBe("error");
+      expect(result.current.error).toContain("time limit");
+      await waitFor(() => {
+        expect(reportsOf()).toHaveLength(1);
+      });
+      expect(reportsOf()[0]).toMatchObject({ seconds: 90, reservation_id: "res-1" });
+    });
+
+    it("leaves a response without the fields exactly as before", async () => {
+      const { result } = renderHook(() => useOpenAIRealtime());
+      const pc = await startSession(result);
+      vi.useFakeTimers({ toFake: ["Date"] });
+      goLive(pc);
+      vi.setSystemTime(Date.now() + 20_000);
+      act(() => {
+        result.current.stop();
+      });
+      vi.useRealTimers();
+
+      await waitFor(() => {
+        expect(reportsOf()).toHaveLength(1);
+      });
+      expect(reportsOf()[0]).not.toHaveProperty("reservation_id");
+    });
+  });
+
   it("shares the monthly balance the server returned with the token", async () => {
     tokenReply = {
       status: 200,

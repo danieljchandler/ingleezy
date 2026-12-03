@@ -4,11 +4,17 @@
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { planEnglishProvider, synthesizeLine } from "../_shared/listenTts.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { enforceDailyCap } from "../_shared/usageCap.ts";
 
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
 const ANON_KEY = Deno.env.get("SUPABASE_ANON_KEY")!;
+
+// Same ceilings as generate-listen-audio: above anything generate-listen-script
+// produces (32-48 lines in the longest bucket), below an abusive row.
+const MAX_SCRIPT_LINES = 60;
+const MAX_LINE_CHARS = 600;
 
 Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
@@ -52,18 +58,34 @@ Deno.serve(async (req) => {
       });
     }
 
+    const cap = await enforceDailyCap(req, "listen-line-audio", 200, corsHeaders, {
+      standard: 400,
+      allin: 800,
+    });
+    if (cap.limited) return cap.response;
+
     const { data: episode, error: epErr } = await admin
       .from("listen_episodes")
-      .select("dialect, script")
+      .select("dialect, script, creator_id")
       .eq("id", episodeId)
       .maybeSingle();
-    if (epErr || !episode) {
+    if (epErr || !episode || episode.creator_id !== cap.userId) {
       return new Response(JSON.stringify({ error: "episode_not_found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
     const script = (episode.script as any[]) ?? [];
     const line = script[lineIndex];
+    const lineText = typeof line?.english === "string"
+      ? line.english
+      : typeof line?.arabic === "string"
+      ? line.arabic
+      : "";
+    if (script.length > MAX_SCRIPT_LINES || lineText.length > MAX_LINE_CHARS) {
+      return new Response(JSON.stringify({ error: "input_too_large", field: "script", limit: MAX_LINE_CHARS }), {
+        status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
     if (!line?.english && !line?.arabic) {
       return new Response(JSON.stringify({ error: "line_not_found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },

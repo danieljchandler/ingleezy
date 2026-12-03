@@ -25,6 +25,17 @@ import { munsitModel, munsitFallbackModel } from "../_shared/asrConfig.ts";
 
 const MUNSIT_BASE = "https://api.munsit.com/api/v1";
 
+/** Largest audio this wrapper will decode or forward. */
+const MAX_AUDIO_BYTES = 25 * 1024 * 1024;
+/** base64 inflates by 4/3; the JSON envelope adds a little. */
+const MAX_BODY_BYTES = Math.ceil(MAX_AUDIO_BYTES * 4 / 3) + 4096;
+
+const tooLarge = (cors: Record<string, string>) =>
+  new Response(
+    JSON.stringify({ error: "input_too_large", field: "audio", limit: MAX_AUDIO_BYTES }),
+    { status: 413, headers: { ...cors, "Content-Type": "application/json" } },
+  );
+
 serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -32,6 +43,10 @@ serve(async (req) => {
   // Free-tier daily cap: 10 transcriptions / user / day. Paid users bypass.
   const cap = await enforceDailyCap(req, "transcribe", 10, corsHeaders);
   if (cap.limited) return cap.response;
+
+  // Refuse before reading the body: both branches below buffer it whole.
+  const declared = Number(req.headers.get("content-length"));
+  if (Number.isFinite(declared) && declared > MAX_BODY_BYTES) return tooLarge(corsHeaders);
 
   const apiKey = Deno.env.get("MUNSIT_API_KEY");
   if (!apiKey) {
@@ -43,18 +58,28 @@ serve(async (req) => {
 
   try {
     let fileBlob: Blob | null = null;
+    // The model is the server's choice. A caller may only name one of the two
+    // the server already uses; anything else keeps the default.
+    const allowedModels = [munsitModel(), munsitFallbackModel(munsitModel())];
+    const pickModel = (requested: unknown) =>
+      typeof requested === "string" && allowedModels.includes(requested) ? requested : munsitModel();
     let model = munsitModel();
 
     const ctype = req.headers.get("content-type") || "";
     if (ctype.includes("multipart/form-data")) {
       const fd = await req.formData();
       const f = fd.get("file");
-      if (f instanceof File) fileBlob = f;
-      const m = fd.get("model");
-      if (typeof m === "string" && m) model = m;
+      if (f instanceof File) {
+        if (f.size > MAX_AUDIO_BYTES) return tooLarge(corsHeaders);
+        fileBlob = f;
+      }
+      model = pickModel(fd.get("model"));
     } else {
       const body = await req.json();
-      if (!body?.audioBase64) {
+      if (typeof body?.audioBase64 === "string" && body.audioBase64.length > MAX_BODY_BYTES) {
+        return tooLarge(corsHeaders);
+      }
+      if (!body?.audioBase64 || typeof body.audioBase64 !== "string") {
         return new Response(
           JSON.stringify({ error: "audioBase64 is required" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -64,7 +89,7 @@ serve(async (req) => {
       const bytes = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
       fileBlob = new Blob([bytes], { type: body.mimeType || "audio/mp4" });
-      if (body.model) model = body.model;
+      model = pickModel(body.model);
     }
 
     if (!fileBlob) {

@@ -4,7 +4,7 @@
 // Used by curriculum-chat (and any other generator) to keep AI output
 // non-repetitive and aligned with spaced reinforcement.
 
-import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient, SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 
 export interface ConceptLite {
   id: string;

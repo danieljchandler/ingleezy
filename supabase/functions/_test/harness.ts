@@ -160,6 +160,16 @@ function installRoutingFetch(): void {
 
   const realFetch = globalThis.fetch;
 
+  // safeFetch resolves a host's A/AAAA records before connecting. Test hosts
+  // (cdn.test, library.test) do not exist in DNS, so while routes are active
+  // every name resolves to a public documentation-range address and the
+  // routing fetch below remains the only thing deciding the answer.
+  const realResolveDns = Deno.resolveDns;
+  Deno.resolveDns = ((name: string, type: string, ...rest: unknown[]) => {
+    if (!currentRoutes) return (realResolveDns as (...a: unknown[]) => Promise<unknown>)(name, type, ...rest);
+    return Promise.resolve(type === "A" ? ["93.184.216.34"] : []);
+  }) as typeof Deno.resolveDns;
+
   globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
     if (!currentRoutes) return realFetch(input as RequestInfo, init);
 

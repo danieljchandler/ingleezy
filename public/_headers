@@ -1,5 +1,9 @@
 /*
-  Permissions-Policy: microphone=*
+  Permissions-Policy: microphone=(self), camera=(), geolocation=()
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  Content-Security-Policy: frame-ancestors 'self' https://*.lovable.app https://*.lovable.dev https://lovable.dev
 
 # The loading emblem, the landing campfire and the placement caravan are
 # unhashed and served straight

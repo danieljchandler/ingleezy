@@ -7,6 +7,7 @@ import { askBrain, BrainHttpError } from "../_shared/aiBrain.ts";
 import { getDialectLabel, type Dialect } from "../_shared/dialectHelpers.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { DIALECTS, clampInt, clampText, oneOf } from "../_shared/inputLimits.ts";
 
 
 serve(async (req) => {
@@ -20,7 +21,10 @@ serve(async (req) => {
   if (cap.limited) return cap.response;
 
   try {
-    const { prompt, dialect, difficulty, sceneCount, guidance } = await req.json();
+    const body = await req.json();
+    const { dialect, difficulty, sceneCount } = body;
+    const prompt = clampText(body.prompt, 2000).trim();
+    const guidance = clampText(body.guidance, 2000);
 
     if (!prompt) {
       return new Response(JSON.stringify({ error: "prompt is required" }), {
@@ -29,9 +33,9 @@ serve(async (req) => {
       });
     }
 
-    const numScenes = Math.max(3, Math.min(10, sceneCount || 5));
-    const targetDialect: Dialect = (dialect || "Gulf") as Dialect;
-    const targetDifficulty = difficulty || "Beginner";
+    const numScenes = clampInt(sceneCount, 3, 10, 5);
+    const targetDialect: Dialect = oneOf(dialect, DIALECTS, "Gulf") as Dialect;
+    const targetDifficulty = clampText(difficulty, 40).trim() || "Beginner";
     const dialectLabel = getDialectLabel(targetDialect);
 
     const systemExtra = `You are an expert English teacher creating interactive branching stories in ENGLISH at a ${targetDifficulty} level for native ${dialectLabel} Arabic speakers.

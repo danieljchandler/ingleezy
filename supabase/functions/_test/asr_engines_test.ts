@@ -83,10 +83,10 @@ async function run(
 Deno.test("deepgram-transcribe normalises the transcript out of Deepgram's envelope", async () => {
   const { status, body } = await run(
     "deepgram-transcribe",
-    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/clip.mp4" }),
+    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/v1/object/public/a/clip.mp4" }),
     caller({
       "api.deepgram.com": deepgram("مرحبا كيف حالك"),
-      "/storage/clip.mp4": storedAudio(),
+      "/storage/v1/object/public/a/clip.mp4": storedAudio(),
     }),
   );
 
@@ -99,13 +99,13 @@ Deno.test("deepgram-transcribe normalises the transcript out of Deepgram's envel
 Deno.test("deepgram-transcribe prefers the punctuated form of each word", async () => {
   const { body } = await run(
     "deepgram-transcribe",
-    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/clip.mp4" }),
+    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/v1/object/public/a/clip.mp4" }),
     caller({
       "api.deepgram.com": deepgram("مرحبا، كيف حالك؟", [
         { word: "مرحبا", punctuated_word: "مرحبا،", start: 0, end: 0.5, speaker: 0 },
         { word: "كيف", start: 0.5, end: 0.9, speaker: 1 },
       ]),
-      "/storage/clip.mp4": storedAudio(),
+      "/storage/v1/object/public/a/clip.mp4": storedAudio(),
     }),
   );
 
@@ -120,14 +120,14 @@ Deno.test("deepgram-transcribe prefers the punctuated form of each word", async 
 Deno.test("deepgram-transcribe turns speaker integers into labels", async () => {
   const { body } = await run(
     "deepgram-transcribe",
-    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/clip.mp4" }),
+    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/v1/object/public/a/clip.mp4" }),
     caller({
       "api.deepgram.com": deepgram("مرحبا", [
         { word: "مرحبا", start: 0, end: 0.5, speaker: 0 },
         { word: "أهلا", start: 1, end: 1.5, speaker: 1 },
         { word: "طيب", start: 2, end: 2.5 },
       ]),
-      "/storage/clip.mp4": storedAudio(),
+      "/storage/v1/object/public/a/clip.mp4": storedAudio(),
     }),
   );
 
@@ -142,10 +142,10 @@ Deno.test("deepgram-transcribe turns speaker integers into labels", async () => 
 Deno.test("deepgram-transcribe asks for diarisation and Arabic", async () => {
   const { calls } = await run(
     "deepgram-transcribe",
-    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/clip.mp4" }),
+    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/v1/object/public/a/clip.mp4" }),
     caller({
       "api.deepgram.com": deepgram("مرحبا"),
-      "/storage/clip.mp4": storedAudio(),
+      "/storage/v1/object/public/a/clip.mp4": storedAudio(),
     }),
   );
 
@@ -159,12 +159,12 @@ Deno.test("deepgram-transcribe boosts the lesson's own vocabulary", async () => 
   const { calls } = await run(
     "deepgram-transcribe",
     jsonRequest("deepgram-transcribe", {
-      audioUrl: "https://e2e.supabase.co/storage/clip.mp4",
+      audioUrl: "https://e2e.supabase.co/storage/v1/object/public/a/clip.mp4",
       keyterms: ["مفرج", "جنبية"],
     }),
     caller({
       "api.deepgram.com": deepgram("مرحبا"),
-      "/storage/clip.mp4": storedAudio(),
+      "/storage/v1/object/public/a/clip.mp4": storedAudio(),
     }),
   );
 
@@ -179,12 +179,12 @@ Deno.test("deepgram-transcribe caps and cleans the keyterm list", async () => {
   const { calls } = await run(
     "deepgram-transcribe",
     jsonRequest("deepgram-transcribe", {
-      audioUrl: "https://e2e.supabase.co/storage/clip.mp4",
+      audioUrl: "https://e2e.supabase.co/storage/v1/object/public/a/clip.mp4",
       keyterms: [...Array.from({ length: 150 }, (_, i) => `كلمة${i}`), "", "   ", 42, null],
     }),
     caller({
       "api.deepgram.com": deepgram("مرحبا"),
-      "/storage/clip.mp4": storedAudio(),
+      "/storage/v1/object/public/a/clip.mp4": storedAudio(),
     }),
   );
 
@@ -197,10 +197,10 @@ Deno.test("deepgram-transcribe caps and cleans the keyterm list", async () => {
 Deno.test("deepgram-transcribe streams a stored file rather than buffering it", async () => {
   const { calls, headers } = await run(
     "deepgram-transcribe",
-    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/clip.mp4" }),
+    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/v1/object/public/a/clip.mp4" }),
     caller({
       "api.deepgram.com": deepgram("مرحبا"),
-      "/storage/clip.mp4": storedAudio(),
+      "/storage/v1/object/public/a/clip.mp4": storedAudio(),
     }),
   );
 
@@ -214,10 +214,10 @@ Deno.test("deepgram-transcribe streams a stored file rather than buffering it", 
 Deno.test("deepgram-transcribe reports an unreachable file as 502", async () => {
   const { status, body, calls } = await run(
     "deepgram-transcribe",
-    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/gone.mp4" }),
+    jsonRequest("deepgram-transcribe", { audioUrl: "https://e2e.supabase.co/storage/v1/object/public/a/gone.mp4" }),
     caller({
       "api.deepgram.com": deepgram("مرحبا"),
-      "/storage/gone.mp4": () => new Response("not found", { status: 404 }),
+      "/storage/v1/object/public/a/gone.mp4": () => new Response("not found", { status: 404 }),
     }),
   );
 
@@ -317,16 +317,18 @@ Deno.test("deepgram-transcribe answers an empty transcript rather than failing",
   assertEquals(body.words, []);
 });
 
-Deno.test("deepgram-transcribe passes an upstream failure's status through", async () => {
+Deno.test("deepgram-transcribe hides an upstream failure's status and body", async () => {
   const { status, body } = await run(
     "deepgram-transcribe",
     formRequest("deepgram-transcribe", { audio: audioFile() }),
     caller({ "api.deepgram.com": () => new Response("bad key", { status: 401 }) }),
   );
 
-  assertEquals(status, 401);
+  // Generic 502: the provider's status and message are not the caller's business.
+  assertEquals(status, 502);
   assertEquals(body.error, "Transcription failed");
-  assertStringIncludes(String(body.details), "bad key");
+  assertEquals(body.details, undefined);
+  assertEquals(body.status, undefined);
 });
 
 Deno.test("deepgram-transcribe says so when no speech-to-text key is set", async () => {
@@ -479,15 +481,33 @@ Deno.test("munsit-transcribe refuses a multipart request with no file", async ()
   assert(!calls.some((url) => url.includes("api.munsit.com")));
 });
 
-Deno.test("munsit-transcribe honours a caller-supplied model", async () => {
-  const { bodies, calls } = await run(
+Deno.test("munsit-transcribe honours a caller-supplied model only from the server's own two", async () => {
+  const sent = async (model: string) => {
+    const { bodies, calls } = await run(
+      "munsit-transcribe",
+      formRequest("munsit-transcribe", { file: audioFile(), model }),
+      caller({ "api.munsit.com": munsit({ transcription: "مرحبا" }) }),
+    );
+    const i = calls.findIndex((u) => u.includes("api.munsit.com"));
+    return bodies[i] ?? "";
+  };
+
+  // The fallback model is one the server itself uses, so it is accepted...
+  assertStringIncludes(await sent("munsit"), "munsit");
+  // ...but an arbitrary model name is not forwarded upstream.
+  assert(!(await sent("munsit-2")).includes("munsit-2"));
+});
+
+Deno.test("munsit-transcribe refuses an oversize file before forwarding it", async () => {
+  const big = new File([new Uint8Array(26 * 1024 * 1024)], "a.mp3", { type: "audio/mpeg" });
+  const { status, calls } = await run(
     "munsit-transcribe",
-    formRequest("munsit-transcribe", { file: audioFile(), model: "munsit-2" }),
+    formRequest("munsit-transcribe", { file: big }),
     caller({ "api.munsit.com": munsit({ transcription: "مرحبا" }) }),
   );
 
-  const i = calls.findIndex((u) => u.includes("api.munsit.com"));
-  assertStringIncludes(bodies[i] ?? "", "munsit-2");
+  assertEquals(status, 413);
+  assert(!calls.some((url) => url.includes("api.munsit.com")));
 });
 
 Deno.test("munsit-transcribe answers a null transcript rather than failing", async () => {

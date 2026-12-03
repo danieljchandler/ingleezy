@@ -15,6 +15,7 @@ import { Switch } from "@/components/ui/switch";
 import { Loader2, ArrowLeft, Sparkles, Save, Upload, Download, Plus, Trash2 } from "lucide-react";
 import { AdminTranscriptEditor } from "@/components/admin/AdminTranscriptEditor";
 import { toast } from "sonner";
+import { safeEmbedUrl } from "@/lib/safeEmbedUrl";
 import { useQueryClient } from "@tanstack/react-query";
 import type { TranscriptLine } from "@/types/transcript";
 import { TimeRangeSelector } from "@/components/transcript/TimeRangeSelector";
@@ -25,6 +26,15 @@ const DIALECTS = ["Saudi", "Kuwaiti", "UAE", "Bahraini", "Qatari", "Omani", "Gul
 const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced", "Expert"];
 const CEFR_LEVELS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 const isVideoFile = (file: File) => file.type.startsWith("video/") || /\.(mp4|mov|m4v|webm|mkv)$/i.test(file.name);
+
+/** The embed URL is rendered as an iframe src, so it must be an allow-listed https embed. */
+function embedUrlIsSafe(url: string | null | undefined): boolean {
+  if (safeEmbedUrl(url)) return true;
+  toast.error("Unsupported video link", {
+    description: "The embed URL must be an https YouTube, TikTok or Instagram link.",
+  });
+  return false;
+}
 
 function GenerateGrammarRow({
   videoId,
@@ -408,6 +418,8 @@ const AdminVideoForm = () => {
       }
     }
 
+    if (!embedUrlIsSafe(saveEmbedUrl)) return;
+
     // TikTok requires both URL (for embed) and uploaded video file
     if (savePlatform === "tiktok") {
       if (!sourceUrl || !saveEmbedUrl || !saveEmbedUrl.includes("tiktok.com")) {
@@ -642,6 +654,8 @@ const AdminVideoForm = () => {
         if (parsed.platform === "youtube") saveThumbnail = getYouTubeThumbnail(parsed.videoId);
       }
     }
+
+    if (!embedUrlIsSafe(saveEmbedUrl)) return null;
 
     let targetVideoId = videoId;
 
@@ -918,6 +932,7 @@ const AdminVideoForm = () => {
       toast.error("Please enter a video URL");
       return;
     }
+    if (!embedUrlIsSafe(saveEmbedUrl)) return;
     setIsSaving(true);
 
     try {

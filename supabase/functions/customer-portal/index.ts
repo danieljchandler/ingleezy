@@ -1,7 +1,8 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import Stripe from "https://esm.sh/stripe@18.5.0";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2";
-import { getCorsHeaders } from "../_shared/cors.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.57.2?deps=@supabase/storage-js@2.10.4";
+import { getCorsHeaders, getSafeReturnOrigin } from "../_shared/cors.ts";
+import { resolveStripeCustomerId } from "../_shared/stripeCustomer.ts";
 
 
 const logStep = (step: string, details?: any) => {
@@ -40,14 +41,19 @@ serve(async (req) => {
     logStep("User authenticated", { userId: user.id, email: user.email });
 
     const stripe = new Stripe(stripeKey, { apiVersion: "2025-08-27.basil" });
-    const customers = await stripe.customers.list({ email: user.email, limit: 1 });
-    if (customers.data.length === 0) {
-      throw new Error("No Stripe customer found for this user");
+    const customerId = await resolveStripeCustomerId(stripe, supabaseClient, user, logStep);
+    if (!customerId) {
+      return new Response(
+        JSON.stringify({
+          error: "no_customer",
+          message: "There's no billing account for this email, so nothing is being charged.",
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" }, status: 404 },
+      );
     }
-    const customerId = customers.data[0].id;
     logStep("Found Stripe customer", { customerId });
 
-    const origin = req.headers.get("origin") || "https://laha-arabic.lovable.app";
+    const origin = getSafeReturnOrigin(req);
     const portalSession = await stripe.billingPortal.sessions.create({
       customer: customerId,
       return_url: `${origin}/`,

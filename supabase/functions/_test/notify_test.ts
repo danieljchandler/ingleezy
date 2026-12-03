@@ -32,7 +32,7 @@ function zoneAtHour(hour: number): string {
 const aSubscription = (over: Record<string, unknown> = {}) => ({
   id: "sub-1",
   user_id: ADMIN,
-  endpoint: "https://push.test/endpoint-1",
+  endpoint: "https://fcm.googleapis.com/fcm/send/endpoint-1",
   // A real P-256 public key and a 16-byte auth secret. `web-push` encrypts the
   // payload against these before it sends anything, so a placeholder throws
   // inside the library and never reaches the transport — which would make
@@ -296,7 +296,7 @@ Deno.test("notify-due-reviews sends nothing on a dry run", async () => {
   // without waking anybody.
   assertEquals(body.sent, 1);
   assertEquals(body.dryRun, true);
-  assert(!calls.some((u) => u.includes("push.test")));
+  assert(!calls.some((u) => u.includes("fcm.googleapis.com")));
 });
 
 Deno.test("notify-due-reviews sends a real notification and records the time", async () => {
@@ -306,7 +306,7 @@ Deno.test("notify-due-reviews sends a real notification and records the time", a
   assertEquals(body.sent, 1);
   const sends = __sends();
   assertEquals(sends.length, 1);
-  assertEquals(sends[0].endpoint, "https://push.test/endpoint-1");
+  assertEquals(sends[0].endpoint, "https://fcm.googleapis.com/fcm/send/endpoint-1");
   // The payload names the count and points at the deck, so the notification is
   // actionable from the lock screen rather than a prompt to go and look.
   // 12 = four recognition + four production + four personal.
@@ -340,7 +340,7 @@ Deno.test("notify-due-reviews can never use its singular wording", async () => {
 
 Deno.test("notify-due-reviews retires a subscription the browser dropped", async () => {
   for (const status of [404, 410]) {
-    __reset([{ match: "push.test", status }]);
+    __reset([{ match: "fcm.googleapis.com", status }]);
     const { body, calls, bodies } = await call({}, upstreams(plentyDue));
 
     // A dead endpoint never revives on its own; retrying it every evening
@@ -358,7 +358,7 @@ Deno.test("notify-due-reviews retires a subscription the browser dropped", async
 });
 
 Deno.test("notify-due-reviews keeps a subscription that failed for another reason", async () => {
-  __reset([{ match: "push.test", status: 500 }]);
+  __reset([{ match: "fcm.googleapis.com", status: 500 }]);
   const { body } = await call({}, upstreams(plentyDue));
 
   // A push service having a bad day is not a reason to unsubscribe a learner.
@@ -374,8 +374,8 @@ Deno.test("notify-due-reviews keeps going after one subscription fails", async (
       ...plentyDue,
       "/rest/v1/push_subscriptions": () =>
         json([
-          aSubscription({ id: "sub-1", endpoint: "https://push.test/broken" }),
-          aSubscription({ id: "sub-2", endpoint: "https://push.test/working" }),
+          aSubscription({ id: "sub-1", endpoint: "https://fcm.googleapis.com/fcm/send/broken" }),
+          aSubscription({ id: "sub-2", endpoint: "https://fcm.googleapis.com/fcm/send/working" }),
         ]),
     }),
   );
@@ -423,4 +423,26 @@ Deno.test("notify-due-reviews works with no body at all", async () => {
   } finally {
     fn.restore();
   }
+});
+
+Deno.test("notify-due-reviews never posts to an endpoint that is not a push service", async () => {
+  __reset();
+  const { body } = await call(
+    {},
+    upstreams({
+      ...plentyDue,
+      "/rest/v1/push_subscriptions": () =>
+        json([
+          aSubscription({ id: "a", endpoint: "http://169.254.169.254/latest/meta-data/" }),
+          aSubscription({ id: "b", endpoint: "https://evil.example/fcm.googleapis.com" }),
+          aSubscription({ id: "c", endpoint: "https://fcm.googleapis.com.evil.example/x" }),
+          aSubscription({ id: "d", endpoint: "https://updates.push.services.mozilla.com/wpush/v2/ok" }),
+        ]),
+    }),
+  );
+
+  const sends = __sends();
+  assertEquals(sends.length, 1);
+  assertEquals(sends[0].endpoint, "https://updates.push.services.mozilla.com/wpush/v2/ok");
+  assertEquals(body.sent, 1);
 });

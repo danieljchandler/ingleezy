@@ -2,6 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { MODEL_LINEUPS } from "../_shared/modelRegistry.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { DIALECTS, InputTooLargeError, boundedText, clampText, inputTooLargeResponse, oneOf } from "../_shared/inputLimits.ts";
 import { chatTarget } from '../_shared/aiGateway.ts';
 
 
@@ -19,20 +20,20 @@ serve(async (req) => {
   }
 
   // Free-tier daily cap
-  const cap = await enforceDailyCap(req, "translate-phrase", 30, corsHeaders);
+  const cap = await enforceDailyCap(req, "translate-phrase", 30, corsHeaders, { standard: 90, allin: 180 });
   if (cap.limited) return cap.response;
 
   try {
     const body = await req.json();
-    const rawPhrase = body.phrase;
-    const dialect = body.dialect || 'Gulf';
+    const rawPhrase = boundedText(body.phrase, 'phrase', 500);
+    const dialect = oneOf(body.dialect, DIALECTS, 'Gulf');
     const mode = body.mode || 'auto'; // 'word' | 'phrase' | 'auto'
     // 'ar_to_en' (default, the Arabic-video direction) or 'en_to_ar' — an
     // English word/phrase from an English video, translated into the
     // learner's dialect (translation) and Fusha (msa slot).
     const direction = body.direction === 'en_to_ar' ? 'en_to_ar' : 'ar_to_en';
-    const sentenceArabic: string | undefined = typeof body.sentenceArabic === 'string' ? body.sentenceArabic.trim() : undefined;
-    const sentenceEnglish: string | undefined = typeof body.sentenceEnglish === 'string' ? body.sentenceEnglish.trim() : undefined;
+    const sentenceArabic: string | undefined = typeof body.sentenceArabic === 'string' ? clampText(body.sentenceArabic, 600).trim() : undefined;
+    const sentenceEnglish: string | undefined = typeof body.sentenceEnglish === 'string' ? clampText(body.sentenceEnglish, 600).trim() : undefined;
     
     if (!rawPhrase || typeof rawPhrase !== 'string') {
       return new Response(JSON.stringify({ error: 'Missing phrase' }), {
@@ -139,6 +140,7 @@ serve(async (req) => {
     });
 
   } catch (error) {
+    if (error instanceof InputTooLargeError) return inputTooLargeResponse(error, corsHeaders);
     console.error('translate-phrase error:', error);
     return new Response(JSON.stringify({ error: 'Internal server error' }), {
       status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
