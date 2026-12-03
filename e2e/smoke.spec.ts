@@ -303,9 +303,11 @@ test.describe("signed in — grammar drills", () => {
     await signIn(page);
     await stubSupabase(page, {
       tables: drilled([
-        // All eight rungs attempted — with any tile untouched the nudge
+        // All ten rungs attempted — with any tile untouched the nudge
         // switches to "You haven't tried X yet", which is the other branch.
         ["articles", "Articles", 10, 9],
+        ["present-perfect", "Present Perfect", 10, 9],
+        ["phrasal-verbs", "Phrasal Verbs", 10, 9],
         ["verb-conjugation", "Verb Conjugation", 10, 9],
         ["prepositions", "Prepositions", 10, 9],
         ["pronouns", "Pronouns", 10, 9],
