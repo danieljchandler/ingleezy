@@ -56,6 +56,52 @@ export const DIALECT_FLAGS: Record<Dialect, string> = {
   Yemeni: '🇾🇪',
 };
 
+export interface DialectOption {
+  id: Dialect;
+  labelAr: string;
+  desc: string;
+  flag: string;
+}
+
+/**
+ * Canonical dialect picker list shared by Onboarding and Settings (D5: three
+ * dialects only — Gulf, Egyptian, Yemeni).
+ */
+export const DIALECT_OPTIONS: readonly DialectOption[] = [
+  { id: 'Gulf', labelAr: DIALECT_LABELS.Gulf, desc: 'لهجة أهل الخليج', flag: DIALECT_FLAGS.Gulf },
+  { id: 'Egyptian', labelAr: DIALECT_LABELS.Egyptian, desc: 'اللهجة المصرية', flag: DIALECT_FLAGS.Egyptian },
+  { id: 'Yemeni', labelAr: DIALECT_LABELS.Yemeni, desc: 'اللهجة اليمنية', flag: DIALECT_FLAGS.Yemeni },
+] as const;
+
+const LEGACY_GULF_SUBDIALECTS = new Set([
+  'gulf',
+  'saudi',
+  'kuwaiti',
+  'emirati',
+  'qatari',
+  'bahraini',
+  'omani',
+  'uae',
+  'khaleeji',
+]);
+
+/**
+ * Normalizes a stored or legacy dialect value to one of the three supported
+ * picker dialects (`'Gulf' | 'Egyptian' | 'Yemeni'`).
+ *
+ * Legacy Gulf country sub-dialects (`Saudi`, `Kuwaiti`, `Emirati`, `Qatari`,
+ * `Bahraini`, `Omani`, `UAE`, `Khaleeji`) map case-insensitively to `'Gulf'`,
+ * and unrecognised or empty values default to `'Gulf'`.
+ */
+export function normalizeDialectChoice(raw: string | null | undefined): Dialect {
+  if (!raw) return 'Gulf';
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === 'egyptian') return 'Egyptian';
+  if (normalized === 'yemeni') return 'Yemeni';
+  if (LEGACY_GULF_SUBDIALECTS.has(normalized)) return 'Gulf';
+  return 'Gulf';
+}
+
 /**
  * Still content-facing, and the one place the dialect narrows what a learner is
  * shown: Hakiya-bridged clips carry a dialect, so a Gulf learner's immersion

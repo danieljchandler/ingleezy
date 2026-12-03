@@ -20,22 +20,10 @@ import { useRootFamilyPrefs } from '@/hooks/useRootFamilyPrefs';
 import { useFeatureHints } from '@/hooks/useFeatureHints';
 import { useSubscription } from '@/hooks/useSubscription';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { DIALECT_OPTIONS, normalizeDialectChoice, type Dialect } from '@/config';
 import { getTopicCategories } from '@/data/listenTopics';
 import { LEARNING_REASONS, reasonLabel, reasonIdFromLabel } from '@/data/learningReasons';
 import { ChevronOpen } from '@/components/shared/DirectionalIcon';
-
-// The learner's OWN dialect (their L1) — it shapes the Arabic scaffold, not
-// what they study. IDs are stored values; labels are what they see.
-const DIALECTS = [
-  { id: 'Gulf', labelAr: 'خليجي', flag: '🌊' },
-  { id: 'Egyptian', labelAr: 'مصري', flag: '🇪🇬' },
-  { id: 'Saudi', labelAr: 'سعودي', flag: '🇸🇦' },
-  { id: 'Kuwaiti', labelAr: 'كويتي', flag: '🇰🇼' },
-  { id: 'Emirati', labelAr: 'إماراتي', flag: '🇦🇪' },
-  { id: 'Qatari', labelAr: 'قطري', flag: '🇶🇦' },
-  { id: 'Bahraini', labelAr: 'بحريني', flag: '🇧🇭' },
-  { id: 'Omani', labelAr: 'عماني', flag: '🇴🇲' },
-];
 
 // English proficiency. IDs are stored values.
 const LEVELS = [
@@ -107,7 +95,7 @@ const Settings = () => {
 
   const [displayName, setDisplayName] = useState('');
   const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-  const [dialect, setDialect] = useState('Gulf');
+  const [dialect, setDialect] = useState<Dialect>('Gulf');
   const [level, setLevel] = useState('beginner');
   const [goal, setGoal] = useState('regular');
   const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
@@ -146,7 +134,7 @@ const Settings = () => {
         const p = data as any;
         setDisplayName(p.display_name || '');
         setAvatarUrl(p.avatar_url || null);
-        setDialect(p.preferred_dialect || 'Gulf');
+        setDialect(normalizeDialectChoice(p.preferred_dialect));
         setLevel(p.proficiency_level || 'beginner');
         setGoal(p.weekly_goal || 'regular');
         setShowOnLeaderboard(p.show_on_leaderboard ?? true);
@@ -215,7 +203,7 @@ const Settings = () => {
         .from('profiles' as any)
         .update({
           display_name: displayName.trim() || null,
-          preferred_dialect: dialect,
+          preferred_dialect: normalizeDialectChoice(dialect),
           proficiency_level: level,
           weekly_goal: goal,
           show_on_leaderboard: showOnLeaderboard,
@@ -345,12 +333,12 @@ const Settings = () => {
               لهجتك
             </div>
             <div className="grid grid-cols-2 gap-2">
-              {DIALECTS.map((d) => (
+              {DIALECT_OPTIONS.map((d) => (
                 <button
                   key={d.id}
                   onClick={() => setDialect(d.id)}
                   className={cn(
-                    'flex items-center gap-2 p-3 rounded-xl border-2 transition-all duration-200 text-left',
+                    'flex items-center gap-2 p-3 rounded-xl border-2 transition-all duration-200 text-start',
                     dialect === d.id
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-card hover:border-primary/30'
@@ -376,7 +364,7 @@ const Settings = () => {
                   key={l.id}
                   onClick={() => setLevel(l.id)}
                   className={cn(
-                    'w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all duration-200 text-left',
+                    'w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all duration-200 text-start',
                     level === l.id
                       ? 'border-primary bg-primary/5'
                       : 'border-border bg-card hover:border-primary/30'
