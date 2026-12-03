@@ -112,7 +112,7 @@ export const LOADING_DECKS: Record<LoadingTask, readonly LoadingMessage[]> = {
 
   generic: [
     { ar: "لحظة…", en: "One moment…" },
-    { ar: "جار التحضير", en: "Getting things ready…" },
+    { ar: "قيد التحضير", en: "Getting things ready…" },
     { ar: "أوشكنا على الانتهاء", en: "Nearly there…" },
   ],
 };
