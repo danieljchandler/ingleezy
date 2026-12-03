@@ -19,20 +19,18 @@ export default {
     },
     extend: {
       fontFamily: {
-        // Two jobs per script. The interface is Funnel Sans, falling through
-        // to IBM Plex Sans Arabic for every Arabic glyph. Headlines are the
-        // book serif: Libre Baskerville over Noto Naskh Arabic. Funnel Display
-        // is the wordmark only.
-        sans: ["Funnel Sans", "IBM Plex Sans Arabic", "system-ui", "sans-serif"],
-        heading: ["Libre Baskerville", "Noto Naskh Arabic", "Georgia", "serif"],
-        serif: ["Libre Baskerville", "Noto Naskh Arabic", "Georgia", "serif"],
-        naskh: ["Noto Naskh Arabic", "Libre Baskerville", "Georgia", "serif"],
-        arabic: ["Funnel Sans", "IBM Plex Sans Arabic", "system-ui", "sans-serif"],
-        english: ["Funnel Sans", "IBM Plex Sans Arabic", "system-ui", "sans-serif"],
-        display: ["Libre Baskerville", "Noto Naskh Arabic", "Georgia", "serif"],
-        wordmark: ["Funnel Display", "Funnel Sans", "system-ui", "sans-serif"],
-        // Legacy alias (transcript surfaces) — folded into the chrome family.
-        cairo: ["Funnel Sans", "IBM Plex Sans Arabic", "system-ui", "sans-serif"],
+        // One family per script (brand "Caption · Rec", 2026-12-03): Inter
+        // Tight for Latin, Readex Pro for every Arabic glyph. The old names
+        // stay as aliases so existing call sites keep working.
+        sans: ["Inter Tight", "Readex Pro", "system-ui", "sans-serif"],
+        heading: ["Inter Tight", "Readex Pro", "system-ui", "sans-serif"],
+        serif: ["Inter Tight", "Readex Pro", "system-ui", "sans-serif"],
+        naskh: ["Readex Pro", "Inter Tight", "system-ui", "sans-serif"],
+        arabic: ["Inter Tight", "Readex Pro", "system-ui", "sans-serif"],
+        english: ["Inter Tight", "Readex Pro", "system-ui", "sans-serif"],
+        display: ["Inter Tight", "Readex Pro", "system-ui", "sans-serif"],
+        wordmark: ["Inter Tight", "Readex Pro", "system-ui", "sans-serif"],
+        cairo: ["Inter Tight", "Readex Pro", "system-ui", "sans-serif"],
       },
       fontSize: {
         // Locked typographic scale — 1.25 ratio. No letter-spacing anywhere in
