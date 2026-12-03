@@ -18,24 +18,22 @@ when the learner is an English speaker learning Arabic. At the end of this plan:
 2. Ingleezy has the parts of Hikaya's recent work that are about learning, not about Arabic.
 3. The English problems Arabic speakers actually have are each taught somewhere.
 
-## Decisions for Daniel (each blocks only the step that names it)
+## Decisions (Daniel, 2026-12-03)
 
-- **D1. Is the clip feed the home screen?** Hikaya made `/` the feed and moved the dashboard to
-  `/today`. The rebrand's whole argument is "the product is a clip with one word lit up".
-  Recommended: yes. Blocks step 7.
-- **D2. Which Arabic does the app chrome speak?** Today it mixes Gulf ("وش كنت تسوي"), Egyptian
-  (meta tags) and MSA (onboarding). Options: simple MSA everywhere, or the learner's own dialect
-  per string. Recommended: simple MSA for chrome, dialect only in generated explanations, because
-  three hand-written dialect string sets need three native checkers. Blocks step 6.
-- **D3. `/transcribe` and Native feedback.** Both still serve Arabic (Arabic ASR; a queue of
-  Arabic dialect reviewers). Recommended: hide both links until there is an English version.
-  Blocks step 5.
-- **D4. The learning path tile.** Library shows it locked "قريباً" while `/curriculum` is live.
-  Which is true: is there English curriculum content to show? Blocks step 5.
-- **D5. Gulf country sub-dialects in Settings** (Kuwaiti and five more): keep, or collapse to
-  Gulf / Egyptian / Yemeni as onboarding has it? Blocks step 4.
-- **D6. Latin-letters on-ramp.** Hikaya has an alphabet journey. Do Ingleezy's adults need the
-  mirror (reading and writing left to right, capitals, letter names)? Blocks step 12.
+- **D1. The clip feed is the home screen.** Yes: `/` is the feed, the dashboard moves to
+  `/today`. The rebrand's argument is "the product is a clip with one word lit up". Step 7.
+- **D2. The chrome speaks simple MSA.** Dialect appears only in generated explanations. Today it
+  mixes Gulf ("وش كنت تسوي"), Egyptian (meta tags) and MSA (onboarding); three hand-written
+  dialect string sets would need three native checkers. Step 6.
+- **D3. `/transcribe` and Native feedback are hidden** until there is an English version. Both
+  still serve Arabic (Arabic ASR; a queue of Arabic dialect reviewers). Step 5.
+- **D4. There is no English curriculum; it has to be built.** The path tile's "قريباً" is the
+  true state and stays. `/curriculum` is routed with nothing English behind it, so step 5 closes
+  that door too. Building the curriculum is its own plan (step 12).
+- **D5. Three dialects only: Gulf, Egyptian, Yemeni.** The Gulf country sub-dialects leave
+  Settings. Step 4.
+- **D6. No Latin-letters on-ramp.** The learners are adults who already read Latin script. G5 is
+  dropped.
 
 ## State today
 
@@ -71,7 +69,7 @@ Not found anywhere:
 | G2 | Tenses as a targeted item, above all present perfect vs past simple (Arabic has no perfect) | `src/lib/grammarCategories.ts`, `grammar-drill`, an interference rule in `englishPromptCore.ts` |
 | G3 | Phrasal verbs: only CEFR guidance in a prompt, no drill | grammar category plus a set in set-phrases |
 | G4 | Capitalisation and punctuation (Arabic has no capitals; comma and question mark are different characters) | `writing-coach` prompt, an interference rule, `transferErrorDetector.ts` |
-| G5 | Reading and writing left to right, letter names | D6 |
+| G5 | ~~Reading and writing left to right, letter names~~ | Dropped (D6) |
 
 ### What Hikaya has that Ingleezy does not
 
@@ -84,7 +82,7 @@ Not found anywhere:
 | H5 | Debrief after a clip and a daily recap: tutor-led step sessions | `src/lib/videoDebrief.ts`, `src/lib/recap.ts`, `src/pages/Recap.tsx`, functions `debrief`, `daily-recap`, `RecapNudge` | Take. It is the lesson that turns a watched clip into learned words; Ingleezy has no such page |
 | H6 | Video page fitted to one phone screen; slow-listen; on-screen-text panel; chunk capture to phrases | `src/pages/DiscoverVideo.tsx` and the plan in H4 | Check each against Ingleezy's `DiscoverVideo.tsx`, take what is missing |
 | H7 | Gemini Live voice engine and the engine picker | `src/hooks/useGeminiLive.ts`, `VoiceEnginePicker` | Take if W10 is true: it runs on the key Ingleezy has |
-| H8 | Path unlocks (clips open at 60 known words, Discover at 150) | `src/lib/pathProgress.ts`, `components/path/PathProgressCard.tsx` | Later, after D4; thresholds must come from English placement, not be copied |
+| H8 | Path unlocks (clips open at 60 known words, Discover at 150) | `src/lib/pathProgress.ts`, `components/path/PathProgressCard.tsx` | Later, after the curriculum exists (D4); thresholds must come from English placement, not be copied |
 | H9 | Loading, empty and error states: page skeleton, named error boundary per route, deck-load-failed, offline deck, query-failure toast | `src/components/ui/skeleton-page`, `review/DeckLoadFailed`, `OfflineDeck`, `src/lib/queryFailureToast.ts` | Diff against Ingleezy, take what is missing |
 | H10 | XP cap and quiz hardening (phases 14-15), weekly goals, monologue fluency trend | `src/lib/xpAward.ts`, `score-monologue` | Take XP cap and hardening; the rest later |
 | H11 | `camera-words`: photo to words | function `camera-words`, `/camera` | Later. Fits English well and is Gemini-only |
@@ -120,16 +118,18 @@ Every step: its own branch, a PR, never a push to `main`. Checks that every step
   anchored on the sound of the English. Jingle: sung in English, repeats the English word, no
   tashkeel. Referral: Arabic, "أتعلم الإنجليزية". Check: the Deno prompt tests assert no
   "Arabic word" and no "tashkeel" in either system prompt. Needs a native read of the Arabic.
-- [ ] **4. One dialect list (W5).** `model: flash`. After D5. One exported list used by Settings
-  and Onboarding; `text-left` becomes `text-start`. Check: a test that both screens render the
+- [ ] **4. One dialect list (W5).** `model: flash`. One exported list (Gulf, Egyptian, Yemeni; D5)
+  used by Settings and Onboarding; a learner whose saved dialect is a Gulf country maps to Gulf; `text-left` becomes `text-start`. Check: a test that both screens render the
   same options.
-- [ ] **5. Close the Arabic-only doors (W6, W7, W8, W9).** `model: pro`. After D3 and D4. Quiz
-  and vocabulary cards speak the English word in an English voice. Path tile matches reality.
-  `/transcribe` and Native feedback links hidden (routes kept). Check: e2e by role and name that
+- [ ] **5. Close the Arabic-only doors (W6, W7, W8, W9).** `model: pro`. Quiz
+  and vocabulary cards speak the English word in an English voice. The path tile stays locked
+  "قريباً" and `/curriculum` sends a learner back to the Library until the curriculum exists (D4;
+  admin curriculum tools untouched). `/transcribe` and Native feedback links hidden, routes kept
+  (D3). Check: e2e by role and name that
   the links are gone and the quiz audio request carries English text.
-- [ ] **6. One register for the chrome (W13).** `model: claude`. After D2. Touch only string
-  files and the meta tags. Check: none by machine; a native speaker reads the diff.
-- [ ] **7. Feed as home (H3).** `model: claude`. After D1. `/` is the feed for signed-in
+- [ ] **6. One register for the chrome (W13).** `model: claude`. Simple MSA everywhere (D2). Touch only
+  string files and the meta tags. Check: none by machine; a native speaker reads the diff.
+- [ ] **7. Feed as home (H3).** `model: claude`. Decided yes (D1). `/` is the feed for signed-in
   learners, the dashboard moves to `/today`, the dock's first tab follows. Signed-out stays the
   landing page. Check: e2e for both states; every old address still resolves.
 - [ ] **8. Fewer doors (H4).** `model: claude`. Ask, Play and Progress pages on Hikaya's
@@ -145,9 +145,10 @@ Every step: its own branch, a PR, never a push to `main`. Checks that every step
   mouth notes; a present-perfect category and rule; a phrasal-verb drill; capitals and
   punctuation in the writing coach and the transfer detector. Check: a unit test per new rule
   with one Arabic-speaker error it must flag. Needs a native read of the Arabic notes.
-- [ ] **12. Later, each its own plan:** live voice on Gemini (W10, H7), the video-page diff
+- [ ] **12. Later, each its own plan:** the English curriculum (D4: none exists; Daniel sets the
+  syllabus before anyone builds), live voice on Gemini (W10, H7), the video-page diff
   (H6), state components (H9), XP cap (H10), registry clean-up and dead code (W11, W12), path
-  unlocks (H8), camera words (H11), a Latin-letters on-ramp (D6).
+  unlocks (H8, after the curriculum), camera words (H11).
 
 ## Stops for the whole plan
 
