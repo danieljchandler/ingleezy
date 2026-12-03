@@ -98,7 +98,7 @@ const step = (page: Page, title: string | RegExp) =>
     name: typeof title === "string" ? new RegExp(`^(مكتملة: )?${title} —`) : title,
   });
 
-const showExtras = (page: Page) => page.getByRole("button", { name: /إذا عندك وقت/ }).click();
+const showExtras = (page: Page) => page.getByRole("button", { name: /إذا كان لديك وقت/ }).click();
 
 test.describe("the plan", () => {
   test.beforeEach(async ({ signInAs, db }) => {
@@ -210,7 +210,7 @@ test.describe("the plan", () => {
     await completeTasks(page, "daily-challenge", "daily-story", "reading");
     await page.goto("/");
 
-    await expect(page.getByText("خلّصت خطة اليوم")).toBeVisible();
+    await expect(page.getByText("أتممت خطة اليوم")).toBeVisible();
   });
 });
 
@@ -232,7 +232,7 @@ test.describe("starting a task", () => {
     seedQuietDay(db);
     await completeTasks(page, "daily-challenge");
     await page.goto("/");
-    await page.getByRole("button", { name: /^كمّل: قصة اليوم/ }).click();
+    await page.getByRole("button", { name: /^واصل: قصة اليوم/ }).click();
 
     await expect(page).toHaveURL(/\/today\/story$/);
   });

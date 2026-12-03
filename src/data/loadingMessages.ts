@@ -1,29 +1,20 @@
 /**
  * Bilingual status copy for the long AI waits.
  *
- * These strings are **chrome, not content**. They are never spoken by TTS, never
- * enter the SRS/vocabulary pipeline, and are never checked by the MSA-leak
- * detector in `supabase/functions/_shared/aiBrain.ts`. That detector exists to
- * keep *learning material* out of fusha; this file is the app talking to the
- * learner, which is a different register. Please don't "fix" these into MSA, and
- * please don't feed them to the generators.
- *
- * Dialect policy: there is no neutral spoken Arabic — every colloquial phrasing
- * picks a side (Gulf شوي vs Egyptian شوية). Since the app serves Gulf, Egyptian
- * and Yemeni learners from the same chrome, these lean on vocabulary and forms
- * that read naturally across all three, and avoid the MSA tells (سوف، الذي،
- * أريد، case endings). No harakat: chrome isn't study material, and vowelling
- * colloquial Arabic looks wrong to a native reader.
+ * These strings are **chrome, not content**. They are never spoken by TTS and
+ * never enter the SRS/vocabulary pipeline. Chrome copy uses simple Modern
+ * Standard Arabic (MSA) with no harakat — unvowelled MSA reads cleanly across
+ * regions without picking a single spoken dialect.
  *
  * `getDeck` takes an optional dialect so per-dialect decks can be added later
  * without touching a single call site.
  *
- * The English is not a literal translation of the Arabic — it's the same joke,
+ * The English is not a literal translation of the Arabic — it's the same beat,
  * told in English.
  */
 
 export interface LoadingMessage {
-  /** Colloquial Arabic. Rendered RTL with lang="ar". */
+  /** Simple MSA (no harakat). Rendered RTL with lang="ar". */
   ar: string;
   /** The same beat in English. This is the line screen readers get. */
   en: string;
@@ -53,60 +44,60 @@ export const LOADING_DECKS: Record<LoadingTask, readonly LoadingMessage[]> = {
   // Up to PASSAGE_TIMEOUT_MS = 110s. The longest wait in the app, so it gets the
   // longest deck; see ReadingPractice for the matching dwell.
   passage: [
-    { ar: "نجهز لك نص جديد", en: "Setting up a fresh passage…" },
-    { ar: "الدلة على النار", en: "The dallah's on the fire — this one takes a minute" },
+    { ar: "نجهز لك قراءة جديدة", en: "Setting up a fresh passage…" },
+    { ar: "نعد النص على مهل", en: "Taking a moment to prepare…" },
     { ar: "نختار كلمات تعرفها", en: "Picking words you already know…" },
-    { ar: "نحيك السطور مثل السدو", en: "Weaving the lines like sadu…" },
-    { ar: "نحط الحركات", en: "Adding the vowel marks…" },
+    { ar: "نرتب السطور بعناية", en: "Arranging the lines carefully…" },
+    { ar: "نضبط الصياغة والوضوح", en: "Polishing the phrasing and flow…" },
     { ar: "نراجع الترجمة", en: "Checking the translation…" },
-    { ar: "لسه شغالين… ما نسيناك", en: "Still going — we haven't forgotten you" },
+    { ar: "ما زلنا نعمل… لم ننسك", en: "Still going — we haven't forgotten you" },
   ],
 
   story: [
     { ar: "نفتح دفتر الحكايات", en: "Opening the book of tales…" },
     { ar: "كان يا ما كان…", en: "Once upon a time…" },
-    { ar: "نزوق الحكاية شوي", en: "Adding a little colour…" },
-    { ar: "القهوة صبت والحكاية جاية", en: "Coffee's poured, the story's on its way" },
+    { ar: "نضيف بعض التفاصيل", en: "Adding a little colour…" },
+    { ar: "الحكاية في طريقها إليك", en: "The story is on its way…" },
   ],
 
   episode: [
     { ar: "نكتب حلقة اليوم", en: "Writing today's episode…" },
-    { ar: "نرتب مين يقول ايش", en: "Working out who says what…" },
-    { ar: "نجهز المجلس", en: "Setting out the majlis…" },
+    { ar: "نوزع الأدوار والحوار", en: "Working out who says what…" },
+    { ar: "نجهز مشهد الحلقة", en: "Setting the scene…" },
   ],
 
   episodeAudio: [
     { ar: "نجمع الأصوات", en: "Gathering the voices…" },
-    { ar: "المايك شغال", en: "Mic's on — recording…" },
-    { ar: "ننظف التسجيل", en: "Tidying up the recording…" },
-    { ar: "قربنا نخلص", en: "Nearly there…" },
+    { ar: "بدأ تسجيل الصوت", en: "Mic's on — recording…" },
+    { ar: "نحسن جودة التسجيل", en: "Tidying up the recording…" },
+    { ar: "أوشكنا على الانتهاء", en: "Nearly there…" },
   ],
 
   transcribeAnalysis: [
-    { ar: "نفك الكلام كلمة كلمة", en: "Unpicking it word by word…" },
-    { ar: "ندور على القواعد", en: "Hunting down the grammar…" },
+    { ar: "نحلل الكلام كلمة بكلمة", en: "Unpicking it word by word…" },
+    { ar: "نستخرج القواعد اللغوية", en: "Hunting down the grammar…" },
     { ar: "نرتب المفردات", en: "Sorting out the vocabulary…" },
-    { ar: "باقي شوي", en: "Almost done…" },
+    { ar: "لم يبق إلا القليل", en: "Almost done…" },
   ],
 
   pronunciation: [
-    { ar: "نسمعك زين", en: "Having a good listen…" },
+    { ar: "نستمع إليك بعناية", en: "Having a good listen…" },
     { ar: "نقارن نطقك", en: "Comparing your pronunciation…" },
-    { ar: "لحظة بس", en: "One moment…" },
+    { ar: "لحظة من فضلك", en: "One moment…" },
   ],
 
   grammarDrill: [
-    { ar: "نطبخ لك تمرين", en: "Cooking up an exercise…" },
+    { ar: "نجهز التمرين المناسب", en: "Cooking up an exercise…" },
     { ar: "نختار الأمثلة", en: "Picking the examples…" },
-    { ar: "جاهز بعد شوي", en: "Ready in a moment…" },
+    { ar: "جاهز خلال لحظات", en: "Ready in a moment…" },
   ],
 
-  scrape: [{ ar: "نجيب البوست", en: "Fetching the post…" }],
+  scrape: [{ ar: "نجلب المنشور", en: "Fetching the post…" }],
 
   analyze: [
-    { ar: "نقرا النص", en: "Reading it through…" },
-    { ar: "نطلع لك الكلمات المفيدة", en: "Pulling out the useful words…" },
-    { ar: "لحظة بس", en: "Just a moment…" },
+    { ar: "نقرأ النص", en: "Reading it through…" },
+    { ar: "نستخرج الكلمات المفيدة", en: "Pulling out the useful words…" },
+    { ar: "لحظة واحدة", en: "Just a moment…" },
   ],
 
   quiz: [
@@ -121,8 +112,8 @@ export const LOADING_DECKS: Record<LoadingTask, readonly LoadingMessage[]> = {
 
   generic: [
     { ar: "لحظة…", en: "One moment…" },
-    { ar: "الدلة على النار", en: "The dallah's on the fire…" },
-    { ar: "قربنا نخلص", en: "Nearly there…" },
+    { ar: "جار التحضير", en: "Getting things ready…" },
+    { ar: "أوشكنا على الانتهاء", en: "Nearly there…" },
   ],
 };
 
@@ -140,7 +131,7 @@ const TUTOR_COMPANIONS: ReadonlyArray<readonly [prefix: string, ar: string]> = [
   ["Classifying vocabulary", "نرتب المفردات"],
   ["Preparing audio clips", "نجهز المقاطع"],
   ["Generating images", "الرسام يرسم"],
-  ["Decoding audio", "نفك الصوت"],
+  ["Decoding audio", "نعالج الصوت"],
   ["Clipping", "نقص المقاطع"],
   ["Saving flashcards", "نحفظ البطاقات"],
 ];
@@ -148,7 +139,7 @@ const TUTOR_COMPANIONS: ReadonlyArray<readonly [prefix: string, ar: string]> = [
 /** Arabic companion for a real progress label. Falls back to a neutral line. */
 export function arabicCompanionFor(label: string): string {
   const hit = TUTOR_COMPANIONS.find(([prefix]) => label.startsWith(prefix));
-  return hit ? hit[1] : "شغالين عليها";
+  return hit ? hit[1] : "قيد التنفيذ";
 }
 
 /**

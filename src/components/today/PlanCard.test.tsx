@@ -113,7 +113,7 @@ describe("the button", () => {
   it("continues with the first unfinished step", () => {
     render(DAY({ listening: { done: true } }));
 
-    fireEvent.click(screen.getByRole("button", { name: /^كمّل: راجع 3 كلمات/ }));
+    fireEvent.click(screen.getByRole("button", { name: /^واصل: راجع 3 كلمات/ }));
     expect(where()).toBe("/review");
     // Reviews mark themselves done when a session finishes, never on a click.
     expect(JSON.parse(localStorage.getItem(COMPLETIONS_KEY()) ?? "[]")).not.toContain("flashcards");
@@ -122,8 +122,8 @@ describe("the button", () => {
   it("congratulates a finished plan and offers the extras", () => {
     render(DAY({ listening: { done: true }, flashcards: { done: true }, "daily-challenge": { done: true } }));
 
-    expect(screen.getByText("خلّصت خطة اليوم")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /^كمّل: اقرأ نصاً قصيراً/ })).toBeInTheDocument();
+    expect(screen.getByText("أتممت خطة اليوم")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^واصل: اقرأ نصاً قصيراً/ })).toBeInTheDocument();
   });
 });
 
@@ -131,7 +131,7 @@ describe("the extras", () => {
   it("unfold under 'if you have time' and open like any step", () => {
     render(DAY());
 
-    const toggle = screen.getByRole("button", { name: /إذا عندك وقت/ });
+    const toggle = screen.getByRole("button", { name: /إذا كان لديك وقت/ });
     expect(toggle).toHaveAttribute("aria-expanded", "false");
     fireEvent.click(toggle);
 
