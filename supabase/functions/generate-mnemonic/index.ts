@@ -29,22 +29,21 @@ serve(async (req) => {
       );
     }
 
-    const systemPrompt = `You are a memory coach helping English speakers memorize ${dialect} Arabic ${kind}s they keep forgetting.
+    const systemPrompt = `You are a memory coach helping an Arabic speaker memorize an English ${kind} they keep forgetting.
 
-Produce ONE short English mnemonic (max 2 sentences, ~35 words) that uses a sound-alike / vivid image / story link technique to tie the Arabic pronunciation to the English meaning.
+Produce ONE short mnemonic in ${dialect} Arabic (max 2 sentences, ~35 words) that uses a sound-alike / vivid image / story link technique to tie how the English ${kind} sounds to its Arabic meaning.
 
 Rules:
-- Anchor on the SOUND of the Arabic, not its spelling
+- Anchor on the SOUND of the English ${kind}, not its spelling — suggest a familiar ${dialect} Arabic sound-alike for the English pronunciation
 - Paint a vivid, slightly absurd image — absurd images stick
-- The image must clearly evoke the English meaning
-- Plain English only. Do NOT transliterate the Arabic again; do NOT add headers, labels, bullets, quotes, or "Mnemonic:" prefix
+- The image must clearly connect the English sound to the Arabic meaning
+- Write in natural ${dialect} Arabic (you may include the English ${kind} in Latin letters when showing the link). Do NOT add headers, labels, bullets, quotes, or prefixes
 - Output the mnemonic sentence(s) and nothing else`;
 
-    const userPrompt = `Arabic ${kind}: ${arabic}
-English: ${english}${transliteration ? `\nPronounced roughly: ${transliteration}` : ""}
-Dialect: ${dialect}
+    const userPrompt = `English ${kind}: ${english}
+Arabic meaning (${dialect}): ${arabic}${transliteration ? `\nPronounced roughly: ${transliteration}` : ""}
 
-Write the mnemonic.`;
+Write the mnemonic in ${dialect} Arabic.`;
 
     const resp = await fetch(ai.url, {
       method: "POST",

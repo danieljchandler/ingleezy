@@ -67,6 +67,49 @@ describe("the offer copy", () => {
   });
 });
 
+describe("sharing", () => {
+  it("copies Arabic share text teaching English when rewards are enabled", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "انسخ الدعوة" }));
+    });
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const shared = writeText.mock.calls[0][0] as string;
+    expect(shared).toContain("أتعلم الإنجليزية");
+    expect(shared).toContain("شهرك الأول مجاناً");
+    expect(shared).toContain("https://ingleezy.app/?ref=GVQX7RPM");
+    expect(shared).not.toContain("spoken Arabic");
+  });
+
+  it("copies plain Arabic share text without free-month promise when rewards are disabled", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    invoke.mockResolvedValue({ data: info({ rewards_enabled: false }), error: null });
+
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "انسخ الدعوة" }));
+    });
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const shared = writeText.mock.calls[0][0] as string;
+    expect(shared).toContain("أتعلم الإنجليزية");
+    expect(shared).not.toContain("شهرك الأول مجاناً");
+    expect(shared).toContain("https://ingleezy.app/?ref=GVQX7RPM");
+    expect(shared).not.toContain("spoken Arabic");
+  });
+});
+
 describe("redeeming", () => {
   it("sends the entered code and confirms", async () => {
     await open();
