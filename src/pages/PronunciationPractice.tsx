@@ -452,11 +452,10 @@ const ShadowMode = ({ showEnglish, onScore }: ShadowModeProps) => {
         <Headphones className="mx-auto mb-3 h-12 w-12 text-muted-foreground/30" />
         <h3 className="mb-2 font-semibold">لا توجد مقاطع أصلية بعد</h3>
         <p className="mb-4 text-sm text-muted-foreground">
-          تشغّل المحاكاة مقاطع بأصوات متحدثين أصليين. تصفح الفيديوهات أو ارفع صوتاً لبناء قائمة.
+          تشغّل المحاكاة مقاطع بأصوات متحدثين أصليين. تصفح الفيديوهات لبناء قائمة.
         </p>
         <div className="flex justify-center gap-2">
           <Button size="sm" onClick={() => navigate("/discover")}>تصفح الفيديوهات</Button>
-          <Button size="sm" variant="outline" onClick={() => navigate("/transcribe")}>ارفع صوتاً</Button>
         </div>
       </div>
     );

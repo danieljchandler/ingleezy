@@ -374,8 +374,12 @@ test.describe("the Me hub", () => {
     // Outside the dock: it carries a كلماتي tab of its own, and these are the
     // hub's tiles.
     const outsideDock = page.locator("a:not(nav a)");
-    for (const tile of ["كلماتي", "ترجمات محفوظة", "نصوصي المفرّغة", "فيديوهات أعجبتني"]) {
+    for (const tile of ["كلماتي", "ترجمات محفوظة", "فيديوهات أعجبتني"]) {
       await expect(page.getByRole("link", { name: new RegExp(tile) }).and(outsideDock)).toBeVisible();
+    }
+    // D3: Arabic-only tools remain hidden from /me until English versions exist.
+    for (const hidden of ["فرّغ صوتاً", "نصوصي المفرّغة", "تصحيح من متحدث"]) {
+      await expect(page.getByRole("link", { name: hidden })).toHaveCount(0);
     }
   });
 

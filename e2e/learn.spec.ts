@@ -76,7 +76,7 @@ const answerCorrectly = (page: Page, index: number) => answer(page, `word ${inde
 /** Miss the current card, then acknowledge the correction. */
 async function answerWrongly(page: Page, wrongEnglish: string) {
   await answer(page, wrongEnglish);
-  await page.getByRole("button", { name: /^كمّل$/ }).click();
+  await page.getByRole("button", { name: /^متابعة$/ }).click();
 }
 
 test.describe("working through a lesson", () => {
@@ -151,15 +151,22 @@ test.describe("working through a lesson", () => {
     await expect(page.getByTitle("عائلة الكلمة")).toHaveCount(0);
   });
 
-  test("asks for the English once the quiz starts", async ({ page }) => {
+  test("asks for the English once the quiz starts and speaks it in an English voice", async ({ page, backend }) => {
     await page.goto(`/learn/${LESSON}`);
     await page.getByRole("button", { name: "كمّل للاختبار" }).click();
 
-    await expect(page.getByText(/وش معناها بالإنجليزي/)).toBeVisible();
+    await expect(page.getByText(/ما معناها بالإنجليزية/)).toBeVisible();
     await expect(page.getByRole("radiogroup")).toBeVisible();
     // The Arabic is the prompt now, so it is shown whether or not it was
     // revealed on the intro card.
     await expect(page.getByText("كلمة1")).toBeVisible();
+
+    await expect.poll(() => backend.callsTo("azure-tts").length, { timeout: 10_000 }).toBeGreaterThan(0);
+    expect(backend.lastCallTo("azure-tts")?.body).toMatchObject({
+      text: "word 1",
+      voice: "en-US-JennyNeural",
+    });
+    expect(backend.callsTo("munsit-tts")).toHaveLength(0);
   });
 
   test("advances to the next word after a correct answer", async ({ page }) => {
@@ -176,17 +183,20 @@ test.describe("working through a lesson", () => {
 
     // A wrong answer does not auto-advance; it holds until Continue is tapped,
     // so the correct option is actually read rather than flashing past.
-    await expect(page.getByRole("button", { name: /^كمّل$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^متابعة$/ })).toBeVisible();
     await atCard(page, 0, 4);
   });
 
-  test("finishes with a score once every word is answered", async ({ page }) => {
+  test("finishes with a score once every word is answered and offers no curriculum door", async ({ page }) => {
     await page.goto(`/learn/${LESSON}`);
     for (let index = 0; index < 4; index++) await answerCorrectly(page, index);
 
     await expect(page.getByRole("heading", { name: /ممتاز!/ })).toBeVisible();
     await expect(page.getByText("100%")).toBeVisible();
     await expect(page.getByText("4 / 4 correct")).toBeVisible();
+    // D4: no English curriculum exists yet, so learners must not be offered a
+    // button back to /curriculum.
+    await expect(page.getByRole("button", { name: "رجوع للمنهج" })).toHaveCount(0);
   });
 
   test("scores a mixed session honestly", async ({ page }) => {
@@ -491,7 +501,7 @@ test.describe("the standalone quiz", () => {
     await expect(page.getByText("1 / 5")).toBeVisible();
     // Arabic prompt, English options: the learner is asked to *produce* the
     // English, not pick the Arabic out of a line-up.
-    await expect(page.getByText("وش معناها بالإنجليزي؟")).toBeVisible();
+    await expect(page.getByText("ما معناها بالإنجليزية؟")).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(4);
 
     // The deck is shuffled, so the answer has to be read off the prompt rather
@@ -532,38 +542,52 @@ test.describe("the standalone quiz", () => {
 });
 
 test.describe("the curriculum overview", () => {
-  test.beforeEach(async ({ signInAs, db }) => {
+  test("redirects non-admin learners to /library until an English curriculum exists", async ({
+    page,
+    signInAs,
+    db,
+  }) => {
     await signInAs("free");
     seedLesson(db, 4);
-  });
-
-  test("links a lesson row into the lesson runner", async ({ page }) => {
-    await page.goto("/curriculum");
-
-    await page.getByRole("link", { name: /Greetings/ }).click();
-    await expect(page).toHaveURL(new RegExp(`/learn/${LESSON}$`));
-  });
-
-  test("shows a lesson in progress with how far through it is", async ({ page, db }) => {
-    db.seed("lesson_progress", [
-      aLessonProgress({
-        lesson_id: LESSON,
-        status: "in_progress",
-        last_word_index: 1,
-        words_seen: 2,
-        words_total: 4,
-      }),
-    ]);
 
     await page.goto("/curriculum");
-    await expect(page.getByText(/50% through/)).toBeVisible();
+    await expect(page).toHaveURL(/\/library$/);
   });
 
-  test("counts the words in a lesson through the relationship", async ({ page }) => {
-    await page.goto("/curriculum");
+  test.describe("admin access", () => {
+    test.beforeEach(async ({ signInAs, db }) => {
+      await signInAs("admin");
+      seedLesson(db, 4);
+    });
 
-    // Resolved by the backend from real rows rather than a pre-shaped embed, so
-    // this exercises the `vocabulary_words(id)` join the page actually issues.
-    await expect(page.getByText(/4 words/)).toBeVisible();
+    test("links a lesson row into the lesson runner", async ({ page }) => {
+      await page.goto("/curriculum");
+
+      await page.getByRole("link", { name: /Greetings/ }).click();
+      await expect(page).toHaveURL(new RegExp(`/learn/${LESSON}$`));
+    });
+
+    test("shows a lesson in progress with how far through it is", async ({ page, db }) => {
+      db.seed("lesson_progress", [
+        aLessonProgress({
+          lesson_id: LESSON,
+          status: "in_progress",
+          last_word_index: 1,
+          words_seen: 2,
+          words_total: 4,
+        }),
+      ]);
+
+      await page.goto("/curriculum");
+      await expect(page.getByText(/50% through/)).toBeVisible();
+    });
+
+    test("counts the words in a lesson through the relationship", async ({ page }) => {
+      await page.goto("/curriculum");
+
+      // Resolved by the backend from real rows rather than a pre-shaped embed, so
+      // this exercises the `vocabulary_words(id)` join the page actually issues.
+      await expect(page.getByText(/4 words/)).toBeVisible();
+    });
   });
 });

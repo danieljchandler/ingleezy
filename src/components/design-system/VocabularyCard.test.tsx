@@ -7,11 +7,11 @@ import { VocabularyCard, type VocabularyWord } from "./VocabularyCard";
  * The vocabulary card every part of the app shows a word through — flashcards,
  * review, the intro screens, the picture half of a quiz.
  *
- * The picture and the audio carry the meaning, and the English is only there
- * once the learner has had a go. That ordering is the point: the card asks the
- * learner to produce the Arabic from a picture and a sound, and the script
- * stays hidden behind a tap so that recognising it cannot be mistaken for
- * recalling it.
+ * The picture and the audio carry the meaning, and the Arabic is shown while
+ * the English stays hidden until the learner has had a go. That ordering is
+ * the point: the card asks the learner to produce the English from a picture
+ * and a sound, and the English text stays behind a tap so recognising it
+ * cannot be mistaken for recalling it.
  */
 
 const tts = vi.hoisted(() => ({ ttsUrl: null as string | null, isLoading: false }));
@@ -107,7 +107,7 @@ describe("showing the word", () => {
   it("invites the tap when the screen wants one", () => {
     render({ showTapHint: true });
 
-    expect(screen.getByText("اضغط تسمعها")).toBeInTheDocument();
+    expect(screen.getByText("اضغط للاستماع")).toBeInTheDocument();
   });
 
   it("uses whatever prompt the screen supplies", () => {
@@ -120,7 +120,7 @@ describe("showing the word", () => {
     audio.isPlaying = true;
     render({ showTapHint: true });
 
-    expect(screen.queryByText("اضغط تسمعها")).toBeNull();
+    expect(screen.queryByText("اضغط للاستماع")).toBeNull();
   });
 });
 
@@ -145,13 +145,24 @@ describe("hearing the word", () => {
   it("asks for speech only when the word has no recording", () => {
     render();
 
-    expect(ttsOptions.last).toMatchObject({ text: "سوق", skip: true });
+    expect(ttsOptions.last).toMatchObject({
+      text: "market",
+      dialect: "English",
+      voice: "en-US-JennyNeural",
+      skip: true,
+    });
   });
 
-  it("uses generated speech for a word with no recording", () => {
+  it("generates English speech in the English Azure voice for a word with no recording", () => {
     tts.ttsUrl = "blob:generated";
     const { container } = render({ word: aWord({ audio_url: null }) });
 
+    expect(ttsOptions.last).toMatchObject({
+      text: "market",
+      dialect: "English",
+      voice: "en-US-JennyNeural",
+      skip: false,
+    });
     fireEvent.click(cardButton(container));
 
     expect(audio.play).toHaveBeenCalledWith("blob:generated");
@@ -196,57 +207,56 @@ describe("hearing the word", () => {
 });
 
 describe("revealing the answer", () => {
-  it("gives the English and holds back the Arabic", () => {
+  it("gives the Arabic and holds back the English", () => {
     render({ showAnswer: true });
 
-    // Recognising Arabic script is not the same skill as producing the word,
-    // and showing it immediately would only ever test the first.
-    expect(screen.getByText("market")).toBeInTheDocument();
-    expect(screen.queryByText("سوق")).toBeNull();
-    expect(screen.getByText(/جرّب تقول معناها، بعدين اكشفها/)).toBeInTheDocument();
+    // Recognising the written English word is not the same skill as producing
+    // it, and showing it immediately would only ever test the first.
+    expect(screen.getByText("سوق")).toHaveAttribute("dir", "rtl");
+    expect(screen.queryByText("market")).toBeNull();
+    expect(screen.getByText(/حاول قولها بالإنجليزية، ثم اكشفها/)).toBeInTheDocument();
   });
 
-  it("shows the script when the learner asks", () => {
+  it("shows the English word when the learner asks", () => {
     render({ showAnswer: true });
 
-    fireEvent.click(screen.getByRole("button", { name: /ورّني العربي/ }));
+    fireEvent.click(screen.getByRole("button", { name: /أظهر الإنجليزية/ }));
 
-    expect(screen.getByText("سوق")).toHaveAttribute("dir", "rtl");
+    expect(screen.getByText("market")).toHaveAttribute("dir", "ltr");
   });
 
   it("plays the word as it reveals it", () => {
     render({ showAnswer: true, word: aWord() });
     audio.play.mockClear();
 
-    fireEvent.click(screen.getByRole("button", { name: /ورّني العربي/ }));
+    fireEvent.click(screen.getByRole("button", { name: /أظهر الإنجليزية/ }));
 
-    // Seeing the script and hearing it together is what attaches one to the
-    // other.
+    // Seeing the English word and hearing it together attaches spelling to sound.
     expect(audio.play).toHaveBeenCalledWith("https://audio.test/souq.mp3");
   });
 
-  it("shows the reading alongside the script", () => {
-    render({ showAnswer: true, word: aWord({ transliteration: "souq" }) });
+  it("shows the reading alongside the English word", () => {
+    render({ showAnswer: true, word: aWord({ transliteration: "MAR-kit" }) });
 
-    fireEvent.click(screen.getByRole("button", { name: /ورّني العربي/ }));
+    fireEvent.click(screen.getByRole("button", { name: /أظهر الإنجليزية/ }));
 
-    expect(screen.getByText("souq")).toBeInTheDocument();
+    expect(screen.getByText("MAR-kit")).toBeInTheDocument();
   });
 
   it("hides it again without replaying", () => {
     render({ showAnswer: true });
-    fireEvent.click(screen.getByRole("button", { name: /ورّني العربي/ }));
+    fireEvent.click(screen.getByRole("button", { name: /أظهر الإنجليزية/ }));
     audio.play.mockClear();
 
-    fireEvent.click(screen.getByRole("button", { name: /أخفِ العربي/ }));
+    fireEvent.click(screen.getByRole("button", { name: /أخفِ الإنجليزية/ }));
 
-    expect(screen.queryByText("سوق")).toBeNull();
+    expect(screen.queryByText("market")).toBeNull();
     expect(audio.play).not.toHaveBeenCalled();
   });
 
-  it("hides the script again for the next word", () => {
+  it("hides the English again for the next word", () => {
     const { rerender } = render({ showAnswer: true });
-    fireEvent.click(screen.getByRole("button", { name: /ورّني العربي/ }));
+    fireEvent.click(screen.getByRole("button", { name: /أظهر الإنجليزية/ }));
 
     rerender(
       <VocabularyCard
@@ -256,7 +266,7 @@ describe("revealing the answer", () => {
     );
 
     // A new word arriving already revealed would skip the exercise entirely.
-    expect(screen.queryByText("بيت")).toBeNull();
-    expect(screen.getByRole("button", { name: /ورّني العربي/ })).toBeInTheDocument();
+    expect(screen.queryByText("house")).toBeNull();
+    expect(screen.getByRole("button", { name: /أظهر الإنجليزية/ })).toBeInTheDocument();
   });
 });

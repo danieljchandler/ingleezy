@@ -336,11 +336,6 @@ const Learn = () => {
               <RotateCcw className="h-4 w-4 me-2" />
               {isMixedMode ? "تعلّم كلمات أكثر" : "تمرّن مرة ثانية"}
             </Button>
-            {!isMixedMode && (
-              <Button variant="outline" onClick={() => navigate("/curriculum")} className="w-full">
-                رجوع للمنهج
-              </Button>
-            )}
             <Button variant="outline" onClick={() => navigate("/")} className="w-full">
               رجوع للرئيسية
             </Button>

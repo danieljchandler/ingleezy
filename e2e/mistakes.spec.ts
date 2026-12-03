@@ -180,19 +180,19 @@ test.describe("hearing it said correctly", () => {
     expect(backend.callsTo("azure-tts")).toHaveLength(0);
   });
 
-  test("routes a Gulf target to the Gulf voice", async ({ page, backend }) => {
-    backend.stubFunction("munsit-tts", { audioContent: "" });
-
+  test("routes the target to the English Azure voice even when the learner's dialect is Gulf", async ({ page, backend }) => {
     await page.goto("/mistakes");
     await page.getByRole("button", { name: "اسمعها منطوقة صحيحاً" }).click();
 
-    // `useAzureTTS` is named for its fallback, not its default: Gulf goes to
-    // munsit-tts and everything else to azure-tts. Sending a Gulf mistake to
-    // the Azure voice would play the learner a correction in the wrong accent,
-    // on a page whose entire purpose is hearing it said right.
-    await expect.poll(() => backend.callsTo("munsit-tts").length).toBeGreaterThan(0);
-    expect(backend.lastCallTo("munsit-tts")?.body).toMatchObject({ text: "مرحبا" });
-    expect(backend.callsTo("azure-tts")).toHaveLength(0);
+    // `Mistakes.tsx` pins `voice: "en-US-JennyNeural"` because the target
+    // being corrected is English, so `useAzureTTS` bypasses `munsit-tts` and
+    // routes directly to `azure-tts` even for Gulf learners (W14).
+    await expect.poll(() => backend.callsTo("azure-tts").length).toBeGreaterThan(0);
+    expect(backend.lastCallTo("azure-tts")?.body).toMatchObject({
+      text: "مرحبا",
+      voice: "en-US-JennyNeural",
+    });
+    expect(backend.callsTo("munsit-tts")).toHaveLength(0);
   });
 });
 

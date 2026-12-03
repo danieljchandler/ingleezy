@@ -95,7 +95,7 @@ describe("asking the question", () => {
     render();
 
     expect(screen.getByText("سوق")).toHaveAttribute("dir", "rtl");
-    expect(screen.getByText("وش معناها بالإنجليزي؟")).toBeInTheDocument();
+    expect(screen.getByText("ما معناها بالإنجليزية؟")).toBeInTheDocument();
   });
 
   it("names the topic the word came from", () => {
@@ -160,7 +160,7 @@ describe("asking the question", () => {
     // options, both marked correct. It is the lenient outcome rather than the
     // wrong one, but the card asks a question with two right answers.
     expect(duplicates).toHaveLength(2);
-    expect(screen.getByText(/Correct!/)).toBeInTheDocument();
+    expect(screen.getByText("إجابة صحيحة! أحسنت")).toBeInTheDocument();
     expect(onAnswer).not.toHaveBeenCalled();
   });
 });
@@ -191,15 +191,24 @@ describe("hearing the word", () => {
   it("asks for speech only when the word has no recording", () => {
     render();
 
-    // Generating audio for a word that already has a recording would cost money
-    // and sound worse than the native one.
-    expect(ttsOptions.last).toMatchObject({ text: "سوق", skip: true });
+    // Generating audio for a word that already has a recording would cost money.
+    expect(ttsOptions.last).toMatchObject({
+      text: "market",
+      dialect: "English",
+      voice: "en-US-JennyNeural",
+      skip: true,
+    });
   });
 
-  it("generates speech for a word with no recording", () => {
+  it("generates English speech in the English Azure voice when the word has no recording", () => {
     render({ word: aWord({ audio_url: null }) });
 
-    expect(ttsOptions.last).toMatchObject({ text: "سوق", skip: false });
+    expect(ttsOptions.last).toMatchObject({
+      text: "market",
+      dialect: "English",
+      voice: "en-US-JennyNeural",
+      skip: false,
+    });
   });
 
   it("says it is working while the speech is generated", () => {
@@ -242,7 +251,7 @@ describe("answering", () => {
 
     choose("market");
 
-    expect(screen.getByText("Correct! أحسنت")).toBeInTheDocument();
+    expect(screen.getByText("إجابة صحيحة! أحسنت")).toBeInTheDocument();
     expect(onAnswer).not.toHaveBeenCalled();
     act(() => {
       vi.advanceTimersByTime(1500);
@@ -263,7 +272,7 @@ describe("answering", () => {
     // The correction is the only teaching this card does; letting it flash past
     // would waste the one moment the learner is paying attention.
     expect(onAnswer).not.toHaveBeenCalled();
-    expect(screen.getByRole("button", { name: "كمّل" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "متابعة" })).toBeInTheDocument();
   });
 
   it("says what the word actually meant", () => {
@@ -272,7 +281,7 @@ describe("answering", () => {
     choose("house");
 
     expect(
-      screen.getByText('Not quite — "سوق" means "market", not "house"'),
+      screen.getByText('ليس تماماً — "سوق" تعني "market"، وليس "house"'),
     ).toBeInTheDocument();
   });
 
@@ -280,7 +289,7 @@ describe("answering", () => {
     const { onAnswer } = render();
     choose("house");
 
-    fireEvent.click(screen.getByRole("button", { name: "كمّل" }));
+    fireEvent.click(screen.getByRole("button", { name: "متابعة" }));
 
     expect(onAnswer).toHaveBeenCalledWith(false);
   });

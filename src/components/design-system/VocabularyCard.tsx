@@ -45,14 +45,16 @@ export const VocabularyCard = ({
   word,
   showAnswer = false,
   showTapHint = false,
-  hintText = "اضغط تسمعها",
+  hintText = "اضغط للاستماع",
   showRepeatButton = false,
   onCardClick,
   className,
 }: VocabularyCardProps) => {
-  // Audio: use shared hooks for TTS generation and playback
+  // Audio: speak the English target word in an English Azure voice
   const { ttsUrl, isLoading } = useAzureTTS({
-    text: word.word_arabic,
+    text: word.word_english,
+    dialect: "English",
+    voice: "en-US-JennyNeural",
     skip: Boolean(word.audio_url),
   });
   const { isPlaying, play: playUrl } = useAudioPlayer();
@@ -176,26 +178,27 @@ export const VocabularyCard = ({
 };
 
 /**
- * AnswerReveal — shows the English word and lets the learner produce the Arabic
- * themselves before optionally revealing the script. Arabic is hidden by default.
+ * AnswerReveal — shows the Arabic meaning and lets the learner produce the
+ * English word themselves before optionally revealing it. English is hidden by
+ * default.
  */
 const AnswerReveal = ({ arabic, english, transliteration, onReveal }: { arabic: string; english: string; transliteration?: string | null; onReveal?: () => void }) => {
-  const [showArabic, setShowArabic] = useState(false);
+  const [showEnglish, setShowEnglish] = useState(false);
   // Reset to hidden whenever a new word is shown
   useEffect(() => {
-    setShowArabic(false);
-  }, [arabic]);
+    setShowEnglish(false);
+  }, [english, arabic]);
 
   return (
     <div className="mt-5 text-center animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <p className="text-base text-muted-foreground font-sans mb-3">{english}</p>
-      {showArabic ? (
+      <p className="text-base text-muted-foreground font-arabic mb-3" dir="rtl">{arabic}</p>
+      {showEnglish ? (
         <>
           <p
-            className="text-4xl font-bold text-foreground mb-1 font-arabic leading-relaxed animate-in fade-in duration-200"
-            dir="rtl"
+            className="text-4xl font-bold text-foreground mb-1 font-english leading-relaxed animate-in fade-in duration-200"
+            dir="ltr"
           >
-            {arabic}
+            {english}
           </p>
           {transliteration && (
             <p className="text-sm text-muted-foreground italic mb-2">{transliteration}</p>
@@ -203,14 +206,14 @@ const AnswerReveal = ({ arabic, english, transliteration, onReveal }: { arabic: 
         </>
       ) : (
         <p className="text-sm text-muted-foreground/70 italic mb-2">
-          جرّب تقول معناها، بعدين اكشفها
+          حاول قولها بالإنجليزية، ثم اكشفها
         </p>
       )}
       <button
         type="button"
         onClick={(e) => {
           e.stopPropagation();
-          setShowArabic((v) => {
+          setShowEnglish((v) => {
             const next = !v;
             if (next) onReveal?.();
             return next;
@@ -218,13 +221,13 @@ const AnswerReveal = ({ arabic, english, transliteration, onReveal }: { arabic: 
         }}
         className="inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline focus:outline-none"
       >
-        {showArabic ? (
+        {showEnglish ? (
           <>
-            <EyeOff className="w-4 h-4" /> أخفِ العربي
+            <EyeOff className="w-4 h-4" /> أخفِ الإنجليزية
           </>
         ) : (
           <>
-            <Eye className="w-4 h-4" /> ورّني العربي
+            <Eye className="w-4 h-4" /> أظهر الإنجليزية
           </>
         )}
       </button>

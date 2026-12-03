@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link } from "react-router-dom";
+import { Link, Navigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageCorner } from "@/components/shell/PageCorner";
@@ -8,6 +8,7 @@ import { useAllLessons } from "@/hooks/useLessons";
 import { useLessonProgress } from "@/hooks/useLessonProgress";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAuth } from "@/hooks/useAuth";
+import { useAdminAuth } from "@/hooks/useAdminAuth";
 import {
   findNextUpLessonId,
   indexProgress,
@@ -37,6 +38,7 @@ import { ChevronOpen } from "@/components/shared/DirectionalIcon";
 const Curriculum = () => {
   const { activeDialect } = useDialect();
   const { isAuthenticated } = useAuth();
+  const { isAdmin, loading: adminLoading } = useAdminAuth();
   const { data: stages, isLoading: stagesLoading } = useStages();
   const { data: lessons, isLoading: lessonsLoading } = useAllLessons();
   const { data: progressRows } = useLessonProgress();
@@ -66,6 +68,22 @@ const Curriculum = () => {
   );
 
   const isLoading = stagesLoading || lessonsLoading;
+
+  // D4: no English curriculum exists yet — redirect non-admin learners to
+  // /library while keeping the route intact for admins.
+  if (adminLoading) {
+    return (
+      <AppShell>
+        <div className="flex items-center justify-center py-24">
+          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+        </div>
+      </AppShell>
+    );
+  }
+
+  if (!isAdmin) {
+    return <Navigate to="/library" replace />;
+  }
 
   if (isLoading) {
     return (

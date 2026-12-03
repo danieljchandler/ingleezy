@@ -36,6 +36,10 @@ const NO_LINK_NEEDED: Record<string, string> = {
   "/reset-password": "arrived at from a link in an email",
   "/quiz/:lessonId": "opened from inside a lesson, which builds the path from data",
   "/today/story": "opened from the Today plan, which builds the path from data",
+  "/curriculum": "D4: no English curriculum exists yet — non-admin learners redirect to /library",
+  "/transcribe": "D3: hidden from learner navigation until an English ASR pipeline exists; direct route kept",
+  "/my-transcriptions": "D3: hidden from learner navigation alongside /transcribe; direct route kept",
+  "/native-feedback": "D3: hidden from learner navigation until English native reviewers exist; direct route kept",
 };
 
 // Resolved from the working directory rather than import.meta.url: under the
