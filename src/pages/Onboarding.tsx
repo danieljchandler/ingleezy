@@ -261,7 +261,7 @@ const Onboarding = () => {
             {/* Placement Quiz CTA */}
             <button
               onClick={() => navigate('/placement')}
-              className="w-full flex items-center gap-3 p-3.5 rounded-xl border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-200 text-left"
+              className="w-full flex items-center gap-3 p-3.5 rounded-xl border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-200 text-start"
             >
               <span className="text-2xl">🧠</span>
               <div className="flex-1">
@@ -277,7 +277,7 @@ const Onboarding = () => {
                   key={l.id}
                   onClick={() => setLevel(l.id)}
                   className={cn(
-                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-left',
+                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-start',
                     level === l.id
                       ? 'border-primary bg-primary/5 shadow-sm'
                       : 'border-border bg-card hover:border-primary/30'
@@ -328,7 +328,7 @@ const Onboarding = () => {
                   onClick={() => setReason((prev) => (prev === r.id ? null : r.id))}
                   aria-pressed={reason === r.id}
                   className={cn(
-                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-left',
+                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-start',
                     reason === r.id
                       ? 'border-primary bg-primary/5 shadow-sm'
                       : 'border-border bg-card hover:border-primary/30'
@@ -403,7 +403,7 @@ const Onboarding = () => {
                   key={g.id}
                   onClick={() => setGoal(g.id)}
                   className={cn(
-                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-left',
+                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-start',
                     goal === g.id
                       ? 'border-primary bg-primary/5 shadow-sm'
                       : 'border-border bg-card hover:border-primary/30'
