@@ -5,20 +5,21 @@ import { useDialect } from "@/contexts/DialectContext";
 type DialectHint = "Gulf" | "Egyptian" | "Yemeni" | string | null | undefined;
 
 interface UseAzureTTSOptions {
-  /** The Arabic text to synthesise. */
+  /** The text to synthesise (Arabic scaffold or English target). */
   text: string;
   /** Whether to skip generation (e.g. when a stored audio_url exists). */
   skip?: boolean;
   /**
    * Optional dialect hint. When set to "Gulf" (or any Gulf country —
-   * Saudi/Kuwaiti/UAE/Bahraini/Qatari/Omani), playback is routed through
-   * Munsit's Arabic-native voice instead of Azure for higher fidelity on
-   * Khaleeji pronunciation. All other dialects continue to use Azure.
+   * Saudi/Kuwaiti/UAE/Bahraini/Qatari/Omani) and no non-Arabic `voice` is
+   * pinned, playback routes through Munsit's Arabic-native voice instead of
+   * Azure. Passing `"English"` forces Azure with an English voice.
    */
   dialect?: DialectHint;
   /**
-   * Optional explicit Azure voice name (e.g. "ar-SA-HamedNeural" for MSA,
-   * "ar-EG-ShakirNeural" for Egyptian). Ignored by Munsit routing.
+   * Optional explicit Azure voice name (e.g. "en-US-JennyNeural" for English,
+   * "ar-EG-ShakirNeural" for Egyptian). Any non-`ar-` voice bypasses Munsit
+   * and routes directly to `azure-tts` even for Gulf learners.
    */
   voice?: string;
   /**
@@ -50,6 +51,16 @@ function isMunsitDialect(dialect: DialectHint): boolean {
   return MUNSIT_DIALECT_LABELS.has(String(dialect).toLowerCase());
 }
 
+/**
+ * Non-Arabic explicit voices (e.g. "en-US-JennyNeural") must never be handed
+ * to Munsit, which is Arabic-only and ignores `voice`.
+ */
+function isExplicitNonArabicVoice(voice: string | undefined): boolean {
+  const trimmed = voice?.trim();
+  if (!trimmed) return false;
+  return !/^ar-/i.test(trimmed);
+}
+
 // Default Azure voice per non-Gulf dialect, used whenever a caller doesn't
 // pass an explicit `voice`. Without this, callers that omit `voice` (most of
 // them — VocabularyCard, QuizCard, ReviewImageQuizCard, etc.) silently fell
@@ -61,6 +72,7 @@ const DEFAULT_AZURE_VOICE: Record<string, string> = {
   // through Munsit's Gulf/Khaleeji voice.
   yemeni: "ar-YE-MaryamNeural",
   yemen: "ar-YE-MaryamNeural",
+  english: "en-US-JennyNeural",
 };
 
 function defaultAzureVoiceFor(dialect: DialectHint): string | undefined {
@@ -102,10 +114,16 @@ export function useAzureTTS({ text, skip = false, dialect, voice, persist }: Use
   const persistRef = useRef(persist);
   useEffect(() => { persistRef.current = persist; }, [persist]);
 
-  // Explicit `dialect` prop wins; otherwise fall back to the global active dialect
-  // so all Gulf playback automatically routes through Munsit.
+  // Explicit `dialect` prop wins; otherwise fall back to the global active dialect.
+  // Explicit non-Arabic voices (e.g. `en-US-JennyNeural`) and `dialect="English"`
+  // always bypass Munsit so target-language English audio never routes to an
+  // Arabic voice even when the learner's active dialect is Gulf.
   const effectiveDialect = dialect ?? activeDialect;
-  const useMunsit = isMunsitDialect(effectiveDialect);
+  const isEnglishDialect = String(effectiveDialect ?? "").toLowerCase() === "english";
+  const useMunsit =
+    !isExplicitNonArabicVoice(voice) &&
+    !isEnglishDialect &&
+    isMunsitDialect(effectiveDialect);
   // Explicit `voice` prop wins; otherwise auto-select a dialect-correct Azure
   // voice so non-Gulf playback isn't silently voiced in azure-tts's Gulf default.
   const effectiveVoice = voice ?? defaultAzureVoiceFor(effectiveDialect);

@@ -184,9 +184,22 @@ test.describe("signed in — curriculum", () => {
     lesson_progress: progress,
   });
 
-  test("lists stages with their lessons — the curriculum used to be admin-only", async ({ page }) => {
+  test("redirects a non-admin learner to /library until an English curriculum exists", async ({ page }) => {
     await signIn(page);
     await stubSupabase(page, { tables: curriculumTables() });
+    await page.goto("/curriculum");
+
+    await expect(page).toHaveURL(/\/library$/);
+  });
+
+  test("lists stages with their lessons for admins", async ({ page }) => {
+    await signIn(page);
+    await stubSupabase(page, {
+      tables: {
+        ...curriculumTables(),
+        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
+      },
+    });
     await page.goto("/curriculum");
 
     await expect(page.getByRole("heading", { name: "Foundations" })).toBeVisible();
@@ -204,7 +217,12 @@ test.describe("signed in — curriculum", () => {
 
   test("marks exactly one lesson as next up", async ({ page }) => {
     await signIn(page);
-    await stubSupabase(page, { tables: curriculumTables() });
+    await stubSupabase(page, {
+      tables: {
+        ...curriculumTables(),
+        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
+      },
+    });
     await page.goto("/curriculum");
 
     // One obvious next action, not a wall of equally-weighted rows.
@@ -214,18 +232,21 @@ test.describe("signed in — curriculum", () => {
   test("shows a completed lesson with its best score, and moves next up along", async ({ page }) => {
     await signIn(page);
     await stubSupabase(page, {
-      tables: curriculumTables([
-        {
-          user_id: TEST_USER_ID,
-          lesson_id: LESSON_A,
-          status: "completed",
-          last_word_index: 0,
-          words_seen: 2,
-          words_total: 2,
-          best_score: 90,
-          completed_at: new Date().toISOString(),
-        },
-      ]),
+      tables: {
+        ...curriculumTables([
+          {
+            user_id: TEST_USER_ID,
+            lesson_id: LESSON_A,
+            status: "completed",
+            last_word_index: 0,
+            words_seen: 2,
+            words_total: 2,
+            best_score: 90,
+            completed_at: new Date().toISOString(),
+          },
+        ]),
+        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
+      },
     });
     await page.goto("/curriculum");
 
@@ -236,7 +257,12 @@ test.describe("signed in — curriculum", () => {
 
   test("a lesson row links into the lesson", async ({ page }) => {
     await signIn(page);
-    await stubSupabase(page, { tables: curriculumTables() });
+    await stubSupabase(page, {
+      tables: {
+        ...curriculumTables(),
+        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
+      },
+    });
     await page.goto("/curriculum");
 
     await page.getByRole("link", { name: /Greetings/ }).click();

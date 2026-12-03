@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import {
-  BookOpen, Languages, FileText, Heart, BarChart3, Trophy, Users, User, Settings,
+  BookOpen, Languages, Heart, BarChart3, Trophy, Users, User, Settings,
   CreditCard, GraduationCap, Newspaper, Compass, MessageCircleQuestion, Laugh,
-  Twitter, Mic, BookOpenText, MessagesSquare,
-  SpellCheck, Target, TriangleAlert, Headset, type LucideIcon,
+  Twitter, BookOpenText, MessagesSquare,
+  SpellCheck, Target, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
@@ -44,19 +44,19 @@ interface Item {
   show?: boolean;
 }
 
-/** Your own material. The only entries that are yours rather than the app's. */
+/** Your own material. The only entries that are yours rather than the app's.
+ *  D3: `/my-transcriptions` is hidden until an English transcription pipeline exists. */
 const library = (signedIn: boolean): Item[] => [
   { label: "كلماتي", icon: BookOpen, to: "/my-words", show: signedIn },
   { label: "ترجمات محفوظة", icon: Languages, to: "/translate/saved", show: signedIn },
-  { label: "نصوصي المفرّغة", icon: FileText, to: "/my-transcriptions", show: signedIn },
   { label: "فيديوهات أعجبتني", icon: Heart, to: "/liked-videos", show: signedIn },
 ];
 
 /** Tools and content, one grid. The old split between them was a distinction
- *  the learner never had to make: both are things you go and do. */
+ *  the learner never had to make: both are things you go and do.
+ *  D3: `/transcribe` is hidden until an English version exists. */
 const tools = (signedIn: boolean): Item[] => [
   { label: "ترجم", icon: Languages, to: "/translate" },
-  { label: "فرّغ صوتاً", icon: Mic, to: "/transcribe" },
   { label: "ارفع درساً", icon: GraduationCap, to: "/tutor-upload", show: signedIn },
   { label: "كيف أقول؟", icon: MessageCircleQuestion, to: "/how-do-i-say" },
   { label: "قصص", icon: BookOpenText, to: "/stories" },
@@ -76,13 +76,14 @@ const tools = (signedIn: boolean): Item[] => [
  *
  * "Your day" used to lead this list. Today is the front door and a dock tab
  * now, so a second door here would only be a duplicate.
+ *
+ * D3: `/native-feedback` is hidden until English native reviewers exist.
  */
 const practice = (signedIn: boolean): Item[] => [
   { label: "محادثة", icon: MessagesSquare, to: "/conversation" },
   { label: "قواعد", icon: SpellCheck, to: "/grammar" },
   { label: "تحدّي اليوم", icon: Target, to: "/daily-challenge" },
   { label: "أخطاؤك", icon: TriangleAlert, to: "/mistakes", show: signedIn },
-  { label: "تصحيح من متحدث", icon: Headset, to: "/native-feedback", show: signedIn },
 ];
 
 const progress = (signedIn: boolean): Item[] => [

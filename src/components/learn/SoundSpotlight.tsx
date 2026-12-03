@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import { Volume2, ChevronDown } from "lucide-react";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
-import { useDialect } from "@/contexts/DialectContext";
 import { cn } from "@/lib/utils";
 import type { SoundSpotlightEntry } from "@/hooks/useTopic";
 
@@ -21,7 +20,6 @@ interface Props {
  * design_rationale do not.
  */
 const SoundRow = ({ entry }: { entry: SoundSpotlightEntry }) => {
-  const { activeDialect } = useDialect();
   const example = entry.example?.trim();
 
   /**
@@ -35,7 +33,8 @@ const SoundRow = ({ entry }: { entry: SoundSpotlightEntry }) => {
   const { ttsUrl } = useAzureTTS({
     text: example ?? "",
     skip: !armed || !example,
-    dialect: activeDialect,
+    dialect: "English",
+    voice: "en-US-JennyNeural",
   });
   const { play } = useAudioPlayer();
   /** A tap that arrived before the clip did, waiting for it to land. */
@@ -60,7 +59,7 @@ const SoundRow = ({ entry }: { entry: SoundSpotlightEntry }) => {
     <li className="flex items-start gap-3 py-2">
       <span
         className="shrink-0 text-xl font-bold text-primary min-w-[2ch] text-center"
-        dir="rtl"
+        dir="ltr"
       >
         {entry.sound}
       </span>
@@ -68,8 +67,8 @@ const SoundRow = ({ entry }: { entry: SoundSpotlightEntry }) => {
         {example && (
           <div className="flex items-center gap-2">
             <span
-              className="text-base text-foreground"
-              dir="rtl"
+              className="text-base text-foreground font-english"
+              dir="ltr"
             >
               {example}
             </span>

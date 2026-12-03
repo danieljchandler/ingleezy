@@ -34,8 +34,8 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 /**
  * QuizCard - Learning quiz with multiple choice
  *
- * Shows the Arabic word with an audio button and asks the user to pick the
- * correct English translation from four options.
+ * Shows the Arabic prompt with English audio playback and asks the learner to
+ * pick the correct English translation from four options.
  */
 export const QuizCard = ({ word, otherWords, onAnswer, topicLabel }: QuizCardProps) => {
   const [selectedAnswer, setSelectedAnswer] = useState<string | null>(null);
@@ -45,9 +45,11 @@ export const QuizCard = ({ word, otherWords, onAnswer, topicLabel }: QuizCardPro
   // Prevent double-click / race-condition from advancing the quiz twice
   const answeredRef = useRef(false);
 
-  // Audio: use shared hooks for TTS generation and playback
+  // Audio: speak the target English word in an English Azure voice
   const { ttsUrl, isLoading: isGeneratingAudio } = useAzureTTS({
-    text: word.word_arabic,
+    text: word.word_english,
+    dialect: "English",
+    voice: "en-US-JennyNeural",
     skip: Boolean(word.audio_url),
   });
   const { isPlaying, play: playAudio } = useAudioPlayer();
@@ -120,7 +122,7 @@ export const QuizCard = ({ word, otherWords, onAnswer, topicLabel }: QuizCardPro
 
       {/* Question prompt */}
       <div className="text-center mb-4">
-        <p className="text-sm text-muted-foreground">وش معناها بالإنجليزي؟</p>
+        <p className="text-sm text-muted-foreground">ما معناها بالإنجليزية؟</p>
       </div>
 
       {/* Arabic word + audio button. Named, so the word being asked about can
@@ -209,8 +211,8 @@ export const QuizCard = ({ word, otherWords, onAnswer, topicLabel }: QuizCardPro
             : "bg-tint-clay text-clay-ink"
         )}>
           {isCorrect
-            ? "Correct! أحسنت"
-            : `Not quite — "${word.word_arabic}" means "${word.word_english}", not "${selectedAnswer}"`}
+            ? "إجابة صحيحة! أحسنت"
+            : `ليس تماماً — "${word.word_arabic}" تعني "${word.word_english}"، وليس "${selectedAnswer}"`}
         </div>
       )}
 
@@ -220,7 +222,7 @@ export const QuizCard = ({ word, otherWords, onAnswer, topicLabel }: QuizCardPro
           onClick={handleContinue}
           className="mt-3 h-[54px] w-full rounded-2xl bg-primary text-primary-foreground text-base font-semibold hover:opacity-90 transition-opacity animate-in fade-in duration-300"
         >
-          كمّل
+          متابعة
         </button>
       )}
     </div>

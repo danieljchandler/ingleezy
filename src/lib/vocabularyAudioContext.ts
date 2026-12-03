@@ -123,15 +123,28 @@ export async function extractAndUploadAudioClip(
 }
 
 /**
- * Fallback: synthesize TTS for a piece of Arabic text and upload it to
+ * Fallback: synthesize TTS for a word or sentence and upload it to
  * `flashcard-audio`, returning a public URL. Used when native video audio
  * is not available (e.g. YouTube Discover videos without an extracted
  * audio track) so the flashcard still has a saved audio clip.
+ *
+ * English targets (or `dialect: "English"` / `null` / `en-*`) always route
+ * directly to `azure-tts` with an English neural voice (`en-US-JennyNeural`),
+ * never through Gulf/Munsit.
  */
+const ENGLISH_TTS_VOICE = "en-US-JennyNeural";
+
 const MUNSIT_DIALECTS = new Set([
   "gulf", "khaleeji", "saudi", "kuwaiti", "uae", "emirati",
   "bahraini", "qatari", "omani", "yemeni", "yemen",
 ]);
+
+const DEFAULT_ARABIC_AZURE_VOICE: Record<string, string> = {
+  egyptian: "ar-EG-ShakirNeural",
+  egypt: "ar-EG-ShakirNeural",
+  yemeni: "ar-YE-MaryamNeural",
+  yemen: "ar-YE-MaryamNeural",
+};
 
 export async function synthesizeAndUploadTTS(
   text: string,
@@ -145,7 +158,19 @@ export async function synthesizeAndUploadTTS(
     const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
     const { data: sessionData } = await supabase.auth.getSession();
     const token = sessionData?.session?.access_token ?? anonKey;
-    const useMunsit = MUNSIT_DIALECTS.has(String(dialect ?? "").toLowerCase());
+    const normalizedDialect = String(dialect ?? "").trim().toLowerCase();
+    const hasArabicScript = /[\u0600-\u06FF]/.test(text);
+    const isEnglishTarget =
+      normalizedDialect === "english" ||
+      normalizedDialect.startsWith("en-") ||
+      (!hasArabicScript && /[A-Za-z]/.test(text)) ||
+      (!hasArabicScript && !normalizedDialect);
+    const useMunsit = !isEnglishTarget && MUNSIT_DIALECTS.has(normalizedDialect);
+    const azureVoice = isEnglishTarget
+      ? normalizedDialect.startsWith("en-")
+        ? dialect!.trim()
+        : ENGLISH_TTS_VOICE
+      : DEFAULT_ARABIC_AZURE_VOICE[normalizedDialect];
 
     const call = (fn: string) =>
       fetch(`${supabaseUrl}/functions/v1/${fn}`, {
@@ -155,7 +180,9 @@ export async function synthesizeAndUploadTTS(
           "Content-Type": "application/json",
           apikey: anonKey,
         },
-        body: JSON.stringify({ text }),
+        body: JSON.stringify(
+          fn === "azure-tts" && azureVoice ? { text, voice: azureVoice } : { text },
+        ),
       });
 
     let response = await call(useMunsit ? "munsit-tts" : "azure-tts");
