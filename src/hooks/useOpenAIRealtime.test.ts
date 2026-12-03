@@ -786,6 +786,28 @@ describe("the minute meter", () => {
       expect(reportsOf()[0]).toMatchObject({ action: "report", seconds: 40, reservation_id: "res-1" });
     });
 
+    it("sends reservation_id: null explicitly when no hold was returned at mint", async () => {
+      const { result } = renderHook(() => useOpenAIRealtime());
+      const pc = await startSession(result, { ...START, mode: "practice" });
+      vi.useFakeTimers({ toFake: ["Date"] });
+      goLive(pc);
+      vi.setSystemTime(Date.now() + 25_000);
+      act(() => {
+        result.current.stop();
+      });
+      vi.useRealTimers();
+
+      await waitFor(() => {
+        expect(reportsOf()).toHaveLength(1);
+      });
+      expect(reportsOf()[0]).toEqual({
+        action: "report",
+        mode: "practice",
+        seconds: 25,
+        reservation_id: null,
+      });
+    });
+
     it("releases the hold with zero seconds when the call never connects", async () => {
       withHold();
       sdpReply = { status: 500, body: "nope" };
@@ -838,7 +860,7 @@ describe("the minute meter", () => {
       expect(reportsOf()[0]).toMatchObject({ seconds: 90, reservation_id: "res-1" });
     });
 
-    it("leaves a response without the fields exactly as before", async () => {
+    it("reports an unreserved call with explicit null and no ceiling timer", async () => {
       const { result } = renderHook(() => useOpenAIRealtime());
       const pc = await startSession(result);
       vi.useFakeTimers({ toFake: ["Date"] });
@@ -852,7 +874,12 @@ describe("the minute meter", () => {
       await waitFor(() => {
         expect(reportsOf()).toHaveLength(1);
       });
-      expect(reportsOf()[0]).not.toHaveProperty("reservation_id");
+      expect(reportsOf()[0]).toEqual({
+        action: "report",
+        mode: "practice",
+        seconds: 20,
+        reservation_id: null,
+      });
     });
   });
 

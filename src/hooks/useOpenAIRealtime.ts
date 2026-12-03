@@ -180,7 +180,7 @@ export function useOpenAIRealtime(opts: Options = {}) {
             action: "report",
             mode,
             seconds,
-            ...(reservationId ? { reservation_id: reservationId } : {}),
+            reservation_id: reservationId,
           }),
         });
         if (resp.ok) {

@@ -904,6 +904,39 @@ Deno.test("realtime-session-token cannot be settled below the time that has pass
   assertStringIncludes(bodies[patch] ?? "", '"seconds":810');
 });
 
+Deno.test("realtime-session-token releases the hold when OpenAI fetch throws", async () => {
+  const { status, calls, methods } = await callWithMethods(
+    { dialect: "Gulf" },
+    subscriber({
+      "api.openai.com": () => {
+        throw new TypeError("network down");
+      },
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "POST" ? json([{ id: "res-throw" }], 201) : json([]),
+    }),
+  );
+
+  assertEquals(status, 500);
+  const del = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "DELETE");
+  assert(del >= 0, "outer catch must release the hold when upstream fetch throws");
+});
+
+Deno.test("realtime-session-token records a new row when reservation_id is explicitly null", async () => {
+  const { status, calls, methods, bodies } = await callWithMethods(
+    { action: "report", mode: "practice", seconds: 42, reservation_id: null },
+    subscriber({
+      "/rest/v1/voice_usage": () => json([]),
+    }),
+  );
+
+  assertEquals(status, 200);
+  // Explicit null must bypass the 3-hour lookup/PATCH and record a new 42s row.
+  assert(!calls.some((url, i) => url.includes("voice_usage") && methods[i] === "PATCH"));
+  const post = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "POST");
+  assert(post >= 0, "expected a new voice_usage POST row");
+  assertStringIncludes(bodies[post] ?? "", '"seconds":42');
+});
+
 async function callWithMethods(body: unknown, upstreams: Record<string, UpstreamHandler>) {
   const fn = await loadFunction("realtime-session-token", { upstreams });
   try {

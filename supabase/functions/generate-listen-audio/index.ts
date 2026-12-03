@@ -193,23 +193,21 @@ Deno.serve(async (req) => {
     }
 
     const serviceCall = await isServiceRoleCall(req);
-    let callerId: string | null = null;
     if (!serviceCall) {
       const cap = await enforceDailyCap(req, "generate-listen-audio", 20, corsHeaders, {
         standard: 40,
         allin: 80,
       });
       if (cap.limited) return cap.response;
-      callerId = cap.userId;
     }
 
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
     const { data: episode } = await admin
       .from("listen_episodes")
-      .select("id, creator_id, audio_status, created_at, updated_at")
+      .select("id, audio_status, created_at, updated_at")
       .eq("id", episodeId)
       .maybeSingle();
-    if (!episode || (!serviceCall && episode.creator_id !== callerId)) {
+    if (!episode) {
       return new Response(JSON.stringify({ error: "episode_not_found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

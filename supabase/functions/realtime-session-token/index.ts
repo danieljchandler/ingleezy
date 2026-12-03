@@ -149,9 +149,14 @@ Deno.serve(async (req) => {
     // a stale bundle's, or a hold that could not be written — is recorded as
     // a new row.
     const reported = clampReportedSeconds(body.seconds);
-    const settled = reported > 0 || body.reservation_id
-      ? await settleVoiceReservation(userId, mode, body.reservation_id, body.seconds)
-      : null;
+    const hasExplicitNullReservation =
+      Object.prototype.hasOwnProperty.call(body, "reservation_id") &&
+      body.reservation_id === null;
+    const settled = hasExplicitNullReservation
+      ? null
+      : (reported > 0 || body.reservation_id
+          ? await settleVoiceReservation(userId, mode, body.reservation_id, body.seconds)
+          : null);
     if (settled === null && reported > 0) await recordVoiceUsage(userId, mode, reported);
     if (await isAdminUser(userId)) {
       return new Response(
@@ -236,26 +241,7 @@ Deno.serve(async (req) => {
     const context = typeof body.context === "string" ? body.context : "";
 
     // Warm the dialect rulebook cache so identity/vocab include admin edits.
-    // The minute meter used to be debited only when the browser reported a
-  // duration, so a client that never reported got unmetered voice. The call is
-  // now charged when it opens: a hold of min(remaining, MAX_SESSION_SECONDS)
-  // is written to voice_usage just before the upstream session is created, and
-  // the report settles it down to the real duration. A report that never comes
-  // leaves the hold charged. A hold is given back if the upstream refuses.
-  // Admins are unmetered (voiceRemainingSeconds is null) and reserve nothing.
-  let reservationId: string | null = null;
-  const maxSessionSeconds = voiceRemainingSeconds === null ? null : holdSeconds(voiceRemainingSeconds);
-  const reserve = async () => {
-    if (maxSessionSeconds === null) return;
-    reservationId = await reserveVoiceSeconds(cap.userId, mode, maxSessionSeconds);
-  };
-  const release = async () => {
-    const id = reservationId;
-    reservationId = null;
-    await releaseVoiceReservation(cap.userId, id);
-  };
-
-  try { await primeDialectPrompt(dialect); } catch { /* fallback to hard-coded */ }
+    try { await primeDialectPrompt(dialect); } catch { /* fallback to hard-coded */ }
 
     const voice = DIALECT_VOICE[dialect] ?? DIALECT_VOICE.Gulf;
     const instructions = mode === "assistant"

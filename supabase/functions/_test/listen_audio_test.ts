@@ -315,16 +315,16 @@ Deno.test("generate-listen-line-audio reports a TTS outage", async () => {
   assertEquals(result.body.error, "internal");
 });
 
-// ── ownership, bounds and atomic start ──────────────────────────────────────
+// ── shared playback, bounds and atomic start ────────────────────────────────
 
-Deno.test("generate-listen-line-audio refuses a line of someone else's episode", async () => {
+Deno.test("generate-listen-line-audio allows any signed-in learner to play a shared episode line", async () => {
   const result = await call(
     { episodeId: EPISODE, lineIndex: 0 },
     backend({ episode: { creator_id: "00000000-0000-4000-8000-0000000000ff", dialect: "Gulf", script } }),
   );
 
-  assertEquals(result.status, 404);
-  assert(!result.calls.some((url) => url.includes("/storage/v1/object")));
+  assertEquals(result.status, 200);
+  assert(result.calls.some((url) => url.includes("/storage/v1/object")));
 });
 
 Deno.test("generate-listen-line-audio refuses an oversize line before synthesis", async () => {
@@ -350,17 +350,35 @@ async function dispatch(body: unknown, upstreams: Record<string, UpstreamHandler
   }
 }
 
-Deno.test("generate-listen-audio refuses another learner's episode", async () => {
+Deno.test("generate-listen-audio lets any signed-in learner re-kick a shared failed episode", async () => {
   const { status, body } = await dispatch(
     { episodeId: EPISODE },
     backend({
-      episode: {
-        creator_id: "00000000-0000-4000-8000-0000000000ff",
-        audio_status: "failed",
-        created_at: FRESH,
-        updated_at: FRESH,
+      extra: {
+        "/rest/v1/listen_episodes": (request) =>
+          request.method === "PATCH"
+            ? json([{ id: EPISODE }])
+            : json({
+              id: EPISODE,
+              creator_id: null,
+              audio_status: "failed",
+              created_at: FRESH,
+              updated_at: FRESH,
+              script: [],
+              dialect: "Gulf",
+            }),
       },
     }),
+  );
+
+  assertEquals(status, 202);
+  assertEquals(body.accepted, true);
+});
+
+Deno.test("generate-listen-audio returns 404 when the episode does not exist", async () => {
+  const { status, body } = await dispatch(
+    { episodeId: EPISODE },
+    backend({ episode: null }),
   );
 
   assertEquals(status, 404);

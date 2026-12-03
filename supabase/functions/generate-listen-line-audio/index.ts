@@ -66,10 +66,10 @@ Deno.serve(async (req) => {
 
     const { data: episode, error: epErr } = await admin
       .from("listen_episodes")
-      .select("dialect, script, creator_id")
+      .select("dialect, script")
       .eq("id", episodeId)
       .maybeSingle();
-    if (epErr || !episode || episode.creator_id !== cap.userId) {
+    if (epErr || !episode) {
       return new Response(JSON.stringify({ error: "episode_not_found" }), {
         status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });

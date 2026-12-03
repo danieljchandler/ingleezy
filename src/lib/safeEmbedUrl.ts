@@ -35,6 +35,26 @@ export function safeEmbedUrl(url: string | null | undefined): string | null {
 }
 
 /**
+ * Any external https URL that is safe to place in an `<a href>`.
+ * Rejects `javascript:`, `data:`, plain `http:`, protocol-relative URLs,
+ * and credentials-in-URL tricks (`https://user:pass@host`).
+ */
+export function safeExternalHttpsUrl(url: string | null | undefined): string | null {
+  if (typeof url !== "string") return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(trimmed);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== "https:") return null;
+  if (parsed.username || parsed.password) return null;
+  return trimmed;
+}
+
+/**
  * A learner-written route that is safe to link to inside the app: a single
  * leading slash, not `//host` or `/\host` (both are protocol-relative to a
  * browser), and no control characters or backslashes.

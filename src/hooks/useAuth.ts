@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { FREECHAT_KEY_PREFIX } from '@/lib/storageKeys';
 import { initAnalytics, identify, resetAnalytics } from '@/lib/analytics';
 
 export const useAuth = () => {
@@ -69,7 +70,7 @@ export const useAuth = () => {
       const stale: string[] = [];
       for (let i = 0; i < localStorage.length; i++) {
         const key = localStorage.key(i);
-        if (key && key.startsWith("ingleezy_freechat_v1")) stale.push(key);
+        if (key && key.startsWith(FREECHAT_KEY_PREFIX)) stale.push(key);
       }
       stale.forEach((key) => localStorage.removeItem(key));
     } catch {

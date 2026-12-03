@@ -16,6 +16,7 @@ import { splitLatinRuns } from "@/lib/latinRuns";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { showCapToastIfLimited } from "@/lib/handleCapResponse";
+import { FREECHAT_KEY_PREFIX } from "@/lib/storageKeys";
 import { streamChat, SseChatError } from "@/lib/sseChat";
 import {
   Loader2,
@@ -42,8 +43,6 @@ interface ChatMsg {
   streaming?: boolean;
 }
 
-/** Per-user key prefix; useAuth.signOut (which repeats the literal) removes every key that starts with it. */
-const FREECHAT_KEY_PREFIX = "ingleezy_freechat_v1";
 const STORAGE_TTL_MS = 4 * 60 * 60 * 1000;
 
 // Labels are what the learner reads; hints are the English prompt sent to the

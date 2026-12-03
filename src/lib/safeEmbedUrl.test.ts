@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { safeEmbedUrl, safeInternalPath } from "./safeEmbedUrl";
+import { safeEmbedUrl, safeExternalHttpsUrl, safeInternalPath } from "./safeEmbedUrl";
 
 describe("safeEmbedUrl", () => {
   it("passes the embeds the app produces", () => {
@@ -64,5 +64,34 @@ describe("safeInternalPath", () => {
     }
     expect(safeInternalPath(null)).toBeNull();
     expect(safeInternalPath(undefined)).toBeNull();
+  });
+});
+
+describe("safeExternalHttpsUrl", () => {
+  it("allows https external links including TikTok profile/video URLs", () => {
+    for (const ok of [
+      "https://www.tiktok.com/@creator/video/7234567890123456789",
+      "https://tiktok.com/@creator",
+      "https://vt.tiktok.com/ZSabc/",
+    ]) {
+      expect(safeExternalHttpsUrl(ok), ok).toBe(ok);
+    }
+  });
+
+  it("rejects javascript:, data:, http:, credentials, and non-URLs", () => {
+    for (const bad of [
+      "javascript:alert(1)",
+      "JaVaScRiPt:alert(document.cookie)",
+      "data:text/html,<script>alert(1)</script>",
+      "http://www.tiktok.com/@creator/video/123",
+      "//www.tiktok.com/@creator/video/123",
+      "https://user:pass@www.tiktok.com/@creator",
+      "",
+      "   ",
+      null,
+      undefined,
+    ]) {
+      expect(safeExternalHttpsUrl(bad), String(bad)).toBeNull();
+    }
   });
 });

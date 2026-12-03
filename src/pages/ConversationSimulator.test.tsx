@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast as sonnerToast } from "sonner";
 import { renderWithProviders } from "@/test/support/react/harness";
+import { FREECHAT_KEY_PREFIX } from "@/lib/storageKeys";
 import { supabase } from "@/integrations/supabase/client";
 import ConversationSimulator from "./ConversationSimulator";
 
@@ -112,6 +113,7 @@ beforeEach(() => {
   micTracks.length = 0;
   recordedBytes = 32;
   streamChatMock.mockClear();
+  expect(FREECHAT_KEY_PREFIX).toBe("ingleezy_freechat_v1");
 
   (globalThis as Record<string, unknown>).MediaRecorder = FakeMediaRecorder;
   Object.defineProperty(navigator, "mediaDevices", {
