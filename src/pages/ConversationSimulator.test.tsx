@@ -3,7 +3,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { toast as sonnerToast } from "sonner";
 import { renderWithProviders } from "@/test/support/react/harness";
 import { supabase } from "@/integrations/supabase/client";
-import type { SupabaseBackend } from "@/test/support/server/handler";
 import ConversationSimulator from "./ConversationSimulator";
 
 /**
@@ -83,6 +82,29 @@ class FakeMediaRecorder {
   }
 }
 
+type InvokeFn = typeof supabase.functions.invoke;
+type InvokeResult = Awaited<ReturnType<InvokeFn>>;
+
+/**
+ * Intercept `deepgram-transcribe` at `FunctionsClient.prototype.invoke` so the
+ * test inspects the real `FormData` without pushing a jsdom `Blob` through
+ * undici's `new Request({ body: formData }).formData()` (which stalls in CI).
+ */
+function spyFunctionsInvoke(handler: () => Promise<InvokeResult> | InvokeResult) {
+  const functionsProto = Object.getPrototypeOf(supabase.functions) as typeof supabase.functions;
+  const originalInvoke = functionsProto.invoke;
+  return vi.spyOn(functionsProto, "invoke").mockImplementation(function (
+    this: typeof supabase.functions,
+    fnName: string,
+    options?: Parameters<InvokeFn>[1],
+  ) {
+    if (fnName === "deepgram-transcribe") {
+      return Promise.resolve(handler());
+    }
+    return originalInvoke.call(this, fnName, options);
+  });
+}
+
 let cleanup: (() => void) | undefined;
 
 beforeEach(() => {
@@ -114,16 +136,9 @@ afterEach(() => {
   }
 });
 
-async function renderPushToTalkChat(seed?: (backend: SupabaseBackend) => void) {
+async function renderPushToTalkChat() {
   const harness = renderWithProviders(<ConversationSimulator />, {
     persona: "free",
-    seed: (backend) => {
-      backend.stubFunction("deepgram-transcribe", {
-        text: "I would like a coffee",
-        words: [],
-      });
-      seed?.(backend);
-    },
   });
   cleanup = harness.cleanup;
 
@@ -149,13 +164,19 @@ async function recordPushToTalk(micButton: HTMLElement) {
 
 describe("ConversationSimulator push-to-talk transcription", () => {
   it("invokes deepgram-transcribe with FormData (language='en', audio file) and never munsit-transcribe", async () => {
-    const functionsProto = Object.getPrototypeOf(supabase.functions) as typeof supabase.functions;
-    const invokeSpy = vi.spyOn(functionsProto, "invoke");
+    const invokeSpy = spyFunctionsInvoke(() => ({
+      data: { text: "I would like a coffee", words: [] },
+      error: null,
+    }));
     const { backend, micButton } = await renderPushToTalkChat();
 
     await recordPushToTalk(micButton);
 
-    await waitFor(() => expect(backend.callsTo("deepgram-transcribe")).toHaveLength(1));
+    await waitFor(() =>
+      expect(
+        invokeSpy.mock.calls.filter(([fnName]) => fnName === "deepgram-transcribe"),
+      ).toHaveLength(1),
+    );
 
     // Must never route English learner speech to the Arabic-only Munsit ASR.
     expect(backend.callsTo("munsit-transcribe")).toHaveLength(0);
@@ -197,9 +218,21 @@ describe("ConversationSimulator push-to-talk transcription", () => {
 
   it("handles daily cap 429 responses via showCapToastIfLimited and resets transcribing state", async () => {
     const toastErrorSpy = vi.spyOn(sonnerToast, "error");
-    const { micButton } = await renderPushToTalkChat((b) => {
-      b.stubFunctionCapped("deepgram-transcribe");
-    });
+    spyFunctionsInvoke(() => ({
+      data: null,
+      error: {
+        message: "Edge Function returned a non-2xx status code",
+        context: new Response(
+          JSON.stringify({
+            error: "daily_limit_reached",
+            message: "You've hit today's free limit.",
+            limit: 30,
+          }),
+          { status: 429, headers: { "Content-Type": "application/json" } },
+        ),
+      },
+    }));
+    const { micButton } = await renderPushToTalkChat();
 
     await recordPushToTalk(micButton);
 
@@ -215,14 +248,19 @@ describe("ConversationSimulator push-to-talk transcription", () => {
   it("shows a destructive toast on transcription errors and resets transcribing state", async () => {
     const toastErrorSpy = vi.spyOn(sonnerToast, "error");
     const consoleErrorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
-    const { micButton } = await renderPushToTalkChat((b) => {
-      b.stubFunctionFailure("deepgram-transcribe", 500, { error: "asr unavailable" });
-    });
+    spyFunctionsInvoke(() => ({
+      data: null,
+      error: new Error("asr unavailable"),
+    }));
+    const { micButton } = await renderPushToTalkChat();
 
     await recordPushToTalk(micButton);
 
     await waitFor(() =>
-      expect(toastErrorSpy).toHaveBeenCalledWith("تعذّر التفريغ", expect.any(Object)),
+      expect(toastErrorSpy).toHaveBeenCalledWith("تعذّر التفريغ", {
+        description: "asr unavailable",
+        duration: undefined,
+      }),
     );
     expect(consoleErrorSpy).toHaveBeenCalled();
     expect(streamChatMock).toHaveBeenCalledTimes(1);
@@ -231,9 +269,11 @@ describe("ConversationSimulator push-to-talk transcription", () => {
 
   it("shows an empty-speech toast when deepgram-transcribe returns blank text", async () => {
     const toastErrorSpy = vi.spyOn(sonnerToast, "error");
-    const { micButton } = await renderPushToTalkChat((b) => {
-      b.stubFunction("deepgram-transcribe", { text: "   ", words: [] });
-    });
+    spyFunctionsInvoke(() => ({
+      data: { text: "   ", words: [] },
+      error: null,
+    }));
+    const { micButton } = await renderPushToTalkChat();
 
     await recordPushToTalk(micButton);
 
