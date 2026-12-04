@@ -4,7 +4,7 @@ import { renderWithProviders } from "@/test/support/react/harness";
 import { AppDock, shouldShowDock, slotOwns } from "./AppDock";
 
 /**
- * The dock: four tabs — اليوم · المكتبة · تكلّم · كلماتي.
+ * The dock: four tabs — المقاطع · المكتبة · تكلّم · كلماتي.
  *
  * Each tab owns a family of routes, so the right one stays lit on the pages it
  * leads to. Getting that wrong is quiet: every link still works, but the
@@ -38,7 +38,7 @@ describe("the tabs", () => {
     render("/");
 
     expect(within(dock()).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "اليوم", "المكتبة", "تكلّم", "كلماتي",
+      "المقاطع", "المكتبة", "تكلّم", "كلماتي",
     ]);
   });
 
@@ -51,13 +51,18 @@ describe("the tabs", () => {
 });
 
 describe("which tab is lit", () => {
-  it("lights Today only on the front door", () => {
+  it("lights المقاطع only on the front door and /feed", () => {
     render("/");
-    expect(current().map((link) => link.textContent)).toEqual(["اليوم"]);
+    expect(current().map((link) => link.textContent)).toEqual(["المقاطع"]);
   });
 
-  it("lights the library on the clips feed it now owns", () => {
+  it("lights المقاطع on the old /feed address too", () => {
     render("/feed");
+    expect(current().map((link) => link.textContent)).toEqual(["المقاطع"]);
+  });
+
+  it("lights the library on the shelves it owns", () => {
+    render("/discover");
     expect(current().map((link) => link.textContent)).toEqual(["المكتبة"]);
   });
 
@@ -96,6 +101,7 @@ describe("where the dock steps aside", () => {
     expect(shouldShowDock("/pronunciation")).toBe(false);
     expect(shouldShowDock("/talk")).toBe(true);
     expect(shouldShowDock("/library")).toBe(true);
+    expect(shouldShowDock("/today")).toBe(true);
     expect(shouldShowDock("/")).toBe(true);
   });
 });

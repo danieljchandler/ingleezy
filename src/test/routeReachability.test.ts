@@ -26,10 +26,10 @@ import { ROUTES } from "./support/routes/manifest";
 /** Routes deliberately without an in-app link, and why. */
 const NO_LINK_NEEDED: Record<string, string> = {
   "/": "the front door — nothing links to it because everything starts there",
-  "/index": "a redirect kept for old bookmarks",
+  "/index": "a redirect kept for old bookmarks: Today moved to /today",
+  "/feed": "a redirect kept for old bookmarks: the feed is the front door now",
   "/learn-hub": "a redirect kept for old bookmarks",
   "/practice": "a redirect kept for old bookmarks",
-  "/today": "a redirect kept for old bookmarks: Today is the front door now",
   "/choose": "a redirect kept for old bookmarks: the chooser became the library",
   "/auth": "reached by the guard on every protected route, not by a link",
   "/onboarding": "entered once, straight after sign-up",

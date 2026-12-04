@@ -1,8 +1,10 @@
-import { Link } from "react-router-dom";
-import { Upload, Gamepad2, BookOpenText, Route as RouteIcon, Lock, Play } from "lucide-react";
+import { Link, useNavigate } from "react-router-dom";
+import { Upload, Gamepad2, BookOpenText, Route as RouteIcon, Lock, Play, Sun } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { ProfileEmblem } from "@/components/shell/ProfileEmblem";
 import { Art, type ArtName } from "@/components/brand/Art";
+import { ChevronOpen } from "@/components/shared/DirectionalIcon";
+import { useSwipeSurfaces } from "@/hooks/useSwipeSurfaces";
 import { SKILLS, SHELVES, LEARNING_PATH } from "@/lib/surfaces";
 import { cn } from "@/lib/utils";
 
@@ -16,11 +18,9 @@ import { cn } from "@/lib/utils";
  * is on the same light ground as every other tab.
  *
  * Three shapes for three kinds of thing, so the eye never compares unlike
- * things: the shelves (stories, games, upload) are a row of chips, the clips
- * feed is one big card with its art, and the four skills are art cards two by
- * two. The clips feed used to be the front door; it sits here now because
- * "what should I do today" is the Today tab's question and "what can I
- * watch" is this one's.
+ * things: the shelves (stories, games, upload) are a row of chips, Today and
+ * the clips feed link out cleanly, and the four skills are art cards two by
+ * two. A backward (rightward) swipe returns to the clips feed at /.
  */
 
 const SHELF_ICONS = { BookOpenText, Gamepad2, Upload } as const;
@@ -36,8 +36,13 @@ const SKILL_ART: Record<string, ArtName> = {
 /** Alternate the two panel washes so neighbouring cards do not match. */
 const SKILL_WASH = ["bg-wash-panel", "bg-wash-panel-alt", "bg-wash-panel-alt", "bg-wash-panel"];
 
-const Library = () => (
+const Library = () => {
+  const navigate = useNavigate();
+  const swipe = useSwipeSurfaces({ onPrev: () => navigate("/") });
+
+  return (
   <AppShell>
+    <div {...swipe}>
     <header className="mb-4 flex items-start gap-3">
       <ProfileEmblem className="mt-1" />
       <div className="min-w-0 flex-1">
@@ -65,9 +70,24 @@ const Library = () => (
       })}
     </div>
 
-    {/* The feed, as the first and biggest shelf rather than the front door. */}
+    {/* Today's daily plan moved to /today when the feed took the front door. */}
     <Link
-      to="/feed"
+      to="/today"
+      className="mb-4 flex items-center gap-3 rounded-3xl bg-card px-4 py-3 text-foreground no-underline shadow-soft transition-transform active:scale-[0.99]"
+    >
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[14px] bg-tint-firoza text-primary dark:text-foreground">
+        <Sun className="h-5 w-5" aria-hidden />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold leading-5">خطة اليوم</span>
+        <span className="block text-xs leading-5 text-muted-foreground">مهامك اليومية ومراجعة بطاقاتك</span>
+      </span>
+      <ChevronOpen className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+    </Link>
+
+    {/* Quick jump to the clips feed at /. */}
+    <Link
+      to="/"
       className="mb-5 block overflow-hidden rounded-[28px] bg-card text-foreground no-underline shadow-card transition-transform active:scale-[0.99]"
     >
       <span className="relative flex h-[156px] items-center justify-center bg-wash-panel">
@@ -130,7 +150,9 @@ const Library = () => (
         قريباً
       </span>
     </div>
+    </div>
   </AppShell>
-);
+  );
+};
 
 export default Library;

@@ -19,7 +19,7 @@ import { logClientError } from "@/lib/errorLog";
 const lazyPage = <T extends ComponentType<any>>(loader: () => Promise<{ default: T }>) =>
   lazy(lazyRetry(loader));
 
-// Today — the daily plan, and the front door.
+// Feed — the clips feed and front door (Landing when signed out); Index — Today at /today.
 const Index = lazyPage(() => import("./pages/Index"));
 const Feed = lazyPage(() => import("./pages/Feed"));
 const Library = lazyPage(() => import("./pages/Library"));
@@ -223,13 +223,13 @@ const App = () => {
           <Suspense fallback={<PageSkeleton />}>
           <Routes>
             {/* Public learning app */}
-            {/* Home is Today: one plan for the day, then the four tabs —
-                اليوم · المكتبة · تكلّم · كلماتي (see AppDock). The clips feed
-                that used to be home is the first shelf of the library. */}
-            <Route path="/" element={<ErrorBoundary name="TodayRoute"><Index /></ErrorBoundary>} />
-            <Route path="/index" element={<Navigate to="/" replace />} />
-            <Route path="/today" element={<Navigate to="/" replace />} />
-            <Route path="/feed" element={<ErrorBoundary name="FeedRoute"><Feed /></ErrorBoundary>} />
+            {/* Home is the clips feed when signed in, and the landing page when
+                signed out. Today's daily plan lives at /today. The four dock
+                tabs are المقاطع · المكتبة · تكلّم · كلماتي (see AppDock). */}
+            <Route path="/" element={<ErrorBoundary name="HomeRoute"><Feed /></ErrorBoundary>} />
+            <Route path="/index" element={<Navigate to="/today" replace />} />
+            <Route path="/today" element={<ErrorBoundary name="TodayRoute"><Index /></ErrorBoundary>} />
+            <Route path="/feed" element={<Navigate to="/" replace />} />
             <Route path="/library" element={<ErrorBoundary name="LibraryRoute"><Library /></ErrorBoundary>} />
             <Route path="/talk" element={<ErrorBoundary name="TalkRoute"><Talk /></ErrorBoundary>} />
             {/* The chooser became the library. Kept as a redirect: it was a

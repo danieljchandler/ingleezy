@@ -68,12 +68,15 @@ const ROUTE_HINTS: Array<[prefix: string, hintKey: string]> = [
   ["/friends", "friends"],
   ["/liked-videos", "liked-videos"],
   ["/today/story", "stories"],
+  ["/today", "today"],
+  ["/feed", "feed"],
+  ["/library", "library"],
   ["/stories", "stories"],
   ["/souq-news", "souq-news"],
   ["/placement", "placement-quiz"],
   ["/set-phrases", "set-phrases"],
   ["/onboarding", "onboarding"],
-  ["/", "today"],
+  ["/", "feed"],
 ];
 
 export function hintKeyForPath(pathname: string): string | null {
