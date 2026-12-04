@@ -225,3 +225,20 @@ verify_jwt = true
 # refuse it at the door.
 [functions.ingest-from-library]
 verify_jwt = false
+
+# The post-video debrief (Step 9): reads the caller's own saved words and
+# look-ups under the service role, and is subscribers-only
+# (requireActiveSubscription inside).
+[functions.video-debrief]
+verify_jwt = true
+
+# The daily recap (Step 9): reads the caller's own activity in a window under
+# the service role. The summary needs a signed-in learner and the session is
+# subscribers-only (requireActiveSubscription inside), so the JWT is required.
+[functions.daily-recap]
+verify_jwt = true
+
+# Writes the per-video study guide the debrief runs on. Called with the
+# service-role key or by staff; content-team or admin gated inside.
+[functions.video-study-guide]
+verify_jwt = true

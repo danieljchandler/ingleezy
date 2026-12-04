@@ -15,7 +15,7 @@ import { ClipSourcePlayer, type ClipSourcePlayerHandle, type ExternalYouTubeCont
 import { CountdownRing } from "./CountdownRing";
 import { LevelMeter } from "./LevelMeter";
 import { useShadowRecorder } from "@/hooks/useShadowRecorder";
-import { useShadowScore } from "@/hooks/useShadowScore";
+import { useShadowScore, type ShadowScoreResult } from "@/hooks/useShadowScore";
 import { scoreBand } from "@/hooks/useAzurePronunciation";
 import type { ShadowClip } from "@/hooks/useShadowQueue";
 
@@ -26,11 +26,13 @@ interface Props {
   /** Drives an already-existing YouTube player (e.g. the page's main video) instead of a fresh hidden iframe. */
   externalYouTubeController?: ExternalYouTubeController | null;
   onClose: () => void;
+  /** Told about every scored take: the debrief keeps the learner's best one. */
+  onResult?: (result: ShadowScoreResult) => void;
 }
 
 type State = "idle" | "playing" | "recording" | "scoring" | "result" | "error";
 
-export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController, onClose }: Props) {
+export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController, onClose, onResult }: Props) {
   const playerRef = useRef<ClipSourcePlayerHandle>(null);
   const recorder = useShadowRecorder();
   const { score, result, isLoading, error: scoreError, reset } = useShadowScore();
@@ -62,10 +64,11 @@ export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController
         }
         setState("scoring");
         const res = await score(blob, { referenceText: clip.text, nativeClipWav, locale: clip.locale });
+        if (res) onResult?.(res);
         setState(res ? "result" : "error");
       },
     });
-  }, [clip.text, nativeClipWav, recordWindowMs, recorder, score]);
+  }, [clip.text, clip.locale, nativeClipWav, recordWindowMs, recorder, score, onResult]);
 
   const playClip = useCallback(async () => {
     setPlayerError(null);

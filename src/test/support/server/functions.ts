@@ -382,6 +382,32 @@ export const defaultFunctions: Record<string, FunctionHandler> = {
   "backfill-literal-translations": () => ok({ updated: 0 }),
   "notify-due-reviews": () => ok({ sent: 0 }),
   "conversation-practice": () => ok({ reply: "" }),
+
+  // The guided tutor sessions (Step 9). By default the learner has nothing to
+  // recap and the clip cannot be debriefed: the Today queue and the recap
+  // strip ask for a summary on every signed-in page, so the default has to be
+  // the quiet answer. Tests that drive a session stub their own plan.
+  "daily-recap": ({ body }) => {
+    const action = (body as { action?: unknown } | null)?.action;
+    if (action === "summary") {
+      return ok({
+        date: "2026-01-01",
+        windowDays: 1,
+        hasContent: false,
+        counts: { videos: 0, words: 0, lookups: 0, slips: 0, lessons: 0, stories: 0, chats: 0 },
+        headline: "",
+        firstVideo: null,
+        status: "none",
+      });
+    }
+    if (action === "complete") return ok({ stored: true });
+    if (action === "chat") return streaming("");
+    return { status: 422, body: { error: "nothing_to_recap", message: "لا شيء لمراجعته بعد." } };
+  },
+  "video-debrief": ({ body }) => {
+    if ((body as { action?: unknown } | null)?.action === "chat") return streaming("");
+    return { status: 422, body: { error: "no_transcript", message: "لا يوجد نص لهذا المقطع بعد." } };
+  },
 };
 
 /** The 429 an over-quota free user gets, exactly as `_shared/usageCap.ts` sends it. */

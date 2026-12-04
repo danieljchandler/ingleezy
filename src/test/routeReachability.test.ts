@@ -129,6 +129,18 @@ describe("route reachability", () => {
     }
   });
 
+  it("gives the tutor sessions a way in and a page hint", () => {
+    // Step 9: the debrief is reached from the card under a clip, the recap
+    // from the strip and the Today plan.
+    const linked = linkedPaths();
+    for (const path of ["/debrief/:videoId", "/recap"]) {
+      expect(ROUTES.some((r) => r.path === path), `${path} is not a route`).toBe(true);
+      expect(isReachable(path, linked), `nothing links to ${path}`).toBe(true);
+      const key = hintKeyForPath(path.replace(":videoId", "v1"));
+      expect(key && PAGE_HINTS[key], `${path} has no page hint`).toBeTruthy();
+    }
+  });
+
   it("keeps the allow-list from outliving the routes it excuses", () => {
     // An entry left behind after its route is deleted quietly excuses a path
     // that no longer exists, and the next route to take that path inherits the

@@ -48,6 +48,8 @@ const ROUTE_HINTS: Array<[prefix: string, hintKey: string]> = [
   ["/tutor-upload", "tutor-upload"],
   ["/meme", "meme"],
   ["/discover", "discover"],
+  ["/debrief", "debrief"],
+  ["/recap", "recap"],
   ["/learn-from-x", "learn-from-x"],
   ["/ask", "ask"],
   ["/how-do-i-say", "how-do-i-say"],

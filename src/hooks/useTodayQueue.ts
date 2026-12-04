@@ -3,8 +3,10 @@ import { AR } from "@/lib/strings";
 import { useReviewSession } from "@/hooks/useReviewSession";
 import { useUserSetPhrasesDueCount } from "@/hooks/useSetPhrases";
 import { useTodaysVideo } from "@/hooks/useTodaysVideo";
+import { useRecapSummary } from "@/hooks/useRecap";
 import { isTaskCompletedToday } from "@/lib/todayCompletion";
-import { BookOpen, Play, Newspaper, MessageCircle, Flame, Brain, Sparkles, type LucideIcon } from "lucide-react";
+import { RECAP_PATH, RECAP_TASK_ID, RECAP_XP, recapTitle } from "@/lib/recap";
+import { BookOpen, Play, Newspaper, MessageCircle, Flame, Brain, Sparkles, History, type LucideIcon } from "lucide-react";
 
 export type TodayTaskId =
   | "flashcards"
@@ -13,7 +15,8 @@ export type TodayTaskId =
   | "reading"
   | "listening"
   | "souq"
-  | "set-phrases";
+  | "set-phrases"
+  | "recap";
 
 export interface TodayTask {
   id: TodayTaskId;
@@ -47,6 +50,10 @@ export const useTodayQueue = (): TodayTask[] => {
   // The same pick the home page leads with, so the task and the card at the top
   // of the page can never point at two different clips.
   const { video: todaysVideo } = useTodaysVideo();
+  // Whether yesterday (or the week) left anything to go over with the tutor.
+  // Asked once per local day; a learner without a plan gets a refusal and so
+  // no task.
+  const { data: recap } = useRecapSummary();
 
   const vocabDueCount = session.totalDue;
 
@@ -133,6 +140,17 @@ export const useTodayQueue = (): TodayTask[] => {
       done: !phrasesDue || phrasesDue === 0,
       hidden: (!phrasesDue || phrasesDue === 0) && !isTaskCompletedToday("set-phrases"),
       xpEstimate: (phrasesDue ?? 0) * 3,
+    },
+    {
+      id: RECAP_TASK_ID,
+      title: recapTitle(recap?.windowDays ?? 1),
+      subtitle: recap?.headline ?? "مع المعلّم",
+      estMinutes: 5,
+      icon: History,
+      route: RECAP_PATH,
+      done: isTaskCompletedToday(RECAP_TASK_ID) || recap?.status === "completed",
+      hidden: !recap?.hasContent && !isTaskCompletedToday(RECAP_TASK_ID),
+      xpEstimate: RECAP_XP,
     },
   ];
 
