@@ -86,7 +86,7 @@ test.describe("signed in — review session", () => {
 
     await expect(page.getByText("word 1")).toBeVisible();
     // Progress spans the whole day, not just the deck in front of you.
-    await expect(page.getByText(/المنهج · 1 \/ 2 مستحقة · 5 أخرى في مجموعات ثانية/)).toBeVisible();
+    await expect(page.getByText(/المنهج · 1 \/ 2 مستحقة · 5 أخرى في مجموعات أخرى/)).toBeVisible();
   });
 
   test("forwards past an empty deck into one that has cards", async ({ page }) => {

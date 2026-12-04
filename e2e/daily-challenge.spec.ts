@@ -40,7 +40,7 @@ const aGeneratedChallenge = (over: Record<string, unknown> = {}) => ({
     title: "Freshly generated",
     titleArabic: "مولّد",
     questions: [
-      { prompt: "كيف تقول «باب» بالإنجليزية؟", options: ["door", "book"], answer: "door" },
+      { prompt: "كيف تقول «باب» بالإنجليزي؟", options: ["door", "book"], answer: "door" },
     ],
   },
   streakMultiplier: 1.0,
@@ -309,7 +309,7 @@ test.describe("answering", () => {
     await page.goto("/daily-challenge");
     await startButton(page).click();
 
-    await expect(page.getByText("كيف تقول «باب» بالإنجليزية؟")).toBeVisible();
+    await expect(page.getByText("كيف تقول «باب» بالإنجليزي؟")).toBeVisible();
     await expect(options(page)).toHaveCount(3);
   });
 
@@ -349,7 +349,7 @@ test.describe("answering", () => {
     await page.getByRole("button", { name: "door" }).click();
     await page.getByRole("button", { name: "التالي" }).click();
 
-    await expect(page.getByText("كيف تقول «كتاب» بالإنجليزية؟")).toBeVisible();
+    await expect(page.getByText("كيف تقول «كتاب» بالإنجليزي؟")).toBeVisible();
     await page.getByRole("button", { name: "book" }).click();
     // The last question offers results rather than another Next.
     await expect(page.getByRole("button", { name: "اعرض النتيجة" })).toBeVisible();

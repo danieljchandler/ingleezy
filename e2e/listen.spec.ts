@@ -110,7 +110,7 @@ test.describe("the library", () => {
 
     // The only sign that a background job exists at all. Without it a `full`
     // episode with no audio is indistinguishable from a broken one.
-    await expect(page.getByText("نسجّل")).toBeVisible();
+    await expect(page.getByText("جارٍ التسجيل")).toBeVisible();
   });
 
   test("shows how often an episode has been played", async ({ page, db }) => {
