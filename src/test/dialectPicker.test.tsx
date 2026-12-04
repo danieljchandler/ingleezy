@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, waitFor, within } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import type { ReactNode } from "react";
 import { DIALECT_OPTIONS, normalizeDialectChoice } from "@/config";
@@ -62,9 +63,18 @@ vi.mock("@/integrations/supabase/client", () => ({
           }),
         };
       }
-      return {
+      const chain = {
+        select: () => chain,
+        eq: () => chain,
+        neq: () => chain,
+        not: () => chain,
+        order: () => chain,
+        range: () => chain,
+        then: (resolve: (val: unknown) => void) =>
+          Promise.resolve({ data: [], count: 0, error: null }).then(resolve),
         update: () => ({ eq: () => Promise.resolve({ error: null }) }),
       };
+      return chain;
     },
     rpc: (...args: unknown[]) => mocks.rpc(...args),
   },
@@ -153,6 +163,17 @@ describe("DIALECT_OPTIONS & normalizeDialectChoice", () => {
   });
 });
 
+const renderWithQuery = (ui: ReactNode) => {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter>{ui}</MemoryRouter>
+    </QueryClientProvider>,
+  );
+};
+
 describe("Settings & Onboarding dialect pickers", () => {
   beforeEach(() => {
     mocks.preferredDialect = "Gulf";
@@ -162,11 +183,7 @@ describe("Settings & Onboarding dialect pickers", () => {
   });
 
   it("renders the exact same three dialect options in Settings and Onboarding", async () => {
-    const { unmount } = render(
-      <MemoryRouter>
-        <Settings />
-      </MemoryRouter>,
-    );
+    const { unmount } = renderWithQuery(<Settings />);
 
     const dialectHeading = await screen.findByText("لهجتك");
     const dialectSection = dialectHeading.closest("section")!;
@@ -194,11 +211,7 @@ describe("Settings & Onboarding dialect pickers", () => {
 
     unmount();
 
-    render(
-      <MemoryRouter>
-        <Onboarding />
-      </MemoryRouter>,
-    );
+    renderWithQuery(<Onboarding />);
 
     fireEvent.click(screen.getByRole("button", { name: /لنبدأ/ }));
     expect(await screen.findByText("ما لهجتك؟")).toBeInTheDocument();
@@ -217,11 +230,7 @@ describe("Settings & Onboarding dialect pickers", () => {
   it("normalizes a legacy saved Gulf sub-dialect in Settings to Gulf on load and save", async () => {
     mocks.preferredDialect = "Saudi";
 
-    render(
-      <MemoryRouter>
-        <Settings />
-      </MemoryRouter>,
-    );
+    renderWithQuery(<Settings />);
 
     const dialectHeading = await screen.findByText("لهجتك");
     const dialectSection = dialectHeading.closest("section")!;
@@ -245,11 +254,7 @@ describe("Settings & Onboarding dialect pickers", () => {
   it("allows selecting Yemeni in Settings and saves Yemeni", async () => {
     mocks.preferredDialect = "Emirati";
 
-    render(
-      <MemoryRouter>
-        <Settings />
-      </MemoryRouter>,
-    );
+    renderWithQuery(<Settings />);
 
     const dialectHeading = await screen.findByText("لهجتك");
     const dialectSection = dialectHeading.closest("section")!;

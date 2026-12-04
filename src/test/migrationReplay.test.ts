@@ -891,7 +891,11 @@ describe.skipIf(!DATABASE_URL)("review_log, FSRS weights and review_style", () =
       BEGIN;
       INSERT INTO auth.users (id) VALUES ('${me}'), ('${other}') ON CONFLICT DO NOTHING;
       INSERT INTO public.profiles (user_id, review_style, fsrs_weights, fsrs_weights_reviews)
-        VALUES ('${me}', 'quiz', '[1,2,3]'::jsonb, 1200);
+        VALUES ('${me}', 'quiz', '[1,2,3]'::jsonb, 1200)
+        ON CONFLICT (user_id) DO UPDATE
+        SET review_style = EXCLUDED.review_style,
+            fsrs_weights = EXCLUDED.fsrs_weights,
+            fsrs_weights_reviews = EXCLUDED.fsrs_weights_reviews;
       INSERT INTO public.vocabulary_words (id, word_arabic, word_english) VALUES ('${wId}', 'كتاب', 'book');
       INSERT INTO public.set_phrases (id, phrase_arabic, phrase_english) VALUES ('${spId}', 'أهلاً', 'hello');
       INSERT INTO public.user_vocabulary (id, user_id, word_arabic, word_english) VALUES ('${uvId}', '${me}', 'قلم', 'pen');
