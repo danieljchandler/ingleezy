@@ -13,6 +13,7 @@ import HowDoISayMode from "@/components/ask/HowDoISayMode";
 import CultureGuideMode from "@/components/ask/CultureGuideMode";
 import SavedMode from "@/components/ask/SavedMode";
 import { usePageAiContext } from "@/contexts/AiAssistantContext";
+import { useAuth } from "@/hooks/useAuth";
 import { PAGE_HINTS } from "@/lib/pageHints";
 import {
   ASK_MODES,
@@ -59,6 +60,7 @@ const TABS = ASK_MODES.map((spec) => ({ id: spec.mode, label: spec.label, to: sp
 const Ask = ({ mode }: AskProps) => {
   const location = useLocation();
   const navigate = useNavigate();
+  const { isAuthenticated } = useAuth();
 
   // The question handed over, read once: clearing the router state below must
   // not take it away from the body that is already answering it.
@@ -100,13 +102,19 @@ const Ask = ({ mode }: AskProps) => {
     go(modeForQuery(query), query);
   };
 
+  // Translate is behind sign-in and the sign-in page does not carry a question
+  // through, so a visitor is told before they type into a wall.
   const entryHint = !entry.trim()
     ? "اكتب بالعربية لتعرف كيف تقولها بالإنجليزية، أو الصق نصاً إنجليزياً لتفهمه."
     : hasArabicScript(entry)
       ? "عربي: ستحصل على الطريقة الطبيعية لقوله بالإنجليزية."
-      : "إنجليزي: ستحصل على شرح جملة بجملة بلهجتك.";
+      : isAuthenticated
+        ? "إنجليزي: ستحصل على شرح جملة بجملة بلهجتك."
+        : "إنجليزي: الشرح جملة بجملة يتطلب تسجيل الدخول.";
 
-  const showChips = answered !== null && (mode === "translate" || mode === "say");
+  // The culture lens is a signed-in chat; a visitor would lose the question at
+  // its sign-in screen, so the chip is not offered to them.
+  const showChips = isAuthenticated && answered !== null && (mode === "translate" || mode === "say");
   const chips = LENS_CHIPS.filter((chip) => chip.mode !== mode);
 
   return (

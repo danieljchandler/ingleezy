@@ -16,7 +16,7 @@ export type ProgressTab = "you" | "charts" | "weak";
 const TABS: readonly RouteTab<ProgressTab>[] = [
   { id: "you", label: "مستواك", to: "/profile" },
   { id: "charts", label: "الإحصاءات", to: "/analytics" },
-  { id: "weak", label: "نقاط الضعف", to: "/mistakes" },
+  { id: "weak", label: "أخطاؤك", to: "/mistakes" },
 ];
 
 /**
@@ -28,7 +28,8 @@ const TABS: readonly RouteTab<ProgressTab>[] = [
  * Settings, which the passport links to.
  */
 const Progress = ({ tab = "you" }: { tab?: ProgressTab }) => {
-  // A fallback for the tab bodies that publish nothing of their own.
+  // What the assistant is told on this page. No tab body publishes a context of
+  // its own today (see Play.tsx).
   usePageAiContext(
     useMemo(
       () => ({

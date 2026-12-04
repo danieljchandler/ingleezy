@@ -56,7 +56,8 @@ describe("starting from the Ask page's question", () => {
       dialect: "Gulf",
     });
     await waitFor(() => expect(onAnswered).toHaveBeenLastCalledWith("How are you today?"));
-    expect(screen.getByRole("textbox")).toHaveValue("  How are you today?  ");
+    // The box shows what was sent.
+    expect(screen.getByRole("textbox")).toHaveValue("How are you today?");
   });
 
   it("takes only the first 4000 characters of a handed-over question", async () => {
@@ -65,6 +66,7 @@ describe("starting from the Ask page's question", () => {
     await screen.findByText("شخبارك اليوم؟");
     const sent = (backend.lastCallTo("translate-text")?.body as { text: string }).text;
     expect(sent).toHaveLength(4000);
+    expect(screen.getByRole("textbox")).toHaveValue(sent);
   });
 
   it("answers nothing, and reports nothing, with no question", async () => {

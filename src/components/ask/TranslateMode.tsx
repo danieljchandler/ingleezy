@@ -143,8 +143,11 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
   useEffect(() => {
     if (!initialQuery?.trim() || askedInitial.current) return;
     askedInitial.current = true;
-    setText(initialQuery);
-    void run(initialQuery.trim().slice(0, MAX_TEXT));
+    // The box shows exactly what is sent, so the counter and a later save
+    // match the answer on screen.
+    const cut = initialQuery.trim().slice(0, MAX_TEXT);
+    setText(cut);
+    void run(cut);
     // run reads state through closures that are fresh on mount; once is the point.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [initialQuery]);

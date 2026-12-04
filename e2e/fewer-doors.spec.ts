@@ -24,7 +24,7 @@ const OLD_ADDRESSES = [
   ["/progress", /^تقدّمك$/, "مستواك"],
   ["/profile", /^تقدّمك$/, "مستواك"],
   ["/analytics", /^تقدّمك$/, "الإحصاءات"],
-  ["/mistakes", /^تقدّمك$/, "نقاط الضعف"],
+  ["/mistakes", /^تقدّمك$/, "أخطاؤك"],
 ] as const;
 
 /** The tab row on the page: the one navigation landmark that is not the dock. */
@@ -70,7 +70,7 @@ test.describe("the tabs are links", () => {
   test("moving between Progress's tabs moves the address", async ({ page }) => {
     await page.goto("/profile");
 
-    await tabRow(page).getByRole("link", { name: "نقاط الضعف", exact: true }).click();
+    await tabRow(page).getByRole("link", { name: "أخطاؤك", exact: true }).click();
     await expect(page).toHaveURL(/\/mistakes$/);
     await expect(page.getByRole("heading", { name: "أخطاؤك" })).toBeVisible();
   });

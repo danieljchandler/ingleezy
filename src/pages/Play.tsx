@@ -32,8 +32,9 @@ const TABS: readonly RouteTab<PlayTab>[] = [
  * is a different page and stays one.
  */
 const Play = ({ tab = "solo" }: { tab?: PlayTab }) => {
-  // A fallback for the tab bodies that publish nothing of their own. The tabs
-  // that do publish register after this and win.
+  // What the assistant is told on this page. No tab body publishes a context of
+  // its own today; one that starts to should be checked against this, since
+  // which registration wins depends on effect order, not on intent.
   usePageAiContext(
     useMemo(
       () => ({

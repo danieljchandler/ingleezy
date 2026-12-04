@@ -44,7 +44,7 @@ afterEach(() => {
   cleanup = undefined;
 });
 
-function renderAt(route: string) {
+function renderAt(route: string, persona: "free" | "anonymous" = "free") {
   const harness = renderWithProviders(
     <>
       <Routes>
@@ -57,7 +57,7 @@ function renderAt(route: string) {
       <Where />
     </>,
     {
-      persona: "free",
+      persona,
       route,
       seed: (backend) => {
         backend.stubFunction("how-do-i-say", SAY);
@@ -103,7 +103,7 @@ describe("/ask, before a question", () => {
 
     const box = screen.getByRole("textbox", { name: "سؤالك" });
     fireEvent.change(box, { target: { value: "Long time no see!" } });
-    expect(screen.getByText(/إنجليزي: ستحصل على شرح/)).toBeInTheDocument();
+    expect(await screen.findByText(/إنجليزي: ستحصل على شرح/)).toBeInTheDocument();
     fireEvent.keyDown(box, { key: "Enter" });
 
     expect(await screen.findByText("من زمان ما شفتك!")).toBeInTheDocument();
@@ -151,6 +151,26 @@ describe("the lens chip", () => {
 
   it("is not offered before there is an answer", () => {
     renderAt("/how-do-i-say");
+
+    expect(screen.queryByRole("button", { name: "هل هذا مناسب هناك؟" })).not.toBeInTheDocument();
+  });
+});
+
+describe("a signed-out visitor", () => {
+  it("is told Translate needs a sign-in before sending English to it", async () => {
+    renderAt("/ask", "anonymous");
+
+    fireEvent.change(screen.getByRole("textbox", { name: "سؤالك" }), { target: { value: "Long time no see!" } });
+
+    expect(await screen.findByText("إنجليزي: الشرح جملة بجملة يتطلب تسجيل الدخول.")).toBeInTheDocument();
+  });
+
+  it("is not offered the culture chip, whose chat would lose the question at sign-in", async () => {
+    renderAt("/ask", "anonymous");
+
+    fireEvent.change(screen.getByRole("textbox", { name: "سؤالك" }), { target: { value: "تعبان مرة" } });
+    fireEvent.click(screen.getByRole("button", { name: "اسأل" }));
+    await screen.findByText("I'm exhausted");
 
     expect(screen.queryByRole("button", { name: "هل هذا مناسب هناك؟" })).not.toBeInTheDocument();
   });
