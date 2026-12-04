@@ -1,14 +1,30 @@
 import { useState, useRef, useEffect } from "react";
+import { onlineManager } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { useDialect } from "@/contexts/DialectContext";
-import { useDueUserPhrases, useUpdateUserPhraseReview, useDeleteUserPhrase } from "@/hooks/useUserPhrases";
+import { useDueUserPhrases, useDeleteUserPhrase, type UserPhrase } from "@/hooks/useUserPhrases";
 import { useReviewSession } from "@/hooks/useReviewSession";
+import { useReviewStyle } from "@/hooks/useReviewStyle";
+import { useSavedPhrasePool } from "@/hooks/useReviewQuizPool";
+import { useReviewScheduleOptions } from "@/hooks/useReviewScheduleOptions";
+import { useRateSavedPhrase, type SavedPhraseSnapshot } from "@/hooks/useReviewSavedDecks";
+import { useReviewReward } from "@/hooks/useReviewReward";
+import { useReviewEndOfListCheck } from "@/hooks/useReviewEndOfListCheck";
+import { useAddXP } from "@/hooks/useGamification";
 import { SessionHandoff } from "@/components/review/SessionHandoff";
 import { SessionMeta } from "@/components/session/SessionMeta";
 import { SessionFrame } from "@/components/session/SessionFrame";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { RatingButtons } from "@/components/review/RatingButtons";
+import { ReviewStyleSwitch } from "@/components/review/ReviewStyleSwitch";
+import { QuizCardFrame, type QuizGraded, type QuizItem } from "@/components/review/QuizCardFrame";
+import { QuizSessionSummary } from "@/components/review/QuizSessionSummary";
+import { LightningRound } from "@/components/review/LightningRound";
+import { HeldWriteSign } from "@/components/review/HeldWriteSign";
+import { EndOfListCheck } from "@/components/review/EndOfListCheck";
+import { DeckLoadFailed } from "@/components/review/DeckLoadFailed";
+import { OfflineDeck } from "@/components/review/OfflineDeck";
 import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import {
@@ -22,9 +38,19 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Rating, calculateNextReview, elapsedDaysSince } from "@/lib/spacedRepetition";
-import { useDesiredRetention } from "@/hooks/useDesiredRetention";
+import { nextRelearn, pushRelearn, withoutServed, type RelearnEntry } from "@/lib/reviewRelearn";
+import { undoRatingInSession, type RatingTaken } from "@/lib/reviewSessionUndo";
+import { phraseDirection, rungForMemory } from "@/lib/quizLadder";
+import { addLightningWord, lightningWordFor, type LightningWord } from "@/lib/quizLightningRound";
+import {
+  EMPTY_QUIZ_SESSION,
+  payComboBonus,
+  recordQuizAnswer,
+  type BankedBonuses,
+  type QuizSessionStats,
+} from "@/lib/quizSession";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
-import { Loader2, Trophy, LogIn, Eye, Volume2, Trash2, MessageCircleQuestion, Music, Play, RefreshCw, Undo2, MessageSquarePlus } from "lucide-react";
+import { Loader2, Trophy, LogIn, Eye, Volume2, Trash2, Music, Play, RefreshCw, Undo2, MessageSquarePlus } from "lucide-react";
 import { SentencePracticeSheet } from "@/components/practice/SentencePracticeSheet";
 import { LeechHelperPanel } from "@/components/review/LeechHelperPanel";
 import { useLeechPrefs } from "@/hooks/useLeechPrefs";
@@ -34,37 +60,64 @@ import { toast } from "sonner";
 import { TappableArabicText } from "@/components/shared/TappableArabicText";
 import { AskAISentence } from "@/components/shared/AskAISentence";
 
+const samePhraseCard = (a: UserPhrase, b: UserPhrase) => a.id === b.id;
 
 const MyPhrasesReview = () => {
   const navigate = useNavigate();
   const { isAuthenticated, loading: authLoading, user } = useAuth();
-  const desiredRetention = useDesiredRetention();
   const { activeDialect } = useDialect();
   const { enabled: leechTrackingEnabled } = useLeechPrefs();
-  const { data: duePhrases, isLoading, refetch } = useDueUserPhrases();
+  const { style } = useReviewStyle();
+  const scheduleFor = useReviewScheduleOptions();
+  const { rate: ratePhrase, restore: restorePhrase } = useRateSavedPhrase();
+  const { rewardRating, ratingUndone } = useReviewReward();
+  const endCheck = useReviewEndOfListCheck();
+  const addXP = useAddXP();
+  const { data: quizPool, isLoading: poolLoading } = useSavedPhrasePool(activeDialect, false, style === "quiz");
+  const {
+    data: fetchedDuePhrases,
+    isLoading,
+    isError: phrasesError,
+    fetchStatus: phrasesFetchStatus,
+    refetch,
+  } = useDueUserPhrases();
   const session = useReviewSession();
-  const updateReview = useUpdateUserPhraseReview();
   const deletePhrase = useDeleteUserPhrase();
 
   const [currentIndex, setCurrentIndex] = useState(0);
+  const [listOverride, setListOverride] = useState<UserPhrase[] | null>(null);
+  const [relearn, setRelearn] = useState<RelearnEntry<UserPhrase>[]>([]);
+  const [mainExhausted, setMainExhausted] = useState(false);
   const [showAnswer, setShowAnswer] = useState(false);
   const [sessionCount, setSessionCount] = useState(0);
   const [jingleLoading, setJingleLoading] = useState(false);
   const [showLyrics, setShowLyrics] = useState(false);
+  const [quizStats, setQuizStats] = useState<QuizSessionStats>(EMPTY_QUIZ_SESSION);
+  const [bankedBonuses, setBankedBonuses] = useState<BankedBonuses>([]);
+  const [lightningWords, setLightningWords] = useState<LightningWord<QuizItem>[]>([]);
   const [lastAction, setLastAction] = useState<null | {
     phraseId: string;
-    prevIndex: number;
-    snapshot: Record<string, unknown>;
+    taken: RatingTaken<UserPhrase>;
+    snapshot: SavedPhraseSnapshot;
   }>(null);
   const [undoing, setUndoing] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const ratingInFlightRef = useRef(false);
 
+  useEffect(() => {
+    if (!fetchedDuePhrases) return;
+    setListOverride(null);
+    setRelearn((prev) => withoutServed(prev, fetchedDuePhrases, samePhraseCard));
+  }, [fetchedDuePhrases]);
+
+  const duePhrases = listOverride ?? fetchedDuePhrases;
+  const servingRelearn = nextRelearn(relearn, sessionCount, mainExhausted);
   const safeIndex =
     duePhrases && duePhrases.length > 0
       ? Math.min(currentIndex, duePhrases.length - 1)
       : 0;
-  const current = duePhrases?.[safeIndex] ?? null;
+  const current = servingRelearn ? servingRelearn.card : duePhrases?.[safeIndex] ?? null;
 
   // Persist TTS audio on first generation so subsequent reviews reuse it
   // instead of calling the AI synthesis endpoint again.
@@ -167,74 +220,186 @@ const MyPhrasesReview = () => {
 
   const handleRate = async (rating: Rating) => {
     if (!current || !duePhrases) return;
+    if (ratingInFlightRef.current) return;
+    ratingInFlightRef.current = true;
+    const phrase = current;
     const count = duePhrases.length;
 
-    // Snapshot current SRS state so the learner can undo an accidental tap.
-    const { data: snapshot } = await (supabase
-      .from("user_phrases")
-      .select("ease_factor, difficulty, interval_days, repetitions, next_review_at, last_reviewed_at, lapses, is_leech") as any)
-      .eq("id", current.id)
-      .maybeSingle();
+    try {
+      const { data: snapshot } = await (supabase
+        .from("user_phrases")
+        .select("ease_factor, difficulty, interval_days, repetitions, next_review_at, last_reviewed_at, lapses, is_leech") as any)
+        .eq("id", phrase.id)
+        .maybeSingle();
 
-    const result = calculateNextReview(
-      rating,
+      const phraseSnapshot: SavedPhraseSnapshot = (snapshot as SavedPhraseSnapshot | null) ?? {
+        ease_factor: phrase.ease_factor,
+        difficulty: phrase.difficulty,
+        interval_days: phrase.interval_days,
+        repetitions: phrase.repetitions,
+        next_review_at: phrase.next_review_at,
+        last_reviewed_at: phrase.last_reviewed_at,
+        lapses: phrase.lapses ?? 0,
+        is_leech: phrase.is_leech ?? false,
+      };
+
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const schedOptions = { ...scheduleFor(phrase.id), fuzzSeed: phrase.id };
+      const nextSchedule = calculateNextReview(
+        rating,
+        Number(phrase.ease_factor) || 0,
+        Number(phrase.difficulty) || 5,
+        phrase.interval_days,
+        phrase.repetitions,
+        elapsedDaysSince(phrase.last_reviewed_at),
+        schedOptions,
+      );
+
+      await ratePhrase.mutateAsync({
+        phraseId: phrase.id,
+        card: phraseSnapshot,
+        rating,
+        scheduleOptions: schedOptions,
+      });
+
+      rewardRating(phrase.id);
+
+      const nextCount = sessionCount + 1;
+      const isMissed = rating === "again" || (rating === "hard" && phrase.repetitions === 0);
+      const withoutPopped = servingRelearn
+        ? relearn.filter((entry) => entry !== servingRelearn)
+        : relearn;
+      const relearnPhrase: UserPhrase = {
+        ...phrase,
+        ease_factor: nextSchedule.stability,
+        difficulty: nextSchedule.difficulty,
+        interval_days: Math.max(0, Math.round(nextSchedule.intervalDays)),
+        repetitions: nextSchedule.repetitions,
+        next_review_at: nextSchedule.nextReviewAt.toISOString(),
+        last_reviewed_at: nowIso,
+        lapses: rating === "again" ? (phrase.lapses ?? 0) + 1 : (phrase.lapses ?? 0),
+      };
+      const pushed = isMissed
+        ? { card: relearnPhrase, dueAtCount: nextCount + 7 }
+        : null;
+      const updatedRelearn = pushed ? [...withoutPopped, pushed] : withoutPopped;
+      setRelearn(updatedRelearn);
+
+      setLastAction(
+        snapshot
+          ? {
+              phraseId: phrase.id,
+              taken: {
+                card: phrase,
+                fromRelearn: servingRelearn,
+                pushed,
+                mainDoneBefore: mainExhausted,
+              },
+              snapshot: snapshot as SavedPhraseSnapshot,
+            }
+          : null,
+      );
+
+      setSessionCount(nextCount);
+      setShowAnswer(false);
+
+      if (servingRelearn) {
+        if (mainExhausted && updatedRelearn.length === 0) {
+          void endCheck.run(refetch, () => {
+            setMainExhausted(false);
+            setCurrentIndex(0);
+          });
+        }
+        return;
+      }
+
+      if (currentIndex < count - 1) {
+        setCurrentIndex((p) => p + 1);
+      } else if (updatedRelearn.length > 0) {
+        setMainExhausted(true);
+      } else {
+        void endCheck.run(refetch, () => {
+          setMainExhausted(false);
+          setCurrentIndex(0);
+        });
+      }
+    } catch (err) {
+      console.error("Failed to save phrase rating:", err);
+      toast.error("تعذّر حفظ تقييمك — ستعود البطاقة لاحقاً. حاول من جديد.");
+      setShowAnswer(false);
+      if (currentIndex < count - 1) {
+        setCurrentIndex((p) => p + 1);
+      }
+    } finally {
+      ratingInFlightRef.current = false;
+    }
+  };
+
+  const handleQuizGraded = async (graded: QuizGraded) => {
+    if (!current) return;
+    const next = calculateNextReview(
+      graded.rating,
       Number(current.ease_factor) || 0,
       Number(current.difficulty) || 5,
       current.interval_days,
       current.repetitions,
       elapsedDaysSince(current.last_reviewed_at),
-      { desiredRetention, fuzzSeed: current.id },
+      scheduleFor(current.id),
     );
-
-    await updateReview.mutateAsync({
-      phraseId: current.id,
-      stability: result.stability,
-      difficulty: result.difficulty,
-      intervalDays: result.intervalDays,
-      repetitions: result.repetitions,
-      nextReviewAt: result.nextReviewAt,
-      rating,
-      currentLapses: current.lapses ?? 0,
+    const direction = phraseDirection(Number(current.ease_factor) || 0);
+    const stepAfter = rungForMemory(
+      { stability: next.stability, repetitions: next.repetitions },
+      direction,
+    ).step;
+    const nextStats = recordQuizAnswer(quizStats, {
+      correct: graded.correct,
+      stepBefore: graded.step,
+      stepAfter,
     });
+    setQuizStats(nextStats);
 
-    const prevIndex = currentIndex;
-    const newAction = snapshot
-      ? {
-          phraseId: current.id,
-          prevIndex,
-          snapshot: snapshot as Record<string, unknown>,
-        }
-      : null;
-    if (newAction) {
-      setLastAction(newAction);
+    const { bonus, banked } = payComboBonus(nextStats.combo, bankedBonuses);
+    setBankedBonuses(banked);
+    if (bonus !== null) {
+      addXP.mutate({ amount: bonus, reason: "quiz_combo" });
     }
 
-    setSessionCount((p) => p + 1);
-    setShowAnswer(false);
-
-    if (currentIndex < count - 1) {
-      setCurrentIndex((p) => p + 1);
-    } else {
-      await refetch();
-      setCurrentIndex(0);
+    const lw = lightningWordFor(
+      { correct: graded.correct, step: graded.askedStep, format: graded.format },
+      graded.item,
+    );
+    if (lw) {
+      setLightningWords((prev) => addLightningWord(prev, lw));
     }
 
+    await handleRate(graded.rating);
   };
 
-  const handleUndo = async (action?: NonNullable<typeof lastAction>) => {
-    const target = action ?? lastAction;
+  const handleUndo = async () => {
+    const target = lastAction;
     if (!target || undoing) return;
     setUndoing(true);
     try {
-      const { error } = await (supabase.from("user_phrases") as any)
-        .update(target.snapshot)
-        .eq("id", target.phraseId);
-      if (error) throw error;
+      await restorePhrase.mutateAsync({ phraseId: target.phraseId, snapshot: target.snapshot });
+      ratingUndone(target.phraseId);
+      const restored = undoRatingInSession(
+        {
+          list: duePhrases ?? [],
+          index: safeIndex,
+          relearn,
+          mainDone: mainExhausted,
+        },
+        target.taken,
+        samePhraseCard,
+      );
+      setListOverride(restored.list);
+      setCurrentIndex(restored.index);
+      setRelearn(restored.relearn);
+      setMainExhausted(restored.mainDone);
       setSessionCount((p) => Math.max(0, p - 1));
-      setCurrentIndex(target.prevIndex);
       setShowAnswer(false);
       setLastAction(null);
-      await refetch();
       toast.success("تم التراجع عن التقييم");
     } catch (err) {
       console.error("Undo failed:", err);
@@ -285,17 +450,41 @@ const MyPhrasesReview = () => {
     );
   }
 
-  if (!duePhrases || duePhrases.length === 0) {
+  if (phrasesError && (!duePhrases || duePhrases.length === 0)) {
+    return <DeckLoadFailed onRetry={() => void refetch()} onHome={() => navigate("/")} />;
+  }
+
+  if (phrasesFetchStatus === "paused" && !onlineManager.isOnline() && (!duePhrases || duePhrases.length === 0)) {
+    return <OfflineDeck onHome={() => navigate("/")} />;
+  }
+
+  if (endCheck.checking) {
+    return (
+      <EndOfListCheck
+        stillChecking={endCheck.stillChecking}
+        failed={endCheck.failed}
+        online={endCheck.online}
+        kept="تقييماتك محفوظة."
+        onRetry={() => void endCheck.retry()}
+        onHome={() => navigate("/")}
+      />
+    );
+  }
+
+  if (!duePhrases || duePhrases.length === 0 || (mainExhausted && !servingRelearn)) {
     return (
       <AppShell compact>
         <div className="flex items-center justify-between mb-6">
           <PageCorner />
-          {sessionCount > 0 && (
-            <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card shadow-soft">
-              <Trophy className="h-4 w-4 text-primary" />
-              <span className="text-sm font-medium">{sessionCount}</span>
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            <ReviewStyleSwitch />
+            {sessionCount > 0 && (
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card shadow-soft">
+                <Trophy className="h-4 w-4 text-primary" />
+                <span className="text-sm font-medium">{sessionCount}</span>
+              </div>
+            )}
+          </div>
         </div>
         <SessionHandoff
           deckId="my-phrases"
@@ -303,13 +492,27 @@ const MyPhrasesReview = () => {
           message="لا توجد عبارات مستحقة للمراجعة الآن."
           fallbackLabel="العودة إلى كلماتي"
           fallbackRoute="/my-words"
-        />
+        >
+          <QuizSessionSummary stats={quizStats} />
+          <LightningRound words={lightningWords} pool={quizPool ?? []} />
+        </SessionHandoff>
       </AppShell>
     );
   }
 
   if (!current) return null;
   const effectiveAudio = current.phrase_audio_url || ttsUrl;
+  const phraseStability = Number(current.ease_factor) || 0;
+  const quizItem: QuizItem = {
+    id: current.id,
+    arabic: current.phrase_arabic,
+    english: current.phrase_english,
+    transliteration: current.phonetic_ar,
+    audioUrl: current.phrase_audio_url,
+    dialect: current.dialect,
+    direction: phraseDirection(phraseStability),
+    memory: { stability: phraseStability, repetitions: current.repetitions },
+  };
 
   return (
     <AppShell compact>
@@ -318,10 +521,13 @@ const MyPhrasesReview = () => {
         position={safeIndex + 1}
         total={duePhrases.length}
         trailing={
-          <span className="inline-flex items-center gap-1.5 text-body-sm font-bold text-primary">
-            <Trophy className="h-4 w-4" />
-            {sessionCount}
-          </span>
+          <div className="flex items-center gap-2">
+            <ReviewStyleSwitch />
+            <span className="inline-flex items-center gap-1.5 text-body-sm font-bold text-primary">
+              <Trophy className="h-4 w-4" />
+              {sessionCount}
+            </span>
+          </div>
         }
         meta={
           <SessionMeta
@@ -335,6 +541,75 @@ const MyPhrasesReview = () => {
 
       {/* Card */}
       <div className="py-4">
+        {ratePhrase.isPaused && <HeldWriteSign />}
+        {style === "quiz" ? (
+          <div className="mx-auto w-full max-w-sm">
+            <QuizCardFrame
+              item={quizItem}
+              pool={quizPool ?? []}
+              ready={!poolLoading}
+              combo={quizStats.combo}
+              onGraded={handleQuizGraded}
+              renderFlashcard={() => (
+                <div>
+                  <div className="rounded-[32px] bg-card p-7 text-center space-y-5 shadow-elegant">
+                    <p className="inline-block rounded-full bg-tint-firoza px-3 py-1 text-xs font-semibold leading-[18px] text-primary dark:text-foreground">
+                      قلها بالإنجليزية
+                    </p>
+                    <p className="font-naskh text-[30px] leading-[46px] text-foreground">
+                      {current.phrase_arabic}
+                    </p>
+                    {showAnswer ? (
+                      <p dir="ltr" className="font-heading text-[34px] leading-[46px] text-foreground">
+                        {current.phrase_english}
+                      </p>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        size="lg"
+                        onClick={() => {
+                          setShowAnswer(true);
+                          if (effectiveAudio) playAudio(effectiveAudio);
+                        }}
+                        className="gap-2 w-full rounded-full border-2 border-primary/30 text-primary"
+                      >
+                        <Eye className="h-4 w-4" />
+                        أظهر الإنجليزية
+                      </Button>
+                    )}
+                  </div>
+                  <div className="mt-8">
+                    <RatingButtons
+                      onRate={handleRate}
+                      stability={phraseStability}
+                      difficulty={Number(current.difficulty) || 5}
+                      intervalDays={current.interval_days}
+                      repetitions={current.repetitions}
+                      elapsedDays={elapsedDaysSince(current.last_reviewed_at)}
+                      schedule={scheduleFor(current.id)}
+                      disabled={ratePhrase.isPending}
+                    />
+                  </div>
+                </div>
+              )}
+            />
+            {lastAction && (
+              <div className="mt-4 flex justify-center">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => handleUndo()}
+                  disabled={undoing || ratePhrase.isPaused}
+                  className="gap-1.5 text-muted-foreground"
+                >
+                  {undoing ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Undo2 className="h-3.5 w-3.5" />}
+                  <span className="text-xs font-medium">تراجع</span>
+                </Button>
+              </div>
+            )}
+          </div>
+        ) : (
+        <>
         <div className="mx-auto w-full max-w-sm">
           <div className="rounded-[32px] bg-card p-7 text-center space-y-5 shadow-elegant">
             <p className="inline-block rounded-full bg-tint-firoza px-3 py-1 text-xs font-semibold leading-[18px] text-primary dark:text-foreground">
@@ -517,7 +792,8 @@ const MyPhrasesReview = () => {
             intervalDays={current.interval_days}
             repetitions={current.repetitions}
             elapsedDays={elapsedDaysSince(current.last_reviewed_at)}
-            disabled={updateReview.isPending}
+            schedule={scheduleFor(current.id)}
+            disabled={ratePhrase.isPending}
           />
           <div className="mt-4 flex justify-center gap-2 flex-wrap">
             <Button
@@ -535,7 +811,7 @@ const MyPhrasesReview = () => {
                 variant="ghost"
                 size="sm"
                 onClick={() => handleUndo()}
-                disabled={undoing}
+                disabled={undoing || ratePhrase.isPaused}
                 className="gap-1.5 text-muted-foreground"
                 title="تراجع عن آخر تقييم"
               >
@@ -545,6 +821,8 @@ const MyPhrasesReview = () => {
             )}
           </div>
         </div>
+        </>
+        )}
       </div>
 
       <SentencePracticeSheet

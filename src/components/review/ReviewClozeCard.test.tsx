@@ -348,3 +348,30 @@ describe("moving to the next card", () => {
     expect(choices()[0]).toBeEnabled();
   });
 });
+
+describe("quiz ladder options", () => {
+  it("shows hintArabic when provided and highlights the English target on correct choice", () => {
+    render({ hintArabic: "السوق", seed: "card-1" });
+    expect(screen.getByText("المعنى: السوق")).toBeInTheDocument();
+    choose(WORD);
+    const filledBlank = screen.getAllByText(WORD).find((el) => el.className.includes("border-success"));
+    expect(filledBlank).toBeDefined();
+  });
+
+  it("hides audio synthesis and translation toggle in bare mode", () => {
+    render({ bare: true, seed: "lightning-1", sentenceArabic: "رحت السوق أمس" });
+    expect(screen.queryByRole("button", { name: /شغّل الجملة/ })).toBeNull();
+    choose(WORD);
+    expect(screen.queryByRole("button", { name: "أظهر الترجمة" })).toBeNull();
+  });
+
+  it("blanks the target word inside parentheses identically to QuizCardFrame", () => {
+    render({ sentenceText: "She went to the (market) early" });
+    expect(screen.getByText("___")).toBeInTheDocument();
+  });
+
+  it("blanks the target word inside quotes identically to QuizCardFrame", () => {
+    render({ sentenceText: 'She went to the "market" early' });
+    expect(screen.getByText("___")).toBeInTheDocument();
+  });
+});

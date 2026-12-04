@@ -879,6 +879,73 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
   });
 });
 
+describe.skipIf(!DATABASE_URL)("review_log, FSRS weights and review_style", () => {
+  it("logs word_reviews, user_set_phrases and saved decks via triggers, handles undo, and enforces RLS/CHECKs", () => {
+    const me = "00000000-0000-4000-8000-0000000000e1";
+    const other = "00000000-0000-4000-8000-0000000000e2";
+    const wId = "00000000-0000-4000-8000-0000000000e3";
+    const spId = "00000000-0000-4000-8000-0000000000e4";
+    const uvId = "00000000-0000-4000-8000-0000000000e5";
+    const upId = "00000000-0000-4000-8000-0000000000e6";
+    const out = runSql(`
+      BEGIN;
+      INSERT INTO auth.users (id) VALUES ('${me}'), ('${other}') ON CONFLICT DO NOTHING;
+      INSERT INTO public.profiles (user_id, review_style, fsrs_weights, fsrs_weights_reviews)
+        VALUES ('${me}', 'quiz', '[1,2,3]'::jsonb, 1200)
+        ON CONFLICT (user_id) DO UPDATE
+        SET review_style = EXCLUDED.review_style,
+            fsrs_weights = EXCLUDED.fsrs_weights,
+            fsrs_weights_reviews = EXCLUDED.fsrs_weights_reviews;
+      INSERT INTO public.vocabulary_words (id, word_arabic, word_english) VALUES ('${wId}', 'كتاب', 'book');
+      INSERT INTO public.set_phrases (id, phrase_arabic, phrase_english) VALUES ('${spId}', 'أهلاً', 'hello');
+      INSERT INTO public.user_vocabulary (id, user_id, word_arabic, word_english) VALUES ('${uvId}', '${me}', 'قلم', 'pen');
+      INSERT INTO public.user_phrases (id, user_id, phrase_arabic, phrase_english) VALUES ('${upId}', '${me}', 'شكراً', 'thank you');
+
+      CREATE TEMP TABLE outcomes (what text);
+      GRANT ALL ON outcomes TO authenticated;
+      GRANT SELECT, INSERT, UPDATE ON public.profiles, public.word_reviews, public.user_set_phrases, public.user_vocabulary, public.user_phrases TO authenticated;
+
+      SET LOCAL ROLE authenticated;
+      ${asAuthUser(me)}
+      ${attemptSql("direct-insert-refused", `INSERT INTO public.review_log (user_id, deck, card_id, item_id, direction, reviewed_at) VALUES ('${me}', 'word', gen_random_uuid(), gen_random_uuid(), 'recognition', now())`)}
+      ${attemptSql("bad-style-refused", `UPDATE public.profiles SET review_style = 'games' WHERE user_id = '${me}'`)}
+
+      INSERT INTO public.word_reviews (user_id, word_id, ease_factor, difficulty, interval_days, repetitions, last_result, last_reviewed_at, last_quiz_format, last_quiz_step, last_quiz_at)
+        VALUES ('${me}', '${wId}', 3.2, 5.0, 3, 1, 'good', '2026-10-01T10:00:00Z', 'cloze-hint', 1, '2026-10-01T10:00:00Z');
+      INSERT INTO public.user_set_phrases (user_id, phrase_id, ease_factor, difficulty, interval_days, repetitions, last_quality, last_reviewed_at)
+        VALUES ('${me}', '${spId}', 3.0, 5.0, 3, 1, 5, '2026-10-01T10:01:00Z');
+      UPDATE public.user_vocabulary
+        SET ease_factor = 3.2, difficulty = 5.0, interval_days = 3, repetitions = 1,
+            last_reviewed_at = '2026-10-01T10:02:00Z', last_result = 'good', last_result_at = '2026-10-01T10:02:00Z'
+        WHERE id = '${uvId}';
+      UPDATE public.user_vocabulary
+        SET ease_factor = 2.5, difficulty = 5.0, interval_days = 0, repetitions = 0,
+            last_reviewed_at = NULL, last_result = NULL, last_result_at = NULL
+        WHERE id = '${uvId}';
+      UPDATE public.user_phrases
+        SET ease_factor = 3.2, difficulty = 5.0, interval_days = 3, repetitions = 1,
+            last_reviewed_at = '2026-10-01T10:03:00Z', last_result = 'easy', last_result_at = '2026-10-01T10:03:00Z'
+        WHERE id = '${upId}';
+      RESET ROLE;
+
+      SELECT 'logged:' || deck || ':' || direction || ':' || coalesce(rating, '-') || ':' || coalesce(quiz_format, '-') || ':' || coalesce(quiz_step::text, '-')
+        FROM public.review_log WHERE user_id = '${me}' ORDER BY reviewed_at;
+      SELECT 'outcome:' || what FROM outcomes;
+      ROLLBACK;
+    `);
+    const lines = sqlLines(out);
+    expect(lines.filter((line) => line.startsWith("logged:"))).toEqual([
+      "logged:word:recognition:good:cloze-hint:1",
+      "logged:set_phrase:recognition:easy:-:-",
+      "logged:saved_phrase:recognition:easy:-:-",
+    ]);
+    expect(lines.filter((line) => line.startsWith("outcome:"))).toEqual([
+      "outcome:direct-insert-refused:42501",
+      "outcome:bad-style-refused:23514",
+    ]);
+  });
+});
+
 describe.skipIf(DATABASE_URL)("migration replay (skipped)", () => {
   it("explains why it did not run", () => {
     // A silent skip reads as a pass. This makes the reason visible in the

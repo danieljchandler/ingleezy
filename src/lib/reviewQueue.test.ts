@@ -221,4 +221,29 @@ describe("corrupt or unavailable storage", () => {
 
     expect(() => clearForUser(USER)).not.toThrow();
   });
+
+  it("filters out queued cards, tracks hiding window, and detects first-rating claims", async () => {
+    const { withoutQueued, claimsNewCard, ratingsHidingCards, QUEUED_HIDES_CARD_MS } = await import("./reviewQueue");
+    const cards = [
+      { wordId: "w1", direction: "recognition" as const },
+      { wordId: "w1", direction: "production" as const },
+      { wordId: "w2", direction: "recognition" as const },
+    ];
+    expect(
+      withoutQueued(cards, [{ wordId: "w1", direction: "recognition" }], (c) => c).map(
+        (c) => `${c.wordId}:${c.direction}`,
+      ),
+    ).toEqual(["w1:production", "w2:recognition"]);
+
+    expect(claimsNewCard({ currentReview: null, direction: "recognition" })).toBe(true);
+    expect(claimsNewCard({ currentReview: null, direction: "production" })).toBe(false);
+
+    const now = Date.now();
+    expect(
+      ratingsHidingCards(
+        [{ queuedAt: now - 1000 }, { queuedAt: now - QUEUED_HIDES_CARD_MS - 1000 }],
+        now,
+      ),
+    ).toHaveLength(1);
+  });
 });

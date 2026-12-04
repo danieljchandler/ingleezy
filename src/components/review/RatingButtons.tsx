@@ -1,6 +1,6 @@
 import { cn } from "@/lib/utils";
-import { Rating, estimateNextInterval } from "@/lib/spacedRepetition";
-import { useDesiredRetention } from "@/hooks/useDesiredRetention";
+import { Rating, estimateNextInterval, type ScheduleOptions } from "@/lib/spacedRepetition";
+import { useReviewScheduleOptions } from "@/hooks/useReviewScheduleOptions";
 
 interface RatingButtonsProps {
   onRate: (rating: Rating) => void;
@@ -11,6 +11,10 @@ interface RatingButtonsProps {
   /** Real days since last review, so the previewed intervals match scheduling. */
   elapsedDays?: number;
   disabled?: boolean;
+  /** Explicit FSRS schedule options (without fuzz); defaults to the learner's calibrated profile options. */
+  schedule?: ScheduleOptions;
+  /** Called when clicked while disabled (e.g. to focus an unrevealed card). */
+  onBlocked?: () => void;
 }
 
 /**
@@ -26,11 +30,16 @@ export const RatingButtons = ({
   repetitions,
   elapsedDays,
   disabled,
+  schedule,
+  onBlocked,
 }: RatingButtonsProps) => {
-  // The previewed intervals honour the learner's retention dial. Fuzz is
-  // deliberately not previewed: like Anki, the label shows the base interval
-  // and the ±5% load balancing lands silently on the stored schedule.
-  const desiredRetention = useDesiredRetention();
+  const scheduleFor = useReviewScheduleOptions();
+  const baseOptions = schedule ?? scheduleFor("preview");
+  const previewOptions: ScheduleOptions = {
+    desiredRetention: baseOptions.desiredRetention,
+    stabilityMultiplier: baseOptions.stabilityMultiplier,
+    weights: baseOptions.weights,
+  };
   // Four pills under the thumb. "Good" is the filled one: it is the answer
   // to most cards, and the one a learner should not have to look for.
   const buttons: { rating: Rating; label: string; color: string }[] = [
@@ -45,21 +54,34 @@ export const RatingButtons = ({
       <p className="mb-2.5 text-center text-sm text-muted-foreground">ما مدى تذكّرك لها؟</p>
       <div className="grid grid-cols-4 gap-2">
         {buttons.map(({ rating, label, color }) => {
-          const nextInterval = estimateNextInterval(rating, stability, difficulty, intervalDays, repetitions, elapsedDays, {
-            desiredRetention,
-          });
+          const nextInterval = estimateNextInterval(
+            rating,
+            stability,
+            difficulty,
+            intervalDays,
+            repetitions,
+            elapsedDays,
+            previewOptions,
+          );
 
           return (
             <button
               key={rating}
               type="button"
-              onClick={() => onRate(rating)}
-              disabled={disabled}
+              onClick={() => {
+                if (disabled) {
+                  onBlocked?.();
+                  return;
+                }
+                onRate(rating);
+              }}
+              disabled={disabled && !onBlocked}
+              aria-disabled={disabled || undefined}
               className={cn(
                 "flex h-16 flex-col items-center justify-center gap-0.5 rounded-full px-1",
                 color,
                 "transition-[transform,background-color] duration-150 active:scale-[0.97]",
-                "disabled:cursor-not-allowed disabled:opacity-50",
+                disabled && "cursor-not-allowed opacity-50",
               )}
             >
               <span className="text-[15px] font-semibold leading-5">{label}</span>
