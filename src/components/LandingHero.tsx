@@ -38,7 +38,7 @@ export function LandingHero() {
           {/* The line break is deliberate: left to wrap on its own the
               headline strands the last word alone at 375px. */}
           <h1 className="mt-4 text-balance text-[34px] leading-[52px] sm:text-[38px] sm:leading-[58px]">
-            إنجليزي محكي حقيقي،
+            إنجليزية محكية حقيقية،
             <br />
             كلمة كلمة.
           </h1>
@@ -72,8 +72,8 @@ export function LandingHero() {
       </div>
 
       <p className="mx-auto mb-8 mt-6 max-w-md text-center text-[15px] leading-7 text-muted-foreground">
-        كل شي هنا إنجليزي، وكل شرح له بلهجتك إنت. دروس، صوت ناطقين أصليين،
-        وبطاقات مراجعة متباعدة مبنية من كلام الناس الحقيقي — مو من كتاب.
+        كل شيء هنا بالإنجليزية، وكل شرح بلهجتك أنت. دروس، وأصوات ناطقين أصليين،
+        وبطاقات مراجعة متباعدة مبنية على كلام الناس الحقيقي، لا على الكتب.
       </p>
 
       {/* Value props — who says it, how it sticks, what you hear next */}
@@ -81,23 +81,23 @@ export function LandingHero() {
         <ValueCard
           art="headphones"
           title="بأصوات ناطقين أصليين"
-          body="كل كلمة وجملة مسجّلة بصوت ناطقين بالإنجليزي — فاللي تتعلمه هو نفسه اللي بتسمعه برّا."
+          body="كل كلمة وجملة مسجّلة بصوت ناطقين بالإنجليزية، فما تتعلمه هو ما ستسمعه في الواقع."
         />
         <ValueCard
           art="book"
           title="كل كلمة تثبت معك"
-          body="الكلمات ترجع لك بالضبط قبل ما تنساها، بنظام مراجعة متباعدة (FSRS)."
+          body="تعود إليك الكلمات قبل أن تنساها بالضبط، بنظام مراجعة متباعدة (FSRS)."
         />
         <ValueCard
           art="coffee"
-          title="محتوى تتفرّج عليه أصلاً"
-          body="تيك توك، مقاطع أخبار، قصص ومحادثات — دوس على أي كلمة تتعلمها وتحفظها."
+          title="محتوى تشاهده أصلاً"
+          body="تيك توك، مقاطع أخبار، قصص ومحادثات — اضغط على أي كلمة لتتعلمها وتحفظها."
         />
       </div>
 
       <p className="mx-auto flex max-w-md items-center justify-center gap-2 text-center text-[13px] text-muted-foreground">
         <Globe2 className="h-3.5 w-3.5 shrink-0" />
-        <span>درست إنجليزي بالمدرسة؟ نوصّلك من إنجليزي الكتاب إلى الإنجليزي المحكي.</span>
+        <span>درست الإنجليزية في المدرسة؟ ننقلك من إنجليزية الكتب إلى الإنجليزية المحكية.</span>
       </p>
     </div>
   );

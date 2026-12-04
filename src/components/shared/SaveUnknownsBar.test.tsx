@@ -307,7 +307,7 @@ describe("when nobody is signed in", () => {
 
     // Mark-mode works signed out — it is on the reading surface, which is
     // public. The refusal has to name the reason or the button looks broken.
-    expect(toasts.error).toHaveBeenCalledWith("سجّل دخولك عشان تحفظ الكلمات");
+    expect(toasts.error).toHaveBeenCalledWith("سجّل دخولك لتحفظ الكلمات");
   });
 
   it("keeps the marks so they survive signing in", async () => {

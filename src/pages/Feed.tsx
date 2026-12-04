@@ -224,9 +224,9 @@ function EmptyFeed() {
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 px-8 text-center">
       <IngleezyMark className="h-14 text-periwinkle" />
       <div>
-        <p className="text-lg font-semibold">ما فيه مقاطع جديدة الحين</p>
+        <p className="text-lg font-semibold">لا توجد مقاطع جديدة الآن</p>
         <p className="mt-1 text-sm text-white/60">
-          ارفع مقطعاً تحبه وحوّله لدرس، أو اختر مهارة تتدرب عليها.
+          ارفع مقطعاً تحبه وحوّله إلى درس، أو اختر مهارة تتدرب عليها.
         </p>
       </div>
       <div className="flex gap-2.5">

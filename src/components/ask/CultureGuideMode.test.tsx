@@ -54,7 +54,7 @@ describe("signed in", () => {
   it("offers suggestions until something is asked, and sends one on a tap", async () => {
     const { backend } = renderMode();
 
-    const suggestion = await screen.findByText(/وش السالفة مع البقشيش/);
+    const suggestion = await screen.findByText(/ما قصة البقشيش/);
     expect(backend.callsTo("culture-guide")).toHaveLength(0);
     fireEvent.click(suggestion);
 

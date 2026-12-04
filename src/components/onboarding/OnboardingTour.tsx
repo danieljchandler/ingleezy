@@ -34,25 +34,25 @@ const STEPS: Step[] = [
   {
     selector: "[data-tour='nav-today']",
     title: "اليوم",
-    body: "خطتك لليوم في مكان واحد. اضغط «كمّل» كل مرة وإحنا نوديك للخطوة اللي بعدها.",
+    body: "خطتك لليوم في مكان واحد. اضغط «واصل» في كل مرة وسننقلك إلى الخطوة التالية.",
     placement: "top",
   },
   {
     selector: "[data-tour='nav-library']",
     title: "المكتبة",
-    body: "مقاطع حقيقية بالإنجليزي، والمهارات الأربع، والقصص والألعاب. وإذا عندك مقطع تحبه، ارفعه من هنا وإحنا نحوّله لدرس.",
+    body: "مقاطع حقيقية بالإنجليزية، والمهارات الأربع، والقصص والألعاب. وإذا كان لديك مقطع تحبه، فارفعه من هنا وسنحوّله إلى درس.",
     placement: "top",
   },
   {
     selector: "[data-tour='nav-talk']",
     title: "تكلّم",
-    body: "كلّم المعلّم، اسأل كيف تقول أي شي بالإنجليزي، وتدرّب على النطق.",
+    body: "تحدّث مع المعلّم، واسأل كيف تقول أي شيء بالإنجليزية، وتدرّب على النطق.",
     placement: "top",
   },
   {
     selector: "[data-tour='emblem']",
     title: "حسابك",
-    body: "شعار إنجليزي فوق يوديك لحسابك: كلماتك المحفوظة، تقدّمك، والإعدادات. ولمّا يصير عندك جديد، تلقى حوله دايرة.",
+    body: "شعار إنجليزي في الأعلى يأخذك إلى حسابك: كلماتك المحفوظة، وتقدّمك، والإعدادات. وعندما يكون لديك جديد، ستجد حوله دائرة.",
     placement: "bottom",
   },
 ];
@@ -161,7 +161,7 @@ export function OnboardingTour() {
           <button
             onClick={finish}
             className="text-muted-foreground hover:text-foreground -mt-1 -me-1 p-1"
-            aria-label="تخطّى الجولة"
+            aria-label="تخطَّ الجولة"
           >
             <X className="h-4 w-4" />
           </button>
@@ -183,7 +183,7 @@ export function OnboardingTour() {
               تخطّي
             </button>
             <Button size="sm" onClick={next} className="h-8">
-              {stepIdx === STEPS.length - 1 ? "خلصنا" : "التالي"}
+              {stepIdx === STEPS.length - 1 ? "انتهينا" : "التالي"}
               {stepIdx < STEPS.length - 1 && <ChevronOpen className="h-3.5 w-3.5 ms-0.5" />}
             </Button>
           </div>

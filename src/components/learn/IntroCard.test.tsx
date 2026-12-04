@@ -63,13 +63,13 @@ function renderCard(word = aWord(), topicLabel?: string) {
   return { ...result, onContinue };
 }
 
-const revealButton = () => screen.getByRole("button", { name: /العربي$/ });
+const revealButton = () => screen.getByRole("button", { name: /العربية$/ });
 const audio = (container: HTMLElement) => container.querySelector("audio");
 
 describe("IntroCard — before the Arabic is revealed", () => {
   it("asks the learner to try it themselves first", () => {
     render(<IntroCard word={aWord()} onContinue={vi.fn()} />);
-    expect(screen.getByText("جرّب تقول معناها، بعدين اكشفها")).toBeInTheDocument();
+    expect(screen.getByText("حاول أن تقول معناها، ثم اكشفه")).toBeInTheDocument();
   });
 
   it("keeps the Arabic off the screen", () => {
@@ -80,12 +80,12 @@ describe("IntroCard — before the Arabic is revealed", () => {
   it("shows the English, which is the prompt", () => {
     renderCard();
     expect(screen.getByText("bread")).toBeInTheDocument();
-    expect(screen.getByText("بالإنجليزي")).toBeInTheDocument();
+    expect(screen.getByText("بالإنجليزية")).toBeInTheDocument();
   });
 
   it("offers to show the Arabic", () => {
     renderCard();
-    expect(revealButton()).toHaveTextContent("ورّني العربي");
+    expect(revealButton()).toHaveTextContent("أظهر العربية");
   });
 
   it("names the topic when the caller supplies one", () => {
@@ -138,7 +138,7 @@ describe("IntroCard — revealing", () => {
   it("offers to hide it again", () => {
     renderCard();
     fireEvent.click(revealButton());
-    expect(revealButton()).toHaveTextContent("أخفِ العربي");
+    expect(revealButton()).toHaveTextContent("أخفِ العربية");
   });
 
   it("hides it on a second tap", () => {
@@ -146,7 +146,7 @@ describe("IntroCard — revealing", () => {
     fireEvent.click(revealButton());
     fireEvent.click(revealButton());
     expect(screen.queryByText("خبز")).not.toBeInTheDocument();
-    expect(screen.getByText("جرّب تقول معناها، بعدين اكشفها")).toBeInTheDocument();
+    expect(screen.getByText("حاول أن تقول معناها، ثم اكشفه")).toBeInTheDocument();
   });
 
   it("plays nothing when hiding", () => {
@@ -187,7 +187,7 @@ describe("IntroCard — moving to the next word", () => {
       />,
     );
     expect(screen.queryByText("ماء")).not.toBeInTheDocument();
-    expect(screen.getByText("جرّب تقول معناها، بعدين اكشفها")).toBeInTheDocument();
+    expect(screen.getByText("حاول أن تقول معناها، ثم اكشفه")).toBeInTheDocument();
   });
 
   it("keeps the reveal when only the word's other fields change", () => {
@@ -203,7 +203,7 @@ describe("IntroCard — moving to the next word", () => {
 
   it("hands the learner on to the quiz", () => {
     const { onContinue } = renderCard();
-    fireEvent.click(screen.getByRole("button", { name: "كمّل للاختبار" }));
+    fireEvent.click(screen.getByRole("button", { name: "تابع إلى الاختبار" }));
     expect(onContinue).toHaveBeenCalledTimes(1);
   });
 });
@@ -225,12 +225,12 @@ describe("IntroCard — a word with no recording", () => {
     // A lesson imported without recordings — the normal state of a freshly
     // authored one — showed this line on every word, and the tap did nothing.
     renderCard(aWord({ audio_url: null }));
-    expect(screen.queryByText("اضغط البطاقة تسمعها مرة ثانية")).not.toBeInTheDocument();
+    expect(screen.queryByText("اضغط البطاقة لتسمعها مرة أخرى")).not.toBeInTheDocument();
   });
 
   it("still offers the hint for a word that does have one", () => {
     renderCard();
-    expect(screen.getByText("اضغط البطاقة تسمعها مرة ثانية")).toBeInTheDocument();
+    expect(screen.getByText("اضغط البطاقة لتسمعها مرة أخرى")).toBeInTheDocument();
   });
 });
 
@@ -245,7 +245,7 @@ describe("IntroCard — a word with no recording", () => {
 describe("IntroCard — hearing the word is not required", () => {
   it("lets the learner continue without hearing the word", () => {
     const { onContinue } = renderCard();
-    fireEvent.click(screen.getByRole("button", { name: "كمّل للاختبار" }));
+    fireEvent.click(screen.getByRole("button", { name: "تابع إلى الاختبار" }));
     expect(play).not.toHaveBeenCalled();
     expect(onContinue).toHaveBeenCalledTimes(1);
   });

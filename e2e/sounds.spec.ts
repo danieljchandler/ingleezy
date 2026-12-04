@@ -196,7 +196,7 @@ test.describe("a stop's mini-lesson", () => {
   test("jumps straight to a step from the dots", async ({ page }) => {
     await page.goto("/sounds/m");
 
-    await page.getByRole("button", { name: "الخطوة 4: كلمات عليه" }).click();
+    await page.getByRole("button", { name: "الخطوة 4: كلمات فيها الصوت" }).click();
 
     await expect(page.getByText("الخطوة 4 من 6")).toBeVisible();
   });

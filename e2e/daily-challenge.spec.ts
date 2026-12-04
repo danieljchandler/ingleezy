@@ -40,7 +40,7 @@ const aGeneratedChallenge = (over: Record<string, unknown> = {}) => ({
     title: "Freshly generated",
     titleArabic: "مولّد",
     questions: [
-      { prompt: "كيف تقول «باب» بالإنجليزي؟", options: ["door", "book"], answer: "door" },
+      { prompt: "كيف تقول «باب» بالإنجليزية؟", options: ["door", "book"], answer: "door" },
     ],
   },
   streakMultiplier: 1.0,
@@ -83,7 +83,7 @@ test.describe("the landing screen", () => {
     await page.goto("/daily-challenge");
 
     await expect(page.getByRole("heading", { name: /تحدي اليوم/ })).toBeVisible();
-    await expect(page.getByText("خلّص تحدي اليوم عشان تحافظ على سلسلتك!")).toBeVisible();
+    await expect(page.getByText("أكمل تحدي اليوم لتحافظ على سلسلتك!")).toBeVisible();
     await expect(startButton(page)).toBeVisible();
   });
 
@@ -182,10 +182,10 @@ test.describe("the landing screen", () => {
     await page.getByRole("button", { name: "door" }).click();
     await page.getByRole("button", { name: "التالي" }).click();
     await page.getByRole("button", { name: "book" }).click();
-    await page.getByRole("button", { name: "شوف النتيجة" }).click();
+    await page.getByRole("button", { name: "اعرض النتيجة" }).click();
 
     // Two correct at the base 15 XP, with no multiplier applied.
-    await expect(page.getByText("حصّلت 30 نقطة خبرة")).toBeVisible();
+    await expect(page.getByText("حصلت على 30 نقطة خبرة")).toBeVisible();
     await expect(page.getByText(/مكافأة السلسلة/)).toHaveCount(0);
   });
 
@@ -208,7 +208,7 @@ test.describe("the landing screen", () => {
 
     // Not a gate: the challenge is playable signed out, only the streak needs
     // an account.
-    await expect(page.getByRole("button", { name: "سجّل دخولك عشان نتابع سلسلتك" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "سجّل دخولك لنتابع سلسلتك" })).toBeVisible();
     await expect(startButton(page)).toBeVisible();
     await expect(page.getByText("يوم متتالي")).toHaveCount(0);
   });
@@ -309,7 +309,7 @@ test.describe("answering", () => {
     await page.goto("/daily-challenge");
     await startButton(page).click();
 
-    await expect(page.getByText("كيف تقول «باب» بالإنجليزي؟")).toBeVisible();
+    await expect(page.getByText("كيف تقول «باب» بالإنجليزية؟")).toBeVisible();
     await expect(options(page)).toHaveCount(3);
   });
 
@@ -318,7 +318,7 @@ test.describe("answering", () => {
     await startButton(page).click();
     await page.getByRole("button", { name: "door" }).click();
 
-    await expect(page.getByText("صح!")).toBeVisible();
+    await expect(page.getByText("صحيح!")).toBeVisible();
     await expect(page.getByText("النتيجة: 1")).toBeVisible();
   });
 
@@ -349,10 +349,10 @@ test.describe("answering", () => {
     await page.getByRole("button", { name: "door" }).click();
     await page.getByRole("button", { name: "التالي" }).click();
 
-    await expect(page.getByText("كيف تقول «كتاب» بالإنجليزي؟")).toBeVisible();
+    await expect(page.getByText("كيف تقول «كتاب» بالإنجليزية؟")).toBeVisible();
     await page.getByRole("button", { name: "book" }).click();
     // The last question offers results rather than another Next.
-    await expect(page.getByRole("button", { name: "شوف النتيجة" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "اعرض النتيجة" })).toBeVisible();
   });
 
   test("hides the meaning until it is asked for", async ({ page, db }) => {
@@ -431,7 +431,7 @@ test.describe("answering without options", () => {
     await page.getByRole("button", { name: "تحقق" }).click();
 
     // Spacing and the closing full stop are not what is being tested.
-    await expect(page.getByText("صح!")).toBeVisible();
+    await expect(page.getByText("صحيح!")).toBeVisible();
     await expect(page.getByText("النتيجة: 1")).toBeVisible();
   });
 
@@ -474,10 +474,10 @@ test.describe("answering without options", () => {
     await startButton(page).click();
 
     // Capitals and stray spaces are forgiven; the word is what counts.
-    await page.getByRole("textbox", { name: "جوابك بالإنجليزي" }).fill(" Am ");
+    await page.getByRole("textbox", { name: "جوابك بالإنجليزية" }).fill(" Am ");
     await page.getByRole("button", { name: "تحقق" }).click();
 
-    await expect(page.getByText("صح!")).toBeVisible();
+    await expect(page.getByText("صحيح!")).toBeVisible();
     await expect(page.getByText("I am from Kuwait.")).toBeVisible();
   });
 });
@@ -495,13 +495,13 @@ test.describe("finishing", () => {
     await page.getByRole("button", { name: correct ? "door" : "chair" }).click();
     await page.getByRole("button", { name: "التالي" }).click();
     await page.getByRole("button", { name: correct ? "book" : "door" }).click();
-    await page.getByRole("button", { name: "شوف النتيجة" }).click();
+    await page.getByRole("button", { name: "اعرض النتيجة" }).click();
   }
 
   test("reports the score out of the total", async ({ page }) => {
     await playThrough(page, true);
 
-    await expect(page.getByRole("heading", { name: "خلّصت التحدي!" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "أنهيت التحدي!" })).toBeVisible();
     await expect(page.getByText("2/2")).toBeVisible();
   });
 
@@ -510,7 +510,7 @@ test.describe("finishing", () => {
 
     // Nothing right, nothing earned — the streak is the participation reward.
     await expect(page.getByText("0/2")).toBeVisible();
-    await expect(page.getByText("حصّلت 0 نقطة خبرة")).toBeVisible();
+    await expect(page.getByText("حصلت على 0 نقطة خبرة")).toBeVisible();
   });
 
   test("records the completion so the streak continues", async ({ page, db }) => {
@@ -531,7 +531,7 @@ test.describe("finishing", () => {
 
   test("awards the XP it reported", async ({ page, db }) => {
     await playThrough(page, true);
-    await expect(page.getByText("حصّلت 30 نقطة خبرة")).toBeVisible();
+    await expect(page.getByText("حصلت على 30 نقطة خبرة")).toBeVisible();
 
     // The completion row and the XP ledger have to agree, or the profile total
     // and the challenge history tell different stories.

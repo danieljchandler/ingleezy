@@ -87,7 +87,7 @@ const Quiz = () => {
         <div className="flex items-center justify-center py-24">
           <div className="text-center">
             <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">نحمّل التمرين…</p>
+            <p className="text-muted-foreground">جارٍ تحميل التمرين…</p>
           </div>
         </div>
       </AppShell>
@@ -99,8 +99,8 @@ const Quiz = () => {
       <AppShell compact>
         <div className="flex items-center justify-center py-24">
           <div className="text-center">
-            <p className="text-lg text-muted-foreground mb-4">ما لقينا الموضوع</p>
-            <Button onClick={() => navigate("/")}>رجوع للرئيسية</Button>
+            <p className="text-lg text-muted-foreground mb-4">لم نجد الموضوع</p>
+            <Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>
           </div>
         </div>
       </AppShell>
@@ -114,11 +114,11 @@ const Quiz = () => {
           <PageCorner />
         </div>
         <div className="text-center py-12">
-          <p className="text-lg text-muted-foreground mb-2">محتاج كلمات أكثر</p>
+          <p className="text-lg text-muted-foreground mb-2">تحتاج إلى كلمات أكثر</p>
           <p className="text-sm text-muted-foreground mb-6">
             الاختبار يحتاج ٤ كلمات على الأقل.
           </p>
-          <Button onClick={() => navigate("/")}>رجوع للرئيسية</Button>
+          <Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>
         </div>
       </AppShell>
     );

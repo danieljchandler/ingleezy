@@ -22,7 +22,7 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   // Reset reveal state on new word. Do NOT auto-play audio — the learner should
-  // try to produce the meaning themselves first, then tap "ورّني العربي" to see it.
+  // try to produce the meaning themselves first, then tap "أظهر العربية" to see it.
   useEffect(() => {
     setShowArabic(false);
   }, [word.id]);
@@ -76,7 +76,7 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
           </div>
         ) : (
           <p className="text-sm text-muted-foreground/70 italic">
-            جرّب تقول معناها، بعدين اكشفها
+            حاول أن تقول معناها، ثم اكشفه
           </p>
         )}
         <button
@@ -91,9 +91,9 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
           className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline focus:outline-none"
         >
           {showArabic ? (
-            <><EyeOff className="w-4 h-4" /> أخفِ العربي</>
+            <><EyeOff className="w-4 h-4" /> أخفِ العربية</>
           ) : (
-            <><Eye className="w-4 h-4" /> ورّني العربي</>
+            <><Eye className="w-4 h-4" /> أظهر العربية</>
           )}
         </button>
       </div>
@@ -101,7 +101,7 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
       {/* English Translation */}
       <div className="mb-6 py-3 px-5 rounded-2xl bg-card shadow-soft">
         <p className="text-xs text-muted-foreground/70 mb-1">
-          بالإنجليزي
+          بالإنجليزية
         </p>
         <p className="text-sm text-muted-foreground font-english">
           {word.word_english}
@@ -114,12 +114,12 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
         — promised audio on every word and the tap did nothing at all.
       */}
       <p className="text-sm text-muted-foreground mb-6">
-        {word.audio_url ? "اضغط البطاقة تسمعها مرة ثانية" : "\u00A0"}
+        {word.audio_url ? "اضغط البطاقة لتسمعها مرة أخرى" : "\u00A0"}
       </p>
 
       {/* Continue Button */}
       <Button onClick={onContinue} className="w-full">
-        كمّل للاختبار
+        تابع إلى الاختبار
       </Button>
 
       {/* Hidden Audio Element */}

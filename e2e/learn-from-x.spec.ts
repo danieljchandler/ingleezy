@@ -36,7 +36,7 @@ const anAnalysis = (over: Record<string, unknown> = {}) => ({
       tokens: [],
     },
   ],
-  vocabulary: [{ english: "lovely", arabic: "حلو" }],
+  vocabulary: [{ english: "lovely", arabic: "جيد" }],
   grammarPoints: [],
   ...over,
 });
@@ -277,7 +277,7 @@ test.describe("the result", () => {
       user_id: TEST_USER_ID,
       // word_english is the word being learned; word_arabic its gloss.
       word_english: "lovely",
-      word_arabic: "حلو",
+      word_arabic: "جيد",
       // The English sentence and its scaffold both travel with the word.
       sentence_text: "الجو حلو اليوم",
       sentence_english: "The weather is lovely today.",
@@ -317,7 +317,7 @@ test.describe("the result", () => {
     // control*: the vocabulary row renders its save button only behind
     // `isAuthenticated`, and the transcript panel is handed `undefined` for its
     // save callback on the same condition. `handleSaveWord`'s own
-    // "سجّل دخولك عشان تحفظ الكلمات" branch is therefore unreachable — a signed-out
+    // "سجّل دخولك لتحفظ الكلمات" branch is therefore unreachable — a signed-out
     // learner is never told saving exists, which is the same dead-guard shape
     // as How Do I Say and Liked Videos.
     await expect(page.locator("button:has(svg.lucide-plus)")).toHaveCount(0);

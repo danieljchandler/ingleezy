@@ -135,7 +135,7 @@ test.describe("translating a passage", () => {
 
   test("fills the box from an example", async ({ page }) => {
     await page.goto("/translate");
-    await page.getByRole("button", { name: /إيميل/ }).click();
+    await page.getByRole("button", { name: /بريد إلكتروني/ }).click();
 
     await expect(page.getByRole("textbox")).not.toHaveValue("");
   });
@@ -315,7 +315,7 @@ test.describe("the saved-translations library", () => {
     db.seed("saved_text_translations", []);
     await page.goto("/translate/saved");
 
-    await expect(page.getByText(/ما حفظت أي ترجمة/)).toBeVisible();
+    await expect(page.getByText(/لم تحفظ أي ترجمة/)).toBeVisible();
     await expect(page.getByRole("link", { name: "ترجم شيئاً" })).toBeVisible();
   });
 
@@ -324,7 +324,7 @@ test.describe("the saved-translations library", () => {
     await page.goto("/translate/saved");
 
     await page.getByRole("button", { name: "احذف الترجمة المحفوظة" }).click();
-    await expect(page.getByText(/نحذف هذي الترجمة/)).toBeVisible();
+    await expect(page.getByText(/هل تريد حذف هذه الترجمة/)).toBeVisible();
     // Still there while the dialog is open — the confirmation is the point.
     expect(db.rows("saved_text_translations")).toHaveLength(1);
 
@@ -404,7 +404,7 @@ test.describe("tapping a word to save it", () => {
 
     // The gloss is best-effort; losing it must not take the sentence breakdown
     // down with it.
-    await expect(page.getByText(/ما فيه ترجمة/)).toBeVisible();
+    await expect(page.getByText(/لا توجد ترجمة/)).toBeVisible();
     await expect(page.getByText("How are you today?").first()).toBeVisible();
   });
 });

@@ -128,7 +128,7 @@ export const QuizQuestion = ({
             strong clue to its meaning, which is exactly what is being asked. */}
         {showResult && <RootChip root={currentWord.word_family} className="mb-2" />}
         <p className="text-muted-foreground text-sm font-sans">
-          وش هذي بالإنجليزي؟
+          ما هذه بالإنجليزية؟
         </p>
       </div>
 
@@ -187,7 +187,7 @@ export const QuizQuestion = ({
               type="text"
               value={typedAnswer}
               onChange={(e) => setTypedAnswer(e.target.value)}
-              placeholder="اكتب الكلمة بالإنجليزي…"
+              placeholder="اكتب الكلمة بالإنجليزية…"
               disabled={showResult}
               autoFocus
               className={cn(
@@ -235,7 +235,7 @@ export const QuizQuestion = ({
           "animate-pop",
           isCorrect ? "bg-success/20 text-success-foreground" : "bg-destructive/20 text-destructive-foreground"
         )}>
-          {isCorrect ? "صح! أحسنت" : "مو بالضبط — واصل التمرين"}
+          {isCorrect ? "صحيح! أحسنت" : "ليس تماماً، واصل التمرين"}
         </div>
       )}
     </div>

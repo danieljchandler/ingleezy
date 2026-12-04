@@ -22,12 +22,12 @@ const FAILURE_SIGNALS = [
   // The global window.error / unhandledrejection handlers in App.tsx. These
   // make the sweep a crash detector for free: any unhandled rejection anywhere
   // on the page raises one of these toasts.
-  /صار خطأ في الصفحة/,
+  /حدث خطأ في الصفحة/,
   /توقّف التطبيق فجأة قبل قليل/,
   /حدث خطأ غير متوقّع/,
 ];
 
-const NOT_FOUND = /ما لقينا هذي الصفحة/;
+const NOT_FOUND = /لم نجد هذه الصفحة/;
 
 /**
  * Wait for the lazily-loaded chunk to mount.

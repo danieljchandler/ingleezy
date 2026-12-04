@@ -81,7 +81,7 @@ function render({ pending = true, completed = false, withNav = true }: Options =
 const openTour = () => act(() => void vi.advanceTimersByTime(400));
 
 const tour = () => screen.queryByRole("dialog");
-const next = () => fireEvent.click(screen.getByRole("button", { name: /^(التالي|خلصنا)$/ }));
+const next = () => fireEvent.click(screen.getByRole("button", { name: /^(التالي|انتهينا)$/ }));
 const dots = () => Array.from(document.querySelectorAll(".rounded-full.h-1\\.5"));
 
 describe("deciding whether to run", () => {
@@ -159,13 +159,13 @@ describe("walking through the shell", () => {
     expect(dots()[1].className).toContain("w-5");
   });
 
-  it("offers خلصنا rather than التالي on the last slot", () => {
+  it("offers انتهينا rather than التالي on the last slot", () => {
     render();
     openTour();
     for (let i = 0; i < LAST; i++) next();
 
     // "التالي" on the final step promises a step that does not exist.
-    expect(screen.getByRole("button", { name: "خلصنا" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "انتهينا" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "التالي" })).toBeNull();
   });
 
@@ -203,7 +203,7 @@ describe("leaving early", () => {
     openTour();
     next();
 
-    fireEvent.click(screen.getByRole("button", { name: "تخطّى الجولة" }));
+    fireEvent.click(screen.getByRole("button", { name: "تخطَّ الجولة" }));
 
     // Same outcome from the middle of the tour as from the start.
     expect(tour()).toBeNull();

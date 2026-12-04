@@ -20,7 +20,7 @@ export const MyWordsSection = () => {
     e.stopPropagation();
     try {
       await deleteWord.mutateAsync(wordId);
-      toast.success("انحذفت الكلمة");
+      toast.success("حُذفت الكلمة");
     } catch (error) {
       toast.error("تعذّر حذف الكلمة");
     }

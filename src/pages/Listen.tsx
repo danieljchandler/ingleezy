@@ -52,7 +52,7 @@ const Listen = () => {
   const handleGenerate = async (t?: string, category?: string | null) => {
     const finalTopic = (t ?? topic).trim();
     if (!finalTopic) {
-      toast.error("اختر موضوع أو اكتبه أول");
+      toast.error("اختر موضوعاً أو اكتبه أولاً");
       return;
     }
     try {
@@ -97,8 +97,8 @@ const Listen = () => {
               <Card>
                 <EmptyState
                   variant="inline"
-                  title={`ما فيه حلقات بعد لـ${activeDialect}`}
-                  body="كن أول واحد — افتح تبويب «أنشئ»."
+                  title={`لا توجد حلقات بعد لـ${activeDialect}`}
+                  body="كن الأول، وافتح تبويب «أنشئ»."
                 />
               </Card>
             )}
@@ -121,7 +121,7 @@ const Listen = () => {
                             <Badge variant="outline" className="text-[10px]"><Play className="h-3 w-3 me-0.5" />صوت</Badge>
                           )}
                           {ep.audio_status === "pending" && (
-                            <Badge variant="outline" className="text-[10px]"><Loader2 className="h-3 w-3 me-0.5 animate-spin" />نسجّل</Badge>
+                            <Badge variant="outline" className="text-[10px]"><Loader2 className="h-3 w-3 me-0.5 animate-spin" />جارٍ التسجيل</Badge>
                           )}
                           {ep.play_count > 0 && (
                             <span className="text-[10px] text-muted-foreground self-center">▶ {ep.play_count}</span>
@@ -190,7 +190,7 @@ const Listen = () => {
                   }`}
                 >
                   <div className="text-sm font-medium">اضغط لتسمع</div>
-                  <div className="text-[11px] text-muted-foreground">سريع. شغّل أي سطر وقت ما تبي.</div>
+                  <div className="text-[11px] text-muted-foreground">سريع. شغّل أي سطر متى شئت.</div>
                 </button>
                 <button
                   type="button"
@@ -200,7 +200,7 @@ const Listen = () => {
                   }`}
                 >
                   <div className="text-sm font-medium">سرد كامل</div>
-                  <div className="text-[11px] text-muted-foreground">مسرودة من البداية للنهاية. تاخذ دقيقة.</div>
+                  <div className="text-[11px] text-muted-foreground">مسرودة من البداية إلى النهاية. تستغرق دقيقة.</div>
                 </button>
               </div>
             </div>
@@ -210,7 +210,7 @@ const Listen = () => {
               <Input
                 value={topic}
                 onChange={(e) => setTopic(e.target.value)}
-                placeholder="اكتب أي موضوع، أو اختر اقتراحاً تحت…"
+                placeholder="اكتب أي موضوع، أو اختر اقتراحاً من الأسفل…"
                 className="mb-3"
               />
               <div className="flex flex-wrap gap-1.5 mb-3">
@@ -250,7 +250,7 @@ const Listen = () => {
               onClick={() => handleGenerate(undefined, currentCategory.id)}
             >
               {generate.isPending ? (
-                <><Loader2 className="h-4 w-4 me-2 animate-spin" />نكتب حلقتك…</>
+                <><Loader2 className="h-4 w-4 me-2 animate-spin" />جارٍ كتابة حلقتك…</>
               ) : (
                 <><Sparkles className="h-4 w-4 me-2" />ولّد الحلقة</>
               )}

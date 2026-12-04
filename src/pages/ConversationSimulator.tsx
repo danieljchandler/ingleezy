@@ -447,7 +447,7 @@ export default function ConversationSimulator() {
               <Art name="mic" className="h-14 w-14 shrink-0" />
               <span className="min-w-0 flex-1">
                 <span className="block text-base font-semibold leading-6">مكالمة صوتية مع المعلّم</span>
-                <span className="block text-sm leading-6 text-muted-foreground">تكلّم وهو يسمعك، بدون ما تضغط أي زر.</span>
+                <span className="block text-sm leading-6 text-muted-foreground">تحدّث وهو يستمع إليك، دون أن تضغط أي زر.</span>
               </span>
             </button>
           </>
@@ -510,7 +510,7 @@ export default function ConversationSimulator() {
                           ) : (
                             <Volume2 className="h-4 w-4" />
                           )}
-                          اسمع
+                          استمع
                         </Button>
                         <Button
                           variant="ghost"
@@ -544,10 +544,10 @@ export default function ConversationSimulator() {
             <div className="mb-2 flex items-center justify-between gap-2">
               <p aria-live="polite" className="min-w-0 truncate text-[13px] leading-5 text-muted-foreground">
                 {recording
-                  ? "أسمعك… اترك الزر لما تخلص"
+                  ? "أستمع إليك… اترك الزر عندما تنتهي"
                   : transcribing
-                  ? "نكتب اللي قلته…"
-                  : "اضغط مطولاً وتكلّم"}
+                  ? "نكتب ما قلته…"
+                  : "اضغط مطولاً وتحدّث"}
               </p>
               <div className="flex shrink-0 items-center gap-1.5">
                 <button
@@ -582,7 +582,7 @@ export default function ConversationSimulator() {
                     handleSend();
                   }
                 }}
-                placeholder="اكتب بالإنجليزي…"
+                placeholder="اكتب بالإنجليزية…"
                 dir="auto"
                 disabled={sending || recording || transcribing}
                 className={cn("h-12 flex-1 rounded-full px-5 text-base", input && !hasArabic(input) && "font-english")}
@@ -601,7 +601,7 @@ export default function ConversationSimulator() {
               ) : (
                 <button
                   type="button"
-                  aria-label="اضغط مطولاً وتكلّم"
+                  aria-label="اضغط مطولاً وتحدّث"
                   onPointerDown={startRecording}
                   onPointerUp={stopRecording}
                   onPointerLeave={stopRecording}

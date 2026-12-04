@@ -53,13 +53,13 @@ export const RequireSubscription = ({ feature, children, fallback }: Props) => {
         <CardTitle>{featureLabel(feature)} ميزة مدفوعة</CardTitle>
         <CardDescription>
           {required === 'allin'
-            ? 'رقّي لباقة All-In عشان تفتحها.'
-            : 'اشترك في Standard أو All-In عشان تفتحها.'}
+            ? 'رقِّ اشتراكك إلى باقة All-In لتفتحها.'
+            : 'اشترك في Standard أو All-In لتفتحها.'}
         </CardDescription>
       </CardHeader>
       <CardContent className="flex justify-center">
         <Button asChild>
-          <Link to="/pricing">{user ? 'شوف الباقات' : 'سجّل حساب'}</Link>
+          <Link to="/pricing">{user ? 'اطّلع على الباقات' : 'أنشئ حساباً'}</Link>
         </Button>
       </CardContent>
     </Card>

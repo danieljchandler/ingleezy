@@ -60,7 +60,7 @@ const ListenEpisode = () => {
     return <AppShell><div className="flex justify-center pt-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div></AppShell>;
   }
   if (!episode) {
-    return <AppShell><div className="text-center pt-20"><p className="text-muted-foreground">ما لقينا الحلقة.</p><Button variant="ghost" onClick={() => navigate("/listen")}>رجوع</Button></div></AppShell>;
+    return <AppShell><div className="text-center pt-20"><p className="text-muted-foreground">لم نجد الحلقة.</p><Button variant="ghost" onClick={() => navigate("/listen")}>رجوع</Button></div></AppShell>;
   }
 
   const playLine = async (lineIndex: number) => {
@@ -75,7 +75,7 @@ const ListenEpisode = () => {
       await a.play();
     } catch (e: any) {
       setPlayingLine(null);
-      toast.error(e?.message ?? "ما قدرنا نشغّلها");
+      toast.error(e?.message ?? "تعذّر تشغيلها");
     }
   };
 
@@ -108,14 +108,14 @@ const ListenEpisode = () => {
       if (String(e?.message).includes("موجودة")) {
         setAddedVocab((s) => new Set(s).add(v.arabic));
       } else {
-        toast.error(e?.message ?? "ما قدرنا نضيفها");
+        toast.error(e?.message ?? "تعذّرت إضافتها");
       }
     }
   };
 
   const addAllVocab = async () => {
     for (const v of episode.key_vocabulary) await addOneVocab(v);
-    toast.success("أضفنا الكلمات لرزمتك");
+    toast.success("أُضيفت الكلمات إلى رزمتك");
   };
 
   const confirmDelete = async () => {
@@ -130,7 +130,7 @@ const ListenEpisode = () => {
     <AppShell>
       <div className="space-y-5 pb-24">
         <Button variant="ghost" size="sm" onClick={() => navigate("/listen")} className="-ms-2">
-          <IconBack className="h-4 w-4 me-1" />رجوع للمكتبة
+          <IconBack className="h-4 w-4 me-1" />العودة إلى المكتبة
         </Button>
 
         <header className="space-y-2">
@@ -145,10 +145,10 @@ const ListenEpisode = () => {
           {episode.audio_mode === "full" && (
             <div className="pt-2">
               {episode.audio_status === "pending" && (
-                <div className="flex items-center text-sm text-muted-foreground"><Loader2 className="h-4 w-4 me-2 animate-spin" />نسجّل الأصوات…</div>
+                <div className="flex items-center text-sm text-muted-foreground"><Loader2 className="h-4 w-4 me-2 animate-spin" />جارٍ تسجيل الأصوات…</div>
               )}
               {episode.audio_status === "failed" && (
-                <p className="text-sm text-destructive">ما ضبط الصوت — تقدر تشغّل كل سطر بالضغط عليه.</p>
+                <p className="text-sm text-destructive">لم يعمل الصوت، ويمكنك تشغيل كل سطر بالضغط عليه.</p>
               )}
               {episode.full_audio_url && (
                 <Button onClick={togglePlayFull} size="lg" className="w-full">
@@ -203,7 +203,7 @@ const ListenEpisode = () => {
           <section className="space-y-2">
             <div className="flex items-center justify-between">
               <h2 className="text-sm font-semibold">أهم المفردات</h2>
-              <Button size="sm" variant="outline" onClick={addAllVocab}><Plus className="h-3.5 w-3.5 me-1" />أضفها كلها لكلماتي</Button>
+              <Button size="sm" variant="outline" onClick={addAllVocab}><Plus className="h-3.5 w-3.5 me-1" />أضفها كلها إلى كلماتي</Button>
             </div>
             <div className="space-y-1.5">
               {episode.key_vocabulary.map((v) => {
@@ -236,9 +236,9 @@ const ListenEpisode = () => {
       <AlertDialog open={confirmDeleteOpen} onOpenChange={setConfirmDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>نحذف الحلقة؟</AlertDialogTitle>
+            <AlertDialogTitle>هل تريد حذف الحلقة؟</AlertDialogTitle>
             <AlertDialogDescription>
-              هذا يحذف الحلقة نهائياً. ما فيه تراجع.
+              هذا يحذف الحلقة نهائياً. لا يمكن التراجع عن ذلك.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

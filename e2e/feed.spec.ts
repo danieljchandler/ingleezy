@@ -73,7 +73,7 @@ test.describe("the feed", () => {
     // The real risk of betting the home screen on a feed: a video app with no
     // videos is worse than a list. An empty feed must still hand over the two
     // things that work with no library behind them.
-    await expect(page.getByText("ما فيه مقاطع جديدة الحين")).toBeVisible();
+    await expect(page.getByText("لا توجد مقاطع جديدة الآن")).toBeVisible();
     await expect(page.getByRole("link", { name: "ارفع مقطعاً" })).toBeVisible();
     await expect(page.getByRole("link", { name: "اختر مهارة" })).toBeVisible();
   });

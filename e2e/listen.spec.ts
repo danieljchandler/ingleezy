@@ -156,8 +156,8 @@ test.describe("the library", () => {
     // The dialect is named in the heading, so an empty Gulf library cannot be
     // mistaken for an empty app. It lost its trailing full stop moving into
     // EmptyState's heading, which is where headings belong.
-    await expect(page.getByRole("heading", { name: "ما فيه حلقات بعد لـGulf" })).toBeVisible();
-    await expect(page.getByText("كن أول واحد — افتح تبويب «أنشئ».")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "لا توجد حلقات بعد لـGulf" })).toBeVisible();
+    await expect(page.getByText("كن الأول، وافتح تبويب «أنشئ».")).toBeVisible();
   });
 
   test("opens an episode", async ({ page, db }) => {
@@ -182,20 +182,20 @@ test.describe("creating an episode", () => {
 
     // Generation is a model call per episode; an empty topic would spend it on
     // nothing. The button is disabled rather than validating on click.
-    await expect(page.getByRole("button", { name: /ولّد الحلقة|نكتب حلقتك/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /ولّد الحلقة|جارٍ كتابة حلقتك/ })).toBeDisabled();
   });
 
   test("never shows the message it has for a missing topic", async ({ page }) => {
     await page.goto("/listen");
     await page.getByRole("tab", { name: "أنشئ" }).click();
-    await expect(page.getByRole("button", { name: /ولّد الحلقة|نكتب حلقتك/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /ولّد الحلقة|جارٍ كتابة حلقتك/ })).toBeDisabled();
 
     // A dead branch, pinned. `handleGenerate` opens with
     // `if (!finalTopic) toast.error("Pick or type a topic first")`, but the only
     // caller is a button disabled on exactly that condition — so the message is
     // unreachable and a learner staring at a greyed-out button is told nothing
     // about what it wants.
-    await expect(page.getByText("اختر موضوع أو اكتبه أول")).toHaveCount(0);
+    await expect(page.getByText("اختر موضوعاً أو اكتبه أولاً")).toHaveCount(0);
   });
 
   test("sends the format, length and audio mode the learner picked", async ({ page, backend }) => {
@@ -206,7 +206,7 @@ test.describe("creating an episode", () => {
     await page.getByRole("button", { name: /محاضرة تِد/ }).click();
     await page.getByRole("button", { name: /طويلة/ }).click();
     await page.getByPlaceholder(/اكتب أي موضوع/).fill("desert farming");
-    await page.getByRole("button", { name: /ولّد الحلقة|نكتب حلقتك/ }).click();
+    await page.getByRole("button", { name: /ولّد الحلقة|جارٍ كتابة حلقتك/ }).click();
 
     await expect
       .poll(() => backend.lastCallTo("generate-listen-script")?.body)
@@ -224,7 +224,7 @@ test.describe("creating an episode", () => {
     await page.goto("/listen");
     await page.getByRole("tab", { name: "أنشئ" }).click();
     await page.getByPlaceholder(/اكتب أي موضوع/).fill("coffee");
-    await page.getByRole("button", { name: /ولّد الحلقة|نكتب حلقتك/ }).click();
+    await page.getByRole("button", { name: /ولّد الحلقة|جارٍ كتابة حلقتك/ }).click();
 
     // The cheaper of the two: a line is rendered when the learner taps it, so
     // an episode nobody finishes costs nothing to synthesise beyond what was
@@ -246,7 +246,7 @@ test.describe("creating an episode", () => {
     // it is a starting point the learner can edit, and it is what turns the
     // disabled Generate button on.
     await expect(page.getByPlaceholder(/اكتب أي موضوع/)).toHaveValue(label);
-    await expect(page.getByRole("button", { name: /ولّد الحلقة|نكتب حلقتك/ })).toBeEnabled();
+    await expect(page.getByRole("button", { name: /ولّد الحلقة|جارٍ كتابة حلقتك/ })).toBeEnabled();
   });
 
   test("opens the episode it just made", async ({ page, backend }) => {
@@ -255,7 +255,7 @@ test.describe("creating an episode", () => {
     await page.goto("/listen");
     await page.getByRole("tab", { name: "أنشئ" }).click();
     await page.getByPlaceholder(/اكتب أي موضوع/).fill("coffee");
-    await page.getByRole("button", { name: /ولّد الحلقة|نكتب حلقتك/ }).click();
+    await page.getByRole("button", { name: /ولّد الحلقة|جارٍ كتابة حلقتك/ }).click();
 
     await expect(page.getByText("الحلقة جاهزة")).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`/listen/${EPISODE}$`));
@@ -272,7 +272,7 @@ test.describe("creating an episode", () => {
     await page.goto("/listen");
     await page.getByRole("tab", { name: "أنشئ" }).click();
     await page.getByPlaceholder(/اكتب أي موضوع/).fill("coffee");
-    await page.getByRole("button", { name: /ولّد الحلقة|نكتب حلقتك/ }).click();
+    await page.getByRole("button", { name: /ولّد الحلقة|جارٍ كتابة حلقتك/ }).click();
 
     // Navigating to `/listen/undefined` is the failure mode the mutation's
     // own guard exists to prevent.
@@ -304,14 +304,14 @@ test.describe("an episode", () => {
 
     await expect(page.getByRole("heading", { name: "أهم المفردات" })).toBeVisible();
     await expect(page.getByText("morning", { exact: true })).toBeVisible();
-    await expect(page.getByRole("button", { name: /أضفها كلها لكلماتي/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /أضفها كلها إلى كلماتي/ })).toBeVisible();
   });
 
   test("saves the whole vocabulary list in one go", async ({ page, db }) => {
     seedListen(db);
 
     await page.goto(`/listen/${EPISODE}`);
-    await page.getByRole("button", { name: /أضفها كلها لكلماتي/ }).click();
+    await page.getByRole("button", { name: /أضفها كلها إلى كلماتي/ }).click();
 
     await expect.poll(() => db.rows("user_vocabulary").length).toBeGreaterThan(0);
     expect(db.rows("user_vocabulary")[0]).toMatchObject({
@@ -339,7 +339,7 @@ test.describe("an episode", () => {
 
     await page.goto(`/listen/${EPISODE}`);
 
-    await expect(page.getByText(/نسجّل الأصوات/).first()).toBeVisible();
+    await expect(page.getByText(/جارٍ تسجيل الأصوات/).first()).toBeVisible();
   });
 
   test("keeps the episode usable when the recording failed", async ({ page, db }) => {
@@ -350,7 +350,7 @@ test.describe("an episode", () => {
     // The script is the product and per-line synthesis still works, so a failed
     // background job costs a convenience rather than the episode.
     await expect(
-      page.getByText("ما ضبط الصوت — تقدر تشغّل كل سطر بالضغط عليه."),
+      page.getByText("لم يعمل الصوت، ويمكنك تشغيل كل سطر بالضغط عليه."),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "morning," })).toBeVisible();
   });
@@ -396,14 +396,14 @@ test.describe("an episode", () => {
 
     await page.goto("/listen/bbbbbbbb-1111-4000-8000-00000000000f");
 
-    await expect(page.getByText("ما لقينا الحلقة.")).toBeVisible();
+    await expect(page.getByText("لم نجد الحلقة.")).toBeVisible();
   });
 
   test("goes back to the library", async ({ page, db }) => {
     seedListen(db);
 
     await page.goto(`/listen/${EPISODE}`);
-    await page.getByRole("button", { name: /رجوع للمكتبة|رجوع/ }).first().click();
+    await page.getByRole("button", { name: /العودة إلى المكتبة|رجوع/ }).first().click();
 
     await expect(page).toHaveURL(/\/listen$/);
   });

@@ -21,7 +21,7 @@ export const QuizResults = ({ topic, quizState, onRestart, onHome }: QuizResults
    *
    * `score / answers.length` is 0/0 for an empty quiz, and every band
    * comparison against NaN is false, so the chain fell through to the worst
-   * one: "حاول مرة ثانية!" over "NaN% correct". A topic whose words were all
+   * one: "حاول مرة أخرى!" over "NaN% correct". A topic whose words were all
    * deleted, or a quiz abandoned before the first answer, landed there — and
    * the learner was told they had failed a quiz they never took.
    */
@@ -30,17 +30,17 @@ export const QuizResults = ({ topic, quizState, onRestart, onHome }: QuizResults
   let message = "";
 
   if (total === 0) {
-    message = "ما فيه أسئلة تُحتسب";
+    message = "لا توجد أسئلة تُحتسب";
   } else if (percentage === 100) {
     message = "ممتاز! كامل الدرجة";
   } else if (percentage >= 80) {
-    message = "أحسنت! شغل حلو";
+    message = "أحسنت! عمل رائع";
   } else if (percentage >= 60) {
-    message = "جيد! مجهود طيب";
+    message = "جيد! جهد طيب";
   } else if (percentage >= 40) {
     message = "واصل التمرين!";
   } else {
-    message = "حاول مرة ثانية!";
+    message = "حاول مرة أخرى!";
   }
 
   return (
@@ -123,11 +123,11 @@ export const QuizResults = ({ topic, quizState, onRestart, onHome }: QuizResults
         <div className="space-y-3">
           <Button onClick={onRestart} variant="outline" className="w-full">
             <RotateCcw className="h-4 w-4 me-2" />
-            جرّب مرة ثانية
+            حاول مرة أخرى
           </Button>
           <Button onClick={onHome} className="w-full">
             <Home className="h-4 w-4 me-2" />
-            رجوع للمواضيع
+            العودة إلى المواضيع
           </Button>
         </div>
       </div>

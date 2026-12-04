@@ -282,7 +282,7 @@ describe("the transcript", () => {
 
     // The whole product is dialect. A tutor answering in MSA without saying so
     // teaches the learner the wrong register and they cannot tell.
-    expect(screen.getByText("خرج عن الإنجليزي")).toBeInTheDocument();
+    expect(screen.getByText("خرج عن الإنجليزية")).toBeInTheDocument();
     await settleTurns();
   });
 
@@ -291,7 +291,7 @@ describe("the transcript", () => {
     render();
 
     // Drift is a fault in the tutor's output, not in the learner's speech.
-    expect(screen.queryByText("خرج عن الإنجليزي")).toBeNull();
+    expect(screen.queryByText("خرج عن الإنجليزية")).toBeNull();
   });
 
   it("makes the tutor's English tappable but leaves the learner's alone", async () => {

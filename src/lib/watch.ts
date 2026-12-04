@@ -86,7 +86,7 @@ export function videoLevel(video: { cefr_level?: string | null; difficulty?: str
  * is the learner's dialect ("الترجمة بالخليجي"), on an Arabic one the English.
  */
 export function supportLabel(dialect: string | null | undefined, spokenLang: "en" | "ar"): string {
-  if (spokenLang === "ar") return "الترجمة بالإنجليزي";
+  if (spokenLang === "ar") return "الترجمة بالإنجليزية";
   const known = dialect ? DIALECT_AR[dialect] : undefined;
   return known ? `الترجمة بال${known}` : "الترجمة";
 }

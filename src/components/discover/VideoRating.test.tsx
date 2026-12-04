@@ -94,7 +94,7 @@ describe("before anything is rated", () => {
     expect(filled()).toBe(0);
     // No label either: a description with nothing selected would be describing
     // a rating the learner has not given.
-    expect(screen.queryByText("حلو")).toBeNull();
+    expect(screen.queryByText("جيد")).toBeNull();
   });
 
   it("names each star for a screen reader", () => {
@@ -143,10 +143,10 @@ describe("hovering", () => {
 
     fireEvent.mouseEnter(star(3));
 
-    // The label is what makes the scale mean anything — three stars is "حلو",
+    // The label is what makes the scale mean anything — three stars is "جيد",
     // not just three of five.
     expect(filled()).toBe(3);
-    expect(screen.getByText("حلو")).toBeInTheDocument();
+    expect(screen.getByText("جيد")).toBeInTheDocument();
   });
 
   it("previews over a rating already given", async () => {
@@ -156,7 +156,7 @@ describe("hovering", () => {
     fireEvent.mouseEnter(star(5));
 
     expect(filled()).toBe(5);
-    expect(screen.getByText("عجبني — زودوا مثله!")).toBeInTheDocument();
+    expect(screen.getByText("أعجبني، أريد المزيد مثله!")).toBeInTheDocument();
   });
 
   it("goes back to the real rating when the pointer leaves", async () => {
@@ -169,7 +169,7 @@ describe("hovering", () => {
     // Leaving a hover preview stuck at five would misreport what the learner
     // actually said.
     expect(filled()).toBe(2);
-    expect(screen.getByText("أفادني شوي")).toBeInTheDocument();
+    expect(screen.getByText("أفادني قليلاً")).toBeInTheDocument();
   });
 });
 
@@ -208,19 +208,19 @@ describe("rating a video", () => {
       fireEvent.click(star(5));
     });
 
-    // "عجبني — زودوا مثله!" tells the learner their tap will change the
+    // "أعجبني، أريد المزيد مثله!" tells the learner their tap will change the
     // feed, which is the only reason to bother rating anything.
     await waitFor(() =>
-      expect(toasts.success).toHaveBeenCalledWith("عجبني — زودوا مثله!"),
+      expect(toasts.success).toHaveBeenCalledWith("أعجبني، أريد المزيد مثله!"),
     );
   });
 
   it.each([
-    [1, "ما أفادني"],
-    [2, "أفادني شوي"],
-    [3, "حلو"],
+    [1, "لم يفدني"],
+    [2, "أفادني قليلاً"],
+    [3, "جيد"],
     [4, "ممتاز"],
-    [5, "عجبني — زودوا مثله!"],
+    [5, "أعجبني، أريد المزيد مثله!"],
   ])("describes %i stars as %s", async (value, label) => {
     render();
 
@@ -293,7 +293,7 @@ describe("when nobody is signed in", () => {
       fireEvent.click(star(4));
     });
 
-    expect(toasts.error).toHaveBeenCalledWith("سجّل دخولك عشان تقيّم");
+    expect(toasts.error).toHaveBeenCalledWith("سجّل دخولك لتقيّم");
     expect(ratings(backend)).toHaveLength(0);
   });
 

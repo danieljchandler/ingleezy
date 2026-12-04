@@ -101,7 +101,7 @@ const Library = () => {
       </span>
       <span className="block px-4 pb-3.5 pt-3">
         <span className="block font-heading text-[20px] leading-[30px]">مقاطع لك</span>
-        <span className="block text-[13px] leading-5 text-muted-foreground">إنجليزي حقيقي، مقطع ورا مقطع</span>
+        <span className="block text-[13px] leading-5 text-muted-foreground">إنجليزية حقيقية، مقطعاً بعد مقطع</span>
       </span>
     </Link>
 
@@ -143,7 +143,7 @@ const Library = () => {
       </span>
       <span className="flex-1">
         <span className="block text-sm font-semibold">{LEARNING_PATH.label}</span>
-        <span className="block text-xs text-muted-foreground">دروس مرتّبة من البداية للنهاية</span>
+        <span className="block text-xs text-muted-foreground">دروس مرتّبة من البداية إلى النهاية</span>
       </span>
       <span className="flex items-center gap-1 rounded-full bg-tint-sand px-2.5 py-1 text-xs font-semibold text-muted-foreground">
         <Lock className="h-3 w-3" />

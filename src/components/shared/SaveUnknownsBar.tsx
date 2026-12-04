@@ -30,7 +30,7 @@ export const SaveUnknownsBar = ({ source }: Props) => {
 
   const handleSave = async () => {
     if (!user) {
-      toast.error("سجّل دخولك عشان تحفظ الكلمات");
+      toast.error("سجّل دخولك لتحفظ الكلمات");
       return;
     }
     setSaving(true);

@@ -6,7 +6,7 @@ test.describe("signed out", () => {
     await stubSupabase(page);
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: /إنجليزي محكي حقيقي/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /إنجليزية محكية حقيقية/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /انضم للتجربة/ })).toBeVisible();
   });
 
@@ -24,7 +24,7 @@ test.describe("signed out", () => {
 
     // "/" is the feed for a learner, but a stranger has no history to build
     // one from — the landing page is the right first sight.
-    await expect(page.getByRole("heading", { name: /إنجليزي محكي حقيقي/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /إنجليزية محكية حقيقية/ })).toBeVisible();
   });
 });
 

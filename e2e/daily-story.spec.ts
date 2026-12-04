@@ -173,7 +173,7 @@ test.describe("when there is no story yet", () => {
 
     await page.goto("/today/story");
 
-    await expect(page.getByRole("button", { name: /جرّب مرة ثانية/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /حاول مرة أخرى/ })).toBeVisible();
     await expect(page.getByText(ENGLISH[0])).toHaveCount(0);
   });
 });

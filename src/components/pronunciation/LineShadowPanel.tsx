@@ -178,7 +178,7 @@ export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController
                 <Mic className="h-5 w-5" />
               </button>
             </CountdownRing>
-            <p className="text-xs text-muted-foreground">ردّد الحين</p>
+            <p className="text-xs text-muted-foreground">ردّد الآن</p>
             <div className="w-full max-w-xs">
               <LevelMeter level={recorder.level} />
             </div>

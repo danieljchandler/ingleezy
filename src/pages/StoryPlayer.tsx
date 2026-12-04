@@ -184,9 +184,9 @@ const StoryPlayer = () => {
         <div className="mb-6"><PageCorner /></div>
         <div className="text-center py-16">
           <BookOpen className="h-16 w-16 text-muted-foreground/20 mx-auto mb-4" />
-          <p className="text-muted-foreground">هذي القصة ما فيها مشاهد بعد.</p>
+          <p className="text-muted-foreground">لا توجد مشاهد في هذه القصة بعد.</p>
           <Button variant="outline" className="mt-4" onClick={() => navigate('/stories')}>
-            رجوع للقصص
+            العودة إلى القصص
           </Button>
         </div>
       </AppShell>
@@ -208,7 +208,7 @@ const StoryPlayer = () => {
         <div className="text-center mb-6">
           <h1 className="text-xl font-bold font-heading">{storyTitle}</h1>
           <p className="text-xs text-muted-foreground mt-1">
-            المشهد {pathTaken.length} · {scenes.length} مشاهد بالكل
+            المشهد {pathTaken.length} · {scenes.length} مشاهد إجمالاً
           </p>
         </div>
 
@@ -262,7 +262,7 @@ const StoryPlayer = () => {
                     onClick={() => setShowTranslation(!showTranslation)}
                     className="text-xs text-primary hover:underline"
                   >
-                    {showTranslation ? 'أخفِ الترجمة' : 'ورّني الترجمة'}
+                    {showTranslation ? 'أخفِ الترجمة' : 'أظهر الترجمة'}
                   </button>
                 )}
               </div>
@@ -296,7 +296,7 @@ const StoryPlayer = () => {
                           disabled={isSaved || !user}
                           onClick={() => {
                             if (!user) {
-                              toast.error('سجّل دخولك عشان تحفظ الكلمات');
+                              toast.error('سجّل دخولك لتحفظ الكلمات');
                               return;
                             }
                             const { sentence_text, sentence_english } = extractSentenceForWord(
@@ -315,12 +315,12 @@ const StoryPlayer = () => {
                               {
                                 onSuccess: () => {
                                   setSavedWords(prev => new Set(prev).add(key));
-                                  toast.success('حفظناها في كلماتي');
+                                  toast.success('حُفظت في كلماتي');
                                 },
                                 onError: (err: any) => {
                                   if (err.message?.includes('موجودة')) {
                                     setSavedWords(prev => new Set(prev).add(key));
-                                    toast.info('موجودة عندك أصلاً');
+                                    toast.info('موجودة لديك من قبل');
                                   } else {
                                     toast.error('تعذّر الحفظ');
                                   }
@@ -356,7 +356,7 @@ const StoryPlayer = () => {
                 <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 mb-4">
                   <Trophy className="h-10 w-10 text-primary" />
                 </div>
-                <h2 className="text-xl font-bold mb-2">خلصت القصة!</h2>
+                <h2 className="text-xl font-bold mb-2">أنهيت القصة!</h2>
                 {currentScene.ending_message && (
                   <p className="text-muted-foreground mb-1">{currentScene.ending_message}</p>
                 )}
@@ -366,7 +366,7 @@ const StoryPlayer = () => {
                 <div className="flex gap-3 justify-center mt-6">
                   <Button variant="outline" onClick={handleRestart} className="gap-2">
                     <RotateCcw className="h-4 w-4" />
-                    العب مرة ثانية
+                    العب مرة أخرى
                   </Button>
                   <Button onClick={() => navigate('/stories')}>
                     قصص أكثر
@@ -377,7 +377,7 @@ const StoryPlayer = () => {
               /* Choices */
               <div className="space-y-3">
                 <p className="text-sm font-medium text-muted-foreground text-center mb-4">
-                  وش تسوي؟
+                  ماذا تفعل؟
                 </p>
                 {currentScene.choices.map((choice, idx) => (
                   <button
@@ -400,7 +400,7 @@ const StoryPlayer = () => {
           </div>
         ) : (
           <div className="text-center py-8">
-            <p className="text-muted-foreground">ما لقينا المشهد. يمكن في رابط مكسور بالقصة.</p>
+            <p className="text-muted-foreground">لم نجد المشهد. ربما يوجد رابط معطّل في القصة.</p>
             <Button variant="outline" className="mt-4" onClick={handleRestart}>
               <RotateCcw className="h-4 w-4 me-2" />
               ابدأ القصة من جديد

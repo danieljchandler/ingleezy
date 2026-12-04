@@ -47,7 +47,7 @@ describe("the Saved tab", () => {
     await waitFor(() =>
       expect(backend.db.reads.filter((read) => read.table === "saved_text_translations").length).toBeGreaterThan(0),
     );
-    expect(await screen.findByText("ما حفظت أي ترجمة بعد.")).toBeInTheDocument();
+    expect(await screen.findByText("لم تحفظ أي ترجمة بعد.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "ترجم شيئاً" })).toHaveAttribute("href", "/translate");
   });
 
@@ -68,7 +68,7 @@ describe("the Saved tab", () => {
     const { backend } = renderMode([row()]);
 
     fireEvent.click(await screen.findByRole("button", { name: "احذف الترجمة المحفوظة" }));
-    expect(await screen.findByText("نحذف هذي الترجمة؟")).toBeInTheDocument();
+    expect(await screen.findByText("هل تريد حذف هذه الترجمة؟")).toBeInTheDocument();
     expect(backend.db.rows("saved_text_translations")).toHaveLength(1);
 
     fireEvent.click(screen.getByRole("button", { name: "Delete" }));

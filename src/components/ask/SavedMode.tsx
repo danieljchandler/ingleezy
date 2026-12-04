@@ -40,7 +40,7 @@ const SavedMode = () => {
         sentence_english: word.sentenceEnglish || undefined,
       },
       {
-        onSuccess: () => toast.success("حفظناها في كلماتي!"),
+        onSuccess: () => toast.success("حُفظت في كلماتي!"),
         onError: () => toast.error("تعذّر الحفظ"),
       },
     );
@@ -57,7 +57,7 @@ const SavedMode = () => {
     try {
       await remove(id);
       if (active?.id === id) setActive(null);
-      toast.success("انحذفت");
+      toast.success("حُذفت");
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "تعذّر الحذف");
     } finally {
@@ -90,7 +90,7 @@ const SavedMode = () => {
               <Card>
                 <CardContent className="p-6 text-center space-y-3">
                   <p className="text-sm text-muted-foreground">
-                    ما حفظت أي ترجمة بعد.
+                    لم تحفظ أي ترجمة بعد.
                   </p>
                   <Button asChild size="sm">
                     <Link to="/translate">ترجم شيئاً</Link>
@@ -189,9 +189,9 @@ const SavedMode = () => {
       >
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>نحذف هذي الترجمة؟</AlertDialogTitle>
+            <AlertDialogTitle>هل تريد حذف هذه الترجمة؟</AlertDialogTitle>
             <AlertDialogDescription>
-              ما فيه تراجع.
+              لا يمكن التراجع عن ذلك.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

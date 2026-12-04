@@ -217,7 +217,7 @@ const InlineToken = ({
                   onClick={() => { onAddCompoundToVocab(); onCompoundOpenChange?.(false); }}
                   disabled={isCompoundInVocabSection}
                 >
-                  {isCompoundInVocabSection ? <><Check className="h-4 w-4 text-primary" />في قائمة المفردات</> : <><Plus className="h-4 w-4" />أضف لقائمة المفردات</>}
+                  {isCompoundInVocabSection ? <><Check className="h-4 w-4 text-primary" />في قائمة المفردات</> : <><Plus className="h-4 w-4" />أضف إلى قائمة المفردات</>}
                 </Button>
               )}
               {onSaveCompoundToMyWords && !isLoadingCompound && compoundGloss && (
@@ -289,7 +289,7 @@ const InlineToken = ({
             {!displayGloss && !isTranslating && (
               <div className="space-y-1">
                 <p className="text-xs text-muted-foreground italic">
-                  ما لقينا تعريف
+                  لم نجد تعريفاً
                 </p>
                 <Button
                   variant="outline"
@@ -724,7 +724,7 @@ interface TranscriptLineCardProps {
        {/* Selection hint */}
        {selectedIndices.length > 0 && (
          <p className="text-xs text-secondary/70 text-center mt-2 animate-pulse italic">
-           دوس على كلمة جارة تشوف الترجمة مجتمعة
+           اضغط على كلمة مجاورة لترى ترجمتهما معاً
          </p>
        )}
      </div>
@@ -954,12 +954,12 @@ export const LineByLineTranscript = ({
 
       {showFusha && fushaStatus === "loading" && (
         <p className="text-xs text-muted-foreground text-center">
-          نحوّل للفصحى…
+          جارٍ التحويل إلى الفصحى…
         </p>
       )}
       {showFusha && fushaStatus === "error" && (
         <div className="flex items-center justify-center gap-2">
-          <p className="text-xs text-muted-foreground">ما قدرنا نحوّل كل سطر للفصحى.</p>
+          <p className="text-xs text-muted-foreground">تعذّر تحويل كل الأسطر إلى الفصحى.</p>
           <Button variant="outline" size="sm" className="h-6 text-xs px-2" onClick={retryFusha}>
             أعد المحاولة
           </Button>

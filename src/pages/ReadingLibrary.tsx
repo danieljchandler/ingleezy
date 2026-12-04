@@ -143,8 +143,8 @@ const ReadingLibrary = () => {
         ) : (
           <EmptyState
             icon={BookOpen}
-            title="ما فيه قصص"
-            body="ارجع لنا قريباً، بننزل نصوصاً إنجليزية أصلية"
+            title="لا توجد قصص"
+            body="عد قريباً، فسننشر نصوصاً إنجليزية أصلية"
           />
         )}
       </div>

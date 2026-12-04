@@ -22,30 +22,15 @@ import { PAGE_HINTS } from "@/lib/pageHints";
 
 type Msg = { role: "user" | "assistant"; content: string };
 
-// Situations an Arabic speaker hits in an English-speaking country, phrased
-// the way each dialect's speaker would actually ask them.
-const GULF_SUGGESTIONS = [
-  "زميلي الأمريكي عزمني على عشاء في بيته، وش المفروض أجيب معي؟",
-  "كيف أعتذر بأدب عن دعوة بالإنجليزية بدون ما أجرح أحد؟",
-  "وش السالفة مع البقشيش في أمريكا؟ متى وكم أدفع؟",
-  "أول يوم لي في شركة بريطانية — كيف أسلم على الزملاء؟",
-  "جاري قال لي How are you ومشى! وش المفروض أرد؟",
-];
-
-const EGYPTIAN_SUGGESTIONS = [
-  "زميلي الأمريكي عزمني على عشا في بيته، أجيب إيه معايا؟",
-  "أعتذر إزاي بذوق عن عزومة بالإنجليزي من غير ما أزعّل حد؟",
-  "إيه حكاية البقشيش في أمريكا؟ أدفع إمتى وقد إيه؟",
-  "أول يوم ليا في شركة بريطانية — أسلّم على الزمايل إزاي؟",
-  "جاري قال لي How are you ومشي! أرد إيه؟",
-];
-
-const YEMENI_SUGGESTIONS = [
-  "زميلي الأمريكي عزمني على عشاء في بيته، ماذا آخذ معي؟",
-  "كيف أعتذر بأدب عن دعوة بالإنجليزية بدون ما أجرح أحد؟",
-  "ما قصة البقشيش في أمريكا؟ متى وكم أدفع؟",
-  "أول يوم لي في شركة بريطانية — كيف أسلم على الزملاء؟",
-  "جاري قال لي How are you ومشى! بماذا أرد؟",
+// Situations an Arabic speaker hits in an English-speaking country. Written
+// in simple MSA like the rest of the chrome (D2): the learner may still ask
+// in their own dialect, and the answer explains in it.
+const SUGGESTIONS = [
+  "دعاني زميلي الأمريكي إلى العشاء في بيته، ماذا يجب أن أحضر معي؟",
+  "كيف أعتذر بأدب عن دعوة بالإنجليزية دون أن أجرح أحداً؟",
+  "ما قصة البقشيش في أمريكا؟ متى أدفعه وكم؟",
+  "أول يوم لي في شركة بريطانية، كيف أسلّم على الزملاء؟",
+  "قال لي جاري How are you ومضى! بماذا كان يجب أن أرد؟",
 ];
 
 const MAX_HUMAN_REVIEWS_PER_MONTH = 5;
@@ -285,7 +270,7 @@ const CultureGuideMode = ({ initialQuery }: CultureGuideModeProps) => {
             <p className="text-xs text-muted-foreground font-medium mb-3">
               جرّب أن تسأل عن…
             </p>
-            {(activeDialect === 'Egyptian' ? EGYPTIAN_SUGGESTIONS : activeDialect === 'Yemeni' ? YEMENI_SUGGESTIONS : GULF_SUGGESTIONS).map((s, i) => (
+            {SUGGESTIONS.map((s, i) => (
               <button
                 key={i}
                 onClick={() => handleSend(s)}

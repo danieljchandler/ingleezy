@@ -46,11 +46,11 @@ const SKILL_ICONS: Record<string, typeof Brain> = {
 
 const CEFR_DESCRIPTIONS: Record<string, { label: string; desc: string }> = {
   A1: { label: "مبتدئ", desc: "تفهم وتستخدم عبارات يومية بسيطة وجمل قصيرة." },
-  A2: { label: "أساسي", desc: "تتواصل في المهام اليومية البسيطة وتقدر توصف نفسك." },
-  B1: { label: "متوسط", desc: "تتصرّف في أغلب مواقف السفر وتحكي عن تجاربك." },
-  B2: { label: "فوق المتوسط", desc: "تتكلم بطلاقة مع المتحدثين الأصليين وتفهم نصوصاً معقّدة." },
+  A2: { label: "أساسي", desc: "تتواصل في المهام اليومية البسيطة وتستطيع وصف نفسك." },
+  B1: { label: "متوسط", desc: "تتصرّف في أغلب مواقف السفر وتتحدث عن تجاربك." },
+  B2: { label: "فوق المتوسط", desc: "تتحدث بطلاقة مع المتحدثين الأصليين وتفهم نصوصاً معقّدة." },
   C1: { label: "متقدّم", desc: "تعبّر عن نفسك بطلاقة وتستخدم اللغة بمرونة اجتماعياً وأكاديمياً." },
-  C2: { label: "إتقان", desc: "تفهم كل شي تقريباً وتعبّر بعفوية ودقة." },
+  C2: { label: "إتقان", desc: "تفهم كل شيء تقريباً وتعبّر بعفوية ودقة." },
 };
 
 const TOTAL_QUESTIONS = 20;
@@ -92,11 +92,11 @@ export default function PlacementQuiz() {
         });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
-        if (!data?.questions?.length) throw new Error("ما وصلتنا أسئلة");
+        if (!data?.questions?.length) throw new Error("لم تصلنا أسئلة");
         return data.questions as Question[];
       } catch (e: any) {
         console.error("Failed to fetch questions:", e);
-        toast.error("تعذّر تحميل الأسئلة", { description: e.message || "جرّب مرة ثانية." });
+        toast.error("تعذّر تحميل الأسئلة", { description: e.message || "حاول مرة أخرى." });
         return null;
       } finally {
         setLoading(false);
@@ -241,7 +241,7 @@ export default function PlacementQuiz() {
                 اختبار تحديد المستوى
               </h1>
               <p className="text-muted-foreground leading-relaxed max-w-sm">
-                مهما كان مستواك في الإنجليزي، الاختبار يوصلك للمكان الصح ويوريك وين أنت بالضبط الحين.
+                مهما كان مستواك في الإنجليزية، يوصلك الاختبار إلى المكان الصحيح ويريك أين أنت بالضبط الآن.
               </p>
               <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mt-3">
                 ٢٠ سؤالاً تتأقلم مع إجاباتك لتحديد مستواك على مقياس CEFR، والشرح بالـ
@@ -288,7 +288,7 @@ export default function PlacementQuiz() {
               <div className="flex-1 flex items-center justify-center">
                 <div className="text-center space-y-3">
                   <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
-                  <p className="text-sm text-muted-foreground">نحمّل الأسئلة الجاية…</p>
+                  <p className="text-sm text-muted-foreground">جارٍ تحميل الأسئلة التالية…</p>
                 </div>
               </div>
             ) : currentQuestion ? (

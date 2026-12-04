@@ -36,7 +36,7 @@ export const MarkUnknownsToggle = ({ className }: Props) => {
       ) : (
         <>
           <BookmarkPlus className="h-3.5 w-3.5" />
-          علّم اللي ما تعرفه
+          علّم ما لا تعرفه
         </>
       )}
     </Button>

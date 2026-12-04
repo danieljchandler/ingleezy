@@ -41,7 +41,7 @@ export function showCapToastIfLimited(error: unknown, data: unknown): boolean {
         const body = (await (ctx as Response).clone().json()) as CapBody;
         showCapToast(body);
       } catch {
-        showCapToast({ message: "وصلت حدّك المجاني اليوم." });
+        showCapToast({ message: "بلغت حدّك المجاني اليوم." });
       }
     })();
     return true;
@@ -54,14 +54,14 @@ export function showCapToastIfLimited(error: unknown, data: unknown): boolean {
 }
 
 export function showCapToast(body: CapBody) {
-  toast.error("وصلت حدّك المجاني اليوم", {
+  toast.error("بلغت حدّك المجاني اليوم", {
     description:
       body.message ||
       (body.limit
-        ? `استخدمت ${body.limit} مرات مجانية اليوم. رقّي اشتراكك وخلّها بلا حدود.`
-        : "رقّي اشتراكك وخلّها بلا حدود."),
+        ? `استخدمت ${body.limit} مرات مجانية اليوم. رقِّ اشتراكك لتصبح بلا حدود.`
+        : "رقِّ اشتراكك لتصبح بلا حدود."),
     action: {
-      label: "رقّي اشتراكك",
+      label: "رقِّ اشتراكك",
       onClick: navigateToPricing,
     },
     duration: 8000,

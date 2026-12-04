@@ -126,7 +126,7 @@ export function FeedbackWidget() {
   const submit = async () => {
     const trimmed = message.trim();
     if (trimmed.length < 3) {
-      toast.error("اكتب شوي زيادة من فضلك.");
+      toast.error("اكتب تفاصيل أكثر من فضلك.");
       return;
     }
     setSubmitting(true);
@@ -143,7 +143,7 @@ export function FeedbackWidget() {
           screenshotPath = path;
         } catch (e) {
           console.error("Screenshot upload failed:", e);
-          toast.error("ما رُفعت الصورة — نرسل بدونها.");
+          toast.error("لم تُرفع الصورة، سنرسل بدونها.");
         }
       }
       const ctx = {
@@ -163,14 +163,14 @@ export function FeedbackWidget() {
         screenshot_url: screenshotPath,
       });
       if (error) throw error;
-      toast.success("شكراً — وصلتنا ملاحظتك!");
+      toast.success("شكراً، وصلتنا ملاحظتك!");
       setMessage("");
       setType("bug");
       setShot(null);
       setOpen(false);
     } catch (err) {
       console.error("Failed to send feedback:", err);
-      toast.error("ما وصلت الملاحظة. جرّب مرة ثانية.");
+      toast.error("لم تصل الملاحظة. حاول مرة أخرى.");
     } finally {
       setSubmitting(false);
     }
@@ -231,13 +231,13 @@ export function FeedbackWidget() {
 
             <div>
               <label htmlFor="fb-msg" className="text-sm font-medium block mb-2">
-                وش صار؟
+                ماذا حدث؟
               </label>
               <Textarea
                 id="fb-msg"
                 value={message}
                 onChange={(e) => setMessage(e.target.value.slice(0, 4000))}
-                placeholder="وش صار، وش توقّعت، وكيف نعيدها…"
+                placeholder="ماذا حدث، وماذا توقّعت، وكيف نكرّر المشكلة…"
                 rows={5}
                 autoFocus
               />
@@ -278,7 +278,7 @@ export function FeedbackWidget() {
                     </div>
                   ) : (
                     <div className="text-xs text-muted-foreground">
-                      ما التقطنا صورة. الأداة نفسها مخفية من اللقطة.
+                      لم نلتقط صورة. تُخفى الأداة نفسها من اللقطة.
                     </div>
                   )}
                   <Button

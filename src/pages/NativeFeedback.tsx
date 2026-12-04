@@ -80,10 +80,10 @@ const NativeFeedback = () => {
         body: { action: "submit", dialect: activeDialect, text },
       });
       if (error || data?.error) {
-        toast.error((data as { message?: string } | null)?.message ?? "ما وصل الطلب — جرّب مرة ثانية.");
+        toast.error((data as { message?: string } | null)?.message ?? "لم يصل الطلب، حاول مرة أخرى.");
         return;
       }
-      toast.success("أُرسل! بيرد عليك متحدث أصلي خلال ٤٨ ساعة تقريباً.");
+      toast.success("أُرسل! سيرد عليك متحدث أصلي خلال ٤٨ ساعة تقريباً.");
       setText("");
       void load();
     } finally {
@@ -98,7 +98,7 @@ const NativeFeedback = () => {
         body: { action: "purchase" },
       });
       if (error || !data?.url) {
-        toast.error("ما بدأت عملية الشراء — جرّب مرة ثانية.");
+        toast.error("لم تبدأ عملية الشراء، حاول مرة أخرى.");
         return;
       }
       window.open(data.url as string, "_blank");
@@ -133,7 +133,7 @@ const NativeFeedback = () => {
         <Textarea
           value={text}
           onChange={(e) => setText(e.target.value)}
-          placeholder="اكتب كم جملة بالإنجليزي…"
+          placeholder="اكتب بضع جمل بالإنجليزية…"
           dir="auto"
           rows={4}
           aria-label="نصّك"
@@ -152,8 +152,8 @@ const NativeFeedback = () => {
         {status !== null && status.balance < 1 && (
           <p className="text-xs text-muted-foreground">
             {status.purchase_enabled
-              ? "خلص رصيدك — خذ باقة فوق عشان تكمل."
-              : "أرصدة الملاحظات ما بعد نزلت للبيع — ارجع قريباً."}
+              ? "نفد رصيدك، اشترِ باقة من الأعلى لتتابع."
+              : "أرصدة الملاحظات غير متاحة للبيع بعد، عد قريباً."}
           </p>
         )}
       </div>

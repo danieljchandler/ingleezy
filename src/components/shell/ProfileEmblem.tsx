@@ -31,7 +31,7 @@ export function ProfileEmblem({
     <Link
       to="/me"
       data-tour="emblem"
-      aria-label={hasNews ? "حسابك — عندك جديد" : "حسابك"}
+      aria-label={hasNews ? "حسابك، لديك جديد" : "حسابك"}
       className={cn(
         "relative grid h-11 w-11 shrink-0 place-items-center rounded-full",
         "transition-transform active:scale-95",

@@ -182,8 +182,8 @@ const MyWords = () => {
       const found = Number((data as { resolved?: number } | null)?.resolved ?? 0);
       toast.success(
         found > 0
-          ? `لقينا عائلات لـ${found} ${found === 1 ? "كلمة" : "كلمات"}`
-          : "ما لقينا عائلات جديدة في هذي الدفعة",
+          ? `وجدنا عائلات لـ${found} ${found === 1 ? "كلمة" : "كلمات"}`
+          : "لم نجد عائلات جديدة في هذه الدفعة",
       );
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ["user-vocabulary"] }),
@@ -394,7 +394,7 @@ const MyWords = () => {
             >
               كيف أقول…؟
             </button>{" "}
-            عشان تتدرب عليها هنا.
+            لتتدرب عليها هنا.
           </div>
         ) : (
           <>
@@ -451,7 +451,7 @@ const MyWords = () => {
         <EmptyState
           icon={BookOpen}
           title="لا كلمات محفوظة بعد"
-          body="ابدأ درساً أو شاهد مقطعاً في اكتشف — المس أي كلمة إنجليزية عشان تحفظها هنا، وبعدين راجعها ببطاقات."
+          body="ابدأ درساً أو شاهد مقطعاً في اكتشف — المس أي كلمة إنجليزية لتحفظها هنا، ثم راجعها بالبطاقات."
           action={
             <div className="flex w-full max-w-sm flex-col gap-3 sm:flex-row">
               <Button className="h-11 flex-1" onClick={() => navigate("/learn")}>ابدأ درساً</Button>
@@ -626,7 +626,7 @@ const MyWords = () => {
                     onClick={() =>
                       setRootFilter(rootFilter === family.key ? null : family.key)
                     }
-                    title={`${family.words.length} كلمة من هذي العائلة`}
+                    title={`${family.words.length} كلمة من هذه العائلة`}
                     className={cn(
                       "px-2.5 py-1 rounded-full text-xs border transition-colors",
                       rootFilter === family.key
@@ -655,8 +655,8 @@ const MyWords = () => {
                 >
                   {backfilling && <Loader2 className="h-3 w-3 animate-spin" />}
                   {backfilling
-                    ? "ندوّر العائلات…"
-                    : `دوّر عائلات لـ${rootlessCount} ${rootOptions.length > 0 ? "كلمة إضافية" : "كلمة"}`}
+                    ? "جارٍ البحث عن العائلات…"
+                    : `ابحث عن عائلات لـ${rootlessCount} ${rootOptions.length > 0 ? "كلمة إضافية" : "كلمة"}`}
                 </button>
               )}
             </div>
@@ -704,10 +704,10 @@ const MyWords = () => {
       <AlertDialog open={confirmBackfill} onOpenChange={setConfirmBackfill}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>تبي ندوّر عائلات كلماتك؟</AlertDialogTitle>
+            <AlertDialogTitle>هل تريد البحث عن عائلات كلماتك؟</AlertDialogTitle>
             <AlertDialogDescription>
-              هذا يسأل الذكاء عن عائلة الكلمة لِما يصل إلى 120 كلمة ما لها عائلة بعد،
-              ويستهلك جزءاً من حصتك اليومية. كل كلمة تُسأل مرة وحدة بس.
+              يسأل هذا الإجراء الذكاء الاصطناعي عن عائلة الكلمة لما يصل إلى 120 كلمة ليست لها عائلة بعد،
+              ويستهلك جزءاً من حصتك اليومية. ويُسأل عن كل كلمة مرة واحدة فقط.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -715,7 +715,7 @@ const MyWords = () => {
             <AlertDialogAction
               onClick={(e) => { e.preventDefault(); setConfirmBackfill(false); findRoots(); }}
               disabled={backfilling}
-            >دوّر العائلات</AlertDialogAction>
+            >ابحث عن العائلات</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -725,7 +725,7 @@ const MyWords = () => {
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {selectedIds.size} card{selectedIds.size === 1 ? "" : "s"}?</AlertDialogTitle>
             <AlertDialogDescription>
-              هذا يحذف الكلمات المختارة وتقدّم مراجعتها نهائياً. ما فيه تراجع.
+              هذا يحذف الكلمات المختارة وتقدّم مراجعتها نهائياً. لا يمكن التراجع عن ذلك.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
@@ -812,7 +812,7 @@ const MyWords = () => {
                             const key = familyKey(word.word_family)!;
                             setRootFilter(rootFilter === key ? null : key);
                           }}
-                          title="أظهر كل كلماتك من هذي العائلة"
+                          title="أظهر كل كلماتك من هذه العائلة"
                           className="text-xs font-english text-muted-foreground bg-muted hover:bg-muted/70 hover:text-foreground px-1.5 py-0.5 rounded transition-colors"
                         >
                           {formatFamily(word.word_family)}

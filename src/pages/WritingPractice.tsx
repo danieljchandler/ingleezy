@@ -103,7 +103,7 @@ const WriteTab = () => {
     setBusy(false);
     if (error || !data?.review) {
       const message = (data as { message?: string } | null)?.message;
-      toast.error(message ?? "تعذّرت المراجعة — جرّب مرة ثانية.");
+      toast.error(message ?? "تعذّرت المراجعة — حاول مرة أخرى.");
       return;
     }
     setReview(data.review as WritingReview);
@@ -113,7 +113,7 @@ const WriteTab = () => {
     <div className="space-y-4">
       {promptLoading ? (
         <div className="flex items-center gap-2 rounded-3xl bg-card shadow-card p-4 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> نجيب لك شي ترد عليه…
+          <Loader2 className="h-4 w-4 animate-spin" /> نجلب لك رسالة لترد عليها…
         </div>
       ) : prompt ? (
         <div className="rounded-3xl bg-card shadow-card p-4">
@@ -129,12 +129,12 @@ const WriteTab = () => {
             className="mt-2 text-xs text-primary underline-offset-2 hover:underline"
             onClick={() => setShowGloss((s) => !s)}
           >
-            {showGloss ? "أخفِ الترجمة" : "ورّني الترجمة"}
+            {showGloss ? "أخفِ الترجمة" : "أظهر الترجمة"}
           </button>
         </div>
       ) : (
         <div className="rounded-3xl bg-card shadow-card p-4 text-sm text-muted-foreground">
-          ما قدرنا نجيب رسالة. اكتب أي شي بالإنجليزي تحت وبنصحّحه لك برضه.
+          تعذّر جلب رسالة. اكتب أي شيء بالإنجليزية في الأسفل وسنصحّحه لك على أي حال.
         </div>
       )}
 
@@ -144,7 +144,7 @@ const WriteTab = () => {
           lang="en"
           value={text}
           onChange={(e) => setText(e.target.value.slice(0, MAX_CHARS))}
-          placeholder="اكتب ردك بالإنجليزي هنا…"
+          placeholder="اكتب ردك بالإنجليزية هنا…"
           className="min-h-28 font-english text-lg"
           disabled={busy}
         />
@@ -173,7 +173,7 @@ const WriteTab = () => {
 
           {review.corrections.length === 0 ? (
             <p className="flex items-center gap-1.5 text-sm text-success">
-              <CheckCircle2 className="h-4 w-4" /> ما فيه شي نصلحه — كتابتك طبيعية.
+              <CheckCircle2 className="h-4 w-4" /> لا يوجد ما نصحّحه، فكتابتك طبيعية.
             </p>
           ) : (
             <ul className="space-y-2">
@@ -353,7 +353,7 @@ const SpellingTab = () => {
               <RefreshCw className="me-1 h-3.5 w-3.5" /> إعادة
             </Button>
             {stageIndex + 1 < SPELLING_STAGES.length && (
-              <Button size="sm" onClick={() => reset(stageIndex + 1)}>المرحلة الجاية</Button>
+              <Button size="sm" onClick={() => reset(stageIndex + 1)}>المرحلة التالية</Button>
             )}
           </div>
         </div>
@@ -380,10 +380,10 @@ const SpellingTab = () => {
             aria-label="اكتب الكلمة"
             className="font-english mt-4 w-full max-w-[240px] rounded-lg border-2 border-border bg-background px-4 py-2 text-center text-2xl tracking-wide outline-none focus:border-primary"
           />
-          <p className="mt-2 text-[11px] text-muted-foreground">اسمع الكلمة ثم اكتب تهجئتها.</p>
+          <p className="mt-2 text-[11px] text-muted-foreground">استمع إلى الكلمة ثم اكتب تهجئتها.</p>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">ما فيه تمرين لهذي المرحلة.</p>
+        <p className="text-sm text-muted-foreground">لا يوجد تمرين لهذه المرحلة.</p>
       )}
     </div>
   );

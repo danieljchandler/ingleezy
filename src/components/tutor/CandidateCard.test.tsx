@@ -262,13 +262,13 @@ describe("correcting it", () => {
     render({ classification: "ABSTRACT", image_enabled: true });
 
     // An illustration of "however" costs money and teaches nothing.
-    expect(screen.getByText(/الصورة قد ما تفيد/)).toBeInTheDocument();
+    expect(screen.getByText(/وقد لا تفيد الصورة/)).toBeInTheDocument();
   });
 
   it("says nothing about pictures for a word that has one turned off", () => {
     render({ classification: "ABSTRACT", image_enabled: false });
 
-    expect(screen.queryByText(/الصورة قد ما تفيد/)).toBeNull();
+    expect(screen.queryByText(/وقد لا تفيد الصورة/)).toBeNull();
   });
 });
 
