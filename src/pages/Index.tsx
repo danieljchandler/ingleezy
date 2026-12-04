@@ -25,7 +25,7 @@ import { LandingHero } from "@/components/LandingHero";
 import { Footer } from "@/components/Footer";
 
 /**
- * Today: the front door.
+ * Today: the daily plan at /today.
  *
  * One question to answer — what should I do now? — so the page is a greeting,
  * the streak, a three-step plan with one button, and a way to the tutor. It
@@ -34,7 +34,7 @@ import { Footer } from "@/components/Footer";
  * video card, six task rows, a cards-due banner, XP chips and weekly goals.
  * Nothing it did was lost: the queue is the plan (and its extras), the
  * dialect lives in Settings, sign-out in Settings, the sounds ring on the Talk
- * tab, and the clips feed in the library.
+ * tab, and the clips feed at /.
  *
  * The welcome copy greets in the learner's language without ornament. The
  * brand earns its appeal from the dialect in every label, not from heritage

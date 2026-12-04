@@ -23,8 +23,8 @@ const FAILURE_SIGNALS = [
   // make the sweep a crash detector for free: any unhandled rejection anywhere
   // on the page raises one of these toasts.
   /صار خطأ في الصفحة/,
-  /التطبيق وقف فجأة قبل شوي/,
-  /صار خطأ ما توقعناه/,
+  /توقّف التطبيق فجأة قبل قليل/,
+  /حدث خطأ غير متوقّع/,
 ];
 
 const NOT_FOUND = /ما لقينا هذي الصفحة/;

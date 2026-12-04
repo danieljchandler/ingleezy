@@ -16,7 +16,11 @@ describe("hintKeyForPath", () => {
     expect(hintKeyForPath("/review")).toBe("review");
     expect(hintKeyForPath("/grammar")).toBe("grammar-drills");
     expect(hintKeyForPath("/analytics")).toBe("learning-analytics");
-    expect(hintKeyForPath("/")).toBe("today");
+    expect(hintKeyForPath("/today")).toBe("today");
+    expect(hintKeyForPath("/today/story")).toBe("stories");
+    expect(hintKeyForPath("/feed")).toBe("feed");
+    expect(hintKeyForPath("/library")).toBe("library");
+    expect(hintKeyForPath("/")).toBe("feed");
   });
 
   it("matches param routes by prefix", () => {
@@ -32,7 +36,7 @@ describe("hintKeyForPath", () => {
   it("only points at hint keys that exist", () => {
     // A rename in pageHints.ts must break this test, not silently degrade
     // the assistant's fallback context.
-    const paths = ["/discover", "/review", "/review/my-words", "/grammar", "/", "/battles"];
+    const paths = ["/discover", "/review", "/review/my-words", "/grammar", "/", "/today", "/feed", "/library", "/battles"];
     for (const p of paths) {
       const key = hintKeyForPath(p);
       expect(key && PAGE_HINTS[key], `hint for ${p}`).toBeTruthy();

@@ -22,8 +22,8 @@ test.describe("signed out", () => {
     await stubSupabase(page);
     await page.goto("/");
 
-    // "/" is Today for a learner, but a stranger has no plan, no streak and no
-    // history to build one from — the landing page is the right first sight.
+    // "/" is the feed for a learner, but a stranger has no history to build
+    // one from — the landing page is the right first sight.
     await expect(page.getByRole("heading", { name: /إنجليزي محكي حقيقي/ })).toBeVisible();
   });
 });
@@ -32,17 +32,17 @@ test.describe("signed in — Today", () => {
   test("opens on the day's plan", async ({ page }) => {
     await signIn(page);
     await stubSupabase(page, { myWordsDue: 3 });
-    await page.goto("/");
+    await page.goto("/today");
 
     // The plan itself, with one button, not a dashboard of rings and rows.
     await expect(page.getByRole("heading", { name: "خطة اليوم" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^(ابدأ|كمّل): / })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(ابدأ|واصل): / })).toBeVisible();
   });
 
   test("the review step counts every deck and routes into the session", async ({ page }) => {
     await signIn(page);
     await stubSupabase(page, { curriculumDue: 2, myWordsDue: 3 });
-    await page.goto("/");
+    await page.goto("/today");
 
     // 2 curriculum + 3 saved words — the old banner used to show only one deck.
     const review = page.getByRole("button", { name: /^راجع 5 كلمات —/ });

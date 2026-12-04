@@ -1,14 +1,14 @@
 import { Link, useLocation } from "react-router-dom";
-import { Sun, BookOpen, MessageCircle, Layers, type LucideIcon } from "lucide-react";
+import { Play, BookOpen, MessageCircle, Layers, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Four tabs: what to do today, what to learn from, who to talk to, and what
+ * Four tabs: what to watch, what to learn from, who to talk to, and what
  * you have kept.
  *
- *   اليوم   — the daily plan. The app's front door.
- *   المكتبة — everything you learn *from*: clips, the four skills, stories,
- *             games. The video feed lives here now rather than at /.
+ *   المقاطع — the clips feed. The app's front door (Landing when signed out).
+ *   المكتبة — everything you learn *from*: the four skills, stories, games,
+ *             and the link to the Today daily plan (/today).
  *   تكلّم   — everything you *say*: the tutor, "how do I say…", pronunciation.
  *   كلماتي  — everything you *keep*: saved words and phrases, review, mistakes.
  *
@@ -19,7 +19,7 @@ import { cn } from "@/lib/utils";
  * 10px.
  *
  * Each slot owns a set of routes, so the tab stays lit on the pages it leads
- * to (the feed lights المكتبة, /pronunciation lights تكلّم).
+ * to (/pronunciation lights تكلّم, /library and /stories light المكتبة).
  *
  * Profile is absent on purpose: it lives in the emblem, top-start, where it
  * never moves.
@@ -35,13 +35,14 @@ interface Slot {
 }
 
 const SLOTS: Slot[] = [
-  { to: "/", label: "اليوم", icon: Sun, owns: ["/"], tourId: "nav-today" },
+  // tourId stays "nav-today" while OnboardingTour.tsx (outside this step's scope) queries it.
+  { to: "/", label: "المقاطع", icon: Play, owns: ["/", "/feed"], tourId: "nav-today" },
   {
     to: "/library",
     label: "المكتبة",
     icon: BookOpen,
     owns: [
-      "/library", "/feed", "/discover", "/listening", "/listen", "/reading",
+      "/library", "/discover", "/listening", "/listen", "/reading",
       "/reading-library", "/stories", "/write", "/vocab-games", "/souq-news",
       "/tutor-upload", "/curriculum", "/learn",
     ],

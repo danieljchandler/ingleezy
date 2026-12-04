@@ -48,11 +48,17 @@ test.describe("the library", () => {
     await expect(page.getByRole("link", { name: /مسار التعلّم/ })).toHaveCount(0);
   });
 
-  test("opens the clips feed from its first shelf", async ({ page }) => {
+  test("opens the clips feed from its shelf", async ({ page }) => {
     await page.getByRole("link", { name: /مقاطع لك/ }).click();
 
-    // The feed used to be the front door. It is a shelf now, one tap in.
-    await expect(page).toHaveURL(/\/feed$/);
+    // The feed is the front door now at /.
+    await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+  });
+
+  test("opens Today from the library", async ({ page }) => {
+    await page.getByRole("link", { name: /خطة اليوم/ }).click();
+
+    await expect(page).toHaveURL(/\/today$/);
   });
 
   test("keeps the old chooser address working", async ({ page }) => {

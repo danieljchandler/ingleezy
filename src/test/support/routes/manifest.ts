@@ -64,16 +64,16 @@ const GENERIC_ID = "12345678-0000-4000-8000-000000000000";
 
 export const ROUTES: RouteSpec[] = [
   // ── Redirects ──────────────────────────────────────────────────────────────
-  { path: "/index", gate: "public", redirectsTo: "/" },
+  { path: "/index", gate: "public", redirectsTo: "/today" },
+  { path: "/feed", gate: "public", redirectsTo: "/" },
 
   // ── Public shell ───────────────────────────────────────────────────────────
-  // "/" is Today for a signed-in learner and the landing page for a visitor,
-  // so it stays public. The four dock tabs are "/", /library, /talk and
-  // /my-words; the clips feed that used to be "/" moved to /feed, and the old
-  // addresses of Today and the chooser redirect.
-  { path: "/", gate: "public", boundary: "TodayRoute" },
-  { path: "/today", gate: "public", redirectsTo: "/" },
-  { path: "/feed", gate: "public", boundary: "FeedRoute" },
+  // "/" is the clips feed for a signed-in learner and the landing page for a
+  // visitor, so it stays public. Today's daily plan moved to /today. The four
+  // dock tabs are "/", /library, /talk and /my-words, and the old addresses of
+  // the feed, Today and the chooser redirect.
+  { path: "/", gate: "public", boundary: "HomeRoute" },
+  { path: "/today", gate: "public", boundary: "TodayRoute" },
   { path: "/library", gate: "public", boundary: "LibraryRoute" },
   { path: "/talk", gate: "public", boundary: "TalkRoute" },
   { path: "/choose", gate: "public", redirectsTo: "/library" },

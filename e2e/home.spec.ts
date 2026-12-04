@@ -20,15 +20,15 @@ import {
 import type { MemoryDb } from "../src/test/support/postgrest/store";
 
 /**
- * Today — the front door.
+ * Today — the daily plan at /today.
  *
- * Today is the only screen most learners see every day, and its job is to
- * answer one question: what should I do now? So it is a greeting, the streak, a
- * three-step plan with one button, and a way to the tutor. The plan is built
- * from the daily queue, which is assembled from independent sources (three SRS
- * decks, the set-phrase deck, the Discover feed, and localStorage completions),
- * and a task that is wrongly hidden is invisible — there is no error, no empty
- * state, nothing to notice. That is the failure mode these specs exist for.
+ * Today is the daily dashboard, and its job is to answer one question: what
+ * should I do now? So it is a greeting, the streak, a three-step plan with one
+ * button, and a way to the tutor. The plan is built from the daily queue,
+ * which is assembled from independent sources (three SRS decks, the set-phrase
+ * deck, the Discover feed, and localStorage completions), and a task that is
+ * wrongly hidden is invisible — there is no error, no empty state, nothing to
+ * notice. That is the failure mode these specs exist for.
  *
  * Completions live in localStorage keyed by local date, so they are asserted
  * through the UI and through the storage key rather than the database.
@@ -109,7 +109,7 @@ test.describe("the plan", () => {
 
   test("is three steps with its progress", async ({ page, db }) => {
     seedQuietDay(db);
-    await page.goto("/");
+    await page.goto("/today");
 
     await expect(page.getByRole("heading", { name: "خطة اليوم" })).toBeVisible();
     await expect(page.getByText(/· 0 من 3$/)).toBeVisible();
@@ -120,7 +120,7 @@ test.describe("the plan", () => {
 
   test("keeps the rest of the queue one tap away", async ({ page, db }) => {
     seedQuietDay(db);
-    await page.goto("/");
+    await page.goto("/today");
 
     // The news article has no precondition, so it is always available — it is
     // simply fourth in line. Hiding it would be how a learner loses it.
@@ -138,21 +138,21 @@ test.describe("the plan", () => {
     // The task used to count only the personal deck, so curriculum cards due
     // never appeared in the queue at all.
     await expect(async () => {
-      await page.goto("/");
+      await page.goto("/today");
       await expect(step(page, "راجع 3 كلمات")).toBeVisible();
     }).toPass();
   });
 
   test("says 'word' rather than 'words' for a single card", async ({ page, db }) => {
     seedDueCurriculum(db, 1);
-    await page.goto("/");
+    await page.goto("/today");
 
     await expect(step(page, "راجع كلمة واحدة")).toBeVisible();
   });
 
   test("leaves review out when no card is due and none was reviewed", async ({ page, db }) => {
     seedQuietDay(db);
-    await page.goto("/");
+    await page.goto("/today");
     await showExtras(page);
 
     await expect(page.getByText(/راجع .*(كلمة|كلمتين|كلمات)/)).toHaveCount(0);
@@ -161,7 +161,7 @@ test.describe("the plan", () => {
 
   test("leaves the clip out when the feed is empty", async ({ page, db }) => {
     seedQuietDay(db);
-    await page.goto("/");
+    await page.goto("/today");
 
     // Offering a video with nothing to watch sends the learner to an empty page.
     await expect(step(page, "شاهد فيديو اليوم")).toHaveCount(0);
@@ -170,7 +170,7 @@ test.describe("the plan", () => {
   test("leads with today's clip once the feed has one", async ({ page, db }) => {
     seedQuietDay(db);
     db.seed("discover_videos", [aDiscoverVideo({ id: videoId(0), dialect: "Gulf" })]);
-    await page.goto("/");
+    await page.goto("/today");
 
     // Watching real English is the app's core loop, so it is the plan's first
     // step, above the daily one-offs.
@@ -183,7 +183,7 @@ test.describe("the plan", () => {
     seedQuietDay(db);
     db.seed("discover_videos", [aDiscoverVideo({ id: videoId(0), dialect: "Gulf" })]);
     await completeTasks(page, "listening");
-    await page.goto("/");
+    await page.goto("/today");
 
     await expect(page.getByText(/· 1 من 3$/)).toBeVisible();
     await expect(page.getByRole("button", { name: /^مكتملة: شاهد فيديو اليوم/ })).toBeVisible();
@@ -191,7 +191,7 @@ test.describe("the plan", () => {
 
   test("offers due set phrases among the extras", async ({ page, db }) => {
     seedDuePhrases(db, 4);
-    await page.goto("/");
+    await page.goto("/today");
     await showExtras(page);
 
     await expect(step(page, "تدرّب على 4 عبارات")).toBeVisible();
@@ -200,7 +200,7 @@ test.describe("the plan", () => {
   test("remembers what was finished earlier today", async ({ page, db }) => {
     seedQuietDay(db);
     await completeTasks(page, "daily-challenge", "daily-story");
-    await page.goto("/");
+    await page.goto("/today");
 
     await expect(page.getByText(/· 2 من 3$/)).toBeVisible();
   });
@@ -208,7 +208,7 @@ test.describe("the plan", () => {
   test("congratulates a finished plan", async ({ page, db }) => {
     seedQuietDay(db);
     await completeTasks(page, "daily-challenge", "daily-story", "reading");
-    await page.goto("/");
+    await page.goto("/today");
 
     await expect(page.getByText("أتممت خطة اليوم")).toBeVisible();
   });
@@ -222,7 +222,7 @@ test.describe("starting a task", () => {
 
   test("the button starts the first step", async ({ page, db }) => {
     seedQuietDay(db);
-    await page.goto("/");
+    await page.goto("/today");
     await page.getByRole("button", { name: /^ابدأ: تحدي اليوم/ }).click();
 
     await expect(page).toHaveURL(/\/daily-challenge$/);
@@ -231,7 +231,7 @@ test.describe("starting a task", () => {
   test("the button moves on to the first unfinished step", async ({ page, db }) => {
     seedQuietDay(db);
     await completeTasks(page, "daily-challenge");
-    await page.goto("/");
+    await page.goto("/today");
     await page.getByRole("button", { name: /^واصل: قصة اليوم/ }).click();
 
     await expect(page).toHaveURL(/\/today\/story$/);
@@ -239,7 +239,7 @@ test.describe("starting a task", () => {
 
   test("an extra opens its page", async ({ page, db }) => {
     seedQuietDay(db);
-    await page.goto("/");
+    await page.goto("/today");
     await showExtras(page);
     await step(page, "مقال من أخبار السوق").click();
 
@@ -248,7 +248,7 @@ test.describe("starting a task", () => {
 
   test("the review step goes to the session that walks every deck", async ({ page, db }) => {
     seedDueCurriculum(db, 2);
-    await page.goto("/");
+    await page.goto("/today");
     await step(page, "راجع كلمتين").click();
 
     // "/review" rather than a single deck — otherwise cards due elsewhere are
@@ -259,7 +259,7 @@ test.describe("starting a task", () => {
   test("the clip step opens today's clip and completes on click", async ({ page, db }) => {
     seedQuietDay(db);
     db.seed("discover_videos", [aDiscoverVideo({ id: videoId(0), dialect: "Gulf" })]);
-    await page.goto("/");
+    await page.goto("/today");
     await step(page, "شاهد فيديو اليوم").click();
 
     // Straight to the clip, not the browse list: the point of "today's video"
@@ -277,7 +277,7 @@ test.describe("starting a task", () => {
     db,
   }) => {
     seedQuietDay(db);
-    await page.goto("/");
+    await page.goto("/today");
     await step(page, "اقرأ نصاً قصيراً").click();
     await expect(page).toHaveURL(/\/reading$/);
 
@@ -298,7 +298,7 @@ test.describe("the streak", () => {
     const today = new Date();
     const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     db.seed("review_streaks", [aReviewStreak({ current_streak: 4, last_review_date: key })]);
-    await page.goto("/");
+    await page.goto("/today");
 
     await expect(page.getByRole("region", { name: "سلسلة 4 أيام" })).toBeVisible();
     await expect(page.getByRole("list", { name: "آخر سبعة أيام" }).getByLabel("تم")).toHaveCount(4);
@@ -306,7 +306,7 @@ test.describe("the streak", () => {
 
   test("invites a learner with no run to start one", async ({ page, db }) => {
     db.seed("review_streaks", []);
-    await page.goto("/");
+    await page.goto("/today");
 
     await expect(page.getByText("ابدأ سلسلتك اليوم")).toBeVisible();
   });
@@ -317,7 +317,7 @@ test.describe("prompts on Today", () => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ placement_level: null, placement_level_gulf: null })]);
 
-    await page.goto("/");
+    await page.goto("/today");
     await expect(page.getByText(/اختبار تحديد المستوى/)).toBeVisible();
   });
 
@@ -329,7 +329,7 @@ test.describe("prompts on Today", () => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ placement_level_gulf: "B1" })]);
 
-    await page.goto("/");
+    await page.goto("/today");
     await expect(page.getByText(/اختبار تحديد المستوى/)).toHaveCount(0);
   });
 
@@ -340,7 +340,7 @@ test.describe("prompts on Today", () => {
       [aProfile({ placement_level: null, placement_level_egyptian: "C1", placement_level_gulf: null })],
     );
 
-    await page.goto("/");
+    await page.goto("/today");
     // Placement is per dialect deliberately: fluency in Egyptian says nothing
     // about Gulf, and treating it as equivalent mis-levels the whole feed.
     await expect(page.getByText(/اختبار تحديد المستوى/)).toBeVisible();
@@ -354,7 +354,7 @@ test.describe("prompts on Today", () => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ onboarding_completed: false })]);
 
-    await page.goto("/");
+    await page.goto("/today");
     await expect(page).toHaveURL(/\/onboarding$/);
   });
 
@@ -362,7 +362,7 @@ test.describe("prompts on Today", () => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ display_name: "Sara Ahmed", placement_level_gulf: "A2" })]);
 
-    await page.goto("/");
+    await page.goto("/today");
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/(صباح|مساء) الخير، Sara$/);
   });
 
@@ -370,7 +370,7 @@ test.describe("prompts on Today", () => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
 
-    await page.goto("/");
+    await page.goto("/today");
     await page.getByRole("link", { name: "كيف أقول…؟" }).click();
     await expect(page).toHaveURL(/\/how-do-i-say$/);
   });
@@ -387,12 +387,12 @@ test.describe("signed out", () => {
 });
 
 test.describe("the old address", () => {
-  test("/today lands on Today, for old bookmarks", async ({ page, signInAs, db }) => {
+  test("/index lands on Today, for old bookmarks", async ({ page, signInAs, db }) => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
 
-    await page.goto("/today");
-    await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+    await page.goto("/index");
+    await expect(page).toHaveURL(/\/today$/);
     await expect(page.getByRole("heading", { name: "خطة اليوم" })).toBeVisible();
   });
 });
@@ -406,7 +406,7 @@ test.describe("the header", () => {
     await signInAs("admin");
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
 
-    await page.goto("/");
+    await page.goto("/today");
     await expect(page.getByRole("button", { name: "الإدارة" })).toBeVisible();
   });
 
@@ -414,7 +414,7 @@ test.describe("the header", () => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
 
-    await page.goto("/");
+    await page.goto("/today");
     await expect(page.getByRole("button", { name: "الإدارة" })).toHaveCount(0);
   });
 
@@ -422,7 +422,7 @@ test.describe("the header", () => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
 
-    await page.goto("/");
+    await page.goto("/today");
     await page.getByRole("link", { name: /حسابك/ }).click();
     await expect(page).toHaveURL(/\/me$/);
   });
