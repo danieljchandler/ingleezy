@@ -120,7 +120,7 @@ const reportIn = (backend: SupabaseBackend) =>
   backend.db.lastWriteTo("beta_feedback")?.payload[0] as Record<string, unknown> | undefined;
 
 const write = (text: string) =>
-  fireEvent.change(screen.getByLabelText("وش صار؟"), { target: { value: text } });
+  fireEvent.change(screen.getByLabelText("ماذا حدث؟"), { target: { value: text } });
 
 const send = async () => {
   await act(async () => {
@@ -215,7 +215,7 @@ describe("opening it", () => {
 
     // A screenshot that will not render must not cost the tester their report.
     expect(toasts.error).toHaveBeenCalledWith("تعذّر التقاط الشاشة.");
-    expect(screen.getByText(/ما التقطنا صورة/)).toBeInTheDocument();
+    expect(screen.getByText(/لم نلتقط صورة/)).toBeInTheDocument();
   });
 });
 
@@ -350,7 +350,7 @@ describe("sending it", () => {
     // trade — the words are the part that matters.
     await waitFor(() => expect(reportIn(backend)).toBeTruthy());
     expect(reportIn(backend)!.screenshot_url).toBeNull();
-    expect(toasts.error).toHaveBeenCalledWith("ما رُفعت الصورة — نرسل بدونها.");
+    expect(toasts.error).toHaveBeenCalledWith("لم تُرفع الصورة، سنرسل بدونها.");
   });
 
   it("thanks the tester and clears the form", async () => {
@@ -359,7 +359,7 @@ describe("sending it", () => {
     write("the review deck froze after the third card");
     await send();
 
-    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("شكراً — وصلتنا ملاحظتك!"));
+    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("شكراً، وصلتنا ملاحظتك!"));
     await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
   });
 
@@ -371,9 +371,9 @@ describe("sending it", () => {
 
     // Retyping a bug report is how a tester stops reporting bugs.
     await waitFor(() =>
-      expect(toasts.error).toHaveBeenCalledWith("ما وصلت الملاحظة. جرّب مرة ثانية."),
+      expect(toasts.error).toHaveBeenCalledWith("لم تصل الملاحظة. حاول مرة أخرى."),
     );
-    expect(screen.getByLabelText("وش صار؟")).toHaveValue(
+    expect(screen.getByLabelText("ماذا حدث؟")).toHaveValue(
       "the review deck froze after the third card",
     );
   });

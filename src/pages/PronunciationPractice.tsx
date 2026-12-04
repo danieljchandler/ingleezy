@@ -498,7 +498,7 @@ const ShadowMode = ({ showEnglish, onScore }: ShadowModeProps) => {
         onNext={() => setIndex((i) => i + 1)}
       />
       <p className="text-center text-xs text-muted-foreground">
-        نصيحة: السماعات تحسّن التقييم، لأنها تمنع صوت المقطع من الوصول للمايك.
+        نصيحة: السماعات تحسّن التقييم، لأنها تمنع صوت المقطع من الوصول إلى الميكروفون.
       </p>
     </div>
   );

@@ -68,8 +68,8 @@ export const RootFamilySheet = ({
           </SheetTitle>
           <SheetDescription>
             {words.length === 1
-              ? "كلمة وحدة تعرفها من هذي العائلة"
-              : `${words.length} كلمات تعرفها من هذي العائلة`}
+              ? "كلمة واحدة تعرفها من هذه العائلة"
+              : `${words.length} كلمات تعرفها من هذه العائلة`}
           </SheetDescription>
         </SheetHeader>
 

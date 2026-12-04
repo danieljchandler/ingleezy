@@ -104,7 +104,7 @@ const SouqNews = () => {
 
   const saveWord = (word: { english: string; arabic: string; sentenceText?: string; sentenceEnglish?: string }) => {
     if (!user) {
-      toast.error("سجّل دخولك عشان تحفظ الكلمات");
+      toast.error("سجّل دخولك لتحفظ الكلمات");
       return;
     }
     addVocab.mutate(
@@ -116,7 +116,7 @@ const SouqNews = () => {
         sentence_english: word.sentenceEnglish || undefined,
       },
       {
-        onSuccess: () => toast.success("حفظناها في كلماتي!"),
+        onSuccess: () => toast.success("حُفظت في كلماتي!"),
         onError: () => toast.error("تعذّر الحفظ"),
       },
     );
@@ -137,7 +137,7 @@ const SouqNews = () => {
             <InfoHint {...PAGE_HINTS["souq-news"]} size="md" />
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            أخبار منطقتك اليوم، بإنجليزي سهل
+            أخبار منطقتك اليوم، بإنجليزية سهلة
           </p>
         </div>
         <div className="flex items-center gap-2 shrink-0">
@@ -165,10 +165,10 @@ const SouqNews = () => {
       ) : error ? (
         <EmptyState
           title="تعذّر تحميل الأخبار"
-          action={<Button onClick={() => refetch()}>جرّب مرة ثانية</Button>}
+          action={<Button onClick={() => refetch()}>حاول مرة أخرى</Button>}
         />
       ) : articles && articles.length === 0 ? (
-        <EmptyState icon={Newspaper} title="ما فيه أخبار اليوم" body="ارجع لنا بعدين!" />
+        <EmptyState icon={Newspaper} title="لا توجد أخبار اليوم" body="عد إلينا لاحقاً!" />
       ) : (
         <div className="space-y-4">
           {articles?.map((article, i) => {
@@ -216,7 +216,7 @@ const SouqNews = () => {
                   className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
                 >
                   {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                  {expanded ? "أخفِ العربي" : "ورّني العربي"}
+                  {expanded ? "أخفِ العربية" : "أظهر العربية"}
                 </button>
 
                 {expanded && (

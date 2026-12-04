@@ -134,7 +134,7 @@ export function TappableEnglishText({
                 <button
                   type="button"
                   onClick={() => void say(word)}
-                  aria-label="اسمع الكلمة"
+                  aria-label="استمع إلى الكلمة"
                   className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-colors hover:bg-tint-firoza"
                 >
                   <Volume2 className="h-[18px] w-[18px]" aria-hidden />
@@ -150,7 +150,7 @@ export function TappableEnglishText({
               ) : state?.translation ? (
                 <p dir="rtl" className="font-naskh text-xl leading-8">{state.translation}</p>
               ) : (
-                <p className="text-xs text-muted-foreground">ما فيه ترجمة.</p>
+                <p className="text-xs text-muted-foreground">لا توجد ترجمة.</p>
               )}
               {onSaveWord && (
                 <Button

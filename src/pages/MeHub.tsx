@@ -151,7 +151,7 @@ const MeHub = () => {
           today once it is kept, firoza for the rest. */}
       <section aria-labelledby="me-week" className="mb-3 rounded-[28px] bg-card p-[18px] shadow-card">
         <span className="inline-block rounded-full bg-tint-sage px-2.5 py-0.5 text-xs font-semibold leading-[18px] text-success-ink">
-          هالأسبوع
+          هذا الأسبوع
         </span>
         <p id="me-week" className="mt-1 font-display text-[56px] leading-[66px] tabular-nums">
           {activeDays}

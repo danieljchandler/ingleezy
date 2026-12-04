@@ -160,7 +160,7 @@ const App = () => {
               : "";
 
         toast.error("توقّف التطبيق فجأة قبل قليل", {
-          description: msg || "سجّلنا التفاصيل في الكونسول. جرّب مرة ثانية.",
+          description: msg || "سجّلنا التفاصيل في وحدة التحكم. حاول مرة أخرى.",
         });
         console.error("Recovered last crash:", parsed);
       }
@@ -201,8 +201,8 @@ const App = () => {
         meta: { kind: "window.error", filename: event.filename, lineno: event.lineno },
       });
       // Don't spam toasts for every error; but make crashes visible.
-      toast.error("صار خطأ في الصفحة", {
-        description: "سجّلنا الخطأ في الكونسول. جرّب مرة ثانية.",
+      toast.error("حدث خطأ في الصفحة", {
+        description: "سجّلنا الخطأ في وحدة التحكم. حاول مرة أخرى.",
       });
 
       event.preventDefault();

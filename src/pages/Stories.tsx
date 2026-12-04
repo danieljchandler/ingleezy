@@ -29,7 +29,7 @@ const Stories = () => {
         <div className="text-center mb-8">
           <Art name="book" eager className="mx-auto mb-1 h-32 w-32" />
           <h1 className="text-[28px] font-normal leading-[42px] font-heading mb-1 inline-flex items-center gap-2 justify-center">قصص تفاعلية <InfoHint {...PAGE_HINTS["stories"]} size="md" /></h1>
-          <p className="text-muted-foreground">اختر مغامرتك وتعلّم الإنجليزي داخل القصة</p>
+          <p className="text-muted-foreground">اختر مغامرتك وتعلّم الإنجليزية داخل القصة</p>
         </div>
 
         {isLoading ? (
@@ -76,7 +76,7 @@ const Stories = () => {
             ))}
           </div>
         ) : (
-          <EmptyState icon={BookOpen} title="ما فيه قصص بعد" body="ارجع لنا قريباً!" />
+          <EmptyState icon={BookOpen} title="لا توجد قصص بعد" body="عد إلينا قريباً!" />
         )}
       </div>
     </AppShell>

@@ -98,7 +98,7 @@ describe("recognising a cap hit", () => {
     expect(showCapToastIfLimited(error, null)).toBe(true);
     await vi.waitFor(() => expect(toastError).toHaveBeenCalled());
     expect(toastError.mock.calls[0][1]).toMatchObject({
-      description: expect.stringMatching(/وصلت حدّك المجاني اليوم/),
+      description: expect.stringMatching(/بلغت حدّك المجاني اليوم/),
     });
   });
 });
@@ -108,7 +108,7 @@ describe("the toast", () => {
     showCapToast(capBody({ message: "You've used today's 20 free drills." }));
 
     expect(toastError).toHaveBeenCalledWith(
-      "وصلت حدّك المجاني اليوم",
+      "بلغت حدّك المجاني اليوم",
       expect.objectContaining({ description: "You've used today's 20 free drills." }),
     );
   });
@@ -125,7 +125,7 @@ describe("the toast", () => {
     showCapToast({});
 
     expect(toastError.mock.calls[0][1]).toMatchObject({
-      description: expect.stringMatching(/رقّي اشتراكك/),
+      description: expect.stringMatching(/رقِّ اشتراكك/),
     });
   });
 
@@ -134,7 +134,7 @@ describe("the toast", () => {
     showCapToast(capBody());
 
     expect(toastError.mock.calls[0][1]).toMatchObject({
-      action: expect.objectContaining({ label: "رقّي اشتراكك" }),
+      action: expect.objectContaining({ label: "رقِّ اشتراكك" }),
     });
   });
 

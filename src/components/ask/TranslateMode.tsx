@@ -31,7 +31,7 @@ const EXAMPLES: { label: string; text: string }[] = [
     text: "Hey, long time no see! Wanna grab a coffee tomorrow morning? My treat.",
   },
   {
-    label: "إيميل",
+    label: "بريد إلكتروني",
     text: "Thanks for reaching out. I'll get back to you by the end of the week once I've had a chance to look into it.",
   },
 ];
@@ -66,7 +66,7 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
 
   const saveWord = (word: { english: string; arabic: string; sentenceText?: string; sentenceEnglish?: string }) => {
     if (!isAuthenticated) {
-      toast.error("سجّل دخولك عشان تحفظ الكلمات");
+      toast.error("سجّل دخولك لتحفظ الكلمات");
       return;
     }
     addVocab.mutate(
@@ -78,7 +78,7 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
         sentence_english: word.sentenceEnglish || undefined,
       },
       {
-        onSuccess: () => toast.success("حفظناها في كلماتي!"),
+        onSuccess: () => toast.success("حُفظت في كلماتي!"),
         onError: () => toast.error("تعذّر الحفظ"),
       },
     );
@@ -101,7 +101,7 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
       });
       if (row) {
         setSavedId(row.id);
-        toast.success("حفظناها — تلقاها في «الترجمات المحفوظة»");
+        toast.success("حُفظت، ستجدها في «الترجمات المحفوظة»");
       }
     } catch (e) {
       toast.error(e instanceof Error ? e.message : "تعذّر الحفظ");
@@ -116,7 +116,7 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
   const run = async (raw: string) => {
     const trimmed = raw.trim();
     if (!trimmed) {
-      toast.error("الصق نصاً إنجليزياً أول");
+      toast.error("الصق نصاً إنجليزياً أولاً");
       return;
     }
     if (trimmed.length > MAX_TEXT) {
@@ -220,7 +220,7 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
                   {loading ? (
                     <>
                       <Loader2 className="h-4 w-4 me-2 animate-spin" />
-                      نترجم…
+                      جارٍ الترجمة…
                     </>
                   ) : (
                     "ترجم"
@@ -263,7 +263,7 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
               </Badge>
               <p className="text-xs text-muted-foreground flex items-center gap-1">
                 <BookmarkPlus className="h-3.5 w-3.5" />
-                دوس على أي كلمة إنجليزية عشان تحفظها
+                اضغط على أي كلمة إنجليزية لتحفظها
               </p>
             </div>
 
@@ -306,7 +306,7 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
                   variant={savedId ? "secondary" : "default"}
                 >
                   {saving ? (
-                    <><Loader2 className="h-4 w-4 me-1 animate-spin" /> نحفظ…</>
+                    <><Loader2 className="h-4 w-4 me-1 animate-spin" /> جارٍ الحفظ…</>
                   ) : savedId ? (
                     <><Check className="h-4 w-4 me-1" /> محفوظة</>
                   ) : (
@@ -319,7 +319,7 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
                   </Link>
                 </Button>
                 <Button asChild variant="outline" size="sm">
-                  <Link to="/my-words">روح لكلماتي</Link>
+                  <Link to="/my-words">اذهب إلى كلماتي</Link>
                 </Button>
               </div>
             )}

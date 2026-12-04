@@ -169,7 +169,7 @@ export const TappableArabicText = ({
 
   const saveAsFlashcard = (arabic: string, english: string, transliteration?: string) => {
     if (!user) {
-      toast.error("سجّل دخولك عشان تحفظ البطاقات");
+      toast.error("سجّل دخولك لتحفظ البطاقات");
       return;
     }
     addVocab.mutate(
@@ -182,10 +182,10 @@ export const TappableArabicText = ({
         sentence_english: sentenceContext?.english || undefined,
       },
       {
-        onSuccess: () => toast.success("حفظناها في كلماتي!"),
+        onSuccess: () => toast.success("حُفظت في كلماتي!"),
         onError: (err: any) => {
           if (err?.message?.includes("duplicate")) {
-            toast.info("موجودة عندك أصلاً");
+            toast.info("موجودة لديك من قبل");
           } else {
             toast.error("تعذّر الحفظ");
           }
@@ -241,7 +241,7 @@ export const TappableArabicText = ({
     if (!phraseText) return;
     const english = phraseData?.translation;
     if (!english) {
-      toast.info("ترجمها أول، بعدين احفظها");
+      toast.info("ترجمها أولاً، ثم احفظها");
       return;
     }
     saveAsFlashcard(phraseText, english, phraseData?.enrichment?.transliteration);
@@ -295,7 +295,7 @@ export const TappableArabicText = ({
                 role="button"
                 tabIndex={0}
                 aria-pressed={marked}
-                aria-label={`${marked ? "شيل علامة" : "علّم"} «${cleanWord}» كغير معروفة`}
+                aria-label={`${marked ? "أزل علامة" : "علّم"} «${cleanWord}» كغير معروفة`}
                 onClick={toggleMark}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
@@ -399,7 +399,7 @@ export const TappableArabicText = ({
                     {wordData.enriching ? (
                       <div className="flex items-center gap-2 pt-1">
                         <Loader2 className="h-3 w-3 animate-spin text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground">نجيب الاستعمالات…</span>
+                        <span className="text-xs text-muted-foreground">جارٍ جلب الاستعمالات…</span>
                       </div>
                     ) : null}
 
@@ -465,7 +465,7 @@ export const TappableArabicText = ({
                         }}
                       >
                         <Link2 className="h-3 w-3 me-1" />
-                        اضمّها للكلمة الجارة
+                        اضمّها إلى الكلمة المجاورة
                       </Button>
                       <Button
                         variant="outline"
@@ -483,8 +483,8 @@ export const TappableArabicText = ({
                           <Sparkles className="h-3 w-3 me-1" />
                         )}
                         {wordData.samples && wordData.samples.length > 0
-                          ? "ولّد جمل جديدة"
-                          : "ولّد جمل أمثلة"}
+                          ? "ولّد جملاً جديدة"
+                          : "ولّد جملاً للأمثلة"}
                       </Button>
                     </div>
 

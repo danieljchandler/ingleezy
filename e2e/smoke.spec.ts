@@ -6,7 +6,7 @@ test.describe("signed out", () => {
     await stubSupabase(page);
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: /إنجليزي محكي حقيقي/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /إنجليزية محكية حقيقية/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /انضم للتجربة/ })).toBeVisible();
   });
 
@@ -24,7 +24,7 @@ test.describe("signed out", () => {
 
     // "/" is the feed for a learner, but a stranger has no history to build
     // one from — the landing page is the right first sight.
-    await expect(page.getByRole("heading", { name: /إنجليزي محكي حقيقي/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /إنجليزية محكية حقيقية/ })).toBeVisible();
   });
 });
 
@@ -86,7 +86,7 @@ test.describe("signed in — review session", () => {
 
     await expect(page.getByText("word 1")).toBeVisible();
     // Progress spans the whole day, not just the deck in front of you.
-    await expect(page.getByText(/المنهج · 1 \/ 2 مستحقة · 5 أخرى في مجموعات ثانية/)).toBeVisible();
+    await expect(page.getByText(/المنهج · 1 \/ 2 مستحقة · 5 أخرى في مجموعات أخرى/)).toBeVisible();
   });
 
   test("forwards past an empty deck into one that has cards", async ({ page }) => {

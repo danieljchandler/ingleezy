@@ -1,5 +1,5 @@
-import { readFileSync } from "node:fs";
-import { join } from "node:path";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { join, relative } from "node:path";
 import { describe, it, expect } from "vitest";
 import {
   LOADING_DECKS,
@@ -187,6 +187,44 @@ describe("shared chrome MSA register", () => {
     "جاية",
     "بس",
     "مرة ثانية",
+    // Added in step 6b.
+    "هذي",
+    "ليش",
+    "عطني",
+    "تبي",
+    "دوس",
+    "شوف",
+    "تشوف",
+    "شفت",
+    "شي",
+    "مو",
+    "بعدين",
+    "لين",
+    "خلص",
+    "خلصت",
+    "خلصنا",
+    "انحذفت",
+    "حفظناها",
+    "دوّر",
+    "ندوّر",
+    "نسوّي",
+    "وين",
+    "إزاي",
+    "ازاي",
+    "إمتى",
+    "امتى",
+    "عايز",
+    "تلقاها",
+    "يوديك",
+    "إحنا",
+    "احنا",
+    "إنت",
+    "المايك",
+    "بالإنجليزي",
+    "بالعربي",
+    "هالأسبوع",
+    "الجاي",
+    "الجاية",
   ];
 
   function stripComments(src: string, file: string): string {
@@ -195,6 +233,48 @@ describe("shared chrome MSA register", () => {
     }
     return src.replace(/\/\*[\s\S]*?\*\//g, "").replace(/^\s*\/\/.*$/gm, "");
   }
+
+  function findTells(text: string): string[] {
+    return COLLOQUIAL_TELLS.filter((tell) => {
+      const escaped = tell.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      const re = new RegExp(`(?<![\\u0600-\\u06FF])${escaped}(?![\\u0600-\\u06FF])`);
+      return re.test(text);
+    });
+  }
+
+  /**
+   * Step 6b: the same guard over every page and component. Admin screens are
+   * left out (they list dialect words as data), and so are tests.
+   */
+  const ALLOWED: Record<string, readonly string[]> = {
+    // "الحركات" here means vowel marks (harakat), which is plain MSA.
+    "src/components/settings/DisplayPrefsEditor.tsx": ["الحركات"],
+  };
+
+  function walk(dir: string): string[] {
+    return readdirSync(dir).flatMap((name) => {
+      const full = join(dir, name);
+      if (statSync(full).isDirectory()) return name === "admin" ? [] : walk(full);
+      return /\.tsx?$/.test(name) && !/\.test\.tsx?$/.test(name) ? [full] : [];
+    });
+  }
+
+  const UI_FILES = ["src/pages", "src/components"]
+    .flatMap((d) => walk(join(process.cwd(), d)))
+    .map((f) => relative(process.cwd(), f).split("\\").join("/"))
+    .filter((f) => !/Admin/.test(f))
+    .sort();
+
+  it("scans the page and component files", () => {
+    expect(UI_FILES.length).toBeGreaterThan(100);
+  });
+
+  it.each(UI_FILES)("%s contains no Gulf/Egyptian colloquial tells", (relPath) => {
+    const raw = readFileSync(join(process.cwd(), relPath), "utf8");
+    const allowed = ALLOWED[relPath] ?? [];
+    const hits = findTells(stripComments(raw, relPath)).filter((t) => !allowed.includes(t));
+    expect(hits).toEqual([]);
+  });
 
   it.each(CHROME_FILES)("%s contains no Gulf/Egyptian colloquial tells", (relPath) => {
     const raw = readFileSync(join(process.cwd(), relPath), "utf8");

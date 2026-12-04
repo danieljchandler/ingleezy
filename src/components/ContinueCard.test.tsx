@@ -93,7 +93,7 @@ function render({ entry, raw, resumable = null, activeDialect = "Gulf" }: Option
   return harness;
 }
 
-const card = () => screen.queryByRole("button", { name: /^كمّل / });
+const card = () => screen.queryByRole("button", { name: /^تابع / });
 
 describe("ContinueCard — with nothing to continue", () => {
   it("renders nothing at all", () => {
@@ -123,7 +123,7 @@ describe("ContinueCard — the local entry", () => {
   it("offers the thing the learner was last on", () => {
     render({ entry: anEntry() });
     expect(screen.getByText("The Merchant of Muscat")).toBeInTheDocument();
-    expect(screen.getByText("كمّل القصة")).toBeInTheDocument();
+    expect(screen.getByText("تابع القصة")).toBeInTheDocument();
   });
 
   it("says how long ago it was", () => {
@@ -132,9 +132,9 @@ describe("ContinueCard — the local entry", () => {
   });
 
   it.each([
-    ["story", "كمّل القصة"],
-    ["video", "كمّل الفيديو"],
-    ["lesson", "كمّل الدرس"],
+    ["story", "تابع القصة"],
+    ["video", "تابع الفيديو"],
+    ["lesson", "تابع الدرس"],
   ] as const)("labels a %s entry", (kind, label) => {
     render({ entry: anEntry({ kind }) });
     expect(screen.getByText(label)).toBeInTheDocument();
@@ -148,7 +148,7 @@ describe("ContinueCard — the local entry", () => {
   it("names both the kind and the title for a screen reader", () => {
     render({ entry: anEntry({ kind: "video", title: "Souq walkthrough" }) });
     expect(
-      screen.getByRole("button", { name: "كمّل الفيديو: Souq walkthrough" }),
+      screen.getByRole("button", { name: "تابع الفيديو: Souq walkthrough" }),
     ).toBeInTheDocument();
   });
 
@@ -186,7 +186,7 @@ describe("ContinueCard — falling back to the server", () => {
   it("offers the in-progress lesson when there is nothing stored locally", () => {
     render({ resumable: aResumable() });
     expect(screen.getByText("Ordering coffee")).toBeInTheDocument();
-    expect(screen.getByText("كمّل الدرس")).toBeInTheDocument();
+    expect(screen.getByText("تابع الدرس")).toBeInTheDocument();
   });
 
   it("routes to the lesson", () => {

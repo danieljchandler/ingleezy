@@ -122,7 +122,7 @@ describe("RequireSubscription — letting a subscriber through", () => {
 
   it("shows no paywall alongside the feature", async () => {
     await render({ feature: "transcribe", tier: "standard" });
-    expect(screen.queryByRole("link", { name: /شوف الباقات|سجّل حساب/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /اطّلع على الباقات|أنشئ حساباً/ })).not.toBeInTheDocument();
   });
 });
 
@@ -157,13 +157,13 @@ describe("RequireSubscription — holding a non-subscriber back", () => {
 
   it("says which plan would unlock a Standard feature", async () => {
     await render({ feature: "transcribe", tier: "free" });
-    expect(screen.getByText("اشترك في Standard أو All-In عشان تفتحها.")).toBeInTheDocument();
+    expect(screen.getByText("اشترك في Standard أو All-In لتفتحها.")).toBeInTheDocument();
   });
 
   it("says which plan would unlock an All-In feature", async () => {
     // Telling a Standard subscriber to "subscribe" would be wrong — they have.
     await render({ feature: "priority_ai", tier: "standard" });
-    expect(screen.getByText("رقّي لباقة All-In عشان تفتحها.")).toBeInTheDocument();
+    expect(screen.getByText("رقِّ اشتراكك إلى باقة All-In لتفتحها.")).toBeInTheDocument();
   });
 
   it("marks an All-In feature with the crown", async () => {
@@ -178,14 +178,14 @@ describe("RequireSubscription — holding a non-subscriber back", () => {
 
   it("offers the way to the plans", async () => {
     await render({ feature: "transcribe", tier: "free" });
-    expect(screen.getByRole("link", { name: "شوف الباقات" })).toHaveAttribute("href", "/pricing");
+    expect(screen.getByRole("link", { name: "اطّلع على الباقات" })).toHaveAttribute("href", "/pricing");
   });
 
   it("asks a signed-out visitor to sign up instead", async () => {
-    // "شوف الباقات" implies an account to attach one to; a visitor needs the
+    // "اطّلع على الباقات" implies an account to attach one to; a visitor needs the
     // earlier step named.
     await render({ feature: "transcribe", tier: "free", persona: "anonymous" });
-    expect(screen.getByRole("link", { name: "سجّل حساب" })).toHaveAttribute("href", "/pricing");
+    expect(screen.getByRole("link", { name: "أنشئ حساباً" })).toHaveAttribute("href", "/pricing");
   });
 });
 

@@ -264,10 +264,10 @@ const HowDoISayMode = ({ initialQuery, onAnswered }: HowDoISayModeProps) => {
               <div>
                 <p className="text-sm font-medium text-foreground">ترجم عبارة</p>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  اكتب أي كلمة أو عبارة بالعربية — وسنعطيك أفضل طريقة لقولها بالإنجليزية.
+                  اكتب أي كلمة أو عبارة بالعربية وسنعطيك أفضل طريقة لقولها بالإنجليزية.
                 </p>
                 <p className="text-xs text-muted-foreground/60 italic mt-0.5">
-                  مثلاً: «تعبان مرة» · «نقدر نمشي الحين؟» · «شكراً جزيلاً»
+                  مثلاً: «أنا متعب جداً» · «هل يمكننا الذهاب الآن؟» · «شكراً جزيلاً»
                 </p>
               </div>
             </div>
@@ -281,7 +281,7 @@ const HowDoISayMode = ({ initialQuery, onAnswered }: HowDoISayModeProps) => {
                   اشرح السياق واسأل ماذا يجب أن تقول.
                 </p>
                 <p className="text-xs text-muted-foreground/60 italic mt-0.5">
-                  مثلاً: «أنا في مطعم وأبغى أطلب موية زيادة» · «أحتاج أعتذر بأدب عن دعوة زميل»
+                  مثلاً: «أنا في مطعم وأريد أن أطلب مزيداً من الماء» · «أحتاج أن أعتذر بأدب عن دعوة زميل»
                 </p>
               </div>
             </div>

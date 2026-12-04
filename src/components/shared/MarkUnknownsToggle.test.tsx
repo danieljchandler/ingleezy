@@ -39,7 +39,7 @@ const withMarked = (...words: string[]) => {
 describe("MarkUnknownsToggle — turning marking on", () => {
   it("invites the reader in", () => {
     render(<MarkUnknownsToggle />);
-    expect(button()).toHaveTextContent("علّم اللي ما تعرفه");
+    expect(button()).toHaveTextContent("علّم ما لا تعرفه");
   });
 
   it("turns marking on when tapped", () => {

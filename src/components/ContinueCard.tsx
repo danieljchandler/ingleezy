@@ -98,7 +98,7 @@ export const ContinueCard = () => {
     >
       <button
         onClick={() => navigate(resolved.route)}
-        aria-label={`كمّل ${label}: ${resolved.title}`}
+        aria-label={`تابع ${label}: ${resolved.title}`}
         className="flex-1 min-w-0 flex items-center gap-3 p-4 text-left active:scale-[0.99] transition-transform"
       >
         <div className="h-11 w-11 rounded-[14px] bg-tint-firoza flex items-center justify-center shrink-0">
@@ -107,7 +107,7 @@ export const ContinueCard = () => {
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-0.5">
             <span className="text-[11px] font-semibold text-primary dark:text-periwinkle">
-              كمّل {label}
+              تابع {label}
             </span>
             <span className="text-[10px] text-muted-foreground">
               · {formatRelativeTime(resolved.updatedAt)}

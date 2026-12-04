@@ -37,7 +37,7 @@ export const SHELVES: Surface[] = [
   { id: "stories", label: "قصص", latin: "Stories", to: "/stories", icon: "BookOpenText" },
   // Play: the word games, battles and the daily challenge, as tabs of one page.
   { id: "games", label: "ألعاب", latin: "Games", to: "/play", icon: "Gamepad2" },
-  { id: "upload", label: "ارفع مقطع", latin: "Upload", to: "/tutor-upload", icon: "Upload" },
+  { id: "upload", label: "ارفع مقطعاً", latin: "Upload", to: "/tutor-upload", icon: "Upload" },
 ];
 
 /**

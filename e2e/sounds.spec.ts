@@ -174,7 +174,7 @@ test.describe("a stop's mini-lesson", () => {
     await page.goto("/sounds/m");
     await expect(page.getByText("الخطوة 1 من 6")).toBeVisible();
 
-    await page.getByRole("button", { name: "تخطّي" }).click();
+    await page.getByRole("button", { name: "تخطَّ" }).click();
 
     await expect(page.getByText("الخطوة 2 من 6")).toBeVisible();
   });
@@ -190,13 +190,13 @@ test.describe("a stop's mini-lesson", () => {
     await page.getByRole("button", { name: "الخطوة 6: ميّز بينهما" }).click();
 
     await expect(page.getByText("الخطوة 6 من 6")).toBeVisible();
-    await expect(page.getByRole("button", { name: "تخطّي" })).toBeDisabled();
+    await expect(page.getByRole("button", { name: "تخطَّ" })).toBeDisabled();
   });
 
   test("jumps straight to a step from the dots", async ({ page }) => {
     await page.goto("/sounds/m");
 
-    await page.getByRole("button", { name: "الخطوة 4: كلمات عليه" }).click();
+    await page.getByRole("button", { name: "الخطوة 4: كلمات فيها الصوت" }).click();
 
     await expect(page.getByText("الخطوة 4 من 6")).toBeVisible();
   });

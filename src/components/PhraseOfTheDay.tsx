@@ -100,7 +100,7 @@ export const PhraseOfTheDay = () => {
           break;
         }
         if (res.data?.fallback) {
-          toast.error(res.data.message || "عبارة اليوم مو متوفرة الحين.");
+          toast.error(res.data.message || "عبارة اليوم غير متوفرة الآن.");
           lastErr = null;
           break;
         }
@@ -145,7 +145,7 @@ export const PhraseOfTheDay = () => {
 
   const handleSave = async () => {
     if (!isAuthenticated) {
-      toast.error("سجّل دخولك عشان تحفظ العبارات");
+      toast.error("سجّل دخولك لتحفظ العبارات");
       return;
     }
     if (!phrase) return;
@@ -158,7 +158,7 @@ export const PhraseOfTheDay = () => {
         source: "phrase-of-the-day",
       });
       setSaved(true);
-      toast.success("حفظناها في بطاقاتك");
+      toast.success("حُفظت في بطاقاتك");
     } catch (e: any) {
       toast.error(e.message || "تعذّر الحفظ");
     }
@@ -198,7 +198,7 @@ export const PhraseOfTheDay = () => {
 
       {loading && !phrase ? (
         <div className="py-8 text-center text-sm text-muted-foreground">
-          نجهّز عبارة اليوم…
+          جارٍ تجهيز عبارة اليوم…
         </div>
       ) : phrase ? (
         <div className="space-y-3 relative z-10">
@@ -209,11 +209,11 @@ export const PhraseOfTheDay = () => {
           ) : (
             <button
               onClick={() => setShowEnglish(true)}
-              aria-label="اكشف العبارة بالإنجليزي"
+              aria-label="اكشف العبارة بالإنجليزية"
               className="w-full py-3.5 rounded-2xl bg-gradient-next text-sm font-semibold text-foreground transition-transform active:scale-[0.99] flex items-center justify-center gap-2"
             >
               <Eye className="h-4 w-4" />
-              اضغط تشوف الإنجليزي
+              اضغط لترى الإنجليزية
             </button>
           )}
 
@@ -266,8 +266,8 @@ export const PhraseOfTheDay = () => {
                 size="sm"
                 variant="outline"
                 onClick={() => setShowEnglish(false)}
-                title="أخفِ الإنجليزي"
-                aria-label="أخفِ الإنجليزي"
+                title="أخفِ الإنجليزية"
+                aria-label="أخفِ الإنجليزية"
               >
                 <EyeOff className="h-4 w-4" />
               </Button>

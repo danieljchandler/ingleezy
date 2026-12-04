@@ -41,14 +41,14 @@ export function SavePhraseDialog({
 
   const save = () => {
     if (!arabic.trim() || !english.trim()) {
-      toast.error("لازم العبارة الإنجليزية ومعناها.");
+      toast.error("العبارة الإنجليزية ومعناها مطلوبان.");
       return;
     }
     addPhrase.mutate(
       { phrase_arabic: arabic.trim(), phrase_english: english.trim(), source: "ask-ai" },
       {
         onSuccess: () => {
-          toast.success("حفظناها في عباراتي");
+          toast.success("حُفظت في عباراتي");
           onOpenChange(false);
         },
         onError: (err) =>
@@ -68,7 +68,7 @@ export function SavePhraseDialog({
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="save-phrase-arabic">الإنجليزي</Label>
+            <Label htmlFor="save-phrase-arabic">الإنجليزية</Label>
             <Input
               id="save-phrase-arabic"
               dir="rtl"
@@ -78,12 +78,12 @@ export function SavePhraseDialog({
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="save-phrase-english">المعنى بالعربي</Label>
+            <Label htmlFor="save-phrase-english">المعنى بالعربية</Label>
             <Input
               id="save-phrase-english"
               value={english}
               onChange={(e) => setEnglish(e.target.value)}
-              placeholder="وش معناها؟"
+              placeholder="ما معناها؟"
             />
           </div>
         </div>

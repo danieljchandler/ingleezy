@@ -38,7 +38,7 @@ export function ReferralCard() {
       if (error || !data?.code) throw error ?? new Error("no code");
       setInfo(data as ReferralInfo);
     } catch {
-      toast.error("ما قدرنا نجيب كود الدعوة — جرّب بعد شوي.");
+      toast.error("تعذّر جلب رمز الدعوة، حاول بعد قليل.");
       setOpen(false);
     } finally {
       setLoading(false);
@@ -52,7 +52,7 @@ export function ReferralCard() {
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
-      toast.error("ما انقلب النسخ — اضغط مطوّلاً على الكود.");
+      toast.error("لم ينجح النسخ، اضغط مطوّلاً على الرمز.");
     }
   };
 
@@ -72,8 +72,8 @@ export function ReferralCard() {
 
   const shareText = (i: ReferralInfo) =>
     i.rewards_enabled
-      ? `أتعلم الإنجليزية على Ingleezy — انضم عبر كودي ${i.code} واحصل على شهرك الأول مجاناً: https://ingleezy.app/?ref=${i.code}`
-      : `أتعلم الإنجليزية على Ingleezy — انضم إليّ عبر كودي ${i.code}: https://ingleezy.app/?ref=${i.code}`;
+      ? `أتعلم الإنجليزية على Ingleezy — انضم عبر رمزي ${i.code} واحصل على شهرك الأول مجاناً: https://ingleezy.app/?ref=${i.code}`
+      : `أتعلم الإنجليزية على Ingleezy — انضم إليّ عبر رمزي ${i.code}: https://ingleezy.app/?ref=${i.code}`;
 
   const redeem = async () => {
     const code = redeemInput.trim();
@@ -86,14 +86,14 @@ export function ReferralCard() {
       if (error || data?.error) {
         const message =
           (data as { message?: string } | null)?.message ??
-          "ما قدرنا نفعّل هذا الكود.";
+          "تعذّر تفعيل هذا الرمز.";
         toast.error(message);
         return;
       }
       toast.success(
         info?.rewards_enabled
-          ? "قُبل الكود — خصم أول شهر بينطبق عند الدفع."
-          : "قُبل الكود!",
+          ? "قُبل الرمز، وسيُطبّق خصم الشهر الأول عند الدفع."
+          : "قُبل الرمز!",
       );
       setInfo((prev) => (prev ? { ...prev, redeemed: true } : prev));
       setRedeemInput("");
@@ -106,7 +106,7 @@ export function ReferralCard() {
     return (
       <Button variant="outline" className="w-full gap-2" onClick={load}>
         <Gift className="h-4 w-4" />
-        عزّم أصحابك
+        ادعُ أصدقاءك
       </Button>
     );
   }
@@ -116,7 +116,7 @@ export function ReferralCard() {
       <div className="flex items-center gap-2">
         <Gift className="h-4 w-4 text-primary" />
         <p className="text-sm font-semibold">
-          {info?.rewards_enabled ? "اهدِ شهراً واكسب شهراً" : "ادعُ أصحابك"}
+          {info?.rewards_enabled ? "اهدِ شهراً واكسب شهراً" : "ادعُ أصدقاءك"}
         </p>
       </div>
 
@@ -129,7 +129,7 @@ export function ReferralCard() {
           <p className="text-xs text-muted-foreground">
             {info.rewards_enabled
               ? "Friends who join with your code get their first month free — and when they subscribe, a month's credit lands on your account."
-              : "شارك كودك مع أصحابك اللي يتعلّمون إنجليزي."}
+              : "شارك رمزك مع أصدقائك الذين يتعلّمون الإنجليزية."}
           </p>
 
           <div className="flex items-center gap-2">
@@ -153,11 +153,11 @@ export function ReferralCard() {
           {!info.redeemed && (
             <div className="flex items-center gap-2 border-t border-border pt-3">
               <Input
-                placeholder="عندك كود؟ اكتبه هنا"
+                placeholder="لديك رمز دعوة؟ اكتبه هنا"
                 value={redeemInput}
                 onChange={(e) => setRedeemInput(e.target.value)}
                 className="h-8 text-sm"
-                aria-label="كود الدعوة"
+                aria-label="رمز الدعوة"
               />
               <Button size="sm" onClick={redeem} disabled={redeeming || !redeemInput.trim()}>
                 {redeeming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Redeem"}

@@ -102,7 +102,7 @@ export function LevelJourneyCard() {
           {stale ? (
             <>
               <p className="mb-2 text-xs text-muted-foreground">
-                آخر فحص قبل {daysSince} يوم. المستويات تتغيّر — شوف وينك الحين.
+                آخر فحص قبل {daysSince} يوم. المستويات تتغيّر، فاعرف أين أنت الآن.
               </p>
               <Button size="sm" onClick={() => navigate("/placement")}>
                 أعد تحديد مستواي

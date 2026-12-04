@@ -103,7 +103,7 @@ describe("supportLabel", () => {
   });
 
   it("says English on an Arabic video, whatever the dialect", () => {
-    expect(supportLabel("Gulf", "ar")).toBe("الترجمة بالإنجليزي");
+    expect(supportLabel("Gulf", "ar")).toBe("الترجمة بالإنجليزية");
   });
 
   it("says just translation for a dialect it cannot name", () => {

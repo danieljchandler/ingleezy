@@ -117,7 +117,7 @@ test.describe("an Arabic video", () => {
     const first = transcript(page).first();
     await expect(first).toContainText("شلونك اليوم؟");
     await expect(first).toContainText("How are you today?");
-    await expect(page.getByRole("switch", { name: "الترجمة بالإنجليزي" })).toBeVisible();
+    await expect(page.getByRole("switch", { name: "الترجمة بالإنجليزية" })).toBeVisible();
   });
 });
 

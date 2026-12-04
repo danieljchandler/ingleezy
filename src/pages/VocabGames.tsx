@@ -76,7 +76,7 @@ const WordMatchingGame = ({ words, onComplete }: { words: WordPair[]; onComplete
       <div className="grid grid-cols-2 gap-3">
         {/* English column — the anchor */}
         <div className="space-y-2">
-          <p className="text-xs font-semibold text-muted-foreground text-center mb-1">إنجليزي</p>
+          <p className="text-xs font-semibold text-muted-foreground text-center mb-1">الإنجليزية</p>
           {gameWords.map((w) => (
             <button
               key={w.id + "-en"}
@@ -321,7 +321,7 @@ const FillBlankGame = ({ words, onComplete }: { words: WordPair[]; onComplete: (
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && input.trim() && handleCheck()}
-              placeholder="اكتبها بالإنجليزي…"
+              placeholder="اكتبها بالإنجليزية…"
               className="w-full p-3 rounded-xl bg-muted border border-border text-center text-foreground text-lg focus:outline-none focus:ring-2 focus:ring-primary"
               autoFocus
             />
@@ -538,7 +538,7 @@ const VocabGames = () => {
                 <Gamepad2 className="h-12 w-12 text-muted-foreground/30 mx-auto" />
                 <p className="text-muted-foreground">تحتاج 6 كلمات على الأقل للعب</p>
                 <p className="text-sm text-muted-foreground/70">
-                  تعلّم شوية كلمات أول، وبعدين ارجع!
+                  تعلّم بعض الكلمات أولاً، ثم عد!
                 </p>
                 <Button variant="outline" onClick={() => navigate("/learn")}>
                   ابدأ التعلم

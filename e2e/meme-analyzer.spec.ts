@@ -118,10 +118,10 @@ test.describe("choosing something to analyse", () => {
     await chooseImage(page);
 
     // Worth knowing: the only control that clears the selection is
-    // "حلّل ميم ثاني", which renders with the *result*. Picking the
+    // "حلّل ميماً آخر", which renders with the *result*. Picking the
     // wrong image means analysing it — a paid vision call — before the page
     // will let you pick a different one.
-    await expect(page.getByRole("button", { name: "حلّل ميم ثاني" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "حلّل ميماً آخر" })).toHaveCount(0);
     await expect(page.getByText("أفلت الميم هنا أو اضغط للرفع")).toHaveCount(0);
   });
 
@@ -133,7 +133,7 @@ test.describe("choosing something to analyse", () => {
     await page.getByRole("button", { name: "حلّل الميم" }).click();
     await expect(page.getByText(/كره الصحيان بدري/)).toBeVisible();
 
-    await page.getByRole("button", { name: "حلّل ميم ثاني" }).click();
+    await page.getByRole("button", { name: "حلّل ميماً آخر" }).click();
 
     await expect(page.getByText("أفلت الميم هنا أو اضغط للرفع")).toBeVisible();
     await expect(page.getByText(/كره الصحيان بدري/)).toHaveCount(0);
@@ -281,7 +281,7 @@ test.describe("when it cannot explain the meme", () => {
     // `success: true` is not enough. A result with neither an explanation nor
     // a caption is a blank page dressed as an answer, and the learner is told
     // to try a clearer image rather than left looking at nothing.
-    await expect(page.getByText(/ما قدرنا نطلع أي نص إنجليزي/)).toBeVisible();
+    await expect(page.getByText(/تعذّر استخراج أي نص إنجليزي/)).toBeVisible();
   });
 
   test("accepts a result with only on-screen text", async ({ page, backend }) => {

@@ -519,7 +519,7 @@ const CreateChallengeDialog = ({
           <div className="bg-muted rounded-xl p-4 text-sm text-muted-foreground">
             <strong className="text-foreground">10 questions</strong> · <strong className="text-foreground">60 seconds</strong>
             <br />
-            جاوب على أسئلة الكلمات بأسرع ما تقدر. أعلى نتيجة تكسب!
+            أجب عن أسئلة الكلمات بأسرع ما يمكنك. صاحب أعلى نتيجة يفوز!
           </div>
         )}
 

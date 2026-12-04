@@ -393,8 +393,8 @@ const ReadingPractice = () => {
       console.error("Failed to load passage:", e);
       toast.error(
         e instanceof PassageTimeoutError
-          ? "الكاتب تأخّر. جرّب مرة ثانية."
-          : "ما قدرنا نكتب نصاً الحين. جرّب مرة ثانية.",
+          ? "الكاتب تأخّر. حاول مرة أخرى."
+          : "تعذّرت كتابة نص الآن. حاول مرة أخرى.",
       );
       setDifficulty(null);
       setMode("select");
@@ -431,7 +431,7 @@ const ReadingPractice = () => {
     transliteration?: string,
   ) => {
     if (!isAuthenticated) {
-      toast.error("سجّل دخولك عشان تحفظ البطاقات");
+      toast.error("سجّل دخولك لتحفظ البطاقات");
       return;
     }
     addVocab.mutate(
@@ -445,7 +445,7 @@ const ReadingPractice = () => {
         sentence_english: sentence?.english || undefined,
       },
       {
-        onSuccess: () => toast.success("حفظناها في كلماتي!"),
+        onSuccess: () => toast.success("حُفظت في كلماتي!"),
         onError: () => toast.error("تعذّر الحفظ"),
       }
     );
@@ -537,7 +537,7 @@ const ReadingPractice = () => {
       }
     } catch (e: any) {
       console.error("Q&A error:", e);
-      const errMsg = e?.message || "ما وصلنا جواب";
+      const errMsg = e?.message || "لم يصلنا جواب";
       toast.error(errMsg);
       // Remove the user message if we failed
       setQaMessages((prev) => prev.slice(0, -1));
@@ -567,7 +567,7 @@ const ReadingPractice = () => {
           <div className="text-center space-y-2">
             <Art name="book" eager className="mx-auto mb-1 h-32 w-32" />
             <h1 className="text-[28px] font-normal leading-[42px] text-foreground inline-flex items-center gap-2 justify-center">تمرين القراءة <InfoHint {...PAGE_HINTS["reading-practice"]} size="md" /></h1>
-            <p className="text-muted-foreground">اقرأ إنجليزي وتعلّم منه</p>
+            <p className="text-muted-foreground">اقرأ بالإنجليزية وتعلّم</p>
           </div>
 
           {/* Mode cards */}
@@ -601,9 +601,9 @@ const ReadingPractice = () => {
                   <MessageCircle className="h-6 w-6 text-primary" />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">اسأل أي شي</h3>
+                  <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">اسأل أي شيء</h3>
                   <p className="text-sm text-muted-foreground mt-0.5">
-                    اسأل عن أي موضوع وخذ الجواب بالإنجليزي مع شرح بلهجتك
+                    اسأل عن أي موضوع واحصل على الجواب بالإنجليزية مع شرح بلهجتك
                   </p>
                 </div>
                 <ChevronOpen className="h-5 w-5 text-muted-foreground mt-1 shrink-0" />
@@ -652,18 +652,18 @@ const ReadingPractice = () => {
                   <MessageCircle className="h-8 w-8 text-primary" />
                 </div>
                 <div>
-                  <h2 className="text-lg font-semibold text-foreground mb-1">اسأل أي شي</h2>
+                  <h2 className="text-lg font-semibold text-foreground mb-1">اسأل أي شيء</h2>
                   <p className="text-sm text-muted-foreground">
-                    اسأل عن أي موضوع والجواب يجيك بالإنجليزي. اضغط أي كلمة تشوف معناها!
+                    اسأل عن أي موضوع وسيصلك الجواب بالإنجليزية. اضغط أي كلمة لترى معناها!
                   </p>
                 </div>
                 {/* Suggestion chips */}
                 <div className="flex flex-wrap gap-2 justify-center max-w-sm">
                   {[
-                    "وش جو دبي هالأيام؟",
-                    "كلّمني عن القهوة العربية",
-                    "كيف الناس يسلّمون على بعض؟",
-                    "وش تاكلون بالفطور؟",
+                    "كيف الطقس في دبي هذه الأيام؟",
+                    "حدّثني عن القهوة العربية",
+                    "كيف يسلّم الناس بعضهم على بعض؟",
+                    "ماذا تأكلون في الفطور؟",
                   ].map((suggestion) => (
                     <button
                       key={suggestion}
@@ -687,7 +687,7 @@ const ReadingPractice = () => {
                   <div className="max-w-[95%] space-y-3">
                     {/* Arabic response lines */}
                     <div className="bg-card shadow-soft rounded-[22px] rounded-bl-md p-3 space-y-2">
-                      <p className="text-xs text-muted-foreground mb-1">اضغط الكلمة تشوف معناها • أيقونة العين للعربي</p>
+                      <p className="text-xs text-muted-foreground mb-1">اضغط الكلمة لترى معناها • أيقونة العين للعربية</p>
                       {msg.lines?.map((line, lineIdx) => {
                         const lineKey = `${msgIdx}-${lineIdx}`;
                         return (
@@ -755,7 +755,7 @@ const ReadingPractice = () => {
               <input
                 value={qaInput}
                 onChange={(e) => setQaInput(e.target.value)}
-                placeholder="اسأل أي شي…"
+                placeholder="اسأل أي شيء…"
                 className="flex-1 rounded-full border border-input bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 disabled={qaLoading}
               />
@@ -788,13 +788,13 @@ const ReadingPractice = () => {
           </div>
           <div className="space-y-2">
             <label htmlFor="custom-topic" className="text-sm font-medium text-muted-foreground">
-              اوصف الموقف (اختياري)
+              صف الموقف (اختياري)
             </label>
             <textarea
               id="custom-topic"
               value={customTopic}
               onChange={(e) => setCustomTopic(e.target.value)}
-              placeholder="مثلاً: تطلب قهوة في كافيه، تزور الدكتور، تتسوّق…"
+              placeholder="مثلاً: طلب قهوة في مقهى، زيارة الطبيب، التسوّق…"
               className="flex w-full rounded-2xl border border-input bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none min-h-[72px]"
               maxLength={200}
             />
@@ -860,7 +860,7 @@ const ReadingPractice = () => {
           <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
             <Check className="h-10 w-10 text-primary" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">خلّصت القراءة!</h1>
+          <h1 className="text-2xl font-bold text-foreground">أنهيت القراءة!</h1>
           <div className="text-4xl font-bold text-primary">{score}/{passage.questions.length}</div>
           <p className="text-muted-foreground">
             {score === passage.questions.length
@@ -874,7 +874,7 @@ const ReadingPractice = () => {
               <RotateCcw className="h-4 w-4 me-2" />
               نص جديد
             </Button>
-            <Button onClick={() => navigate("/")}>تمام</Button>
+            <Button onClick={() => navigate("/")}>حسناً</Button>
           </div>
         </div>
       </AppShell>
@@ -999,7 +999,7 @@ const ReadingPractice = () => {
             </div>
             {answers[currentQuestion] !== null && (
               <Button onClick={nextQuestion} className="w-full">
-                {currentQuestion < passage.questions.length - 1 ? "السؤال التالي" : "شوف النتيجة"}
+                {currentQuestion < passage.questions.length - 1 ? "السؤال التالي" : "اعرض النتيجة"}
                 <ChevronOpen className="h-4 w-4 ms-1" />
               </Button>
             )}

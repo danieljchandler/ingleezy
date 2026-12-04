@@ -119,7 +119,7 @@ test.describe("reading a story", () => {
     await page.goto(`/reading-library/${STORY}`);
     await expect(page.getByText("التجّار يوصلون بدري.").first()).toBeVisible();
 
-    await page.getByLabel("ورّني العربي").click();
+    await page.getByLabel("أظهر العربية").click();
 
     // The English stays — it is the text, and there is no toggle that removes
     // it. Only the scaffold can be switched off.
@@ -129,7 +129,7 @@ test.describe("reading a story", () => {
 
   test("keeps the English when the scaffold is off", async ({ page }) => {
     await page.goto(`/reading-library/${STORY}`);
-    await page.getByLabel("ورّني العربي").click();
+    await page.getByLabel("أظهر العربية").click();
 
     await expect(page.getByText("The market opens at dawn.").first()).toBeVisible();
   });
@@ -146,7 +146,7 @@ test.describe("reading a story", () => {
   test("says so when the story is gone", async ({ page }) => {
     await page.goto(`/reading-library/${storyId(9)}`);
 
-    await expect(page.getByText("ما لقينا القصة")).toBeVisible();
+    await expect(page.getByText("لم نجد القصة")).toBeVisible();
   });
 });
 

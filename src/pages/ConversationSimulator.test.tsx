@@ -149,7 +149,7 @@ async function renderPushToTalkChat() {
   fireEvent.click(await screen.findByRole("button", { name: "حديث حر" }));
 
   // Wait for the opening tutor reply to finish streaming so the mic button is enabled.
-  const micButton = await screen.findByRole("button", { name: "اضغط مطولاً وتكلّم" });
+  const micButton = await screen.findByRole("button", { name: "اضغط مطولاً وتحدّث" });
   await waitFor(() => expect(micButton).toBeEnabled());
 
   return { ...harness, micButton };
@@ -157,7 +157,7 @@ async function renderPushToTalkChat() {
 
 async function recordPushToTalk(micButton: HTMLElement) {
   fireEvent.pointerDown(micButton);
-  await screen.findByText("أسمعك… اترك الزر لما تخلص");
+  await screen.findByText("أستمع إليك… اترك الزر عندما تنتهي");
 
   await act(async () => {
     fireEvent.pointerUp(micButton);
@@ -240,7 +240,7 @@ describe("ConversationSimulator push-to-talk transcription", () => {
 
     await waitFor(() => expect(toastErrorSpy).toHaveBeenCalled());
     expect(toastErrorSpy).toHaveBeenCalledWith(
-      "وصلت حدّك المجاني اليوم",
+      "بلغت حدّك المجاني اليوم",
       expect.any(Object),
     );
     expect(streamChatMock).toHaveBeenCalledTimes(1); // Only the initial opener

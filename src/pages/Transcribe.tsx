@@ -310,7 +310,7 @@ const Transcribe = () => {
         const crashAge = Date.now() - new Date(unloadAt).getTime();
         if (crashAge < 10_000) {
           toast.error("أُعيد تحميل الصفحة أثناء الرفع", {
-            description: unloadPhase ? `آخر مرحلة: ${unloadPhase}` : "صار تحديث غير متوقّع للصفحة.",
+            description: unloadPhase ? `آخر مرحلة: ${unloadPhase}` : "حدث تحديث غير متوقّع للصفحة.",
           });
         }
       }
@@ -495,7 +495,7 @@ const Transcribe = () => {
       
       // Check if we got cached transcription data
       if (data?.cached && data?.transcriptionData) {
-        toast.success("استخدمنا تفريغاً مخزّناً!", {
+        toast.success("استُخدم تفريغ مخزّن!", {
           description: `Processed ${data.cacheAge ? Math.floor(data.cacheAge) : '?'} days ago • ${data.processingEngines?.length || 0} engines`,
           duration: 5000,
         });
@@ -507,7 +507,7 @@ const Transcribe = () => {
         return;
       }
       
-      if (!data?.audioBase64) throw new Error("ما لقينا ملف صوت");
+      if (!data?.audioBase64) throw new Error("لم نجد ملفاً صوتياً");
 
       // Convert base64 to File
       const binaryStr = atob(data.audioBase64);
@@ -900,7 +900,7 @@ const Transcribe = () => {
       setTranscriptResult(initialResult);
 
       const engineCount = enginesUsed.length;
-      const engineMsg = engineCount >= 4 ? "خلص التفريغ بأربعة محرّكات!" : engineCount >= 3 ? "خلص التفريغ بثلاثة محرّكات!" : engineCount === 2 ? "خلص التفريغ بمحرّكين!" : "خلص التفريغ!";
+      const engineMsg = engineCount >= 4 ? "اكتمل التفريغ بأربعة محرّكات!" : engineCount >= 3 ? "اكتمل التفريغ بثلاثة محرّكات!" : engineCount === 2 ? "اكتمل التفريغ بمحرّكين!" : "اكتمل التفريغ!";
       const onScreenMsg = onScreenText.length > 0 ? ` Detected ${onScreenText.length} on-screen text overlay${onScreenText.length === 1 ? '' : 's'}.` : '';
       toast.success(engineMsg, { description: `Analyzing with multi-LLM ensemble...${onScreenMsg}` });
 
@@ -947,7 +947,7 @@ const Transcribe = () => {
 
   const handleSaveClick = () => {
     if (!isAuthenticated) {
-      toast.error("سجّل الدخول أولاً", { description: "تحتاج حساباً عشان تحفظ التفريغات" });
+      toast.error("سجّل الدخول أولاً", { description: "تحتاج إلى حساب لتحفظ التفريغات" });
       return;
     }
     const defaultTitle = file?.name?.replace(/\.[^/.]+$/, "") || `Transcription ${new Date().toLocaleDateString('en-US')}`;
@@ -1005,7 +1005,7 @@ const Transcribe = () => {
   
   const handleSaveToMyWords = async (word: VocabItem) => {
     if (!isAuthenticated) {
-      toast.error("سجّل الدخول أولاً", { description: "تحتاج حساباً عشان تحفظ الكلمات" });
+      toast.error("سجّل الدخول أولاً", { description: "تحتاج إلى حساب لتحفظ الكلمات" });
       return;
     }
     if (savedWords.has(word.arabic)) { toast.info("الكلمة محفوظة من قبل"); return; }
@@ -1110,8 +1110,8 @@ const Transcribe = () => {
             </h1>
             <p className="text-muted-foreground">
               {isAdmin
-                ? "ارفع ملف صوت أو فيديو، أو الصق رابطاً من يوتيوب أو السوشال ميديا"
-                : "ارفع ملف صوت عشان نفرّغه"}
+                ? "ارفع ملف صوت أو فيديو، أو الصق رابطاً من يوتيوب أو وسائل التواصل الاجتماعي"
+                : "ارفع ملفاً صوتياً لنفرّغه"}
             </p>
           </div>
         </div>

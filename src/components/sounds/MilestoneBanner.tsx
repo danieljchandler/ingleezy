@@ -98,7 +98,7 @@ export const MilestoneBanner = ({ masteredCount }: Props) => {
           <p className="text-xs text-primary/75">
             {active === ENGLISH_SOUNDS.length
               ? "أنهيت رحلة الأصوات كاملة"
-              : "استمر — الرحلة مكمّلة."}
+              : "استمر، فالرحلة مستمرة."}
           </p>
         </div>
         <button

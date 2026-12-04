@@ -50,7 +50,7 @@ export const GenerateImageDialog = ({ word, open, onOpenChange, onImageSaved }: 
       if (showCapToastIfLimited(error, data)) return;
       if (error) throw error;
       if (data?.fallback || !data?.imageUrl) {
-        throw new Error(data?.message || "توليد الصور مو متاح الحين. جرّب مرة ثانية.");
+        throw new Error(data?.message || "توليد الصور غير متاح الآن. حاول مرة أخرى.");
       }
 
       const urlWithCacheBust = `${data.imageUrl}?t=${Date.now()}`;
@@ -60,7 +60,7 @@ export const GenerateImageDialog = ({ word, open, onOpenChange, onImageSaved }: 
       }
 
       setPreviewUrl(urlWithCacheBust);
-      toast.success("جهزت الصورة!");
+      toast.success("الصورة جاهزة!");
     } catch (err: any) {
       console.error("Image generation failed:", err);
       toast.error(err.message || "تعذّر توليد الصورة");
@@ -116,7 +116,7 @@ export const GenerateImageDialog = ({ word, open, onOpenChange, onImageSaved }: 
             <div className="flex items-center justify-between gap-2">
               <label className="text-sm font-medium flex items-center gap-1.5">
                 <Lock className="h-3.5 w-3.5 text-primary" />
-                ثبّت ستايلي
+                ثبّت أسلوبي
               </label>
               <Switch
                 checked={styleLock.enabled}
@@ -132,7 +132,7 @@ export const GenerateImageDialog = ({ word, open, onOpenChange, onImageSaved }: 
                   rows={2}
                   disabled={isGenerating}
                   className="text-xs"
-                  placeholder="ستايلك الخاص (الإضاءة، الجو، الخلفية…)"
+                  placeholder="أسلوبك الخاص (الإضاءة، الأجواء، الخلفية…)"
                 />
                 <div className="flex items-center justify-between text-[11px] text-muted-foreground">
                   <span>Seed: <code className="font-mono">{styleLock.seed}</code></span>
@@ -150,7 +150,7 @@ export const GenerateImageDialog = ({ word, open, onOpenChange, onImageSaved }: 
             )}
             {!styleLock.enabled && (
               <p className="text-[11px] text-muted-foreground">
-                خلّي شكل كل بطاقاتك متناسق.
+                اجعل شكل بطاقاتك كلها متناسقاً.
               </p>
             )}
           </div>
@@ -163,12 +163,12 @@ export const GenerateImageDialog = ({ word, open, onOpenChange, onImageSaved }: 
             {isGenerating ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                نولّد…
+                جارٍ التوليد…
               </>
             ) : currentImage ? (
               <>
                 <RefreshCw className="h-4 w-4" />
-                ولّد صورة ثانية
+                ولّد صورة أخرى
               </>
             ) : (
               <>

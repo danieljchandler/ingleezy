@@ -91,7 +91,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
         const msg = err instanceof Error ? err.message : String(err);
         console.error("[SentencePractice] failed:", err);
         setError(msg);
-        toast.error("تعذّر جلب الملاحظات — جرّب مرة ثانية");
+        toast.error("تعذّر جلب الملاحظات — حاول مرة أخرى");
       } finally {
         setLoading(false);
       }
@@ -108,7 +108,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
       onComplete: (blob, reason) => {
         if (!activeRef.current) return;
         if (!blob || reason === "no-audio") {
-          setError("ما سمعنا شي — جرّب مرة ثانية بصوت أعلى.");
+          setError("لم نسمع شيئاً، حاول مرة أخرى بصوت أعلى.");
           return;
         }
         submitAudio(blob);
@@ -142,7 +142,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
           <div className="rounded-3xl bg-card shadow-card p-6 text-center">
             {permissionDenied ? (
               <p className="text-sm text-destructive">
-                المايك مرفوض. فعّله من إعدادات المتصفح.
+                الوصول إلى الميكروفون مرفوض. فعّله من إعدادات المتصفح.
               </p>
             ) : (
               <>
@@ -150,7 +150,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                 {!isRecording && !loading && (
                   <Button onClick={beginRecord} size="lg" className="gap-2">
                     <Mic className="h-5 w-5" />
-                    {feedback || error ? "جرّب مرة ثانية" : "ابدأ التسجيل"}
+                    {feedback || error ? "حاول مرة أخرى" : "ابدأ التسجيل"}
                   </Button>
                 )}
                 {isRecording && (
@@ -162,13 +162,13 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                 {loading && (
                   <div className="flex items-center justify-center gap-2 text-muted-foreground">
                     <Loader2 className="h-5 w-5 animate-spin" />
-                    <span className="text-sm">نسمعك ونجهّز الملاحظات…</span>
+                    <span className="text-sm">نستمع إليك ونجهّز الملاحظات…</span>
                   </div>
                 )}
                 <p className="mt-3 text-xs text-muted-foreground">
                   {isRecording
-                    ? "نسجّل — يوقف تلقائياً بعد سكتة قصيرة."
-                    : "يسجّل لين ١٥ ثانية."}
+                    ? "جارٍ التسجيل، ويتوقف تلقائياً بعد صمت قصير."
+                    : "يسجّل حتى ١٥ ثانية."}
                 </p>
               </>
             )}
@@ -190,7 +190,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                   {feedback.transcript && (
                     <div>
                       <p className="text-[11px] font-semibold text-muted-foreground mb-1">
-                        اللي قلته
+                        ما قلته
                       </p>
                       <p className="font-english text-lg leading-relaxed">{feedback.transcript}</p>
                     </div>
@@ -224,7 +224,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                   {feedback.natural_rewrite && (
                     <div className="rounded-2xl bg-muted p-3">
                       <p className="text-[11px] font-semibold text-muted-foreground mb-1">
-                        أطبع منها
+                        أكثر طبيعية
                       </p>
                       <p className="font-english text-lg leading-relaxed">
                         {feedback.natural_rewrite}
@@ -241,7 +241,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                     <div className="rounded-lg border border-accent/40 bg-accent/5 p-3">
                       <p className="text-[11px] font-semibold text-muted-foreground mb-1.5 flex items-center gap-1">
                         <Lightbulb className="h-3.5 w-3.5 text-accent" />
-                        من العربي للإنجليزي
+                        من العربية إلى الإنجليزية
                       </p>
                       <ul className="space-y-1.5 text-sm">
                         {feedback.interference_notes.map((note, i) => (
@@ -261,7 +261,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                   {feedback.alternatives && feedback.alternatives.length > 0 && (
                     <div>
                       <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">
-                        طرق ثانية تقولها فيها
+                        طرق أخرى لقولها
                       </p>
                       <div className="space-y-2">
                         {feedback.alternatives.map((alt, i) => (
@@ -300,7 +300,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                   <div className="pt-2">
                     <Button variant="ghost" size="sm" onClick={beginRecord} className="gap-1.5">
                       <RefreshCw className="h-4 w-4" />
-                      جرّب جملة ثانية
+                      جرّب جملة أخرى
                     </Button>
                   </div>
                 </>

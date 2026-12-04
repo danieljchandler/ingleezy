@@ -1604,7 +1604,7 @@ const DiscoverVideo = () => {
   if (!video) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-muted-foreground">ما لقينا الفيديو</p>
+        <p className="text-muted-foreground">لم نجد الفيديو</p>
         <Button variant="outline" onClick={goBack}>رجوع</Button>
       </div>
     );
@@ -1853,7 +1853,7 @@ const DiscoverVideo = () => {
                   <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-2 text-sm">
                     <span>
                       <span className="block font-medium">فصحى</span>
-                      <span className="block text-xs text-muted-foreground">نفس الجملة بالعربي الفصيح</span>
+                      <span className="block text-xs text-muted-foreground">الجملة نفسها بالعربية الفصحى</span>
                     </span>
                     <Switch checked={showFusha} onCheckedChange={setShowFusha} aria-label="أظهر سطر الفصحى" />
                   </label>

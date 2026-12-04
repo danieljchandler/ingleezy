@@ -108,11 +108,11 @@ describe("QuizResults — the score", () => {
 
   it.each([
     [4, 4, "ممتاز! كامل الدرجة"],
-    [5, 4, "أحسنت! شغل حلو"],
-    [5, 3, "جيد! مجهود طيب"],
+    [5, 4, "أحسنت! عمل رائع"],
+    [5, 3, "جيد! جهد طيب"],
     [5, 2, "واصل التمرين!"],
-    [5, 1, "حاول مرة ثانية!"],
-    [5, 0, "حاول مرة ثانية!"],
+    [5, 1, "حاول مرة أخرى!"],
+    [5, 0, "حاول مرة أخرى!"],
   ])("praises %i of %i as expected", (total, correct, message) => {
     render(answers(total, correct));
     expect(screen.getByRole("heading", { name: message })).toBeInTheDocument();
@@ -120,12 +120,12 @@ describe("QuizResults — the score", () => {
 
   it("counts exactly 80% as the higher band", () => {
     render(answers(5, 4));
-    expect(screen.getByRole("heading", { name: "أحسنت! شغل حلو" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "أحسنت! عمل رائع" })).toBeInTheDocument();
   });
 
   it("counts exactly 60% as the higher band", () => {
     render(answers(5, 3));
-    expect(screen.getByRole("heading", { name: "جيد! مجهود طيب" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "جيد! جهد طيب" })).toBeInTheDocument();
   });
 
   it("gives the trophy its colour only from 80% up", () => {
@@ -146,7 +146,7 @@ describe("QuizResults — the score", () => {
     // first answer, told the learner they failed a quiz they never took.
     render([], 0);
     expect(screen.queryByText(/NaN/)).not.toBeInTheDocument();
-    expect(screen.getByRole("heading", { name: "ما فيه أسئلة تُحتسب" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "لا توجد أسئلة تُحتسب" })).toBeInTheDocument();
     expect(screen.getByText("0 / 0")).toBeInTheDocument();
   });
 
@@ -159,7 +159,7 @@ describe("QuizResults — the score", () => {
 
   it("still calls a genuine zero a failure", () => {
     render(answers(4, 0));
-    expect(screen.getByRole("heading", { name: "حاول مرة ثانية!" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "حاول مرة أخرى!" })).toBeInTheDocument();
     expect(screen.getByText("0% correct")).toBeInTheDocument();
   });
 });
@@ -230,13 +230,13 @@ describe("QuizResults — the answer review", () => {
 describe("QuizResults — what happens next", () => {
   it("offers another go at the same topic", () => {
     const { onRestart } = render(answers(3, 1));
-    fireEvent.click(screen.getByRole("button", { name: /جرّب مرة ثانية/ }));
+    fireEvent.click(screen.getByRole("button", { name: /حاول مرة أخرى/ }));
     expect(onRestart).toHaveBeenCalledTimes(1);
   });
 
   it("offers the way back to the topic list", () => {
     const { onHome } = render(answers(3, 1));
-    fireEvent.click(screen.getByRole("button", { name: /رجوع للمواضيع/ }));
+    fireEvent.click(screen.getByRole("button", { name: /العودة إلى المواضيع/ }));
     expect(onHome).toHaveBeenCalledTimes(1);
   });
 
@@ -244,13 +244,13 @@ describe("QuizResults — what happens next", () => {
     // Retrying is the thing a learner who just scored badly should find first.
     const { onRestart, onHome, ...rest } = render(answers(5, 1));
     const buttons = rest.container.querySelectorAll(".space-y-3 > button");
-    expect(buttons[0]).toHaveTextContent("جرّب مرة ثانية");
-    expect(buttons[1]).toHaveTextContent("رجوع للمواضيع");
+    expect(buttons[0]).toHaveTextContent("حاول مرة أخرى");
+    expect(buttons[1]).toHaveTextContent("العودة إلى المواضيع");
   });
 
   it("offers both even on a perfect score", () => {
     render(answers(4, 4));
-    expect(screen.getByRole("button", { name: /جرّب مرة ثانية/ })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /رجوع للمواضيع/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /حاول مرة أخرى/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /العودة إلى المواضيع/ })).toBeInTheDocument();
   });
 });

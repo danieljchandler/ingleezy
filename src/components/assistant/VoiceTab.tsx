@@ -39,9 +39,9 @@ export function VoiceTab() {
   if (!user && !authLoading) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
-        <p className="text-sm text-muted-foreground">سجّل دخولك عشان تكلّم المدرّب.</p>
+        <p className="text-sm text-muted-foreground">سجّل دخولك لتتحدث مع المدرّب.</p>
         <Button asChild size="sm">
-          <Link to="/auth">سجّل دخول</Link>
+          <Link to="/auth">سجّل الدخول</Link>
         </Button>
       </div>
     );
@@ -61,11 +61,11 @@ export function VoiceTab() {
         <Crown className="h-6 w-6 text-accent" />
         <p className="text-sm font-medium">المكالمة المباشرة ميزة مدفوعة</p>
         <p className="max-w-xs text-xs text-muted-foreground">
-          تكلّم إنجليزي مع المدرّب عن أي شي على شاشتك — محادثة حقيقية بدون كتابة، ويشرح لك
+          تحدّث بالإنجليزية مع المدرّب عن أي شيء على شاشتك، في محادثة حقيقية بلا كتابة، ويشرح لك
           بلهجتك. متوفرة في أي باقة مدفوعة.
         </p>
         <Button asChild size="sm">
-          <Link to="/pricing">شوف الباقات</Link>
+          <Link to="/pricing">اطّلع على الباقات</Link>
         </Button>
       </div>
     );
@@ -87,10 +87,10 @@ export function VoiceTab() {
         {turns.length === 0 ? (
           <p className="py-10 text-center text-xs text-muted-foreground">
             {live
-              ? "ابدأ تكلّم…"
+              ? "ابدأ الحديث…"
               : connecting
-              ? "نجهّز المكالمة…"
-              : "ابدأ مكالمة واسأل عن أي شي في الصفحة."}
+              ? "جارٍ تجهيز المكالمة…"
+              : "ابدأ مكالمة واسأل عن أي شيء في الصفحة."}
           </p>
         ) : (
           turns.map((t, i) => (
@@ -126,7 +126,7 @@ export function VoiceTab() {
                 size="icon"
                 onClick={() => setMuted(!muted)}
                 disabled={!live}
-                aria-label={muted ? "شغّل المايك" : "اكتم المايك"}
+                aria-label={muted ? "شغّل الميكروفون" : "اكتم الميكروفون"}
               >
                 {muted ? <MicOff className="h-5 w-5" /> : <Mic className="h-5 w-5" />}
               </Button>
@@ -160,12 +160,12 @@ export function VoiceTab() {
           {typeof remainingSeconds === "number" && (
             <>
               <span className={cn(remainingSeconds < 300 && "font-medium text-accent")}>
-                باقي لك {Math.floor(remainingSeconds / 60)} دقيقة هذا الشهر
+                تبقّى لك {Math.floor(remainingSeconds / 60)} دقيقة هذا الشهر
               </span>
               {" · "}
             </>
           )}
-          المدرّب يشوف اللي على شاشتك. الصوت عبر ChatGPT Realtime.
+          يرى المدرّب ما على شاشتك. الصوت عبر ChatGPT Realtime.
         </p>
       </div>
     </>

@@ -96,7 +96,7 @@ async function render({ dialect = "Gulf", owned = [], seed }: Options = {}) {
   return { ...harness, onOpenChange };
 }
 
-const topicBox = () => screen.getByPlaceholderText(/تطلب أكل في مطعم/);
+const topicBox = () => screen.getByPlaceholderText(/طلب الطعام في مطعم/);
 const generateButton = () => screen.getByRole("button", { name: /ولّد اقتراحات/ });
 
 const generate = async (topic = "ordering food") => {
@@ -115,7 +115,7 @@ describe("asking for suggestions", () => {
 
     // English words, described in Arabic — the chrome is the learner's
     // language, the content is what they came to learn.
-    expect(screen.getByText(/كلمات إنجليزية ما عندك منها/)).toBeInTheDocument();
+    expect(screen.getByText(/كلمات إنجليزية ليست لديك/)).toBeInTheDocument();
   });
 
   it("will not generate without a topic", async () => {
@@ -164,7 +164,7 @@ describe("asking for suggestions", () => {
 
     // A learner who owns everything on the topic needs to be told to pick
     // another one, not shown an empty list.
-    expect(toasts.error).toHaveBeenCalledWith("ما رجعت اقتراحات جديدة. جرّب موضوعاً ثانياً.");
+    expect(toasts.error).toHaveBeenCalledWith("لم تصل اقتراحات جديدة. جرّب موضوعاً آخر.");
   });
 
   it("reports a generation that failed", async () => {

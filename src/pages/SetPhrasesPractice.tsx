@@ -42,7 +42,7 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
   useEffect(() => {
     generate.mutate({ occasionId, length: 8 }, {
       onSuccess: (data) => {
-        if (!data.length) toast.error("ما فيه عبارات — اطلب من المشرف يضيف.");
+        if (!data.length) toast.error("لا توجد عبارات، اطلب من المشرف إضافتها.");
         setItems(data);
       },
       onError: (e: any) => toast.error(e.message || "تعذّر تحميل التمرين"),
@@ -95,7 +95,7 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
       mr.start();
       setRecording(true);
     } catch {
-      toast.error("ما سمحت بالمايك");
+      toast.error("لم تسمح باستخدام الميكروفون");
     }
   };
 
@@ -120,7 +120,7 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
     setAnswered(null);
     setShowChoices(false);
     if (idx + 1 >= items.length) {
-      toast.success("خلّصت الجلسة!");
+      toast.success("أنهيت الجلسة!");
       navigate("/set-phrases");
     } else {
       setIdx(idx + 1);
@@ -137,7 +137,7 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
   if (!current) {
     return (
       <AppShell compact>
-        <Card className="p-6 text-center text-sm text-muted-foreground">ما فيه عبارات جاهزة بعد.</Card>
+        <Card className="p-6 text-center text-sm text-muted-foreground">لا توجد عبارات جاهزة بعد.</Card>
       </AppShell>
     );
   }
@@ -173,7 +173,7 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
                   fully understood; the production is entirely in English. */}
               <p className="text-xs text-muted-foreground mb-2">الموقف:</p>
               <p className="text-base leading-relaxed font-arabic" dir="rtl">{current.prompt.arabic}</p>
-              <p className="text-xs text-muted-foreground mt-2">وش تقول بالإنجليزي؟</p>
+              <p className="text-xs text-muted-foreground mt-2">ماذا تقول بالإنجليزية؟</p>
             </div>
           )}
         </Card>
@@ -194,11 +194,11 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
               ) : recording ? (
                 <><MicOff className="h-5 w-5 me-2" /> ارفع إصبعك للإرسال</>
               ) : (
-                <><Mic className="h-5 w-5 me-2" /> اضغط مطوّلاً وتكلّم</>
+                <><Mic className="h-5 w-5 me-2" /> اضغط مطوّلاً وتحدّث</>
               )}
             </Button>
             <Button variant="outline" className="w-full" onClick={() => setShowChoices((s) => !s)}>
-              {showChoices ? "أخفِ الخيارات" : "ورّني الخيارات"}
+              {showChoices ? "أخفِ الخيارات" : "أظهر الخيارات"}
             </Button>
             {showChoices && (
               <div className="space-y-2">
@@ -220,7 +220,7 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
           <Card className={`p-4 space-y-3 ${answered.correct ? "border-success/40 bg-success/5" : "border-destructive/40 bg-destructive/5"}`}>
             <div className="flex items-center gap-2">
               {answered.correct ? <Check className="h-5 w-5 text-success" /> : <X className="h-5 w-5 text-destructive" />}
-              <span className="font-semibold">{answered.correct ? "صح!" : "مو بالضبط"}</span>
+              <span className="font-semibold">{answered.correct ? "صحيح!" : "ليس تماماً"}</span>
             </div>
             <div>
               <p className="text-xs text-muted-foreground">الجواب الصحيح:</p>
@@ -241,7 +241,7 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
             </div>
             {answered.mode === "voice" && answered.transcript !== undefined && (
               <div className="text-xs text-muted-foreground border-t pt-2">
-                <p>قلت: <span className="font-english">{answered.transcript || "(ما سمعنا شي)"}</span></p>
+                <p>قلت: <span className="font-english">{answered.transcript || "(لم نسمع شيئاً)"}</span></p>
                 <p>Match: {Math.round((answered.similarity ?? 0) * 100)}%</p>
               </div>
             )}

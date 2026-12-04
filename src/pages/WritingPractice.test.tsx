@@ -87,7 +87,7 @@ describe("WritingPractice — write tab", () => {
     mount();
     await screen.findByText(prompt.message_english);
 
-    fireEvent.change(screen.getByPlaceholderText("اكتب ردك بالإنجليزي هنا…"), {
+    fireEvent.change(screen.getByPlaceholderText("اكتب ردك بالإنجليزية هنا…"), {
       target: { value: "I go to market" },
     });
     fireEvent.click(screen.getByRole("button", { name: /صحّح لي/ }));

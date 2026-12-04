@@ -31,7 +31,7 @@ export const SessionMeta = ({ deckId, session, position, total, children }: Sess
   return (
     <>
       {deckLabel} · {position} / {total} مستحقة
-      {elsewhere > 0 && ` · ${elsewhere} أخرى في مجموعات ثانية`}
+      {elsewhere > 0 && ` · ${elsewhere} أخرى في مجموعات أخرى`}
       {children}
     </>
   );
