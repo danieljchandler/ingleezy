@@ -21,6 +21,12 @@ vi.mock("@/integrations/supabase/client", () => ({
         nextError.current = null;
         return { error: err };
       },
+      upsert: async (fields: Record<string, unknown>) => {
+        writes.push({ table, op: "upsert", fields });
+        const err = nextError.current;
+        nextError.current = null;
+        return { error: err };
+      },
     }),
     rpc: async (fn: string, args: unknown) => {
       rpcCalls.push({ fn, args });

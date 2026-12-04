@@ -187,6 +187,7 @@ const MyWordsReview = () => {
   const [lastAction, setLastAction] = useState<null | {
     cardId: string;
     cardType: CardType;
+    wasFirstSessionRating: boolean;
     taken: RatingTaken<DueCard>;
     snapshot: SavedWordSnapshot;
   }>(null);
@@ -194,6 +195,7 @@ const MyWordsReview = () => {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const fallbackAudioUrlRef = useRef<string | null>(null);
   const ratingInFlightRef = useRef(false);
+  const ratedCardsRef = useRef(new Set<string>());
   const updateImage = useUpdateUserVocabularyImage();
 
   const playAudio = async (url: string, options?: { repairJingle?: boolean }) => {
@@ -570,59 +572,115 @@ const MyWordsReview = () => {
         .maybeSingle();
 
       const side = scheduleDirectionFor(card.card_type);
-      const cardSnapshot: SavedWordSnapshot = (snapshot as SavedWordSnapshot | null) ?? {
-        ease_factor: card.ease_factor,
-        difficulty: card.difficulty,
-        interval_days: card.interval_days,
-        repetitions: card.repetitions,
-        next_review_at: card.due_at,
-        last_reviewed_at: card.last_reviewed_at,
-        lapses: card.lapses,
-        production_ease_factor: card.ease_factor,
-        production_difficulty: card.difficulty,
-        production_interval_days: card.interval_days,
-        production_repetitions: card.repetitions,
-        production_next_review_at: null,
-        production_last_reviewed_at: null,
-        production_lapses: card.production_lapses,
-        is_leech: card.is_leech,
-      };
+      const cardKey = `${card.id}:${side}`;
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const schedOptions = { ...scheduleFor(card.id), fuzzSeed: card.id };
 
-      const wasNew = card.repetitions === 0;
+      // Build only the active side when DB returned no snapshot; never synthesize
+      // opposite-side production/recognition columns and skip Undo if snapshot is null.
+      const cardSnapshot: SavedWordSnapshot = (snapshot as SavedWordSnapshot | null) ??
+        (side === "production"
+          ? {
+              ease_factor: 0,
+              difficulty: 5,
+              interval_days: 0,
+              repetitions: 0,
+              next_review_at: nowIso,
+              last_reviewed_at: null,
+              lapses: card.lapses,
+              production_ease_factor: card.ease_factor,
+              production_difficulty: card.difficulty,
+              production_interval_days: card.interval_days,
+              production_repetitions: card.repetitions,
+              production_next_review_at: card.due_at,
+              production_last_reviewed_at: card.last_reviewed_at,
+              production_lapses: card.production_lapses,
+              is_leech: card.is_leech,
+            }
+          : {
+              ease_factor: card.ease_factor,
+              difficulty: card.difficulty,
+              interval_days: card.interval_days,
+              repetitions: card.repetitions,
+              next_review_at: card.due_at,
+              last_reviewed_at: card.last_reviewed_at,
+              lapses: card.lapses,
+              production_ease_factor: 0,
+              production_difficulty: 5,
+              production_interval_days: 0,
+              production_repetitions: 0,
+              production_next_review_at: null,
+              production_last_reviewed_at: null,
+              production_lapses: card.production_lapses,
+              is_leech: card.is_leech,
+            });
+
+      const wasFirstSessionRating = card.repetitions === 0 && !ratedCardsRef.current.has(cardKey);
+      const nextSchedule = calculateNextReview(
+        rating,
+        card.ease_factor,
+        card.difficulty ?? 5.0,
+        card.interval_days,
+        card.repetitions,
+        elapsedDaysSince(card.last_reviewed_at),
+        schedOptions,
+      );
+
       await rateSavedWord.mutateAsync({
         wordId: card.id,
         card: cardSnapshot,
         rating,
         side,
         productionLocked: card.production_locked,
-        scheduleOptions: { ...scheduleFor(card.id), fuzzSeed: card.id },
+        scheduleOptions: schedOptions,
       });
 
-      rewardRating(`${card.id}:${side}`);
-      if (wasNew) claimNewCard.mutate();
+      ratedCardsRef.current.add(cardKey);
+      rewardRating(cardKey);
+      if (wasFirstSessionRating) claimNewCard.mutate();
 
       const nextCount = sessionCount + 1;
       const isMissed = rating === "again" || (rating === "hard" && card.repetitions === 0);
       const withoutPopped = servingRelearn
         ? relearn.filter((entry) => entry !== servingRelearn)
         : relearn;
+      const relearnCard: DueCard = {
+        ...card,
+        ease_factor: nextSchedule.stability,
+        difficulty: nextSchedule.difficulty,
+        interval_days: Math.max(0, Math.round(nextSchedule.intervalDays)),
+        repetitions: nextSchedule.repetitions,
+        due_at: nextSchedule.nextReviewAt.toISOString(),
+        last_reviewed_at: nowIso,
+        lapses: rating === "again" && side === "recognition" ? card.lapses + 1 : card.lapses,
+        production_lapses:
+          rating === "again" && side === "production"
+            ? card.production_lapses + 1
+            : card.production_lapses,
+      };
       const pushed = isMissed
-        ? { card, dueAtCount: nextCount + 7 }
+        ? { card: relearnCard, dueAtCount: nextCount + 7 }
         : null;
       const updatedRelearn = pushed ? [...withoutPopped, pushed] : withoutPopped;
       setRelearn(updatedRelearn);
 
-      setLastAction({
-        cardId: card.id,
-        cardType: card.card_type,
-        taken: {
-          card,
-          fromRelearn: servingRelearn,
-          pushed,
-          mainDoneBefore: mainExhausted,
-        },
-        snapshot: cardSnapshot,
-      });
+      setLastAction(
+        snapshot
+          ? {
+              cardId: card.id,
+              cardType: card.card_type,
+              wasFirstSessionRating,
+              taken: {
+                card,
+                fromRelearn: servingRelearn,
+                pushed,
+                mainDoneBefore: mainExhausted,
+              },
+              snapshot: snapshot as SavedWordSnapshot,
+            }
+          : null,
+      );
 
       setSessionCount(nextCount);
       setShowAnswer(false);
@@ -707,8 +765,12 @@ const MyWordsReview = () => {
     if (!target || undoing) return;
     setUndoing(true);
     try {
+      const cardKey = `${target.cardId}:${scheduleDirectionFor(target.cardType)}`;
       await restoreSavedWord.mutateAsync({ wordId: target.cardId, snapshot: target.snapshot });
-      ratingUndone(`${target.cardId}:${scheduleDirectionFor(target.cardType)}`);
+      if (target.wasFirstSessionRating) {
+        ratedCardsRef.current.delete(cardKey);
+      }
+      ratingUndone(cardKey);
       const restored = undoRatingInSession(
         {
           list: dueWords ?? [],

@@ -36,5 +36,12 @@ describe("quizSession", () => {
     expect(banked).toEqual([5]);
     const replayed = payComboBonus(5, banked);
     expect(replayed).toEqual({ bonus: null, banked: [] });
+
+    expect(comboBonus(2)).toBeNull();
+    expect(nextComboMilestone(25)).toBeNull();
+    expect(payComboBonus(2, [5])).toEqual({ bonus: null, banked: [5] });
+    expect(payComboBonus(10, [5])).toEqual({ bonus: 25, banked: [5] });
+    expect(bankAfterUndo([5], null)).toEqual([5]);
+    expect(bankAfterUndo([5], 5)).toEqual([5]);
   });
 });

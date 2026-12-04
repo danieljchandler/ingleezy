@@ -101,4 +101,25 @@ describe("QuizCardFrame", () => {
       }),
     );
   });
+
+  it("resets choice state cleanly when the exact same card is immediately replayed from relearn", () => {
+    const onGraded = vi.fn();
+    const harness = renderWithProviders(
+      <QuizCardFrame
+        item={ITEM}
+        pool={POOL}
+        onGraded={onGraded}
+        renderFlashcard={() => <div>flashcard</div>}
+      />,
+    );
+    cleanup = harness.cleanup;
+
+    fireEvent.click(screen.getByRole("radio", { name: "بيت" }));
+    fireEvent.click(screen.getByRole("button", { name: /متابعة/ }));
+    expect(onGraded).toHaveBeenCalledTimes(1);
+
+    // Same item.id / direction / boss immediately re-served (e.g. 1-card deck replay)
+    expect(screen.queryByRole("button", { name: /متابعة/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "كتاب" })).toBeEnabled();
+  });
 });

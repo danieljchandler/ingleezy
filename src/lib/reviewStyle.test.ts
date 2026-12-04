@@ -35,5 +35,17 @@ describe("reviewStyle", () => {
     unsubscribe();
     saveReviewStyle("flashcards");
     expect(listener).toHaveBeenCalledTimes(1);
+    expect(isReviewStyle(42)).toBe(false);
+
+    const getSpy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const setSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    expect(loadReviewStyle()).toBe("flashcards");
+    expect(() => saveReviewStyle("quiz")).not.toThrow();
+    getSpy.mockRestore();
+    setSpy.mockRestore();
   });
 });

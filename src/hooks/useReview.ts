@@ -436,7 +436,10 @@ export async function submitRatingToServer(
           .eq('id', currentReview.id)
       : supabase
           .from('word_reviews')
-          .insert({ user_id: userId, word_id: wordId, ...fields } as never);
+          .upsert(
+            { user_id: userId, word_id: wordId, ...fields } as never,
+            { onConflict: 'user_id,word_id' },
+          );
 
   let { error } = await send(write);
   if (error && isMissingQuizColumn(error)) {

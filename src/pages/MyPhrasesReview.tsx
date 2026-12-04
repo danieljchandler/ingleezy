@@ -238,11 +238,24 @@ const MyPhrasesReview = () => {
       is_leech: current.is_leech ?? false,
     };
 
+    const now = new Date();
+    const nowIso = now.toISOString();
+    const schedOptions = { ...scheduleFor(current.id), fuzzSeed: current.id };
+    const nextSchedule = calculateNextReview(
+      rating,
+      Number(current.ease_factor) || 0,
+      Number(current.difficulty) || 5,
+      current.interval_days,
+      current.repetitions,
+      elapsedDaysSince(current.last_reviewed_at),
+      schedOptions,
+    );
+
     await ratePhrase.mutateAsync({
       phraseId: current.id,
       card: phraseSnapshot,
       rating,
-      scheduleOptions: { ...scheduleFor(current.id), fuzzSeed: current.id },
+      scheduleOptions: schedOptions,
     });
 
     rewardRating(current.id);
@@ -252,22 +265,36 @@ const MyPhrasesReview = () => {
     const withoutPopped = servingRelearn
       ? relearn.filter((entry) => entry !== servingRelearn)
       : relearn;
+    const relearnPhrase: UserPhrase = {
+      ...current,
+      ease_factor: nextSchedule.stability,
+      difficulty: nextSchedule.difficulty,
+      interval_days: Math.max(0, Math.round(nextSchedule.intervalDays)),
+      repetitions: nextSchedule.repetitions,
+      next_review_at: nextSchedule.nextReviewAt.toISOString(),
+      last_reviewed_at: nowIso,
+      lapses: rating === "again" ? (current.lapses ?? 0) + 1 : (current.lapses ?? 0),
+    };
     const pushed = isMissed
-      ? { card: current, dueAtCount: nextCount + 7 }
+      ? { card: relearnPhrase, dueAtCount: nextCount + 7 }
       : null;
     const updatedRelearn = pushed ? [...withoutPopped, pushed] : withoutPopped;
     setRelearn(updatedRelearn);
 
-    setLastAction({
-      phraseId: current.id,
-      taken: {
-        card: current,
-        fromRelearn: servingRelearn,
-        pushed,
-        mainDoneBefore: mainExhausted,
-      },
-      snapshot: phraseSnapshot,
-    });
+    setLastAction(
+      snapshot
+        ? {
+            phraseId: current.id,
+            taken: {
+              card: current,
+              fromRelearn: servingRelearn,
+              pushed,
+              mainDoneBefore: mainExhausted,
+            },
+            snapshot: snapshot as SavedPhraseSnapshot,
+          }
+        : null,
+    );
 
     setSessionCount(nextCount);
     setShowAnswer(false);

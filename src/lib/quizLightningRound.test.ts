@@ -57,5 +57,32 @@ describe("quizLightningRound", () => {
     const timedOut = expireLightning(startLightning(["a", "b"], "seed", 1000), 1000 + LIGHTNING_MS);
     expect(lightningRemainingMs(timedOut, 999999)).toBe(0);
     expect(lightningResult(timedOut)?.cleared).toBe(false);
+    expect(currentLightningId(timedOut)).toBeNull();
+    expect(lightningResult(startLightning(["a", "b"], "seed", 1000))).toBeNull();
+
+    // Additional format/state edge branches
+    expect(lightningFormat({ correct: true, step: 2, format: "cloze" }, false)).toBe("cloze");
+    expect(lightningFormat({ correct: true, step: 3, format: "picture-choice" }, false)).toBe("meaning");
+    expect(lightningFormat({ correct: true, step: 2, format: "speak" }, true)).toBeNull();
+
+    const stored = lightningWordFor({ correct: true, step: 4, format: "listen" }, { id: "2", audioUrl: "https://cdn/2.mp3" });
+    expect(stored?.format).toBe("listen");
+    expect(addLightningWord([{ id: "1", format: "meaning", item: { id: "1", audioUrl: null as string | null } }], stored!)).toHaveLength(2);
+
+    const empty = startLightning([], "seed", 1000);
+    expect(empty.endedAt).toBe(1000);
+    const firstOrder = startLightning(["x", "y", "z"], "seed", 1000).order;
+    const rotated = startLightning(["x", "y", "z"], "seed", 1000, firstOrder);
+    expect(rotated.order).not.toEqual(firstOrder);
+
+    // No-op guards & mid-reveal expiry
+    const active = startLightning(["a", "b"], "seed", 1000);
+    expect(nextLightning(active, 2000)).toEqual(active);
+    const revealing = answerLightning(active, true, 2000);
+    expect(answerLightning(revealing, true, 2500)).toEqual(revealing);
+    const expiredMidReveal = nextLightning(revealing, 1000 + LIGHTNING_MS + 10);
+    expect(expiredMidReveal.endedAt).toBe(1000 + LIGHTNING_MS);
+    const endedRevealing = nextLightning(answerLightning(startLightning(["a"], "seed", 1000), true, 2000), 2500);
+    expect(endedRevealing.revealing).toBe(false);
   });
 });

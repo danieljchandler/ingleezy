@@ -119,4 +119,42 @@ describe("QuizSpeakCard", () => {
     fireEvent.click(screen.getByRole("button", { name: /قيّم بالبطاقة/ }));
     expect(onUnavailable).toHaveBeenCalledTimes(1);
   });
+
+  it("cancels in-flight transcription and ignores late ASR results if unmounted", async () => {
+    let resolveInvoke!: (v: unknown) => void;
+    invokeMock.mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveInvoke = resolve;
+        }),
+    );
+
+    const onResult = vi.fn();
+    const harness = renderWithProviders(
+      <QuizSpeakCard
+        format="speak"
+        id="sp-3"
+        arabic="كتاب"
+        english="book"
+        onResult={onResult}
+        onUnavailable={vi.fn()}
+      />,
+    );
+
+    cleanup = harness.cleanup;
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ابدأ التسجيل" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "أوقف التسجيل" }));
+    });
+
+    harness.unmount();
+
+    await act(async () => {
+      resolveInvoke({ data: { text: "book" }, error: null });
+    });
+
+    expect(onResult).not.toHaveBeenCalled();
+  });
 });

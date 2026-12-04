@@ -432,4 +432,21 @@ describe("a queue left over from a previous visit", () => {
     expect(patch.last_quiz_step).toBe(2);
     expect(patch.last_result).toBe("good");
   });
+
+  it("upserts a brand-new word re-rated from relearn without a 23505 duplicate-key error", async () => {
+    const { result, backend } = await renderQueue((b) => {
+      b.db.seed("vocabulary_words", [aVocabularyWord({ id: wordId(0) })]);
+      b.db.seed("user_xp", [aUserXp()]);
+    });
+
+    act(() => {
+      result.current.enqueue({ wordId: wordId(0), rating: "again", currentReview: null, direction: "recognition" });
+      result.current.enqueue({ wordId: wordId(0), rating: "good", currentReview: null, direction: "recognition" });
+    });
+
+    await waitFor(() => expect(result.current.pendingCount).toBe(0));
+    expect(backend.db.writesTo("word_reviews")).toHaveLength(2);
+    expect(backend.db.rows("word_reviews")).toHaveLength(1);
+    expect(backend.db.rows("word_reviews")[0].last_result).toBe("good");
+  });
 });

@@ -5,9 +5,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, Navigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import {
+  buildReviewUpdate,
   useDueWords,
   useReviewStats,
   type DueCurriculumCard,
+  type WordReview,
 } from "@/hooks/useReview";
 import { useReviewQueue } from "@/hooks/useReviewQueue";
 import { useReviewSession } from "@/hooks/useReviewSession";
@@ -143,11 +145,13 @@ const Review = () => {
     const wordCount = dueWords.length;
     const nextCount = sessionCount + 1;
 
+    const direction = scheduleDirectionFor(word.card_type);
+    const now = new Date();
     enqueue({
       wordId: word.id,
       rating,
       currentReview: word.review,
-      direction: scheduleDirectionFor(word.card_type),
+      direction,
       asked: asked ?? null,
     });
 
@@ -156,7 +160,30 @@ const Review = () => {
       ? relearn.filter((entry) => entry !== servingRelearn)
       : relearn;
     if (isMissed) {
-      updatedRelearn = pushRelearn(updatedRelearn, word, nextCount);
+      const { update, result } = buildReviewUpdate(rating, direction, word.review, now, {
+        fuzzSeed: word.id,
+        ...scheduleFor(word.id),
+      });
+      const nextReview: WordReview = {
+        ...(word.review ?? {
+          id: "",
+          user_id: "",
+          word_id: word.id,
+          ease_factor: 0,
+          interval_days: 0,
+          repetitions: 0,
+          last_reviewed_at: null,
+          next_review_at: now.toISOString(),
+        }),
+        ...(update as Partial<WordReview>),
+      };
+      const relearnWord: DueCurriculumCard = {
+        ...word,
+        review: nextReview,
+        repetitions: result.repetitions,
+        due_at: result.nextReviewAt.toISOString(),
+      };
+      updatedRelearn = pushRelearn(updatedRelearn, relearnWord, nextCount);
     }
     setRelearn(updatedRelearn);
 

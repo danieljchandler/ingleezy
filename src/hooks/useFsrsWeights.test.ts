@@ -55,4 +55,15 @@ describe("useFsrsWeights", () => {
     await waitFor(() => expect(result.current.isLoading).toBe(false));
     expect(result.current.weights).toBeNull();
   });
+
+  it("rejects out-of-bounds weight vectors", async () => {
+    const outOfBounds = [...fitted];
+    outOfBounds[0] = 500;
+    const { result } = render((b) =>
+      b.db.seed("profiles", [aProfile({ fsrs_weights: outOfBounds, fsrs_weights_reviews: 1500 })]),
+    );
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.weights).toBeNull();
+    expect(result.current.reviews).toBeNull();
+  });
 });

@@ -37,5 +37,18 @@ describe("quizGrading", () => {
     expect(wordSpanSimilarity("I went to the market today", "market")).toBe(1);
     expect(wordSpanSimilarity("I went to the bat today", "cat")).toBeLessThan(0.5);
     expect(singleWordSimilarity("market house", "market")).toBeLessThan(0.5);
+    expect(singleWordSimilarity("market", "market")).toBe(1);
+    expect(singleWordSimilarity(null, "market")).toBeNull();
+    expect(wordSpanSimilarity(null, "market")).toBeNull();
+    expect(wordSpanSimilarity("the big house", "big house")).toBe(1);
+    expect(englishSimilarity("", "")).toBe(1);
+    expect(englishSimilarity("", "a")).toBe(0);
+    expect(englishSimilarity("a", "")).toBe(0);
+    expect(englishSimilarity("a", "b")).toBe(0);
+    expect(findEnglishWordSpan("", "market")).toBeNull();
+    expect(findEnglishWordSpan("market", "")).toBeNull();
+    expect(gradeQuizAnswer({ kind: "speech", score: Number.NaN, similarity: null })).toBe("again");
+    expect(gradeQuizAnswer({ kind: "speech", score: 40, similarity: 0.6, reply: true })).toBe("again");
+    expect(gradeQuizAnswer({ kind: "speech", score: 40, similarity: 0.9 })).toBe("again");
   });
 });

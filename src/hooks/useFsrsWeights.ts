@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { resolveWeights, FSRS6_DEFAULT_WEIGHTS } from "@/lib/spacedRepetition";
+import { PARAMETER_BOUNDS } from "@/lib/fsrsFit";
 
 export interface FsrsWeightsState {
   weights: readonly number[] | null;
@@ -31,7 +32,13 @@ export function useFsrsWeights(): FsrsWeightsState {
         ? (raw as unknown[]).map((v) => (typeof v === "number" ? v : Number.NaN))
         : null;
       const resolved = candidate ? resolveWeights(candidate) : FSRS6_DEFAULT_WEIGHTS;
-      const weights = candidate && resolved === candidate ? candidate : null;
+      const inBounds =
+        candidate !== null &&
+        resolved === candidate &&
+        candidate.every(
+          (v, i) => Number.isFinite(v) && v >= PARAMETER_BOUNDS[i][0] && v <= PARAMETER_BOUNDS[i][1],
+        );
+      const weights = inBounds ? candidate : null;
       return {
         weights,
         fittedAt: weights ? profile.fsrs_weights_fitted_at ?? null : null,

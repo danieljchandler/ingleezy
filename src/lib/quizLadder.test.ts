@@ -67,5 +67,46 @@ describe("pickQuizFormat", () => {
     expect(holdsProduction(LADDER_THRESHOLDS.pictureDays)).toBe(false);
     expect(phraseDirection(2)).toBe("recognition");
     expect(phraseDirection(LADDER_THRESHOLDS.pictureDays)).toBe("production");
+    expect(holdsProduction(Number.NaN)).toBe(true);
+    expect(isSpokenFormat("speak-sentence")).toBe(true);
+    expect(isSpokenFormat("speak-reply")).toBe(true);
+    expect(isSpokenFormat("story-gap")).toBe(true);
+  });
+
+  it("covers all remaining ladder format branches", () => {
+    const full = {
+      hasSentence: true,
+      hasImage: true,
+      distractors: CHOICE_COUNT,
+      imageDistractors: CHOICE_COUNT,
+      hasReply: true,
+      hasReplyLine: true,
+      hasStoryLine: true,
+      canSpeak: true,
+    };
+    expect(rungForMemory({ stability: Number.NaN, repetitions: 1 }, "recognition").step).toBe(1);
+    expect(pickQuizFormat({ stability: 2, repetitions: 1 }, "recognition", { ...full, hasSentence: true })).toBe("cloze");
+    expect(pickQuizFormat({ stability: 5, repetitions: 2 }, "recognition", full)).toBe("picture-choice");
+    expect(pickQuizFormat({ stability: 5, repetitions: 2 }, "recognition", { ...full, hasImage: false, distractors: 1 })).toBe("flashcard");
+    expect(pickQuizFormat({ stability: 9, repetitions: 3 }, "recognition", full)).toBe("listen");
+    expect(pickQuizFormat({ stability: 9, repetitions: 3 }, "recognition", { ...full, distractors: 1 })).toBe("flashcard");
+    expect(pickQuizFormat({ stability: 20, repetitions: 4 }, "recognition", full)).toBe("word-choice");
+    expect(pickQuizFormat({ stability: 20, repetitions: 4 }, "recognition", { ...full, distractors: 1 })).toBe("flashcard");
+    expect(pickQuizFormat({ stability: 35, repetitions: 5 }, "recognition", full)).toBe("reply-choice");
+    expect(pickQuizFormat({ stability: 35, repetitions: 5 }, "recognition", { ...full, hasReply: false, distractors: 1 })).toBe("flashcard");
+
+    expect(pickQuizFormat({ stability: 2, repetitions: 1 }, "production", full)).toBe("speak");
+    expect(pickQuizFormat({ stability: 16, repetitions: 2 }, "production", full)).toBe("speak-sentence");
+    expect(pickQuizFormat({ stability: 16, repetitions: 2 }, "production", { ...full, hasSentence: false })).toBe("speak");
+    expect(pickQuizFormat({ stability: 16, repetitions: 2 }, "production", { ...full, canSpeak: false })).toBe("flashcard");
+    expect(pickQuizFormat({ stability: 35, repetitions: 3 }, "production", full)).toBe("speak-reply");
+    expect(pickQuizFormat({ stability: 35, repetitions: 3 }, "production", { ...full, hasReplyLine: false })).toBe("speak-sentence");
+    expect(pickQuizFormat({ stability: 35, repetitions: 3 }, "production", { ...full, hasReplyLine: false, hasSentence: false })).toBe("speak");
+    expect(pickQuizFormat({ stability: 35, repetitions: 3 }, "production", { ...full, canSpeak: false })).toBe("flashcard");
+    expect(pickQuizFormat({ stability: 70, repetitions: 4 }, "production", full)).toBe("story-gap");
+    expect(pickQuizFormat({ stability: 70, repetitions: 4 }, "production", { ...full, canSpeak: false, distractors: 1 })).toBe("flashcard");
+    expect(pickQuizFormat({ stability: 70, repetitions: 4 }, "production", { ...full, hasStoryLine: false })).toBe("speak-reply");
+    expect(pickQuizFormat({ stability: 70, repetitions: 4 }, "production", { ...full, hasStoryLine: false, hasReplyLine: false })).toBe("speak-sentence");
+    expect(pickQuizFormat({ stability: 70, repetitions: 4 }, "production", { ...full, hasStoryLine: false, canSpeak: false })).toBe("flashcard");
   });
 });

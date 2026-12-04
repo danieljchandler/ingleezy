@@ -59,6 +59,7 @@ export const QuizSpeakCard = ({
   const streamRef = useRef<MediaStream | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const cancelledRef = useRef(false);
 
   const pictureOnly = format === "speak" && !!imageUrl;
 
@@ -76,18 +77,31 @@ export const QuizSpeakCard = ({
   }, []);
 
   useEffect(() => {
+    cancelledRef.current = false;
     setTake(null);
     setError(null);
     setNoSpeech(false);
     setMeaningOpen(false);
     setContextOpen(false);
+    setIsRecording(false);
+    setIsTranscribing(false);
     hintUsedRef.current = false;
-  }, [id]);
-
-  useEffect(() => () => stopStream(), [stopStream]);
+    return () => {
+      cancelledRef.current = true;
+      if (recorderRef.current) {
+        recorderRef.current.onstop = null;
+        if (recorderRef.current.state !== "inactive") {
+          recorderRef.current.stop();
+        }
+        recorderRef.current = null;
+      }
+      stopStream();
+    };
+  }, [id, stopStream]);
 
   const transcribeTake = useCallback(
     async (blob: Blob) => {
+      if (cancelledRef.current) return;
       setIsTranscribing(true);
       setError(null);
       setNoSpeech(false);
@@ -98,6 +112,7 @@ export const QuizSpeakCard = ({
         const { data, error: invokeError } = await supabase.functions.invoke("deepgram-transcribe", {
           body: formData,
         });
+        if (cancelledRef.current) return;
         if (invokeError) throw invokeError;
 
         const recognized = (data as { text?: string } | null)?.text?.trim() || null;
@@ -115,9 +130,10 @@ export const QuizSpeakCard = ({
           hintUsed: hintUsedRef.current,
         });
       } catch (err) {
+        if (cancelledRef.current) return;
         setError((err as { message?: string } | null)?.message ?? "تعذّر تحليل التسجيل الصوتي.");
       } finally {
-        setIsTranscribing(false);
+        if (!cancelledRef.current) setIsTranscribing(false);
       }
     },
     [target, onResult],
@@ -142,6 +158,10 @@ export const QuizSpeakCard = ({
         return;
       }
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (cancelledRef.current) {
+        stream.getTracks().forEach((track) => track.stop());
+        return;
+      }
       streamRef.current = stream;
       const recorder = new MediaRecorder(stream);
       recorderRef.current = recorder;

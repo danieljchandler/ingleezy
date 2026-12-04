@@ -30,5 +30,29 @@ describe("reviewOptionalColumns", () => {
     cols.resetForTests();
     localStorage.clear();
     expect(cols.available(Date.now())).toBe(true);
+
+    expect(cols.isMissing(null)).toBe(false);
+    expect(cols.isMissing({ code: "23505", message: "extra_a" })).toBe(false);
+    expect(cols.isMissing({ code: "42703", message: undefined })).toBe(false);
+
+    // Non-missing error passes straight through without calling fallback
+    const okSend = vi.fn().mockResolvedValueOnce({ error: { code: "23505", message: "dup" } });
+    const passRes = await sendWithOptionalColumns(cols, { id: 1, extra_a: "x" }, okSend);
+    expect(passRes.error?.code).toBe("23505");
+    expect(okSend).toHaveBeenCalledTimes(1);
+
+    // Storage failure branches
+    const getSpy = vi.spyOn(Storage.prototype, "getItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const setSpy = vi.spyOn(Storage.prototype, "setItem").mockImplementation(() => {
+      throw new Error("blocked");
+    });
+    const blocked = optionalColumns(KEY, ["extra_a"]);
+    expect(blocked.available(Date.now())).toBe(true);
+    blocked.markMissing(1000);
+    expect(blocked.available(1500)).toBe(false);
+    getSpy.mockRestore();
+    setSpy.mockRestore();
   });
 });

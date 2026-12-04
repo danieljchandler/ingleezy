@@ -84,6 +84,7 @@ export const QuizCardFrame = ({
   const [pending, setPending] = useState<QuizOutcome | null>(null);
   const [hookOpen, setHookOpen] = useState(false);
   const [speakUnavailable, setSpeakUnavailable] = useState(false);
+  const [turn, setTurn] = useState(0);
 
   useEffect(() => {
     setPending(null);
@@ -194,6 +195,10 @@ export const QuizCardFrame = ({
   const submitPending = () => {
     if (!pending) return;
     const rating = gradeQuizAnswer(pending);
+    setPending(null);
+    setHookOpen(false);
+    setSpeakUnavailable(false);
+    setTurn((t) => t + 1);
     onGraded({
       rating,
       correct: isCorrectRating(rating),
@@ -221,7 +226,7 @@ export const QuizCardFrame = ({
 
       {(format === "cloze-hint" || format === "cloze") && item.sentence?.english && (
         <ReviewClozeCard
-          key={item.id}
+          key={`${item.id}-${item.direction}-${turn}`}
           seed={item.id}
           wordArabic={item.arabic}
           wordEnglish={item.english}
@@ -236,7 +241,7 @@ export const QuizCardFrame = ({
 
       {(format === "meaning" || format === "listen") && (
         <QuizChoiceCard
-          key={item.id}
+          key={`${item.id}-${item.direction}-${turn}`}
           format={format}
           id={item.id}
           english={item.english}
@@ -253,7 +258,7 @@ export const QuizCardFrame = ({
 
       {(format === "picture-choice" || format === "word-choice") && (
         <QuizOptionsCard
-          key={item.id}
+          key={`${item.id}-${item.direction}-${turn}`}
           id={item.id}
           format={format}
           prompt={{
@@ -272,7 +277,7 @@ export const QuizCardFrame = ({
 
       {(format === "speak" || format === "speak-sentence") && (
         <QuizSpeakCard
-          key={item.id}
+          key={`${item.id}-${item.direction}-${turn}`}
           format={format}
           id={item.id}
           arabic={item.arabic}

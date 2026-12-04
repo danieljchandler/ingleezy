@@ -903,6 +903,7 @@ describe.skipIf(!DATABASE_URL)("review_log, FSRS weights and review_style", () =
 
       CREATE TEMP TABLE outcomes (what text);
       GRANT ALL ON outcomes TO authenticated;
+      GRANT SELECT, INSERT, UPDATE ON public.profiles, public.word_reviews, public.user_set_phrases, public.user_vocabulary, public.user_phrases TO authenticated;
 
       SET LOCAL ROLE authenticated;
       ${asAuthUser(me)}
