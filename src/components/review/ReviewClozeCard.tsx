@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Check, X, Volume2, Play, Loader2, Quote } from "lucide-react";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
 import { buildChoices } from "@/lib/quizDistractors";
+import { findEnglishWordSpan } from "@/lib/quizGrading";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -33,16 +34,15 @@ const shuffle = <T,>(arr: T[]): T[] => {
   return a;
 };
 
-// Replace first occurrence of the target word (whitespace-bounded) with a
-// blank. Case-insensitive: "Market" at the sentence start still blanks "market".
+// Replace first occurrence of the target word with a blank using the same span
+// matcher that gates cloze selection in QuizCardFrame / LightningRound.
 const buildCloze = (sentence: string, word: string) => {
-  const escaped = word.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-  const re = new RegExp(`(^|\\s|[،.,!؟?])${escaped}(?=$|\\s|[،.,!؟?])`, "i");
-  const m = sentence.match(re);
-  if (!m) return null;
-  const before = sentence.slice(0, m.index! + m[1].length);
-  const after = sentence.slice(m.index! + m[0].length);
-  return { before, after };
+  const span = findEnglishWordSpan(sentence, word);
+  if (!span) return null;
+  return {
+    before: sentence.slice(0, span.start),
+    after: sentence.slice(span.end),
+  };
 };
 
 export const ReviewClozeCard = ({

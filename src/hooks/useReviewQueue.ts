@@ -94,6 +94,7 @@ export function useReviewQueue() {
             item.direction ?? "recognition",
             scheduleFor(item.wordId),
             item.asked,
+            new Date(item.queuedAt),
           );
           remove(user.id, item.id);
           setPendingCount(count(user.id));

@@ -433,7 +433,7 @@ describe("a queue left over from a previous visit", () => {
     expect(patch.last_result).toBe("good");
   });
 
-  it("upserts a brand-new word re-rated from relearn without a 23505 duplicate-key error", async () => {
+  it("inserts on genuine first rating then updates the blank-id relearn snapshot without a duplicate row", async () => {
     const { result, backend } = await renderQueue((b) => {
       b.db.seed("vocabulary_words", [aVocabularyWord({ id: wordId(0) })]);
       b.db.seed("user_xp", [aUserXp()]);
@@ -441,7 +441,19 @@ describe("a queue left over from a previous visit", () => {
 
     act(() => {
       result.current.enqueue({ wordId: wordId(0), rating: "again", currentReview: null, direction: "recognition" });
-      result.current.enqueue({ wordId: wordId(0), rating: "good", currentReview: null, direction: "recognition" });
+      result.current.enqueue({
+        wordId: wordId(0),
+        rating: "good",
+        currentReview: {
+          id: "",
+          ease_factor: 0.4,
+          interval_days: 0,
+          repetitions: 0,
+          last_reviewed_at: "2026-12-04T08:00:00.000Z",
+          next_review_at: "2026-12-04T08:01:00.000Z",
+        },
+        direction: "recognition",
+      });
     });
 
     await waitFor(() => expect(result.current.pendingCount).toBe(0));
@@ -450,9 +462,10 @@ describe("a queue left over from a previous visit", () => {
     expect(backend.db.rows("word_reviews")[0].last_result).toBe("good");
   });
 
-  it("upserts when queued with a blank-id relearn snapshot rather than calling .eq('id', '')", async () => {
+  it("updates by (user_id, word_id) when queued with a blank-id relearn snapshot rather than calling .eq('id', '')", async () => {
     const { result, backend } = await renderQueue((b) => {
       b.db.seed("vocabulary_words", [aVocabularyWord({ id: wordId(0) })]);
+      b.db.seed("word_reviews", [aWordReview({ id: reviewId(0), word_id: wordId(0), last_result: "again" })]);
       b.db.seed("user_xp", [aUserXp()]);
     });
 
@@ -475,5 +488,21 @@ describe("a queue left over from a previous visit", () => {
     await waitFor(() => expect(result.current.pendingCount).toBe(0));
     expect(backend.db.rows("word_reviews")).toHaveLength(1);
     expect(backend.db.rows("word_reviews")[0].last_result).toBe("good");
+  });
+
+  it("logs last_reviewed_at using the queuedAt timestamp rather than flush time", async () => {
+    const offlineTime = "2026-12-02T14:30:00.000Z";
+    enqueueDirect(TEST_USER_ID, {
+      wordId: wordId(0),
+      rating: "good",
+      currentReview: snapshot(),
+      direction: "recognition",
+      queuedAt: offlineTime,
+    } as never);
+
+    const { result, backend } = await renderQueue();
+
+    await waitFor(() => expect(result.current.pendingCount).toBe(0));
+    expect(backend.db.rows("word_reviews")[0].last_reviewed_at).toBe(offlineTime);
   });
 });

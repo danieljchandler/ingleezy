@@ -22,6 +22,7 @@ interface QuizSpeakCardProps {
   sentence?: { english: string; arabic?: string | null } | null;
   onResult: (result: QuizSpeechResult) => void;
   onUnavailable: () => void;
+  onRetry?: () => void;
 }
 
 const WORD_TAKE_MS = 5000;
@@ -42,6 +43,7 @@ export const QuizSpeakCard = ({
   sentence,
   onResult,
   onUnavailable,
+  onRetry,
 }: QuizSpeakCardProps) => {
   const target = format === "speak-sentence" && sentence?.english ? sentence.english : english;
   const maxDurationMs = target.trim().split(/\s+/).length > 1 ? LINE_TAKE_MS : WORD_TAKE_MS;
@@ -301,6 +303,7 @@ export const QuizSpeakCard = ({
               setTake(null);
               setNoSpeech(false);
               setError(null);
+              onRetry?.();
             }}
             ask={{ arabic, english: target }}
           />

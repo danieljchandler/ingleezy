@@ -103,6 +103,7 @@ const MyPhrasesReview = () => {
   const [undoing, setUndoing] = useState(false);
   const [practiceOpen, setPracticeOpen] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const ratingInFlightRef = useRef(false);
 
   useEffect(() => {
     if (!fetchedDuePhrases) return;
@@ -219,105 +220,119 @@ const MyPhrasesReview = () => {
 
   const handleRate = async (rating: Rating) => {
     if (!current || !duePhrases) return;
+    if (ratingInFlightRef.current) return;
+    ratingInFlightRef.current = true;
+    const phrase = current;
     const count = duePhrases.length;
 
-    const { data: snapshot } = await (supabase
-      .from("user_phrases")
-      .select("ease_factor, difficulty, interval_days, repetitions, next_review_at, last_reviewed_at, lapses, is_leech") as any)
-      .eq("id", current.id)
-      .maybeSingle();
+    try {
+      const { data: snapshot } = await (supabase
+        .from("user_phrases")
+        .select("ease_factor, difficulty, interval_days, repetitions, next_review_at, last_reviewed_at, lapses, is_leech") as any)
+        .eq("id", phrase.id)
+        .maybeSingle();
 
-    const phraseSnapshot: SavedPhraseSnapshot = (snapshot as SavedPhraseSnapshot | null) ?? {
-      ease_factor: current.ease_factor,
-      difficulty: current.difficulty,
-      interval_days: current.interval_days,
-      repetitions: current.repetitions,
-      next_review_at: current.next_review_at,
-      last_reviewed_at: current.last_reviewed_at,
-      lapses: current.lapses ?? 0,
-      is_leech: current.is_leech ?? false,
-    };
+      const phraseSnapshot: SavedPhraseSnapshot = (snapshot as SavedPhraseSnapshot | null) ?? {
+        ease_factor: phrase.ease_factor,
+        difficulty: phrase.difficulty,
+        interval_days: phrase.interval_days,
+        repetitions: phrase.repetitions,
+        next_review_at: phrase.next_review_at,
+        last_reviewed_at: phrase.last_reviewed_at,
+        lapses: phrase.lapses ?? 0,
+        is_leech: phrase.is_leech ?? false,
+      };
 
-    const now = new Date();
-    const nowIso = now.toISOString();
-    const schedOptions = { ...scheduleFor(current.id), fuzzSeed: current.id };
-    const nextSchedule = calculateNextReview(
-      rating,
-      Number(current.ease_factor) || 0,
-      Number(current.difficulty) || 5,
-      current.interval_days,
-      current.repetitions,
-      elapsedDaysSince(current.last_reviewed_at),
-      schedOptions,
-    );
+      const now = new Date();
+      const nowIso = now.toISOString();
+      const schedOptions = { ...scheduleFor(phrase.id), fuzzSeed: phrase.id };
+      const nextSchedule = calculateNextReview(
+        rating,
+        Number(phrase.ease_factor) || 0,
+        Number(phrase.difficulty) || 5,
+        phrase.interval_days,
+        phrase.repetitions,
+        elapsedDaysSince(phrase.last_reviewed_at),
+        schedOptions,
+      );
 
-    await ratePhrase.mutateAsync({
-      phraseId: current.id,
-      card: phraseSnapshot,
-      rating,
-      scheduleOptions: schedOptions,
-    });
+      await ratePhrase.mutateAsync({
+        phraseId: phrase.id,
+        card: phraseSnapshot,
+        rating,
+        scheduleOptions: schedOptions,
+      });
 
-    rewardRating(current.id);
+      rewardRating(phrase.id);
 
-    const nextCount = sessionCount + 1;
-    const isMissed = rating === "again" || (rating === "hard" && current.repetitions === 0);
-    const withoutPopped = servingRelearn
-      ? relearn.filter((entry) => entry !== servingRelearn)
-      : relearn;
-    const relearnPhrase: UserPhrase = {
-      ...current,
-      ease_factor: nextSchedule.stability,
-      difficulty: nextSchedule.difficulty,
-      interval_days: Math.max(0, Math.round(nextSchedule.intervalDays)),
-      repetitions: nextSchedule.repetitions,
-      next_review_at: nextSchedule.nextReviewAt.toISOString(),
-      last_reviewed_at: nowIso,
-      lapses: rating === "again" ? (current.lapses ?? 0) + 1 : (current.lapses ?? 0),
-    };
-    const pushed = isMissed
-      ? { card: relearnPhrase, dueAtCount: nextCount + 7 }
-      : null;
-    const updatedRelearn = pushed ? [...withoutPopped, pushed] : withoutPopped;
-    setRelearn(updatedRelearn);
+      const nextCount = sessionCount + 1;
+      const isMissed = rating === "again" || (rating === "hard" && phrase.repetitions === 0);
+      const withoutPopped = servingRelearn
+        ? relearn.filter((entry) => entry !== servingRelearn)
+        : relearn;
+      const relearnPhrase: UserPhrase = {
+        ...phrase,
+        ease_factor: nextSchedule.stability,
+        difficulty: nextSchedule.difficulty,
+        interval_days: Math.max(0, Math.round(nextSchedule.intervalDays)),
+        repetitions: nextSchedule.repetitions,
+        next_review_at: nextSchedule.nextReviewAt.toISOString(),
+        last_reviewed_at: nowIso,
+        lapses: rating === "again" ? (phrase.lapses ?? 0) + 1 : (phrase.lapses ?? 0),
+      };
+      const pushed = isMissed
+        ? { card: relearnPhrase, dueAtCount: nextCount + 7 }
+        : null;
+      const updatedRelearn = pushed ? [...withoutPopped, pushed] : withoutPopped;
+      setRelearn(updatedRelearn);
 
-    setLastAction(
-      snapshot
-        ? {
-            phraseId: current.id,
-            taken: {
-              card: current,
-              fromRelearn: servingRelearn,
-              pushed,
-              mainDoneBefore: mainExhausted,
-            },
-            snapshot: snapshot as SavedPhraseSnapshot,
-          }
-        : null,
-    );
+      setLastAction(
+        snapshot
+          ? {
+              phraseId: phrase.id,
+              taken: {
+                card: phrase,
+                fromRelearn: servingRelearn,
+                pushed,
+                mainDoneBefore: mainExhausted,
+              },
+              snapshot: snapshot as SavedPhraseSnapshot,
+            }
+          : null,
+      );
 
-    setSessionCount(nextCount);
-    setShowAnswer(false);
+      setSessionCount(nextCount);
+      setShowAnswer(false);
 
-    if (servingRelearn) {
-      if (mainExhausted && updatedRelearn.length === 0) {
+      if (servingRelearn) {
+        if (mainExhausted && updatedRelearn.length === 0) {
+          void endCheck.run(refetch, () => {
+            setMainExhausted(false);
+            setCurrentIndex(0);
+          });
+        }
+        return;
+      }
+
+      if (currentIndex < count - 1) {
+        setCurrentIndex((p) => p + 1);
+      } else if (updatedRelearn.length > 0) {
+        setMainExhausted(true);
+      } else {
         void endCheck.run(refetch, () => {
           setMainExhausted(false);
           setCurrentIndex(0);
         });
       }
-      return;
-    }
-
-    if (currentIndex < count - 1) {
-      setCurrentIndex((p) => p + 1);
-    } else if (updatedRelearn.length > 0) {
-      setMainExhausted(true);
-    } else {
-      void endCheck.run(refetch, () => {
-        setMainExhausted(false);
-        setCurrentIndex(0);
-      });
+    } catch (err) {
+      console.error("Failed to save phrase rating:", err);
+      toast.error("تعذّر حفظ تقييمك — ستعود البطاقة لاحقاً. حاول من جديد.");
+      setShowAnswer(false);
+      if (currentIndex < count - 1) {
+        setCurrentIndex((p) => p + 1);
+      }
+    } finally {
+      ratingInFlightRef.current = false;
     }
   };
 

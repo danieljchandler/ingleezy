@@ -5,7 +5,6 @@ import { useSRSStats } from "@/hooks/useSRSStats";
 import { useDesiredRetention } from "@/hooks/useDesiredRetention";
 import { calibrationMultiplier } from "@/lib/spacedRepetition";
 import { useFsrsWeights } from "@/hooks/useFsrsWeights";
-import { fetchAllReviewLogPages } from "@/hooks/useFsrsFit";
 
 const CALIBRATION_WINDOW_DAYS = 60;
 
@@ -33,19 +32,26 @@ export function useFsrsCalibration(): number {
     queryFn: async (): Promise<{ rate: number; count: number }> => {
       const cutoff = new Date(Date.now() - CALIBRATION_WINDOW_DAYS * 86_400_000).toISOString();
       try {
-        const rows = await fetchAllReviewLogPages<{ id: string; rating: string | null }>((from, to) =>
-          supabase
-            .from("review_log")
-            .select("id, rating")
-            .eq("user_id", user!.id)
-            .gte("reviewed_at", cutoff)
-            .not("rating", "is", null)
-            .order("id", { ascending: true })
-            .range(from, to),
-        );
-        const attempts = rows.length;
+        const [{ count: total, error: totalErr }, { count: againCount, error: againErr }] =
+          await Promise.all([
+            supabase
+              .from("review_log")
+              .select("id", { count: "exact", head: true })
+              .eq("user_id", user!.id)
+              .gte("reviewed_at", cutoff)
+              .not("rating", "is", null),
+            supabase
+              .from("review_log")
+              .select("id", { count: "exact", head: true })
+              .eq("user_id", user!.id)
+              .gte("reviewed_at", cutoff)
+              .eq("rating", "again"),
+          ]);
+        if (totalErr) throw totalErr;
+        if (againErr) throw againErr;
+        const attempts = total ?? 0;
         if (attempts === 0) return { rate: 0, count: 0 };
-        const successes = rows.filter((r) => r.rating !== "again").length;
+        const successes = Math.max(0, attempts - (againCount ?? 0));
         return {
           rate: Math.round((successes / attempts) * 100),
           count: attempts,

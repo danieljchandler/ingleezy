@@ -1,7 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { calculateNextReview, elapsedDaysSince, Rating, type ScheduleOptions } from '@/lib/spacedRepetition';
+import { calculateNextReview, Rating, type ScheduleOptions } from '@/lib/spacedRepetition';
 import { useReviewScheduleOptions } from './useReviewScheduleOptions';
 import { withBossFirst } from '@/lib/quizBossCard';
 import {
@@ -354,9 +354,14 @@ export function buildReviewUpdate(
   const difficulty = (production ? currentReview?.production_difficulty : currentReview?.difficulty) ?? 5.0;
   const intervalDays = (production ? currentReview?.production_interval_days : currentReview?.interval_days) ?? 0;
   const repetitions = (production ? currentReview?.production_repetitions : currentReview?.repetitions) ?? 0;
-  const elapsedDays = elapsedDaysSince(
-    production ? currentReview?.production_last_reviewed_at : currentReview?.last_reviewed_at,
-  );
+  const lastReviewedAt = production
+    ? currentReview?.production_last_reviewed_at
+    : currentReview?.last_reviewed_at;
+  const elapsedDays = (() => {
+    if (!lastReviewedAt) return undefined;
+    const then = new Date(lastReviewedAt).getTime();
+    return Number.isNaN(then) ? undefined : Math.max(0, (now.getTime() - then) / (24 * 60 * 60 * 1000));
+  })();
 
   const result = calculateNextReview(rating, stability, difficulty, intervalDays, repetitions, elapsedDays, options);
 
@@ -414,6 +419,7 @@ export async function submitRatingToServer(
   direction: ScheduleDirection = 'recognition',
   options?: ScheduleOptions,
   asked?: QuizAsked | null,
+  reviewedAt: Date = new Date(),
 ) {
   if (!currentReview && direction === 'production') {
     throw new Error(
@@ -421,25 +427,31 @@ export async function submitRatingToServer(
     );
   }
 
-  const { update, result } = buildReviewUpdate(rating, direction, currentReview, new Date(), {
+  const { update, result } = buildReviewUpdate(rating, direction, currentReview, reviewedAt, {
     fuzzSeed: wordId,
     ...options,
   });
 
-  const reviewedAt = String(update.last_reviewed_at ?? update.production_last_reviewed_at);
-  const write = { ...update, ...quizRatingFields(asked, reviewedAt) };
-  const send = async (fields: Record<string, unknown>) =>
-    currentReview?.id
-      ? supabase
-          .from('word_reviews')
-          .update(fields as never)
-          .eq('id', currentReview.id)
-      : supabase
-          .from('word_reviews')
-          .upsert(
-            { user_id: userId, word_id: wordId, ...fields } as never,
-            { onConflict: 'user_id,word_id' },
-          );
+  const reviewedAtIso = String(update.last_reviewed_at ?? update.production_last_reviewed_at);
+  const write = { ...update, ...quizRatingFields(asked, reviewedAtIso) };
+  const send = async (fields: Record<string, unknown>) => {
+    if (!currentReview) {
+      return supabase
+        .from('word_reviews')
+        .insert({ user_id: userId, word_id: wordId, ...fields } as never);
+    }
+    if (!currentReview.id) {
+      return supabase
+        .from('word_reviews')
+        .update(fields as never)
+        .eq('user_id', userId)
+        .eq('word_id', wordId);
+    }
+    return supabase
+      .from('word_reviews')
+      .update(fields as never)
+      .eq('id', currentReview.id);
+  };
 
   let { error } = await send(write);
   if (error && isMissingQuizColumn(error)) {

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -16,6 +16,7 @@ export function useReviewStyle() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const [style, setStyleState] = useState<ReviewStyle>(loadReviewStyle);
+  const dirtyRef = useRef(false);
 
   useEffect(() => subscribeReviewStyle(() => setStyleState(loadReviewStyle())), []);
 
@@ -36,11 +37,12 @@ export function useReviewStyle() {
   });
 
   useEffect(() => {
-    if (remote && remote !== loadReviewStyle()) saveReviewStyle(remote);
+    if (!dirtyRef.current && remote && remote !== loadReviewStyle()) saveReviewStyle(remote);
   }, [remote]);
 
   const setStyle = useCallback(
     (value: ReviewStyle) => {
+      dirtyRef.current = true;
       setStyleState(value);
       saveReviewStyle(value);
       if (!user) return;

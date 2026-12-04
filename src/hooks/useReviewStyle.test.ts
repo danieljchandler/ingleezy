@@ -56,4 +56,16 @@ describe("useReviewStyle", () => {
     expect(result.current.style).toBe("quiz");
     expect(backend.db.rows("profiles")[0].review_style).toBeNull();
   });
+
+  it("does not let a late initial remote fetch clobber a local pick", async () => {
+    const { result } = render((b) => {
+      b.db.seed("profiles", [aProfile({ review_style: "flashcards" })]);
+    });
+
+    // Pick quiz immediately before the initial remote fetch resolves
+    act(() => result.current.setStyle("quiz"));
+    await act(async () => { await new Promise((resolve) => setTimeout(resolve, 30)); });
+    expect(result.current.style).toBe("quiz");
+    expect(localStorage.getItem(KEY)).toBe("quiz");
+  });
 });

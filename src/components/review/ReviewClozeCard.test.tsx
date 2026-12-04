@@ -364,4 +364,14 @@ describe("quiz ladder options", () => {
     choose(WORD);
     expect(screen.queryByRole("button", { name: "أظهر الترجمة" })).toBeNull();
   });
+
+  it("blanks the target word inside parentheses identically to QuizCardFrame", () => {
+    render({ sentenceText: "She went to the (market) early" });
+    expect(screen.getByText("___")).toBeInTheDocument();
+  });
+
+  it("blanks the target word inside quotes identically to QuizCardFrame", () => {
+    render({ sentenceText: 'She went to the "market" early' });
+    expect(screen.getByText("___")).toBeInTheDocument();
+  });
 });

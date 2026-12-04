@@ -157,4 +157,30 @@ describe("QuizSpeakCard", () => {
 
     expect(onResult).not.toHaveBeenCalled();
   });
+
+  it("calls onRetry when the learner retries a speech take", async () => {
+    const onRetry = vi.fn();
+    const harness = renderWithProviders(
+      <QuizSpeakCard
+        format="speak"
+        id="sp-4"
+        arabic="السوق"
+        english="market"
+        onResult={vi.fn()}
+        onUnavailable={vi.fn()}
+        onRetry={onRetry}
+      />,
+    );
+    cleanup = harness.cleanup;
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "ابدأ التسجيل" }));
+    });
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "أوقف التسجيل" }));
+    });
+    await waitFor(() => expect(screen.getByRole("button", { name: /أعد المحاولة|جرّب مرة/ })).toBeInTheDocument());
+    fireEvent.click(screen.getByRole("button", { name: /أعد المحاولة|جرّب مرة/ }));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
 });

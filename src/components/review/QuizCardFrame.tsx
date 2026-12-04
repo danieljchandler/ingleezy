@@ -287,6 +287,7 @@ export const QuizCardFrame = ({
           sentence={item.sentence}
           onResult={(res) => setPending({ ...res, hintUsed: res.hintUsed || hookOpen })}
           onUnavailable={() => setSpeakUnavailable(true)}
+          onRetry={() => setPending(null)}
         />
       )}
 
