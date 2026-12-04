@@ -10,6 +10,7 @@ import { DialectProvider } from "@/contexts/DialectContext";
 import { AiAssistantProvider } from "@/contexts/AiAssistantContext";
 import { AssistantMount } from "@/components/assistant/AssistantMount";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
+import { RecapNudge } from "@/components/recap/RecapNudge";
 import { lazyRetry } from "@/lib/lazyRetry";
 import { PageSkeleton } from "@/components/ui/skeleton-page";
 import { logClientError } from "@/lib/errorLog";
@@ -51,6 +52,9 @@ const HowDoISay = lazyPage(() => import("./pages/HowDoISay"));
 const Ask = lazyPage(() => import("./pages/Ask"));
 const Play = lazyPage(() => import("./pages/Play"));
 const Progress = lazyPage(() => import("./pages/Progress"));
+// The guided tutor sessions (Step 9): over a clip just watched, and over yesterday.
+const VideoDebrief = lazyPage(() => import("./pages/VideoDebrief"));
+const Recap = lazyPage(() => import("./pages/Recap"));
 const CultureGuide = lazyPage(() => import("./pages/CultureGuide"));
 const Pricing = lazyPage(() => import("./pages/Pricing"));
 const PronunciationPractice = lazyPage(() => import("./pages/PronunciationPractice"));
@@ -272,6 +276,8 @@ const App = () => {
             <Route path="/quiz/:lessonId" element={<ErrorBoundary name="QuizRoute"><Quiz /></ErrorBoundary>} />
             <Route path="/discover" element={<ErrorBoundary name="DiscoverRoute"><Discover /></ErrorBoundary>} />
             <Route path="/discover/:videoId" element={<ErrorBoundary name="DiscoverVideoRoute"><DiscoverVideo /></ErrorBoundary>} />
+            <Route path="/debrief/:videoId" element={<ErrorBoundary name="VideoDebriefRoute"><ProtectedRoute><VideoDebrief /></ProtectedRoute></ErrorBoundary>} />
+            <Route path="/recap" element={<ErrorBoundary name="RecapRoute"><ProtectedRoute><Recap /></ProtectedRoute></ErrorBoundary>} />
             <Route path="/learn-from-x" element={
               <ErrorBoundary name="LearnFromXRoute">
                 <LearnFromX />
@@ -501,6 +507,9 @@ const App = () => {
               makes the first-run tour reachable from the front door. It gates
               itself on a localStorage flag, so it costs nothing elsewhere. */}
           <OnboardingTour />
+          {/* The strip offering the day's recap: app-wide for the same reason
+              as the tour, and it gates itself on route and sign-in. */}
+          <RecapNudge />
           <AssistantMount />
           </AiAssistantProvider>
         </BrowserRouter>

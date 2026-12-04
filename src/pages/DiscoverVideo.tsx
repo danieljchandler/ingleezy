@@ -50,6 +50,8 @@ import {
   videoLevel,
 } from "@/lib/watch";
 import { supabase } from "@/integrations/supabase/client";
+import { useRecordWordLookup, type WordLookup } from "@/hooks/useVideoDebrief";
+import { VideoDebriefCard } from "@/components/discover/VideoDebriefCard";
 import { recordContinue } from "@/lib/continueProgress";
 import { useUserLevel } from "@/hooks/useUserLevel";
 import { useQueryClient } from "@tanstack/react-query";
@@ -251,6 +253,7 @@ const TranscriptRow = ({
   fusha,
   onSaveArabicWord,
   onSaveEnglishWord,
+  onLookupEnglishWord,
   savedWords,
   lineRef,
   onPlay,
@@ -265,6 +268,8 @@ const TranscriptRow = ({
   fusha?: string;
   onSaveArabicWord?: (word: VocabItem) => void;
   onSaveEnglishWord?: (word: VocabItem) => void;
+  /** Told when an English word's meaning was looked up: the debrief quizzes on these. */
+  onLookupEnglishWord?: (word: WordLookup) => void;
   savedWords?: Set<string>;
   lineRef?: React.Ref<HTMLLIElement>;
   onPlay: () => void;
@@ -320,6 +325,7 @@ const TranscriptRow = ({
                   ? (word) => onSaveEnglishWord({ ...word, startMs: line.startMs, endMs: line.endMs })
                   : undefined
               }
+              onLookup={onLookupEnglishWord ? (word) => onLookupEnglishWord({ ...word, lineId: line.id }) : undefined}
             />
           </p>
         ) : (
@@ -622,6 +628,7 @@ const DiscoverVideo = () => {
   const { data: video, isLoading } = useDiscoverVideo(videoId);
   const { user, isAuthenticated } = useAuth();
   const addUserVocabulary = useAddUserVocabulary();
+  const recordLookup = useRecordWordLookup(video?.id);
   const recordView = useRecordVideoView();
 
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
@@ -911,6 +918,9 @@ const DiscoverVideo = () => {
           sentence_audio_url: sentenceAudioUrl,
           word_audio_url: wordAudioUrl,
           source: "discover",
+          // Which video it came from, so the debrief can quiz "the words you
+          // saved from this clip".
+          source_video_id: video?.id,
         });
         setSavedWords((prev) => new Set(prev).add(savedKey));
         toast.success("حُفظت في كلماتي");
@@ -1873,6 +1883,7 @@ const DiscoverVideo = () => {
                     fusha={showFusha ? fushaFor(line) : undefined}
                     onSaveArabicWord={isAuthenticated ? handleSaveToMyWords : undefined}
                     onSaveEnglishWord={isAuthenticated ? handleSaveEnglishWord : undefined}
+                    onLookupEnglishWord={isAuthenticated ? recordLookup : undefined}
                     savedWords={savedWords}
                     lineRef={(el) => {
                       if (el) lineRefs.current.set(line.id, el);
@@ -1908,6 +1919,15 @@ const DiscoverVideo = () => {
             </ol>
           )}
         </section>
+
+        {/* The way into the tutor's debrief of this clip. English clips only:
+            the session quizzes the English the learner heard, and a bridged
+            Arabic clip has none. */}
+        {lines.some((line) => lineView(line).spokenLang === "en") && (
+          <div className="mx-3 mt-2">
+            <VideoDebriefCard videoId={video.id} savedCount={savedWords.size} />
+          </div>
+        )}
 
         {/* What the clip teaches, under the transcript rather than competing
             with it. Collapsed except the grammar notes, which are levelled to
