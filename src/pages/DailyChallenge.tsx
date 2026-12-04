@@ -2,11 +2,9 @@ import { useState, useEffect } from "react";
 import { useDialect } from "@/contexts/DialectContext";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { AppShell } from "@/components/layout/AppShell";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { PageCorner } from "@/components/shell/PageCorner";
 import { useAuth } from "@/hooks/useAuth";
 import { useAllWords } from "@/hooks/useAllWords";
 import { useAddXP } from "@/hooks/useGamification";
@@ -348,12 +346,11 @@ const DailyChallenge = () => {
     const alreadyCompleted = !!todayCompletion;
 
     return (
-      <AppShell>
-        <PageCorner />
+      <>
         <div className="py-8 space-y-6">
           <div className="text-center space-y-2">
             <Art name="flame" eager className="mx-auto mb-1 h-32 w-32" />
-            <h1 className="text-[28px] font-normal leading-[42px] text-foreground inline-flex items-center gap-2 justify-center">تحدي اليوم <InfoHint {...PAGE_HINTS["daily-challenge"]} size="md" /></h1>
+            <h2 className="text-[28px] font-normal leading-[42px] text-foreground inline-flex items-center gap-2 justify-center">تحدي اليوم <InfoHint {...PAGE_HINTS["daily-challenge"]} size="md" /></h2>
             <p className="text-muted-foreground">خلّص تحدي اليوم عشان تحافظ على سلسلتك!</p>
           </div>
 
@@ -399,19 +396,19 @@ const DailyChallenge = () => {
             </Button>
           )}
         </div>
-      </AppShell>
+      </>
     );
   }
 
   // Loading
   if (loading || !challenge || (challenge.type !== 'match' && !currentQuestion)) {
     return (
-      <AppShell>
+      <>
         <div className="flex flex-col items-center justify-center min-h-[60vh] gap-4">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
           <p className="text-muted-foreground">نجهّز تحدي اليوم…</p>
         </div>
-      </AppShell>
+      </>
     );
   }
 
@@ -420,12 +417,12 @@ const DailyChallenge = () => {
     const totalXP = Math.round(score * baseXP * streakMultiplier);
 
     return (
-      <AppShell>
+      <>
         <div className="py-8 space-y-6 text-center">
           <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
             <Star className="h-10 w-10 text-primary" />
           </div>
-          <h1 className="text-2xl font-bold text-foreground">خلّصت التحدي!</h1>
+          <h2 className="text-2xl font-bold text-foreground">خلّصت التحدي!</h2>
           <div className="text-4xl font-bold text-primary">
             {score}/{challenge.questions.length}
           </div>
@@ -441,7 +438,7 @@ const DailyChallenge = () => {
             رجوع للرئيسية
           </Button>
         </div>
-      </AppShell>
+      </>
     );
   }
 
@@ -487,7 +484,7 @@ const DailyChallenge = () => {
     );
 
   return (
-    <AppShell>
+    <>
       <div className="mb-4 flex items-center justify-between gap-2">
         <Button variant="ghost" size="sm" onClick={() => navigate("/")}>
           <X className="h-4 w-4 me-1" /> خروج
@@ -749,7 +746,7 @@ const DailyChallenge = () => {
       <div className="text-center mt-4">
         <p className="text-sm text-muted-foreground">النتيجة: {score}</p>
       </div>
-    </AppShell>
+    </>
   );
 };
 

@@ -153,8 +153,13 @@ export const ROUTES: RouteSpec[] = [
   { path: "/vocab-games", gate: "public", boundary: "VocabGamesRoute" },
   { path: "/battles", gate: "auth", boundary: "VocabBattlesRoute" },
   { path: "/battles/:battleId", params: { battleId: GENERIC_ID }, gate: "auth", boundary: "BattlePlayRoute" },
+  // Step 8 (fewer doors): /play is the games tab; /vocab-games, /battles and
+  // /daily-challenge render the same page with their own tab on.
+  { path: "/play", gate: "public", boundary: "PlayRoute" },
 
   // ── AI helpers ─────────────────────────────────────────────────────────────
+  // /ask is the entry box; the four addresses below render it with a mode on.
+  { path: "/ask", gate: "public", boundary: "AskRoute" },
   { path: "/translate", gate: "auth", boundary: "TranslateRoute" },
   { path: "/translate/saved", gate: "auth", boundary: "SavedTranslationsRoute" },
   { path: "/saved-chats", gate: "auth", boundary: "SavedChatsRoute" },
@@ -171,6 +176,8 @@ export const ROUTES: RouteSpec[] = [
   // ── Account ────────────────────────────────────────────────────────────────
   { path: "/me", gate: "auth", boundary: "MeHubRoute" },
   { path: "/profile", gate: "auth", boundary: "ProfileRoute" },
+  // /profile, /analytics and /mistakes render Progress with their own tab on.
+  { path: "/progress", gate: "auth", boundary: "ProgressRoute" },
   { path: "/settings", gate: "auth", boundary: "SettingsRoute" },
   { path: "/friends", gate: "auth", boundary: "FriendsRoute" },
 

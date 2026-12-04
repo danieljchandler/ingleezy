@@ -1,6 +1,4 @@
 import { useNavigate } from "react-router-dom";
-import { AppShell } from "@/components/layout/AppShell";
-import { PageCorner } from "@/components/shell/PageCorner";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useAuth } from "@/hooks/useAuth";
@@ -90,24 +88,23 @@ const LearningAnalytics = () => {
 
   if (!isAuthenticated) {
     return (
-      <AppShell>
-        <PageCorner />
+      <>
         <div className="py-12 text-center space-y-4">
           <BarChart3 className="h-12 w-12 text-muted-foreground/30 mx-auto" />
           <p className="text-muted-foreground">سجّل الدخول لرؤية إحصاءات تعلمك</p>
           <Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>
         </div>
-      </AppShell>
+      </>
     );
   }
 
   if (isLoading || !analytics) {
     return (
-      <AppShell>
+      <>
         <div className="flex items-center justify-center min-h-[60vh]">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      </AppShell>
+      </>
     );
   }
 
@@ -116,8 +113,7 @@ const LearningAnalytics = () => {
     : 0;
 
   return (
-    <AppShell>
-      <PageCorner />
+    <>
 
       <div className="py-4 space-y-6 pb-12">
         {/* Header */}
@@ -126,7 +122,7 @@ const LearningAnalytics = () => {
             <BarChart3 className="h-6 w-6 text-primary" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-foreground inline-flex items-center gap-2">إحصاءات التعلم <InfoHint {...PAGE_HINTS["learning-analytics"]} /></h1>
+            <h2 className="text-xl font-bold text-foreground inline-flex items-center gap-2">إحصاءات التعلم <InfoHint {...PAGE_HINTS["learning-analytics"]} /></h2>
             <p className="text-sm text-muted-foreground">نظرة كاملة على تقدّمك</p>
           </div>
         </div>
@@ -423,7 +419,7 @@ const LearningAnalytics = () => {
           </ul>
         </div>
       </div>
-    </AppShell>
+    </>
   );
 };
 

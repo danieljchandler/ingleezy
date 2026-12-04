@@ -30,9 +30,11 @@ interface Tool {
 
 const TOOLS: Tool[] = [
   {
-    to: "/how-do-i-say",
-    title: "كيف أقول…؟",
-    body: "اكتب اللي تبي تقوله بلهجتك، ونعطيك الإنجليزي اللي يقولونه فعلاً.",
+    // The Ask page: Arabic in gives the English people actually say (what
+    // this row used to open directly); English in gives a breakdown.
+    to: "/ask",
+    title: "اسأل",
+    body: "اكتب ما تريد قوله بالعربية لتعرف كيف يُقال بالإنجليزية، أو الصق نصاً إنجليزياً لتفهمه.",
     icon: MessageCircleQuestion,
   },
   {
