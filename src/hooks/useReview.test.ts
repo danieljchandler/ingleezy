@@ -8,8 +8,8 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: (table: string) => ({
       update: (fields: Record<string, unknown>) => ({
-        eq: async () => {
-          writes.push({ table, op: "update", fields });
+        eq: async (_col: string, id: string) => {
+          writes.push({ table, op: `update:${id}`, fields });
           const err = nextError.current;
           nextError.current = null;
           return { error: err };
@@ -71,5 +71,29 @@ describe("useReview", () => {
     expect(dueWordsKey("u1", false, "Gulf", 5)).not.toEqual(
       dueWordsKey("u1", false, "Gulf", 5, { holdProductionBelow: 3, bossFirst: true }),
     );
+  });
+
+  it("upserts and skips new-card budget increment when currentReview has blank id (relearn snapshot)", async () => {
+    await submitRatingToServer(
+      "u1",
+      "w1",
+      "good",
+      {
+        id: "",
+        user_id: "u1",
+        word_id: "w1",
+        ease_factor: 0.4,
+        interval_days: 0,
+        repetitions: 0,
+        last_reviewed_at: "2026-12-04T08:00:00Z",
+        next_review_at: "2026-12-04T08:01:00Z",
+      },
+      "recognition",
+      { desiredRetention: 0.9 },
+    );
+
+    expect(writes).toHaveLength(1);
+    expect(writes[0].op).toBe("upsert");
+    expect(rpcCalls).toEqual([]);
   });
 });

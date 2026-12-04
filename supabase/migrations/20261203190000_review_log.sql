@@ -71,7 +71,8 @@ BEGIN
       elapsed_days, scheduled_days, repetitions_after, reviewed_at,
       quiz_format, quiz_step, repetitions_before
     ) VALUES (
-      NEW.user_id, 'word', NEW.id, NEW.word_id, 'recognition', NEW.last_result,
+      NEW.user_id, 'word', NEW.id, NEW.word_id, 'recognition',
+      CASE WHEN NEW.last_result IN ('again', 'hard', 'good', 'easy') THEN NEW.last_result END,
       CASE WHEN TG_OP = 'UPDATE' THEN OLD.ease_factor END,
       NEW.ease_factor,
       CASE WHEN TG_OP = 'UPDATE' THEN OLD.difficulty END,
@@ -99,7 +100,8 @@ BEGIN
       elapsed_days, scheduled_days, repetitions_after, reviewed_at,
       quiz_format, quiz_step, repetitions_before
     ) VALUES (
-      NEW.user_id, 'word', NEW.id, NEW.word_id, 'production', NEW.last_result,
+      NEW.user_id, 'word', NEW.id, NEW.word_id, 'production',
+      CASE WHEN NEW.last_result IN ('again', 'hard', 'good', 'easy') THEN NEW.last_result END,
       CASE WHEN TG_OP = 'UPDATE' THEN OLD.production_ease_factor END,
       NEW.production_ease_factor,
       CASE WHEN TG_OP = 'UPDATE' THEN OLD.production_difficulty END,

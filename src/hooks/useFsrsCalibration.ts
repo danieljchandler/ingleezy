@@ -5,6 +5,7 @@ import { useSRSStats } from "@/hooks/useSRSStats";
 import { useDesiredRetention } from "@/hooks/useDesiredRetention";
 import { calibrationMultiplier } from "@/lib/spacedRepetition";
 import { useFsrsWeights } from "@/hooks/useFsrsWeights";
+import { fetchAllReviewLogPages } from "@/hooks/useFsrsFit";
 
 const CALIBRATION_WINDOW_DAYS = 60;
 
@@ -31,35 +32,27 @@ export function useFsrsCalibration(): number {
     staleTime: 60 * 1000,
     queryFn: async (): Promise<{ rate: number; count: number }> => {
       const cutoff = new Date(Date.now() - CALIBRATION_WINDOW_DAYS * 86_400_000).toISOString();
-      const [wrRes, uvRes] = await Promise.all([
-        supabase
-          .from("word_reviews")
-          .select("repetitions, lapses, last_reviewed_at, production_repetitions, production_lapses, production_last_reviewed_at")
-          .eq("user_id", user!.id),
-        supabase
-          .from("user_vocabulary")
-          .select("repetitions, lapses, last_reviewed_at, production_repetitions, production_lapses, production_last_reviewed_at")
-          .eq("user_id", user!.id),
-      ]);
-      if (wrRes.error || uvRes.error) return { rate: 0, count: 0 };
-
-      let successes = 0;
-      let lapses = 0;
-      const accumulate = (reps: number | null | undefined, l: number | null | undefined, at: string | null | undefined) => {
-        if (!at || at < cutoff) return;
-        successes += Math.max(0, reps ?? 0);
-        lapses += Math.max(0, l ?? 0);
-      };
-      for (const row of [...(wrRes.data ?? []), ...(uvRes.data ?? [])]) {
-        accumulate(row.repetitions, row.lapses, row.last_reviewed_at);
-        accumulate(row.production_repetitions, row.production_lapses, row.production_last_reviewed_at);
+      try {
+        const rows = await fetchAllReviewLogPages<{ id: string; rating: string | null }>((from, to) =>
+          supabase
+            .from("review_log")
+            .select("id, rating")
+            .eq("user_id", user!.id)
+            .gte("reviewed_at", cutoff)
+            .not("rating", "is", null)
+            .order("id", { ascending: true })
+            .range(from, to),
+        );
+        const attempts = rows.length;
+        if (attempts === 0) return { rate: 0, count: 0 };
+        const successes = rows.filter((r) => r.rating !== "again").length;
+        return {
+          rate: Math.round((successes / attempts) * 100),
+          count: attempts,
+        };
+      } catch {
+        return { rate: 0, count: 0 };
       }
-      const attempts = successes + lapses;
-      if (attempts === 0) return { rate: 0, count: 0 };
-      return {
-        rate: Math.round((successes / attempts) * 100),
-        count: successes,
-      };
     },
   });
 

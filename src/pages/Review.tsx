@@ -108,9 +108,10 @@ const Review = () => {
   const activeWord = servingRelearn ? servingRelearn.card : dueWords?.[safeIndex] ?? null;
 
   const handleFlip = useCallback(() => setShowAnswer(true), []);
+  const handleRateRef = useRef<(rating: Rating, asked?: QuizAsked | null) => void>(() => {});
   const handleRateKeyboard = useCallback((rating: Rating) => {
-    handleRate(rating);
-  }, [dueWords, currentIndex]);
+    handleRateRef.current(rating);
+  }, []);
 
   useReviewKeyboard({
     showAnswer,
@@ -209,6 +210,7 @@ const Review = () => {
       void refetch();
     }
   };
+  handleRateRef.current = handleRate;
 
   const handleQuizGraded = (graded: QuizGraded) => {
     if (!activeWord) return;

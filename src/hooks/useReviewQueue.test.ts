@@ -449,4 +449,31 @@ describe("a queue left over from a previous visit", () => {
     expect(backend.db.rows("word_reviews")).toHaveLength(1);
     expect(backend.db.rows("word_reviews")[0].last_result).toBe("good");
   });
+
+  it("upserts when queued with a blank-id relearn snapshot rather than calling .eq('id', '')", async () => {
+    const { result, backend } = await renderQueue((b) => {
+      b.db.seed("vocabulary_words", [aVocabularyWord({ id: wordId(0) })]);
+      b.db.seed("user_xp", [aUserXp()]);
+    });
+
+    act(() => {
+      result.current.enqueue({
+        wordId: wordId(0),
+        rating: "good",
+        currentReview: {
+          id: "",
+          ease_factor: 0.4,
+          interval_days: 0,
+          repetitions: 0,
+          last_reviewed_at: "2026-12-04T08:00:00.000Z",
+          next_review_at: "2026-12-04T08:01:00.000Z",
+        },
+        direction: "recognition",
+      });
+    });
+
+    await waitFor(() => expect(result.current.pendingCount).toBe(0));
+    expect(backend.db.rows("word_reviews")).toHaveLength(1);
+    expect(backend.db.rows("word_reviews")[0].last_result).toBe("good");
+  });
 });

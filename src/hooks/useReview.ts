@@ -429,7 +429,7 @@ export async function submitRatingToServer(
   const reviewedAt = String(update.last_reviewed_at ?? update.production_last_reviewed_at);
   const write = { ...update, ...quizRatingFields(asked, reviewedAt) };
   const send = async (fields: Record<string, unknown>) =>
-    currentReview
+    currentReview?.id
       ? supabase
           .from('word_reviews')
           .update(fields as never)
@@ -448,7 +448,7 @@ export async function submitRatingToServer(
   }
   if (error) throw error;
 
-  if (isFirstRating(direction, currentReview)) {
+  if ((!currentReview || currentReview.id !== '') && isFirstRating(direction, currentReview)) {
     try {
       await supabase.rpc('increment_new_card_count', { _amount: 1 });
     } catch {

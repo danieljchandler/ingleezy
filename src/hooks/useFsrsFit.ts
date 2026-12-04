@@ -20,14 +20,14 @@ const REVIEW_LOG_SELECT = "deck, card_id, direction, rating, reviewed_at, elapse
 const reviewLogColumns = optionalColumns("ingleezy:review-log-repetitions-missing-until", ["repetitions_before"]);
 const PAGE_SIZE = 1000;
 
-async function fetchAllReviewLogPages(
+export async function fetchAllReviewLogPages<T = ReviewLogRow>(
   build: (from: number, to: number) => PromiseLike<{ data: unknown; error: unknown }>,
-): Promise<ReviewLogRow[]> {
-  const rows: ReviewLogRow[] = [];
+): Promise<T[]> {
+  const rows: T[] = [];
   for (let from = 0; ; from += PAGE_SIZE) {
     const { data, error } = await build(from, from + PAGE_SIZE - 1);
     if (error) throw error;
-    const batch = (data ?? []) as ReviewLogRow[];
+    const batch = (data ?? []) as T[];
     rows.push(...batch);
     if (batch.length < PAGE_SIZE) break;
   }
@@ -68,6 +68,7 @@ export function useFsrsFit(): FsrsFitState {
             .select(withRepetitions ? `${REVIEW_LOG_SELECT}, repetitions_before` : REVIEW_LOG_SELECT)
             .eq("user_id", user.id)
             .order("reviewed_at", { ascending: true })
+            .order("id", { ascending: true })
             .range(from, to),
         );
       let rows: ReviewLogRow[];
@@ -82,6 +83,7 @@ export function useFsrsFit(): FsrsFitState {
       } else {
         rows = await read(false);
       }
+      await new Promise((resolve) => setTimeout(resolve, 0));
       const outcome = fitFromLog(rows);
       if (outcome.status === "fitted" && outcome.weights) {
         const { error: e } = await supabase
