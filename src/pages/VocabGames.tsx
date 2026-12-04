@@ -1,7 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
-import { AppShell } from "@/components/layout/AppShell";
-import { PageCorner } from "@/components/shell/PageCorner";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
@@ -494,19 +492,17 @@ const VocabGames = () => {
 
   if (loading && mode !== "menu") {
     return (
-      <AppShell>
-        <PageCorner />
+      <>
         <div className="flex items-center justify-center py-24">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      </AppShell>
+      </>
     );
   }
 
   if (result) {
     return (
-      <AppShell>
-        <PageCorner />
+      <>
         <ResultsScreen
           score={result.score}
           total={result.total}
@@ -514,13 +510,12 @@ const VocabGames = () => {
           onPlayAgain={() => startGame(mode)}
           onMenu={() => { setResult(null); setMode("menu"); }}
         />
-      </AppShell>
+      </>
     );
   }
 
   return (
-    <AppShell>
-      <PageCorner />
+    <>
 
       <div className="py-4 space-y-6">
         {mode === "menu" ? (
@@ -531,7 +526,7 @@ const VocabGames = () => {
                 <Gamepad2 className="h-6 w-6 text-primary" />
               </div>
               <div>
-                <h1 className="text-xl font-bold text-foreground inline-flex items-center gap-2">ألعاب المفردات <InfoHint {...PAGE_HINTS["vocab-games"]} /></h1>
+                <h2 className="text-xl font-bold text-foreground inline-flex items-center gap-2">ألعاب المفردات <InfoHint {...PAGE_HINTS["vocab-games"]} /></h2>
                 <p className="text-sm text-muted-foreground">
                   تمرّن على الكلمات بألعاب ممتعة
                 </p>
@@ -649,7 +644,7 @@ const VocabGames = () => {
           </>
         )}
       </div>
-    </AppShell>
+    </>
   );
 };
 

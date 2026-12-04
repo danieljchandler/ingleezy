@@ -2,6 +2,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROUTES } from "./support/routes/manifest";
+import { hintKeyForPath } from "@/lib/pageAiContext";
+import { PAGE_HINTS } from "@/lib/pageHints";
 
 /**
  * Every learner route has a way in that does not involve typing a URL.
@@ -107,6 +109,24 @@ describe("route reachability", () => {
         `surface a learner can find, or add it to NO_LINK_NEEDED with the reason it is ` +
         `reached another way.`,
     ).toEqual([]);
+  });
+
+  it("gives the fewer-doors pages and every address they absorbed a way in and a page hint", () => {
+    // Step 8 folded ten addresses into three pages. Each old address renders
+    // its page with a tab on; the new pages need their own door, and the Ask
+    // AI assistant needs something to say about every one of them.
+    const linked = linkedPaths();
+    const doors = [
+      "/ask", "/how-do-i-say", "/translate", "/culture-guide", "/translate/saved",
+      "/play", "/vocab-games", "/battles", "/daily-challenge",
+      "/progress", "/profile", "/analytics", "/mistakes",
+    ];
+    for (const path of doors) {
+      expect(ROUTES.some((r) => r.path === path), `${path} is not a route`).toBe(true);
+      expect(isReachable(path, linked), `nothing links to ${path}`).toBe(true);
+      const key = hintKeyForPath(path);
+      expect(key && PAGE_HINTS[key], `${path} has no page hint`).toBeTruthy();
+    }
   });
 
   it("keeps the allow-list from outliving the routes it excuses", () => {

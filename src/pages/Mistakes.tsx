@@ -1,7 +1,4 @@
 import { useEffect, useRef, useState } from "react";
-import { AppShell } from "@/components/layout/AppShell";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { PageCorner } from "@/components/shell/PageCorner";
 import { Button } from "@/components/ui/button";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
@@ -29,12 +26,14 @@ const Mistakes = () => {
   const resolve = useResolveMistake();
 
   return (
-    <AppShell>
-      <PageCorner />
-      <PageHeader
-        title="أخطاؤك"
-        subtitle="ما الذي يتكرر تعثرك فيه بالإنجليزية."
-      />
+    <>
+      {/* The Progress page owns the h1; this tab's title is the section heading. */}
+      <header className="mb-6 pt-1">
+        <h2 className="font-heading text-[28px] font-normal leading-[42px] text-foreground">أخطاؤك</h2>
+        <p className="mt-1.5 text-body-sm leading-relaxed text-muted-foreground">
+          ما الذي يتكرر تعثرك فيه بالإنجليزية.
+        </p>
+      </header>
 
       {isLoading ? (
         <div className="flex justify-center py-12">
@@ -61,7 +60,7 @@ const Mistakes = () => {
           ))}
         </div>
       )}
-    </AppShell>
+    </>
   );
 };
 

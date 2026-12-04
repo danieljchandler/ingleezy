@@ -35,7 +35,8 @@ export const SKILLS: Surface[] = [
 /** The rest of the shelf: content you browse and tools you bring content to. */
 export const SHELVES: Surface[] = [
   { id: "stories", label: "قصص", latin: "Stories", to: "/stories", icon: "BookOpenText" },
-  { id: "games", label: "ألعاب", latin: "Games", to: "/vocab-games", icon: "Gamepad2" },
+  // Play: the word games, battles and the daily challenge, as tabs of one page.
+  { id: "games", label: "ألعاب", latin: "Games", to: "/play", icon: "Gamepad2" },
   { id: "upload", label: "ارفع مقطع", latin: "Upload", to: "/tutor-upload", icon: "Upload" },
 ];
 

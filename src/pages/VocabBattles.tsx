@@ -1,8 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useMyBattles, usePendingBattles, type VocabBattle } from '@/hooks/useVocabBattles';
-import { AppShell } from '@/components/layout/AppShell';
-import { PageCorner } from '@/components/shell/PageCorner';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Loader2, Swords, Trophy, Clock, Users } from 'lucide-react';
@@ -27,25 +25,24 @@ const VocabBattles = () => {
 
   if (authLoading) {
     return (
-      <AppShell>
+      <>
         <div className="flex items-center justify-center py-24">
           <Loader2 className="h-8 w-8 animate-spin text-primary" />
         </div>
-      </AppShell>
+      </>
     );
   }
 
   if (!user) {
     return (
-      <AppShell>
-        <div className="mb-6"><PageCorner /></div>
+      <>
         <div className="text-center py-16">
           <Swords className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold mb-2 font-heading">معارك المفردات</h1>
+          <h2 className="text-2xl font-bold mb-2 font-heading">معارك المفردات</h2>
           <p className="text-muted-foreground mb-6">سجّل الدخول لتتحدى أصدقاءك في معارك المفردات</p>
           <Button onClick={() => navigate('/auth')}>تسجيل الدخول</Button>
         </div>
-      </AppShell>
+      </>
     );
   }
 
@@ -95,14 +92,13 @@ const VocabBattles = () => {
   };
 
   return (
-    <AppShell>
-      <div className="mb-6"><PageCorner /></div>
+    <>
 
       <div className="max-w-lg mx-auto">
         {/* Header */}
         <div className="text-center mb-8">
           <Art name="bubbles" eager className="mx-auto mb-1 h-32 w-32" />
-          <h1 className="text-[28px] font-normal leading-[42px] font-heading mb-1 inline-flex items-center gap-2 justify-center">معارك المفردات <InfoHint {...PAGE_HINTS["vocab-battles"]} size="md" /></h1>
+          <h2 className="text-[28px] font-normal leading-[42px] font-heading mb-1 inline-flex items-center gap-2 justify-center">معارك المفردات <InfoHint {...PAGE_HINTS["vocab-battles"]} size="md" /></h2>
           <p className="text-muted-foreground">تحدَّ أصدقاءك في مواجهات مفردات</p>
         </div>
 
@@ -208,7 +204,7 @@ const VocabBattles = () => {
           </div>
         )}
       </div>
-    </AppShell>
+    </>
   );
 };
 

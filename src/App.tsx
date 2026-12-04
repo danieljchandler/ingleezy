@@ -26,7 +26,6 @@ const Library = lazyPage(() => import("./pages/Library"));
 const Talk = lazyPage(() => import("./pages/Talk"));
 const Learn = lazyPage(() => import("./pages/Learn"));
 const Curriculum = lazyPage(() => import("./pages/Curriculum"));
-const Mistakes = lazyPage(() => import("./pages/Mistakes"));
 const MeHub = lazyPage(() => import("./pages/MeHub"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
 
@@ -47,6 +46,11 @@ const Discover = lazyPage(() => import("./pages/Discover"));
 const DiscoverVideo = lazyPage(() => import("./pages/DiscoverVideo"));
 const LearnFromX = lazyPage(() => import("./pages/LearnFromX"));
 const HowDoISay = lazyPage(() => import("./pages/HowDoISay"));
+// Fewer doors (Step 8): one Ask page with modes, one Play and one Progress page
+// with tabs. Every old address still renders, with its mode or tab preset.
+const Ask = lazyPage(() => import("./pages/Ask"));
+const Play = lazyPage(() => import("./pages/Play"));
+const Progress = lazyPage(() => import("./pages/Progress"));
 const CultureGuide = lazyPage(() => import("./pages/CultureGuide"));
 const Pricing = lazyPage(() => import("./pages/Pricing"));
 const PronunciationPractice = lazyPage(() => import("./pages/PronunciationPractice"));
@@ -56,19 +60,14 @@ const ConversationSimulator = lazyPage(() => import("./pages/ConversationSimulat
 const ListeningPractice = lazyPage(() => import("./pages/ListeningPractice"));
 const Leaderboard = lazyPage(() => import("./pages/Leaderboard"));
 const ReadingPractice = lazyPage(() => import("./pages/ReadingPractice"));
-const DailyChallenge = lazyPage(() => import("./pages/DailyChallenge"));
-const LearningAnalytics = lazyPage(() => import("./pages/LearningAnalytics"));
 const GrammarDrills = lazyPage(() => import("./pages/GrammarDrills"));
-const VocabGames = lazyPage(() => import("./pages/VocabGames"));
 const Onboarding = lazyPage(() => import("./pages/Onboarding"));
 const Settings = lazyPage(() => import("./pages/Settings"));
-const Profile = lazyPage(() => import("./pages/Profile"));
 const Friends = lazyPage(() => import("./pages/Friends"));
 const LikedVideos = lazyPage(() => import("./pages/LikedVideos"));
 const Stories = lazyPage(() => import("./pages/Stories"));
 const DailyStory = lazyPage(() => import("./pages/DailyStory"));
 const StoryPlayer = lazyPage(() => import("./pages/StoryPlayer"));
-const VocabBattles = lazyPage(() => import("./pages/VocabBattles"));
 const BattlePlay = lazyPage(() => import("./pages/BattlePlay"));
 const PlacementQuiz = lazyPage(() => import("./pages/PlacementQuiz"));
 const SouqNews = lazyPage(() => import("./pages/SouqNews"));
@@ -278,6 +277,21 @@ const App = () => {
                 <LearnFromX />
               </ErrorBoundary>
             } />
+            <Route path="/ask" element={
+              <ErrorBoundary name="AskRoute">
+                <Ask />
+              </ErrorBoundary>
+            } />
+            <Route path="/play" element={
+              <ErrorBoundary name="PlayRoute">
+                <Play tab="solo" />
+              </ErrorBoundary>
+            } />
+            <Route path="/progress" element={
+              <ErrorBoundary name="ProgressRoute">
+                <ProtectedRoute><Progress tab="you" /></ProtectedRoute>
+              </ErrorBoundary>
+            } />
             <Route path="/how-do-i-say" element={
               <ErrorBoundary name="HowDoISayRoute">
                 <HowDoISay />
@@ -341,12 +355,12 @@ const App = () => {
             } />
             <Route path="/daily-challenge" element={
               <ErrorBoundary name="DailyChallengeRoute">
-                <DailyChallenge />
+                <Play tab="daily" />
               </ErrorBoundary>
             } />
             <Route path="/analytics" element={
               <ErrorBoundary name="AnalyticsRoute">
-                <ProtectedRoute><LearningAnalytics /></ProtectedRoute>
+                <ProtectedRoute><Progress tab="charts" /></ProtectedRoute>
               </ErrorBoundary>
             } />
             <Route path="/grammar" element={
@@ -356,12 +370,12 @@ const App = () => {
             } />
             <Route path="/mistakes" element={
               <ErrorBoundary name="MistakesRoute">
-                <ProtectedRoute><Mistakes /></ProtectedRoute>
+                <ProtectedRoute><Progress tab="weak" /></ProtectedRoute>
               </ErrorBoundary>
             } />
             <Route path="/vocab-games" element={
               <ErrorBoundary name="VocabGamesRoute">
-                <VocabGames />
+                <Play tab="solo" />
               </ErrorBoundary>
             } />
             <Route path="/onboarding" element={
@@ -376,7 +390,7 @@ const App = () => {
             } />
             <Route path="/profile" element={
               <ErrorBoundary name="ProfileRoute">
-                <ProtectedRoute><Profile /></ProtectedRoute>
+                <ProtectedRoute><Progress tab="you" /></ProtectedRoute>
               </ErrorBoundary>
             } />
             <Route path="/friends" element={
@@ -395,7 +409,7 @@ const App = () => {
               <ErrorBoundary name="StoryPlayerRoute"><StoryPlayer /></ErrorBoundary>
             } />
             <Route path="/battles" element={
-              <ErrorBoundary name="VocabBattlesRoute"><ProtectedRoute><VocabBattles /></ProtectedRoute></ErrorBoundary>
+              <ErrorBoundary name="VocabBattlesRoute"><ProtectedRoute><Play tab="battles" /></ProtectedRoute></ErrorBoundary>
             } />
             <Route path="/battles/:battleId" element={
               <ErrorBoundary name="BattlePlayRoute"><ProtectedRoute><BattlePlay /></ProtectedRoute></ErrorBoundary>
