@@ -206,4 +206,15 @@ describe("buildReviewOrder", () => {
     buildReviewOrder(input, { newCardCap: 0 });
     expect(ids(input)).toEqual(["b", "a"]);
   });
+
+  it("recognizes sameScheduleCard, isFirstRating, and leech audio channel", async () => {
+    const { sameScheduleCard, isFirstRating, recognitionChannel } = await import("@/lib/reviewOrder");
+    expect(sameScheduleCard({ id: "w1", card_type: "recognition" }, { id: "w1", card_type: "audio" })).toBe(true);
+    expect(sameScheduleCard({ id: "w1", card_type: "recognition" }, { id: "w1", card_type: "production" })).toBe(false);
+    expect(isFirstRating("recognition", null)).toBe(true);
+    expect(isFirstRating("production", null)).toBe(false);
+    expect(isFirstRating("recognition", { repetitions: 0, last_reviewed_at: "2026-01-01T00:00:00Z" })).toBe(false);
+    expect(recognitionChannel({ repetitions: 2, hasAudio: true, isLeech: true })).toBe("audio");
+    expect(recognitionChannel({ repetitions: 0, hasAudio: true, isLeech: true })).toBe("recognition");
+  });
 });

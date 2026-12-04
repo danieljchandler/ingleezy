@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { getThemePreference, setThemePreference, type ThemePreference } from '@/lib/theme';
 import { toast } from 'sonner';
 import { IconBack } from '@/components/shared/DirectionalIcon';
-import { Loader2, Check, User, Globe2, Target, Eye, Heart, Camera, AlertTriangle, Info, Compass, Bell } from 'lucide-react';
+import { Loader2, Check, User, Globe2, Target, Eye, Heart, Camera, AlertTriangle, Info, Compass, Bell, Layers, Sparkles, SlidersHorizontal } from 'lucide-react';
 import { HomeLayoutEditor } from '@/components/settings/HomeLayoutEditor';
 import { DisplayPrefsEditor } from '@/components/settings/DisplayPrefsEditor';
 import { useLeechPrefs } from '@/hooks/useLeechPrefs';
@@ -20,6 +20,11 @@ import { useRootFamilyPrefs } from '@/hooks/useRootFamilyPrefs';
 import { useFeatureHints } from '@/hooks/useFeatureHints';
 import { useSubscription } from '@/hooks/useSubscription';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { useReviewStyle } from '@/hooks/useReviewStyle';
+import { useFsrsCalibration } from '@/hooks/useFsrsCalibration';
+import { useFsrsWeights } from '@/hooks/useFsrsWeights';
+import { useFsrsFit } from '@/hooks/useFsrsFit';
+import { MIN_REVIEWS_TO_FIT } from '@/lib/fsrsFit';
 import { DIALECT_OPTIONS, normalizeDialectChoice, type Dialect } from '@/config';
 import { getTopicCategories } from '@/data/listenTopics';
 import { LEARNING_REASONS, reasonLabel, reasonIdFromLabel } from '@/data/learningReasons';
@@ -107,6 +112,10 @@ const Settings = () => {
   const [interests, setInterests] = useState<string[]>([]);
 
   const push = usePushNotifications();
+  const { style: reviewStyle, setStyle: setReviewStyle } = useReviewStyle();
+  const fsrsCalibration = useFsrsCalibration();
+  const { weights: fsrsWeights, fittedAt: fsrsFittedAt, reviews: fsrsWeightReviews } = useFsrsWeights();
+  const fsrsFit = useFsrsFit();
 
   // Same taxonomy the Listen catalog uses, scoped to the selected dialect.
   const topicCategories = getTopicCategories(dialect);
@@ -562,6 +571,32 @@ const Settings = () => {
               <Switch checked={rootFamiliesEnabled} onCheckedChange={setRootFamiliesEnabled} aria-label="أظهر كلمات من نفس العائلة" />
             </div>
             <div className="p-3 rounded-2xl bg-card shadow-soft">
+              <p className="font-medium text-foreground text-sm">طريقة المراجعة</p>
+              <p className="text-xs text-muted-foreground mb-2">
+                اختر بين البطاقات التقليدية أو وضع الاختبار المتدرج الذي يقيّم إجابتك تلقائياً.
+              </p>
+              <div className="flex gap-2" role="radiogroup" aria-label="طريقة المراجعة">
+                {[
+                  { value: 'flashcards' as const, label: 'بطاقات', Icon: Layers },
+                  { value: 'quiz' as const, label: 'اختبار', Icon: Sparkles },
+                ].map(({ value, label, Icon }) => (
+                  <Button
+                    key={value}
+                    type="button"
+                    size="sm"
+                    variant={reviewStyle === value ? 'default' : 'outline'}
+                    role="radio"
+                    aria-checked={reviewStyle === value}
+                    onClick={() => setReviewStyle(value)}
+                    className="flex-1 gap-1.5"
+                  >
+                    <Icon className="h-3.5 w-3.5" />
+                    {label}
+                  </Button>
+                ))}
+              </div>
+            </div>
+            <div className="p-3 rounded-2xl bg-card shadow-soft">
               <p className="font-medium text-foreground text-sm">كثافة المراجعة</p>
               <p className="text-xs text-muted-foreground mb-2">
                 إلى أي درجة تريد أن تتذكر البطاقات وقت المراجعة. الأخف يعني مراجعات أقل
@@ -586,6 +621,64 @@ const Settings = () => {
                   </Button>
                 ))}
               </div>
+              {!fsrsWeights && fsrsCalibration !== 1 && (
+                <p className="mt-2 text-xs text-muted-foreground">
+                  الجدولة مُعايَرة تلقائياً بناءً على أدائك الفعلي (×{fsrsCalibration.toFixed(2)}).
+                </p>
+              )}
+            </div>
+            <div className="p-3 rounded-2xl bg-card shadow-soft space-y-2">
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground text-sm flex items-center gap-1.5">
+                    <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
+                    الجدولة المخصصة (FSRS-6)
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    اضبط معاملات الذاكرة على سجل مراجعاتك الفعلي بدلاً من القيم الافتراضية.
+                  </p>
+                </div>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {fsrsWeights && fsrsFittedAt
+                  ? `الجدولة المخصصة مفعّلة (${fsrsWeightReviews ?? fsrsFit.reviewCount ?? MIN_REVIEWS_TO_FIT} مراجعة).`
+                  : fsrsFit.isCounting
+                    ? 'جارٍ حساب عدد المراجعات المسجّلة...'
+                    : `المراجعات المسجّلة: ${fsrsFit.reviewCount ?? 0} / ${MIN_REVIEWS_TO_FIT}`}
+              </p>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full gap-1.5"
+                onClick={() => void fsrsFit.fit()}
+                disabled={!fsrsFit.eligible || fsrsFit.isFitting}
+              >
+                {fsrsFit.isFitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    جارٍ الملاءمة...
+                  </>
+                ) : fsrsWeights ? (
+                  'إعادة الملاءمة على مراجعاتي'
+                ) : (
+                  'ملاءمة على مراجعاتي'
+                )}
+              </Button>
+              {fsrsFit.result && (
+                <p className="text-xs text-muted-foreground" role="status">
+                  {fsrsFit.result.status === 'fitted'
+                    ? `تم تحديث الجدولة المخصصة استناداً إلى ${fsrsFit.result.reviews} مراجعة.`
+                    : fsrsFit.result.status === 'kept-defaults'
+                      ? 'القيم الافتراضية لا تزال أدق من الملاءمة الحالية — تم الإبقاء عليها.'
+                      : `نحتاج إلى ${MIN_REVIEWS_TO_FIT} مراجعة مسجّلة على الأقل قبل الملاءمة.`}
+                </p>
+              )}
+              {fsrsFit.error && (
+                <p className="text-xs text-destructive" role="alert">
+                  {fsrsFit.error}
+                </p>
+              )}
             </div>
             <div className="flex items-center justify-between p-3 rounded-2xl bg-card shadow-soft">
               <div className="min-w-0 pe-3">

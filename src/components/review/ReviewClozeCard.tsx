@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Check, X, Volume2, Play, Loader2, Quote } from "lucide-react";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
+import { buildChoices } from "@/lib/quizDistractors";
 import { cn } from "@/lib/utils";
 
 interface Props {
@@ -14,6 +15,12 @@ interface Props {
   /** Recorded audio of the sentence, when it exists and is English audio. */
   sentenceAudioUrl?: string | null;
   distractors: string[]; // other English words from the due queue
+  /** Optional Arabic meaning hint shown above the blank (quiz step 1). */
+  hintArabic?: string | null;
+  /** Optional deterministic seed for choice ordering. */
+  seed?: string;
+  /** Strip TTS/translation/AI extras (used in lightning round). */
+  bare?: boolean;
   onAnswered?: (correct: boolean) => void;
 }
 
@@ -45,6 +52,9 @@ export const ReviewClozeCard = ({
   sentenceArabic,
   sentenceAudioUrl,
   distractors,
+  hintArabic,
+  seed,
+  bare = false,
   onAnswered,
 }: Props) => {
   const [selected, setSelected] = useState<string | null>(null);
@@ -68,27 +78,30 @@ export const ReviewClozeCard = ({
     const pool = distractors.filter(
       (d) => d && d.toLowerCase() !== wordEnglish.toLowerCase() && LATIN_RE.test(d),
     );
+    if (seed) {
+      return buildChoices(wordEnglish, pool, seed);
+    }
     const picks = shuffle(pool).slice(0, 3);
     return shuffle([wordEnglish, ...picks]);
-  }, [distractors, wordEnglish]);
+  }, [distractors, wordEnglish, seed]);
 
   // Reset when card changes
   useEffect(() => {
     setSelected(null);
     setShowTranslation(false);
-  }, [wordEnglish, sentenceText]);
+  }, [wordEnglish, sentenceText, seed]);
 
   // Masked-sentence TTS (used before the learner answers). English voice —
   // the sentence is the English target material.
   const { ttsUrl: maskedUrl, isLoading: maskedLoading } = useAzureTTS({
     text: maskedSentence,
-    skip: !cloze,
+    skip: bare || !cloze,
     voice: "en-US-JennyNeural",
   });
   // Full-sentence TTS fallback (used after answering, when no recording exists).
   const { ttsUrl: fullTtsUrl, isLoading: fullTtsLoading } = useAzureTTS({
     text: sentenceText,
-    skip: Boolean(sentenceAudioUrl) || selected == null,
+    skip: bare || Boolean(sentenceAudioUrl) || selected == null,
     voice: "en-US-JennyNeural",
   });
   const fullAudioUrl = sentenceAudioUrl || fullTtsUrl;
@@ -102,9 +115,8 @@ export const ReviewClozeCard = ({
 
   // Auto-play sentence audio once available
   useEffect(() => {
-    if (audioUrl) playAudio(audioUrl);
-     
-  }, [audioUrl, sentenceText]);
+    if (!bare && audioUrl) playAudio(audioUrl);
+  }, [bare, audioUrl, sentenceText]);
 
   if (!cloze) {
     // Word not found in sentence — caller should fall back to standard card
@@ -119,21 +131,26 @@ export const ReviewClozeCard = ({
 
   return (
     <div className="rounded-3xl bg-card border border-primary/15 p-7 text-center shadow-elegant">
-      <div className="flex items-center justify-center gap-2 mb-6">
+      <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
         <span className="rounded-full bg-tint-firoza px-3 py-1 text-xs font-semibold leading-[18px] text-primary dark:text-foreground">
           أكمل الكلمة الناقصة
         </span>
+        {hintArabic && (
+          <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
+            المعنى: {hintArabic}
+          </span>
+        )}
       </div>
 
       {/* Sentence with blank */}
-      <div className="font-english text-3xl leading-loose text-foreground mb-7">
+      <div dir="ltr" className="font-english text-3xl leading-loose text-foreground mb-7">
         <span>{cloze.before}</span>
         <span
           className={cn(
             "inline-block min-w-[5.5rem] mx-1.5 px-3 py-1 rounded-lg border-2 border-dashed align-middle transition-colors",
             selected == null && "border-primary/50 bg-primary/10 text-primary/60",
-            selected != null && selected === wordArabic && "border-success bg-success/15 text-success border-solid",
-            selected != null && selected !== wordArabic && "border-destructive bg-destructive/15 text-destructive border-solid"
+            selected != null && selected === wordEnglish && "border-success bg-success/15 text-success border-solid",
+            selected != null && selected !== wordEnglish && "border-destructive bg-destructive/15 text-destructive border-solid"
           )}
         >
           {selected ?? "___"}
@@ -142,25 +159,27 @@ export const ReviewClozeCard = ({
       </div>
 
       {/* Circular audio button */}
-      <div className="flex flex-col items-center justify-center gap-1.5 mb-7">
-        <button
-          type="button"
-          onClick={() => audioUrl && playAudio(audioUrl)}
-          disabled={!audioUrl || ttsLoading}
-          aria-label={selected == null ? "شغّل الجملة مع حجب الكلمة" : "شغّل الجملة كاملة"}
-          className={cn(
-            "h-14 w-14 rounded-full flex items-center justify-center",
-            "bg-primary text-primary-foreground shadow-elegant",
-            "transition-all hover:scale-105 active:scale-95",
-            "disabled:opacity-50 disabled:cursor-not-allowed"
-          )}
-        >
-          {ttsLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Play className="h-6 w-6 ms-0.5" />}
-        </button>
-        <span className="text-[10px] text-muted-foreground font-medium">
-          {selected == null ? "الكلمة محجوبة" : "الجملة كاملة"}
-        </span>
-      </div>
+      {!bare && (
+        <div className="flex flex-col items-center justify-center gap-1.5 mb-7">
+          <button
+            type="button"
+            onClick={() => audioUrl && playAudio(audioUrl)}
+            disabled={!audioUrl || ttsLoading}
+            aria-label={selected == null ? "شغّل الجملة مع حجب الكلمة" : "شغّل الجملة كاملة"}
+            className={cn(
+              "h-14 w-14 rounded-full flex items-center justify-center",
+              "bg-primary text-primary-foreground shadow-elegant",
+              "transition-all hover:scale-105 active:scale-95",
+              "disabled:opacity-50 disabled:cursor-not-allowed"
+            )}
+          >
+            {ttsLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Play className="h-6 w-6 ms-0.5" />}
+          </button>
+          <span className="text-[10px] text-muted-foreground font-medium">
+            {selected == null ? "الكلمة محجوبة" : "الجملة كاملة"}
+          </span>
+        </div>
+      )}
 
       {/* Choices */}
       <div className="grid grid-cols-2 gap-2.5 mb-2">
@@ -192,7 +211,7 @@ export const ReviewClozeCard = ({
         })}
       </div>
 
-      {selected != null && (
+      {selected != null && !bare && (
         <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 mt-5 text-center">
           <p className="text-base text-foreground">
             <span className="font-english font-semibold">{wordEnglish}</span>

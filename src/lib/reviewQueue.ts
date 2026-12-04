@@ -1,5 +1,6 @@
 import type { Rating } from "@/lib/spacedRepetition";
-import type { ScheduleDirection } from "@/lib/reviewOrder";
+import { isFirstRating, type ScheduleDirection } from "@/lib/reviewOrder";
+import type { QuizAsked } from "@/lib/quizRatingFields";
 
 export interface QueuedReviewSnapshot {
   id: string;
@@ -38,6 +39,8 @@ export interface QueuedRating {
    */
   direction?: ScheduleDirection;
   currentReview: QueuedReviewSnapshot | null;
+  /** What the quiz asked it as, written with the rating for review_log. */
+  asked?: QuizAsked | null;
   queuedAt: number;
   attempts: number;
 }
@@ -118,4 +121,28 @@ export function clearForUser(userId: string) {
 
 export function count(userId: string): number {
   return safeRead(userId).length;
+}
+
+export const QUEUED_HIDES_CARD_MS = 24 * 60 * 60 * 1000;
+
+export function ratingsHidingCards<T extends Pick<QueuedRating, "queuedAt">>(items: readonly T[], nowMs: number): T[] {
+  return items.filter((item) => nowMs - item.queuedAt < QUEUED_HIDES_CARD_MS);
+}
+
+export function claimsNewCard(item: Pick<QueuedRating, "currentReview" | "direction">): boolean {
+  return isFirstRating(item.direction ?? "recognition", item.currentReview);
+}
+
+export function withoutQueued<T>(
+  cards: readonly T[],
+  queued: readonly Pick<QueuedRating, "wordId" | "direction">[],
+  keyOf: (card: T) => { wordId: string; direction: ScheduleDirection },
+): T[] {
+  if (queued.length === 0) return [...cards];
+  const key = (wordId: string, direction: ScheduleDirection) => `${wordId}|${direction}`;
+  const pending = new Set(queued.map((item) => key(item.wordId, item.direction ?? "recognition")));
+  return cards.filter((card) => {
+    const { wordId, direction } = keyOf(card);
+    return !pending.has(key(wordId, direction));
+  });
 }
