@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS public.learner_recaps (
 CREATE INDEX IF NOT EXISTS idx_learner_recaps_user_date
   ON public.learner_recaps (user_id, recap_date DESC);
 
-REVOKE ALL ON public.learner_recaps FROM anon;
+REVOKE ALL ON public.learner_recaps FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.learner_recaps TO authenticated;
 GRANT ALL ON public.learner_recaps TO service_role;
 

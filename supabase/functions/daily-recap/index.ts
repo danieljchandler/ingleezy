@@ -21,7 +21,7 @@
 // clock reads, which dialect, which step, and what was said; everything the
 // tutor knows about the learner's day is read here from the database.
 import { getCorsHeaders } from "../_shared/cors.ts";
-import { requireActiveSubscription, resolveUserId } from "../_shared/usageCap.ts";
+import { enforceDailyCap, requireActiveSubscription } from "../_shared/usageCap.ts";
 import { BrainHttpError, streamBrain } from "../_shared/aiBrain.ts";
 import { DEFAULT_CHAT } from "../_shared/modelRegistry.ts";
 import { getDialectLabel, type Dialect } from "../_shared/dialectHelpers.ts";
@@ -76,12 +76,34 @@ async function withPaywallMessage(response: Response, corsHeaders: Record<string
   return json({ ...body, message: PAYWALL }, 403, corsHeaders);
 }
 
+/** Tutor turns a day: a recap is about fifteen. A backstop on spend, not a quota anyone should meet. */
+const CHAT_TURNS_PER_DAY = { standard: 100, allin: 200 } as const;
+
+/** The request's JSON object; anything else (no body, `null`, an array) reads as empty. */
+async function readBody(req: Request): Promise<Record<string, unknown>> {
+  const raw: unknown = await req.json().catch(() => null);
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+}
+
 function dialectOf(body: Record<string, unknown>): Dialect {
   return oneOf(body.dialect, DIALECTS, "Gulf");
 }
 
-/** Today's stored session for this learner and dialect, if the table exists and holds one. */
-async function loadRecap(userId: string, dialect: string, date: string): Promise<StoredRecap | null> {
+/**
+ * Today's row for this learner and dialect.
+ *
+ * Three outcomes kept apart, because they call for different writes: no row
+ * (build and store one), a row whose plan cannot be read (an older version:
+ * rebuild the plan but keep its status), and a read that failed (build, but
+ * write nothing: the row may be a completed one).
+ */
+type LoadedRecap =
+  | { kind: "found"; recap: StoredRecap }
+  | { kind: "unreadable"; status: RecapStatus }
+  | { kind: "absent" }
+  | { kind: "failed" };
+
+async function loadRecap(userId: string, dialect: string, date: string): Promise<LoadedRecap> {
   try {
     const { data, error } = await studyGuideAdmin()
       .from("learner_recaps")
@@ -90,36 +112,60 @@ async function loadRecap(userId: string, dialect: string, date: string): Promise
       .eq("dialect", dialect)
       .eq("recap_date", date)
       .maybeSingle();
-    if (error || !data) return null;
+    if (error) {
+      console.warn("[daily-recap] stored recap unavailable:", error.message);
+      return { kind: "failed" };
+    }
+    if (!data) return { kind: "absent" };
     const row = data as { plan: unknown; status: string };
+    const status: RecapStatus = row.status === "completed" ? "completed" : "ready";
     const plan = parseStoredPlan(row.plan);
-    if (!plan) return null;
-    return { plan, status: row.status === "completed" ? "completed" : "ready" };
+    return plan ? { kind: "found", recap: { plan, status } } : { kind: "unreadable", status };
   } catch (err) {
     console.warn("[daily-recap] stored recap unavailable:", err instanceof Error ? err.message : err);
-    return null;
+    return { kind: "failed" };
   }
 }
 
-/** Keep the plan, so every later turn and the strip read the same session. False when it could not be kept. */
-async function storeRecap(userId: string, plan: RecapPlan): Promise<boolean> {
+/** A status the summary can report from a load, `none` when there is no usable row. */
+function loadedStatus(loaded: LoadedRecap): RecapStatus | "none" {
+  if (loaded.kind === "found") return loaded.recap.status;
+  if (loaded.kind === "unreadable") return loaded.status;
+  return "none";
+}
+
+/**
+ * Keep the plan, so every later turn and the strip read the same session.
+ * False when it could not be kept.
+ *
+ * A new row starts `ready`. Replacing an unreadable plan touches the plan
+ * only: a recap the learner finished stays finished.
+ */
+async function storeRecap(userId: string, plan: RecapPlan, replacing: boolean): Promise<boolean> {
   try {
-    const { error } = await studyGuideAdmin()
-      .from("learner_recaps")
-      .upsert(
-        {
-          user_id: userId,
-          dialect: plan.dialect,
-          recap_date: plan.date,
-          window_days: plan.windowDays,
-          plan,
-          status: "ready",
-          outcome: null,
-          completed_at: null,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id,dialect,recap_date" },
-      );
+    const now = new Date().toISOString();
+    const { error } = replacing
+      ? await studyGuideAdmin()
+        .from("learner_recaps")
+        .update({ plan, window_days: plan.windowDays, updated_at: now })
+        .eq("user_id", userId)
+        .eq("dialect", plan.dialect)
+        .eq("recap_date", plan.date)
+      : await studyGuideAdmin()
+        .from("learner_recaps")
+        .upsert(
+          {
+            user_id: userId,
+            dialect: plan.dialect,
+            recap_date: plan.date,
+            window_days: plan.windowDays,
+            plan,
+            status: "ready",
+            updated_at: now,
+          },
+          // A row that appeared since the read (a second tab) is left alone.
+          { onConflict: "user_id,dialect,recap_date", ignoreDuplicates: true },
+        );
     if (error) {
       console.warn("[daily-recap] plan not stored:", error.message);
       return false;
@@ -178,8 +224,8 @@ async function planFor(
   input: { localDate?: unknown; tzOffsetMinutes?: unknown },
 ): Promise<{ plan: RecapPlan; status: RecapStatus; stored: boolean } | null> {
   const today = recapBounds({ ...input, days: 1 }).localDate;
-  const existing = await loadRecap(userId, dialect, today);
-  if (existing) return { ...existing, stored: true };
+  const loaded = await loadRecap(userId, dialect, today);
+  if (loaded.kind === "found") return { ...loaded.recap, stored: true };
 
   const [window, learner] = await Promise.all([
     resolveRecapWindow({ userId, dialect, input, depth: "full", prepareGuides: 1 }),
@@ -194,8 +240,9 @@ async function planFor(
     quizSize: QUIZ_SIZE,
     shadowCount: SHADOW_COUNT,
   });
-  const stored = await storeRecap(userId, plan);
-  return { plan, status: "ready", stored };
+  if (loaded.kind === "failed") return { plan, status: "ready", stored: false };
+  const stored = await storeRecap(userId, plan, loaded.kind === "unreadable");
+  return { plan, status: loaded.kind === "unreadable" ? loaded.status : "ready", stored };
 }
 
 Deno.serve(async (req) => {
@@ -203,7 +250,7 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
   try {
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const body = await readBody(req);
     const action = body.action;
     if (action !== "summary" && action !== "plan" && action !== "chat" && action !== "complete") {
       return json({ error: "action must be summary, plan, chat or complete" }, 400, corsHeaders);
@@ -212,12 +259,33 @@ Deno.serve(async (req) => {
     const input = { localDate: body.localDate, tzOffsetMinutes: body.tzOffsetMinutes };
 
     if (action === "summary") {
-      const userId = await resolveUserId(req);
-      if (!userId) return json({ error: "auth_required", message: SIGN_IN }, 401, corsHeaders);
+      const access = await requireActiveSubscription(req, corsHeaders);
+      if (access.limited) {
+        if (access.response.status === 401) return json({ error: "auth_required", message: SIGN_IN }, 401, corsHeaders);
+        // No plan, no recap to offer: the strip and the Today task stay away
+        // rather than leading to the paywall every day, and nothing is counted.
+        const today = recapBounds({ ...input, days: 1 }).localDate;
+        const counts = { videos: 0, words: 0, lookups: 0, slips: 0, lessons: 0, stories: 0, chats: 0 };
+        return json(
+          {
+            date: today,
+            windowDays: 1,
+            hasContent: false,
+            counts,
+            headline: recapHeadline(counts, 1),
+            firstVideo: null,
+            status: "none",
+            locked: true,
+          },
+          200,
+          corsHeaders,
+        );
+      }
+      const userId = access.userId;
       const window = await resolveRecapWindow({ userId, dialect, input, depth: "counts" });
       const counts = countWindow(window);
       const hasContent = windowHasContent(window);
-      const stored = hasContent ? await loadRecap(userId, dialect, window.bounds.localDate) : null;
+      const status = hasContent ? loadedStatus(await loadRecap(userId, dialect, window.bounds.localDate)) : "none";
       return json(
         {
           date: window.bounds.localDate,
@@ -226,7 +294,7 @@ Deno.serve(async (req) => {
           counts,
           headline: recapHeadline(counts, window.bounds.days, window.challenge),
           firstVideo: window.videos[0]?.title ?? null,
-          status: stored?.status ?? "none",
+          status,
         },
         200,
         corsHeaders,
@@ -257,6 +325,8 @@ Deno.serve(async (req) => {
     }
 
     if (!isRecapStep(step)) return json({ error: "step is required" }, 400, corsHeaders);
+    const cap = await enforceDailyCap(req, "daily-recap", 0, corsHeaders, CHAT_TURNS_PER_DAY);
+    if (cap.limited) return cap.response;
     const messages = lastTurns(body.messages, MAX_MESSAGES, MAX_MESSAGE_CHARS);
     // A step opens with the tutor speaking, so there is no learner message to
     // answer yet; this stands in for one.
@@ -289,6 +359,6 @@ Deno.serve(async (req) => {
       if (err.status === 402) return json({ error: "AI credits exhausted. Please add credits in Settings." }, 402, corsHeaders);
     }
     console.error("daily-recap error", err);
-    return json({ error: err instanceof Error ? err.message : "Unknown error" }, 500, corsHeaders);
+    return json({ error: "internal_error" }, 500, corsHeaders);
   }
 });

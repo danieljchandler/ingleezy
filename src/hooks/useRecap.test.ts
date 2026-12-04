@@ -100,7 +100,7 @@ describe("useCompleteRecap", () => {
 
     let result: { stored: boolean } | undefined;
     await act(async () => {
-      result = await rendered.result.current.complete.mutateAsync({ quiz: [], shadow: [], stepsDone: ["yesterday"] });
+      result = await rendered.result.current.complete.mutateAsync({ outcome: { quiz: [], shadow: [], stepsDone: ["yesterday"] } });
     });
 
     expect(result).toEqual({ stored: true });
@@ -109,6 +109,18 @@ describe("useCompleteRecap", () => {
       action: "complete",
       outcome: { stepsDone: ["yesterday"] },
     });
+  });
+
+  it("completes the plan's day, not today's, after a session that ran past midnight", async () => {
+    const rendered = renderHookWithProviders(() => useCompleteRecap(), {
+      persona: "standard",
+      seed: (backend) => backend.stubFunction("daily-recap", { stored: true }),
+    });
+    cleanup = rendered.cleanup;
+    await act(async () => {
+      await rendered.result.current.mutateAsync({ outcome: { quiz: [], shadow: [], stepsDone: [] }, localDate: "2020-01-01" });
+    });
+    expect(rendered.backend.lastCallTo("daily-recap")?.body).toMatchObject({ action: "complete", localDate: "2020-01-01" });
   });
 
   it("reports an unstored completion and leaves an absent summary absent", async () => {
@@ -120,7 +132,7 @@ describe("useCompleteRecap", () => {
 
     let result: { stored: boolean } | undefined;
     await act(async () => {
-      result = await rendered.result.current.mutateAsync({ quiz: [], shadow: [], stepsDone: [] });
+      result = await rendered.result.current.mutateAsync({ outcome: { quiz: [], shadow: [], stepsDone: [] } });
     });
     expect(result).toEqual({ stored: false });
   });
@@ -132,7 +144,7 @@ describe("useCompleteRecap", () => {
     });
     cleanup = rendered.cleanup;
     await expect(
-      act(() => rendered.result.current.mutateAsync({ quiz: [], shadow: [], stepsDone: [] })),
+      act(() => rendered.result.current.mutateAsync({ outcome: { quiz: [], shadow: [], stepsDone: [] } })),
     ).rejects.toBeTruthy();
   });
 });

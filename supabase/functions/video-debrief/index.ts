@@ -18,11 +18,11 @@
 // video, which step, and what was said. Subscribers only. A video with no
 // spoken English (an older bridged Arabic video) answers 422 no_transcript.
 import { getCorsHeaders } from "../_shared/cors.ts";
-import { isAdminUser, requireActiveSubscription } from "../_shared/usageCap.ts";
+import { enforceDailyCap, isAdminUser, requireActiveSubscription } from "../_shared/usageCap.ts";
 import { BrainHttpError, streamBrain } from "../_shared/aiBrain.ts";
 import { DEFAULT_CHAT } from "../_shared/modelRegistry.ts";
 import { getDialectLabel, type Dialect } from "../_shared/dialectHelpers.ts";
-import { lastTurns } from "../_shared/inputLimits.ts";
+import { DIALECTS, lastTurns, oneOf } from "../_shared/inputLimits.ts";
 import { buildLearnerProfile, renderProfileForPrompt } from "../_shared/learnerProfile.ts";
 import {
   ensureStudyGuide,
@@ -57,6 +57,18 @@ const QUIZ_SIZE = 5;
 const SHADOW_COUNT = 2;
 
 const PAYWALL = "Talking a video through with the tutor is available on a paid plan.";
+/**
+ * Tutor turns a day. A debrief is about fifteen; these allow several a day
+ * and stop a runaway client or a script from spending without bound.
+ */
+const CHAT_TURNS_PER_DAY = { standard: 150, allin: 300 } as const;
+
+/** The request's JSON object; anything else (no body, `null`, an array) reads as empty. */
+async function readBody(req: Request): Promise<Record<string, unknown>> {
+  const raw: unknown = await req.json().catch(() => null);
+  return raw && typeof raw === "object" && !Array.isArray(raw) ? (raw as Record<string, unknown>) : {};
+}
+
 // Learner-facing messages: simple Modern Standard Arabic.
 const NO_TRANSCRIPT = "لا يوجد نص إنجليزي لهذا الفيديو حتى الآن.";
 const GUIDE_UNAVAILABLE = "تعذّر تجهيز جلسة هذا الفيديو الآن. حاول مرة أخرى بعد دقيقة.";
@@ -162,7 +174,7 @@ Deno.serve(async (req) => {
   const userId = gate.userId;
 
   try {
-    const body = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const body = await readBody(req);
     const action = body.action === "chat" ? "chat" : body.action === "plan" ? "plan" : null;
     const videoId = typeof body.videoId === "string" ? body.videoId : "";
     if (!action) return json({ error: "action must be plan or chat" }, 400, corsHeaders);
@@ -188,7 +200,9 @@ Deno.serve(async (req) => {
       return json({ error: "no_transcript", message: NO_TRANSCRIPT }, 422, corsHeaders);
     }
 
-    const dialect = videoDialect(video);
+    // The tutor's Arabic is the learner's own dialect, which the client sends;
+    // the video's is the fallback for an older client.
+    const dialect = oneOf(body.dialect, DIALECTS, videoDialect(video));
     const [ensured, marks, learner] = await Promise.all([
       ensureStudyGuide(video, lines),
       loadMarks(userId, video.id, lines),
@@ -234,6 +248,8 @@ Deno.serve(async (req) => {
     }
 
     if (!isDebriefStep(step)) return json({ error: "step is required" }, 400, corsHeaders);
+    const cap = await enforceDailyCap(req, "video-debrief", 0, corsHeaders, CHAT_TURNS_PER_DAY);
+    if (cap.limited) return cap.response;
     const messages = lastTurns(body.messages, MAX_MESSAGES, MAX_MESSAGE_CHARS);
     // A step opens with the tutor speaking, so there is no learner message to
     // answer yet; this stands in for one.
@@ -272,6 +288,6 @@ Deno.serve(async (req) => {
       if (err.status === 402) return json({ error: "AI credits exhausted. Please add credits in Settings." }, 402, corsHeaders);
     }
     console.error("video-debrief error", err);
-    return json({ error: err instanceof Error ? err.message : "Unknown error" }, 500, corsHeaders);
+    return json({ error: "internal_error" }, 500, corsHeaders);
   }
 });

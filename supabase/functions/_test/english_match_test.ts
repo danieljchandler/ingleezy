@@ -47,6 +47,20 @@ Deno.test("stemEnglish strips the regular endings and nothing more", () => {
   assertEquals(stemEnglish("thing"), "thing");
 });
 
+Deno.test("a silent e is restored, not dropped, so short words stay apart", () => {
+  for (const [a, b] of [["hat", "hate"], ["hop", "hope"], ["not", "note"], ["rid", "ride"], ["tap", "tape"], ["mad", "made"]]) {
+    assert(!sameEnglishWord(a, b), `${a} / ${b}`);
+  }
+  for (const [a, b] of [["hoping", "hope"], ["hopping", "hop"], ["liked", "like"], ["hated", "hate"]]) {
+    assert(sameEnglishWord(a, b), `${a} / ${b}`);
+  }
+  assert(!sameEnglishWord("hoping", "hop"));
+  assertEquals(stemEnglish("visited"), "visit");
+  assertEquals(stemEnglish("opened"), "open");
+  assertEquals(stemEnglish("eating"), "eat");
+  assertEquals(stemEnglish("rained"), "rain");
+});
+
 Deno.test("sameEnglishWord tolerates case, punctuation and light inflection, not different words", () => {
   assert(sameEnglishWord("Tired", "tired."));
   assert(sameEnglishWord("rests", "rest"));

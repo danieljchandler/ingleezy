@@ -37,7 +37,15 @@ export function useVoiceAnswer(onText: (text: string) => void) {
       return;
     }
     const chunks: Blob[] = [];
-    const recorder = new MediaRecorder(stream);
+    let recorder: MediaRecorder;
+    try {
+      recorder = new MediaRecorder(stream);
+    } catch {
+      // No usable recording format: let go of the microphone we were given.
+      stream.getTracks().forEach((track) => track.stop());
+      toast.error("لا يمكن التسجيل في هذا المتصفح", { description: "اكتب إجابتك بدلاً من ذلك." });
+      return;
+    }
     recorder.ondataavailable = (event) => {
       if (event.data.size > 0) chunks.push(event.data);
     };

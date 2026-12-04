@@ -145,7 +145,9 @@ describe("GuidedSession", () => {
     fireEvent.click(screen.getByRole("button", { name: /انتقل إلى الخطوة التالية/ }));
     expect(await screen.findByTestId("debrief-quiz-card")).toBeInTheDocument();
     expect(composer()).toBeDisabled();
-    expect(screen.getByRole("button", { name: /انتقل إلى الخطوة التالية/ })).toBeInTheDocument();
+    // No moving on past an open card: it would hold the composer shut on
+    // every later step and report its result under the wrong one.
+    expect(screen.getByRole("button", { name: /انتقل إلى الخطوة التالية/ })).toBeDisabled();
 
     fireEvent.click(screen.getByRole("button", { name: "جوعان" }));
     expect(onAnswer).toHaveBeenCalledWith(QUIZ[0], false);

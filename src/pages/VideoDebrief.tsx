@@ -9,6 +9,7 @@ import { usePageAiContext } from "@/contexts/AiAssistantContext";
 import { useDiscoverVideo } from "@/hooks/useDiscoverVideos";
 import { useDocumentTitle } from "@/hooks/useDocumentTitle";
 import { SessionPlanError, useDebriefPlan, useDebriefWordReview } from "@/hooks/useVideoDebrief";
+import { useDialect } from "@/contexts/DialectContext";
 import { resolveDiscoverVideoAudioUrl } from "@/lib/vocabularyAudioContext";
 import {
   STEP_LABELS,
@@ -91,6 +92,7 @@ function DebriefPaywall({ message }: { message?: string }) {
 }
 
 function DebriefSession({ videoId }: { videoId: string }) {
+  const { activeDialect } = useDialect();
   const plan = useDebriefPlan(videoId);
   const { data: video } = useDiscoverVideo(videoId);
   const reviewWord = useDebriefWordReview();
@@ -111,8 +113,8 @@ function DebriefSession({ videoId }: { videoId: string }) {
   }, [video]);
 
   const chatBody = useCallback(
-    (step: DebriefStep, messages: WireMessage[]) => ({ action: "chat", videoId, step, messages }),
-    [videoId],
+    (step: DebriefStep, messages: WireMessage[]) => ({ action: "chat", videoId, dialect: activeDialect, step, messages }),
+    [videoId, activeDialect],
   );
 
   const answerWord = useCallback(

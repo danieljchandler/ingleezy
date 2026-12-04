@@ -33,7 +33,7 @@ CREATE TABLE IF NOT EXISTS public.video_study_guides (
   updated_at timestamptz NOT NULL DEFAULT now()
 );
 
-REVOKE ALL ON public.video_study_guides FROM anon, authenticated;
+REVOKE ALL ON public.video_study_guides FROM PUBLIC, anon, authenticated;
 GRANT ALL ON public.video_study_guides TO service_role;
 
 ALTER TABLE public.video_study_guides ENABLE ROW LEVEL SECURITY;
@@ -47,9 +47,11 @@ CREATE TABLE IF NOT EXISTS public.video_word_lookups (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id uuid NOT NULL REFERENCES auth.users(id) ON DELETE CASCADE,
   video_id uuid NOT NULL REFERENCES public.discover_videos(id) ON DELETE CASCADE,
-  word_english text NOT NULL,
-  word_arabic text,
-  line_id text,
+  -- Written by the learner's own client and read into the tutor's prompt, so
+  -- bounded: a word or short phrase, its meaning, a line id.
+  word_english text NOT NULL CHECK (char_length(word_english) BETWEEN 1 AND 60),
+  word_arabic text CHECK (char_length(word_arabic) <= 120),
+  line_id text CHECK (char_length(line_id) <= 64),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE (user_id, video_id, word_english)
 );
@@ -57,6 +59,8 @@ CREATE TABLE IF NOT EXISTS public.video_word_lookups (
 CREATE INDEX IF NOT EXISTS idx_video_word_lookups_user_video
   ON public.video_word_lookups (user_id, video_id);
 
+-- Supabase grants everything on a new public table by default; take that back first.
+REVOKE ALL ON public.video_word_lookups FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, DELETE ON public.video_word_lookups TO authenticated;
 GRANT ALL ON public.video_word_lookups TO service_role;
 

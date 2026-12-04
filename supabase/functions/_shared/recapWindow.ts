@@ -169,7 +169,12 @@ async function watchedVideos(db: RecapDb, opts: CollectOptions): Promise<RecapVi
   if (viewById.size === 0) return [];
   const ids = [...viewById.keys()];
   const full = opts.depth !== "counts";
-  const columns = full ? `${STUDY_GUIDE_VIDEO_COLUMNS}, source` : "id, title, dialect, cefr_level, published, source";
+  // The strip reads transcripts too: a video counts there only if the plan
+  // would have something to say about it, or the strip promises a recap the
+  // plan then refuses.
+  const columns = full
+    ? `${STUDY_GUIDE_VIDEO_COLUMNS}, source`
+    : "id, title, dialect, cefr_level, published, source, transcript_lines";
   const videoRows = await rows(db.from("discover_videos").select(columns).in("id", ids), "videos");
 
   const guides = new Map<string, Row>();
@@ -187,9 +192,10 @@ async function watchedVideos(db: RecapDb, opts: CollectOptions): Promise<RecapVi
     const view = viewById.get(id);
     if (!view || row.published !== true || !sameDialect(row.dialect, opts.dialect)) continue;
     if (row.source === BRIDGED_SOURCE) continue;
-    const lines = full ? spokenLines(row.transcript_lines) : [];
+    const spoken = spokenLines(row.transcript_lines);
     // An Arabic video (no spoken English) has nothing to retell in English.
-    if (full && lines.length === 0) continue;
+    if (spoken.length === 0) continue;
+    const lines = full ? spoken : [];
     let guide: VideoStudyGuide | null = null;
     const stored = guides.get(id);
     if (

@@ -135,12 +135,11 @@ Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
 
-  let body: Record<string, unknown> = {};
-  try {
-    body = (await req.json()) as Record<string, unknown>;
-  } catch {
-    // An empty body is answered by the validation below.
-  }
+  // No body, `null` or an array reads as empty, and is answered by the validation below.
+  const raw: unknown = await req.json().catch(() => null);
+  const body: Record<string, unknown> = raw && typeof raw === "object" && !Array.isArray(raw)
+    ? (raw as Record<string, unknown>)
+    : {};
 
   try {
     if (body.action === "backfill") {
@@ -162,6 +161,6 @@ Deno.serve(async (req) => {
     return json(outcome, status, corsHeaders);
   } catch (e) {
     console.error("video-study-guide error:", e);
-    return json({ error: e instanceof Error ? e.message : "Unknown error" }, 500, corsHeaders);
+    return json({ error: "internal_error" }, 500, corsHeaders);
   }
 });

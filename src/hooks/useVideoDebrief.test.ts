@@ -58,7 +58,9 @@ describe("useDebriefPlan", () => {
     cleanup = rendered.cleanup;
 
     await waitFor(() => expect(rendered.result.current.data).toEqual(plan));
-    expect(rendered.backend.lastCallTo("video-debrief")?.body).toEqual({ action: "plan", videoId: VIDEO });
+    expect(rendered.backend.lastCallTo("video-debrief")?.body).toMatchObject({ action: "plan", videoId: VIDEO });
+    // The learner's own dialect, for the tutor's Arabic and their level.
+    expect(typeof (rendered.backend.lastCallTo("video-debrief")?.body as { dialect?: unknown }).dialect).toBe("string");
   });
 
   it("surfaces the server's refusal as a SessionPlanError", async () => {
@@ -105,6 +107,7 @@ describe("useRecordWordLookup", () => {
     const noVideo = renderHookWithProviders(() => useRecordWordLookup(undefined), { persona: "standard" });
     act(() => noVideo.result.current({ english: "tired" }));
     act(() => noVideo.result.current.call(null, { english: "   " }));
+    act(() => noVideo.result.current({ english: "x".repeat(61) }));
     expect(noVideo.backend.db.rows("video_word_lookups")).toHaveLength(0);
     noVideo.cleanup();
 
@@ -112,6 +115,22 @@ describe("useRecordWordLookup", () => {
     cleanup = visitor.cleanup;
     act(() => visitor.result.current({ english: "tired" }));
     expect(visitor.backend.db.rows("video_word_lookups")).toHaveLength(0);
+  });
+
+  it("keeps a long tap out and trims a long meaning to the table's bounds", async () => {
+    const rendered = renderHookWithProviders(() => ({ record: useRecordWordLookup(VIDEO), auth: useAuth() }), {
+      persona: "standard",
+    });
+    cleanup = rendered.cleanup;
+    await waitFor(() => expect(rendered.result.current.auth.user).toBeTruthy());
+
+    act(() => rendered.result.current.record({ english: "a ".repeat(40) }));
+    act(() => rendered.result.current.record({ english: "tired", arabic: "ت".repeat(200), lineId: "l".repeat(80) }));
+
+    await waitFor(() => expect(rendered.backend.db.rows("video_word_lookups")).toHaveLength(1));
+    const row = rendered.backend.db.rows("video_word_lookups")[0];
+    expect(String(row.word_arabic)).toHaveLength(120);
+    expect(String(row.line_id)).toHaveLength(64);
   });
 
   it("only warns when the write fails", async () => {

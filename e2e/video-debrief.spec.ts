@@ -119,7 +119,7 @@ test.describe("the session", () => {
     await page.goto(`/debrief/${videoId(0)}`);
 
     await expect(page.getByText("What was the clip about?")).toBeVisible();
-    expect(backend.callsTo("video-debrief")[0].body).toEqual({ action: "plan", videoId: videoId(0) });
+    expect(backend.callsTo("video-debrief")[0].body).toEqual({ action: "plan", videoId: videoId(0), dialect: "Gulf" });
 
     await page.getByRole("button", { name: "انتقل إلى الخطوة التالية" }).click();
     const quiz = page.getByTestId("debrief-quiz-card");

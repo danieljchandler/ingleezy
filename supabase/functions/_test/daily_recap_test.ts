@@ -360,10 +360,23 @@ Deno.test("daily-recap turns an anonymous caller away from the summary", async (
   assert(ARABIC.test(String(body.message)));
 });
 
-Deno.test("daily-recap sums up yesterday for any signed-in learner, without a model or a transcript", async () => {
+Deno.test("daily-recap offers nothing to a learner without a plan, and counts nothing for them", async () => {
   const { status, body, calls } = await call(
     { action: "summary", dialect: "Gulf", ...CLOCK },
     routes({ activity: activity(daysAgo(1)), subscribed: false }),
+  );
+  assertEquals(status, 200);
+  assertEquals(body.hasContent, false);
+  assertEquals(body.status, "none");
+  assertEquals(body.locked, true);
+  assertEquals(body.date, TODAY);
+  assertEquals(readsOf(calls, "video_views").length, 0);
+});
+
+Deno.test("daily-recap sums up yesterday for a subscriber, without a model", async () => {
+  const { status, body, calls } = await call(
+    { action: "summary", dialect: "Gulf", ...CLOCK },
+    routes({ activity: activity(daysAgo(1)) }),
   );
   assertEquals(status, 200);
   assertEquals(body.hasContent, true);
@@ -374,9 +387,8 @@ Deno.test("daily-recap sums up yesterday for any signed-in learner, without a mo
   assertEquals(body.firstVideo, "A tired friend");
   assertEquals(body.status, "none");
   assertEquals(modelCalls(calls).length, 0);
-  // Counts need titles, not transcripts.
-  const videoRead = readsOf(calls, "discover_videos")[0];
-  assert(videoRead && !decodeURIComponent(videoRead.url).includes("transcript_lines"), "the summary read a transcript");
+  // No guide is read or written for the strip.
+  assertEquals(readsOf(calls, "video_study_guides").length, 0);
 });
 
 Deno.test("daily-recap widens to the week when yesterday was empty", async () => {
@@ -413,12 +425,21 @@ Deno.test("daily-recap leaves a bridged Arabic clip out of the day", async () =>
   );
   assertEquals((summary.body.counts as { videos: number }).videos, 0);
 
-  // At full depth a clip with no spoken English is left out whatever its source.
+  // A clip with no spoken English is left out whatever its source, and the
+  // strip and the plan agree on it: the strip never promises a recap the
+  // plan then has nothing for.
+  const arabicOnly = { ...VIDEO_ROW, transcript_lines: [{ id: "a1", arabic: "شلونك", translation: "How are you", startMs: 0, endMs: 900 }] };
+  const strip = await call(
+    { action: "summary", dialect: "Gulf", ...CLOCK },
+    routes({ activity: activity(daysAgo(1)), video: arabicOnly }),
+  );
+  assertEquals((strip.body.counts as { videos: number }).videos, 0);
+
   const plan = await call(
     { action: "plan", dialect: "Gulf", ...CLOCK },
     routes({
       activity: activity(daysAgo(1)),
-      video: { ...VIDEO_ROW, transcript_lines: [{ id: "a1", arabic: "شلونك", translation: "How are you", startMs: 0, endMs: 900 }] },
+      video: arabicOnly,
     }),
   );
   assertEquals(plan.status, 200);
@@ -687,4 +708,73 @@ Deno.test("daily-recap reads the caller's identity from the token, never the bod
     fixtureJwt(USER),
   );
   assertEquals(status, 200);
+});
+
+// ── review fixes: keep a finished recap finished, a null body, the daily cap ──
+
+Deno.test("daily-recap keeps a finished recap finished when its stored plan can no longer be read", async () => {
+  // An older plan version: parseStoredPlan refuses it, so the plan is rebuilt.
+  const store = emptyStore();
+  const { status, body } = await call(
+    { action: "plan", dialect: "Gulf", ...CLOCK },
+    routes(
+      {
+        activity: activity(daysAgo(1)),
+        storedGuide: currentGuideRow(),
+        storedRecap: { plan: { version: -1 }, status: "completed" },
+      },
+      store,
+    ),
+  );
+  assertEquals(status, 200);
+  assertEquals(body.status, "completed");
+  assertEquals(store.recapUpserts, [], "no upsert: it would have reset the status");
+  assertEquals(store.recapPatches.length, 1);
+  assertEquals(Object.keys(store.recapPatches[0]).sort(), ["plan", "updated_at", "window_days"]);
+});
+
+Deno.test("daily-recap writes nothing when today's row could not be read", async () => {
+  const store = emptyStore();
+  const { status } = await call(
+    { action: "plan", dialect: "Gulf", ...CLOCK },
+    routes(
+      {
+        activity: activity(daysAgo(1)),
+        storedGuide: currentGuideRow(),
+        extra: {
+          "/rest/v1/learner_recaps": (request) =>
+            request.method === "GET" ? json({ message: "upstream timeout" }, 503) : json(null, 201),
+        },
+      },
+      store,
+    ),
+  );
+  assertEquals(status, 200);
+  assertEquals(store.recapUpserts, []);
+  assertEquals(store.recapPatches, []);
+});
+
+Deno.test("daily-recap answers a null or array body as an unknown action, not a crash", async () => {
+  for (const body of [null, [1, 2]]) {
+    const { status, body: answer } = await call(body, routes());
+    assertEquals(status, 400, JSON.stringify(body));
+    assertStringIncludes(String(answer.error), "action must be");
+  }
+});
+
+Deno.test("daily-recap stops tutor turns past the plan's daily allowance", async () => {
+  const { status, body } = await call(
+    { action: "chat", dialect: "Gulf", ...CLOCK, step: "yesterday", messages: [] },
+    routes({
+      activity: activity(daysAgo(1)),
+      storedGuide: currentGuideRow(),
+      extra: {
+        "/rest/v1/subscribers": () => json({ subscribed: true, subscription_end: null, subscription_tier: "standard" }),
+        "/rest/v1/rpc/increment_usage_counter": () => json(101),
+      },
+    }),
+  );
+  assertEquals(status, 429);
+  assertEquals(body.error, "daily_limit_reached");
+  assertEquals(body.limit, 100);
 });

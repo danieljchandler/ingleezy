@@ -10,7 +10,7 @@
  * must not miss them over an -s or an -ed.
  *
  * Deliberately small. The stemmer strips the regular endings (-s, -es, -ies,
- * -ed, -ied, -ing, a doubled final consonant, a silent final e) and nothing
+ * -ed, -ied, -ing, undoing a doubled consonant or restoring a silent e) and nothing
  * else; irregular forms (went/go, made/make) stay distinct, which is the safe
  * direction for a quiz — a wrong "same word" would mark a right answer wrong.
  *
@@ -36,6 +36,20 @@ const VOWEL = /[aeiouy]/;
 /** Doubled consonants that a base form keeps (call, miss, buzz, stuff), so never undoubled. */
 const KEEP_DOUBLE = new Set(["l", "s", "z", "f"]);
 
+/**
+ * The base form under an -ing or -ed: a doubled consonant undone (stopp ->
+ * stop), else a silent e put back on a short consonant-vowel-consonant stem
+ * (mak -> make, hop -> hope, tir -> tire). Longer stems (visit, open) and
+ * vowel pairs (eat, rain) keep no e.
+ */
+function baseOf(stem: string): string {
+  const undone = undouble(stem);
+  if (undone !== stem) return undone;
+  const vowelGroups = stem.match(/[aeiouy]+/g)?.length ?? 0;
+  if (vowelGroups === 1 && /[^aeiou][aeiou][^aeiouwxy]$/.test(stem)) return `${stem}e`;
+  return stem;
+}
+
 function undouble(stem: string): string {
   const last = stem[stem.length - 1];
   if (stem.length >= 4 && last === stem[stem.length - 2] && !VOWEL.test(last) && !KEEP_DOUBLE.has(last)) {
@@ -56,16 +70,14 @@ export function stemEnglish(word: string): string {
   } else if (w.length > 4 && w.endsWith("ied")) {
     w = `${w.slice(0, -3)}y`;
   } else if (w.length > 5 && w.endsWith("ing") && VOWEL.test(w.slice(0, -3))) {
-    w = undouble(w.slice(0, -3));
+    w = baseOf(w.slice(0, -3));
   } else if (w.length > 4 && w.endsWith("ed") && VOWEL.test(w.slice(0, -2))) {
-    w = undouble(w.slice(0, -2));
+    w = baseOf(w.slice(0, -2));
   } else if (w.length > 4 && /(?:sh|ch|x|ss|zz)es$/.test(w)) {
     w = w.slice(0, -2);
   } else if (w.length > 3 && w.endsWith("s") && !/(?:ss|us|is)$/.test(w)) {
     w = w.slice(0, -1);
   }
-  // A silent final e is dropped from every stem, so make / makes / making meet.
-  if (w.length > 3 && w.endsWith("e") && !w.endsWith("ee")) w = w.slice(0, -1);
   return w;
 }
 

@@ -197,7 +197,9 @@ export function GuidedSession<S extends string>({
   };
 
   const advance = () => {
-    if (!step || busy) return;
+    // A card left open would hold the composer shut on every later step, and
+    // its result would reach the tutor under the wrong step.
+    if (!step || busy || hasOpenCard(itemsRef.current)) return;
     const done = new Set(doneSteps).add(step);
     setDoneSteps(done);
     const next = nextStep(steps, step);
@@ -305,7 +307,7 @@ export function GuidedSession<S extends string>({
               variant={stepComplete ? "default" : "ghost"}
               className={cn(!stepComplete && "text-muted-foreground")}
               onClick={advance}
-              disabled={busy || !step}
+              disabled={busy || !step || cardOpen}
             >
               {following ? (stepComplete ? `تابع: ${labels[following]}` : "انتقل إلى الخطوة التالية") : "أنهِ الجلسة"}
               <ArrowLeft className="ms-1 h-3.5 w-3.5" aria-hidden />

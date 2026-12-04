@@ -79,9 +79,39 @@ test("the strip leads into the recap, and finishing it clears the strip", async 
     outcome: { stepsDone: ["yesterday", "recap"] },
   });
 
+  // Clicked straight through without answering anything: no XP for that.
+  expect(backend.rpcCallsTo("award_xp")).toHaveLength(0);
+
   await page.getByRole("link", { name: "عُد إلى اليوم" }).first().click();
   await expect(page).toHaveURL(/\/today$/);
   await expect(page.getByTestId("recap-nudge")).toHaveCount(0);
+});
+
+test("a recap the learner takes part in earns its XP once", async ({ page, backend, signInAs }) => {
+  await signInAs("standard");
+  backend.stubFunction("daily-recap", ({ body }: { body: { action: string } }) => {
+    if (body.action === "summary") return SUMMARY();
+    if (body.action === "plan") return PLAN();
+    if (body.action === "complete") return { stored: true, date: today() };
+    return streaming("Tell me about it.");
+  });
+  backend.stubRpc("award_xp", { total_xp: 25, level: 1, awarded: 25 });
+
+  await page.goto("/recap");
+  await expect(page.getByText("Tell me about it.")).toBeVisible();
+  await page.getByLabel("إجابتك").fill("I watched a video about a long day.");
+  await page.getByRole("button", { name: "أرسل" }).click();
+  await expect(page.getByTestId("recap-tutor-message")).toHaveCount(2);
+  await page.getByRole("button", { name: /الخطوة التالية|تابع/ }).click();
+  await expect(page.getByTestId("recap-tutor-message")).toHaveCount(3);
+  await page.getByRole("button", { name: "أنهِ الجلسة" }).click();
+
+  await expect.poll(() => backend.rpcCallsTo("award_xp").length).toBe(1);
+  expect(backend.rpcCallsTo("award_xp")[0].args).toMatchObject({ _amount: 25 });
+  // Every turn and the completion asked about the plan's day.
+  for (const call of backend.callsTo("daily-recap").filter((c) => (c.body as { action: string }).action !== "summary")) {
+    expect((call.body as { localDate: string }).localDate).toBe(today());
+  }
 });
 
 test("with nothing to go over there is no strip, and the page says why", async ({ page, signInAs }) => {

@@ -39,6 +39,16 @@ import { wordsToReview, type QuizItem, type ShadowOutcome, type WireMessage } fr
  * what was said.
  */
 
+/** Whether the learner answered anything: a message, the quiz, or a line said. */
+function tookPart(items: RecapItem[]): boolean {
+  return items.some(
+    (item) =>
+      item.kind === "learner" ||
+      (item.kind === "quiz" && Boolean(item.outcomes?.length)) ||
+      (item.kind === "shadow" && item.outcome?.score != null),
+  );
+}
+
 function SessionSummary({ plan, items }: { plan: RecapPlan; items: RecapItem[] }) {
   const quiz = items.find((item): item is Extract<RecapItem, { kind: "quiz" }> => item.kind === "quiz");
   const review = wordsToReview(plan.quiz, quiz?.outcomes);
@@ -129,10 +139,21 @@ function RecapSession() {
   const addXp = useAddXP();
 
   const dialect = plan.data?.dialect;
+  // Every turn asks about the plan's day, so a session that runs past
+  // midnight keeps talking about the recap it started.
+  const planDate = plan.data?.date;
   const chatBody = useCallback(
-    (step: RecapStep, messages: WireMessage[]) => ({ action: "chat", dialect, ...recapClock(), step, messages }),
-    [dialect],
+    (step: RecapStep, messages: WireMessage[]) => ({
+      action: "chat",
+      dialect,
+      ...recapClock(),
+      ...(planDate ? { localDate: planDate } : {}),
+      step,
+      messages,
+    }),
+    [dialect, planDate],
   );
+  const firstTime = plan.data?.status !== "completed";
 
   const answerWord = useCallback(
     (quizItem: QuizItem, correct: boolean) => {
@@ -148,10 +169,12 @@ function RecapSession() {
       markTaskCompletedToday(RECAP_TASK_ID);
       // A completion that did not save costs the strip one day of knowing,
       // never the learner their recap.
-      complete.mutate(recapOutcome(items, done), { onError: () => {} });
-      addXp.mutate({ amount: RECAP_XP, reason: "recap" }, { onError: () => {} });
+      complete.mutate({ outcome: recapOutcome(items, done), localDate: planDate }, { onError: () => {} });
+      // XP once a day, and only for a session the learner took part in:
+      // clicking through the steps, or a replay, earns nothing.
+      if (firstTime && tookPart(items)) addXp.mutate({ amount: RECAP_XP, reason: "recap" }, { onError: () => {} });
     },
-    [complete, addXp],
+    [complete, addXp, planDate, firstTime],
   );
 
   if (plan.isLoading) {

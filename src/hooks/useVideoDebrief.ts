@@ -2,6 +2,7 @@ import { useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
+import { useDialect } from "@/contexts/DialectContext";
 import { useClaimNewCard } from "./useNewCardBudget";
 import { useRateSavedWord, type SavedWordSnapshot } from "./useReviewSavedDecks";
 import { useReviewScheduleOptions } from "./useReviewScheduleOptions";
@@ -57,8 +58,10 @@ export async function sessionPlanError(error: unknown, fallback: string): Promis
  * refetch mid-session that reshuffled them would put the two out of step.
  */
 export function useDebriefPlan(videoId: string | undefined, enabled = true) {
+  // The learner's own dialect: the tutor's Arabic, and their level, follow it.
+  const { activeDialect } = useDialect();
   return useQuery({
-    queryKey: ["video-debrief-plan", videoId],
+    queryKey: ["video-debrief-plan", videoId, activeDialect],
     enabled: Boolean(videoId) && enabled,
     retry: false,
     staleTime: Infinity,
@@ -66,7 +69,7 @@ export function useDebriefPlan(videoId: string | undefined, enabled = true) {
     refetchOnWindowFocus: false,
     queryFn: async (): Promise<DebriefPlan> => {
       const { data, error } = await supabase.functions.invoke("video-debrief", {
-        body: { action: "plan", videoId },
+        body: { action: "plan", videoId, dialect: activeDialect },
       });
       if (error || !data) throw await sessionPlanError(error, "تعذّر تجهيز الجلسة. حاول بعد دقيقة.");
       return data as DebriefPlan;
@@ -94,7 +97,9 @@ export function useRecordWordLookup(videoId: string | undefined) {
   return useCallback(
     (word: WordLookup) => {
       const english = word.english.trim().toLowerCase();
-      if (!user || !videoId || !english) return;
+      // The table holds a word or a short phrase (60 characters); a longer tap
+      // is not a look-up worth quizzing on.
+      if (!user || !videoId || !english || english.length > 60) return;
       void supabase
         .from("video_word_lookups")
         .upsert(
@@ -102,8 +107,8 @@ export function useRecordWordLookup(videoId: string | undefined) {
             user_id: user.id,
             video_id: videoId,
             word_english: english,
-            word_arabic: word.arabic?.trim() || null,
-            line_id: word.lineId ?? null,
+            word_arabic: word.arabic?.trim().slice(0, 120) || null,
+            line_id: word.lineId?.slice(0, 64) ?? null,
           },
           { onConflict: "user_id,video_id,word_english", ignoreDuplicates: true },
         )

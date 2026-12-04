@@ -830,3 +830,40 @@ Deno.test("video-study-guide rejects a malformed video id before reading anythin
   assertEquals(status, 400);
   assert(!calls.some((c) => c.url.includes("discover_videos")));
 });
+
+// ── review fixes: the learner's own dialect, a null body, the daily cap ──────
+
+Deno.test("video-debrief's tutor falls back to the dialect the learner sends, not the clip's", async () => {
+  const { calls } = await call(
+    "video-debrief",
+    { action: "chat", videoId: VIDEO, step: "comprehension", messages: [], dialect: "Egyptian" },
+    routes({ storedGuide: currentGuideRow() }),
+  );
+  const prompt = systemPromptOf(calls);
+  assertStringIncludes(prompt, "Egyptian Arabic");
+  assert(!prompt.includes("Gulf Arabic"), "the clip's dialect leaked into the tutor's fallback");
+});
+
+Deno.test("video-debrief answers a null body as a bad request, not a crash", async () => {
+  const { status, body } = await call("video-debrief", null, routes());
+  assertEquals(status, 400);
+  assertStringIncludes(String(body.error), "action must be");
+});
+
+Deno.test("video-debrief stops tutor turns past the plan's daily allowance, before any model call", async () => {
+  const { status, body, calls } = await call(
+    "video-debrief",
+    { action: "chat", videoId: VIDEO, step: "comprehension", messages: [] },
+    routes({
+      storedGuide: currentGuideRow(),
+      extra: {
+        "/rest/v1/subscribers": () => json({ subscribed: true, subscription_end: null, subscription_tier: "allin" }),
+        "/rest/v1/rpc/increment_usage_counter": () => json(301),
+      },
+    }),
+  );
+  assertEquals(status, 429);
+  assertEquals(body.error, "daily_limit_reached");
+  assertEquals(body.limit, 300);
+  assertEquals(calls.filter((c) => /openrouter|gateway|generativelanguage/.test(c.url)).length, 0);
+});

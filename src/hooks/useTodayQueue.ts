@@ -51,8 +51,8 @@ export const useTodayQueue = (): TodayTask[] => {
   // of the page can never point at two different clips.
   const { video: todaysVideo } = useTodaysVideo();
   // Whether yesterday (or the week) left anything to go over with the tutor.
-  // Asked once per local day; a learner without a plan gets a refusal and so
-  // no task.
+  // Asked once per local day; for a learner without a plan the server says
+  // there is nothing (it does not count their day), so there is no task.
   const { data: recap } = useRecapSummary();
 
   const vocabDueCount = session.totalDue;

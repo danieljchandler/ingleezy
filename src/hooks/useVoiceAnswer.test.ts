@@ -37,6 +37,7 @@ class MockMediaRecorder {
 
 beforeEach(() => {
   emptyTake = false;
+  stopTrack.mockClear();
   invokeMock.mockReset();
   invokeMock.mockResolvedValue({ data: { text: " I was tired " }, error: null });
   toastError.mockReset();
@@ -113,6 +114,22 @@ describe("useVoiceAnswer", () => {
     const { onText } = await recordOnce();
     expect(onText).not.toHaveBeenCalled();
     expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("lets go of the microphone when this browser cannot record", async () => {
+    vi.stubGlobal(
+      "MediaRecorder",
+      class {
+        constructor() {
+          throw new Error("NotSupportedError");
+        }
+      },
+    );
+    const hook = renderHook(() => useVoiceAnswer(vi.fn()));
+    await act(() => hook.result.current.start());
+    expect(stopTrack).toHaveBeenCalled();
+    expect(toastError).toHaveBeenCalledWith("لا يمكن التسجيل في هذا المتصفح", expect.anything());
+    expect(hook.result.current.recording).toBe(false);
   });
 
   it("ignores a second start while recording, and a stop when idle", async () => {

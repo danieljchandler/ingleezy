@@ -84,15 +84,17 @@ export function useCompleteRecap() {
   const { activeDialect } = useDialect();
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (outcome: RecapOutcome): Promise<{ stored: boolean }> => {
+    // `localDate` is the plan's day: a session that runs past midnight
+    // completes the recap it started, not tomorrow's.
+    mutationFn: async ({ outcome, localDate }: { outcome: RecapOutcome; localDate?: string }): Promise<{ stored: boolean }> => {
       const { data, error } = await supabase.functions.invoke("daily-recap", {
-        body: { action: "complete", dialect: activeDialect, ...recapClock(), outcome },
+        body: { action: "complete", dialect: activeDialect, ...recapClock(), ...(localDate ? { localDate } : {}), outcome },
       });
       if (error) throw error;
       return { stored: (data as { stored?: boolean } | null)?.stored === true };
     },
-    onMutate: () => {
-      const key = recapSummaryKey(user?.id, activeDialect, recapClock().localDate);
+    onMutate: ({ localDate }) => {
+      const key = recapSummaryKey(user?.id, activeDialect, localDate ?? recapClock().localDate);
       queryClient.setQueryData<RecapSummary>(key, (prev) => (prev ? { ...prev, status: "completed" } : prev));
     },
   });
