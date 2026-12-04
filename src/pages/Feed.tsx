@@ -23,7 +23,7 @@ import { cn } from "@/lib/utils";
  * full-screen, dark player, because that is what video is in every app this
  * audience uses.
  *
- * Vertical scroll moves through clips. A horizontal swipe toward the start/left
+ * Vertical scroll moves through clips. A horizontal swipe toward the end/left
  * edge (leftward, forward in an RTL app — see useSwipeSurfaces) opens the
  * library (/library).
  *
@@ -36,7 +36,7 @@ const Feed = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [seed] = useState(() => Math.floor(Math.random() * 100000));
-  const { data: feed, isLoading } = useDiscoverFeed(seed);
+  const { data: feed, isPending } = useDiscoverFeed(seed);
   const swipe = useSwipeSurfaces({ onNext: () => navigate("/library") });
   const { days: streakDays } = useReviewStreak();
 
@@ -60,11 +60,19 @@ const Feed = () => {
 
   const items = useMemo(() => feed?.items ?? [], [feed]);
 
+  if (authLoading) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background">
+        <IngleezyMark animate className="h-10 text-primary" label="جارٍ التحميل" />
+      </div>
+    );
+  }
+
   // A visitor who has never signed in has no feed to show — the recommender
   // is keyed on their history — so the front door stays the landing page for
   // them. Dropping a stranger into an empty video feed would be the worst
   // possible first impression of an app whose whole pitch is the content.
-  if (!authLoading && !isAuthenticated) {
+  if (!isAuthenticated) {
     return (
       <AppShell>
         <LandingHero />
@@ -103,7 +111,7 @@ const Feed = () => {
         </Link>
       </header>
 
-      {isLoading ? (
+      {isPending ? (
         <div className="flex min-h-[100dvh] items-center justify-center">
           <IngleezyMark animate className="h-12 text-periwinkle" label="جارٍ التحميل" />
         </div>

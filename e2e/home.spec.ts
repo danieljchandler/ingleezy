@@ -384,6 +384,14 @@ test.describe("signed out", () => {
     await expect(page.getByRole("heading", { name: "خطة اليوم" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /انضم للتجربة/ })).toBeVisible();
   });
+
+  test("shows the landing page on /today too when signed out", async ({ page, signInAs }) => {
+    await signInAs("anonymous");
+    await page.goto("/today");
+
+    await expect(page.getByRole("heading", { name: "خطة اليوم" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: /انضم للتجربة/ })).toBeVisible();
+  });
 });
 
 test.describe("the old address", () => {

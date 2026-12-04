@@ -18,6 +18,7 @@ import { ChevronNext, ChevronOpen } from "@/components/shared/DirectionalIcon";
 import { StreakCard } from "@/components/today/StreakCard";
 import { WordsCard } from "@/components/today/WordsCard";
 import { Art } from "@/components/brand/Art";
+import { IngleezyMark } from "@/components/brand/IngleezyMark";
 import { PlanCard } from "@/components/today/PlanCard";
 import { PhraseOfTheDay } from "@/components/PhraseOfTheDay";
 import { ContinueCard } from "@/components/ContinueCard";
@@ -100,8 +101,16 @@ const Index = () => {
     checkProfile();
   }, [isAuthenticated, authLoading, user, navigate, activeDialect]);
 
+  if (authLoading) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background">
+        <IngleezyMark animate className="h-10 text-primary" label="جارٍ التحميل" />
+      </div>
+    );
+  }
+
   // Logged-out visitors get the landing hero instead of the plan.
-  if (!authLoading && !isAuthenticated) {
+  if (!isAuthenticated) {
     return (
       <AppShell>
         <LandingHero />
