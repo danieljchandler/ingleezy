@@ -451,7 +451,7 @@ test.describe("what a learner can keep", () => {
     await startTopic(page);
     await expectSaid(page, OPENER);
 
-    await page.getByRole("button", { name: /اسمع/ }).click();
+    await page.getByRole("button", { name: /استمع/ }).click();
 
     // Replies are English now, so the dialect-routed Arabic voices are gone:
     // one multilingual provider covers the reply and any Arabic aside in a
@@ -475,7 +475,7 @@ test.describe("what a learner can keep", () => {
     await startTopic(page);
     await expectSaid(page, OPENER);
 
-    await page.getByRole("button", { name: /اسمع/ }).click();
+    await page.getByRole("button", { name: /استمع/ }).click();
 
     await expect.poll(() => backend.callsTo("elevenlabs-tts").length).toBe(1);
     expect(backend.callsTo("azure-tts")).toHaveLength(0);
@@ -496,7 +496,7 @@ test.describe("what a learner can keep", () => {
     await startTopic(page);
     await expectSaid(page, OPENER);
 
-    await page.getByRole("button", { name: /اسمع/ }).click();
+    await page.getByRole("button", { name: /استمع/ }).click();
 
     await expect.poll(() => backend.callsTo("elevenlabs-tts").length).toBe(1);
   });
