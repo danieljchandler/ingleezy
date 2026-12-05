@@ -1,0 +1,79 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { startDomTranslation, type DomTranslation } from "./domTranslator";
+import { createTranslator } from "./translate";
+
+const translator = createTranslator({
+  "حفظ": "Save",
+  "الإعدادات": "Settings",
+  "ابحث…": "Search…",
+  "أغلق": "Close",
+  "شمس": null,
+});
+
+const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
+
+let running: DomTranslation | undefined;
+let host: HTMLElement;
+
+function mount(html: string) {
+  host = document.createElement("div");
+  host.innerHTML = html;
+  document.body.appendChild(host);
+  running = startDomTranslation(host, translator);
+}
+
+afterEach(() => {
+  running?.stop();
+  running = undefined;
+  host?.remove();
+});
+
+describe("startDomTranslation", () => {
+  it("translates text and attributes already on the page", () => {
+    mount(`<button title="أغلق">حفظ</button><input placeholder="ابحث…" />`);
+    expect(host.querySelector("button")!.textContent).toBe("Save");
+    expect(host.querySelector("button")!.getAttribute("title")).toBe("Close");
+    expect(host.querySelector("input")!.getAttribute("placeholder")).toBe("Search…");
+  });
+
+  it("translates what is added or changed later", async () => {
+    mount(`<p>حفظ</p>`);
+    const p = document.createElement("p");
+    p.textContent = "الإعدادات";
+    host.appendChild(p);
+    await flush();
+    expect(p.textContent).toBe("Settings");
+
+    // React writing a new value into a text node it owns.
+    (host.firstElementChild!.firstChild as Text).nodeValue = "الإعدادات";
+    await flush();
+    expect(host.firstElementChild!.textContent).toBe("Settings");
+  });
+
+  it("leaves opted-out and unknown Arabic alone", () => {
+    mount(`<p data-no-translate>حفظ</p><p>شمس</p><p>كلام آخر</p>`);
+    expect([...host.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["حفظ", "شمس", "كلام آخر"]);
+  });
+
+  it("flips an English run out of an RTL island and back", () => {
+    mount(`<div dir="rtl"><span>حفظ</span></div>`);
+    expect(host.querySelector("span")!.getAttribute("dir")).toBe("ltr");
+    running!.stop();
+    running = undefined;
+    expect(host.querySelector("span")!.hasAttribute("dir")).toBe(false);
+  });
+
+  it("remembers the Arabic for hybrid mode and restores it on stop", () => {
+    mount(`<button aria-label="أغلق"></button><p>حفظ <b>الإعدادات</b></p>`);
+    const p = host.querySelector("p")!;
+    expect(p.textContent).toBe("Save Settings");
+    expect(running!.isTranslated(p)).toBe(true);
+    expect(running!.originalText(p)).toBe("حفظ الإعدادات");
+    expect(running!.originalText(host.querySelector("button")!)).toBe("أغلق");
+
+    running!.stop();
+    running = undefined;
+    expect(p.textContent).toBe("حفظ الإعدادات");
+    expect(host.querySelector("button")!.getAttribute("aria-label")).toBe("أغلق");
+  });
+});

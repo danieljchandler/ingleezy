@@ -4,10 +4,13 @@ import "./lib/storageBootstrap";
 import { runBrandMigration } from "./lib/brandMigration";
 import { initTheme } from "./lib/theme";
 import { registerServiceWorker } from "./lib/serviceWorker";
+import { applyDocumentDirection, loadInterfaceLanguage } from "./lib/interfaceLanguage";
 
 runBrandMigration();
 // Before render, so a dark device never flashes a light frame.
 initTheme();
+// Likewise the page direction: an English-interface learner never sees an RTL frame.
+applyDocumentDirection(loadInterfaceLanguage());
 registerServiceWorker();
 
 

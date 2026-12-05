@@ -2749,6 +2749,7 @@ export type Database = {
           fsrs_weights_reviews: number | null
           id: string
           institution_id: string | null
+          interface_language: string | null
           interests: string[]
           invited_via: string | null
           learning_reason: string | null
@@ -2785,6 +2786,7 @@ export type Database = {
           fsrs_weights_reviews?: number | null
           id?: string
           institution_id?: string | null
+          interface_language?: string | null
           interests?: string[]
           invited_via?: string | null
           learning_reason?: string | null
@@ -2820,6 +2822,7 @@ export type Database = {
           fsrs_weights_reviews?: number | null
           id?: string
           institution_id?: string | null
+          interface_language?: string | null
           interests?: string[]
           invited_via?: string | null
           learning_reason?: string | null

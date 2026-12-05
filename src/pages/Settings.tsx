@@ -12,7 +12,7 @@ import { cn } from '@/lib/utils';
 import { getThemePreference, setThemePreference, type ThemePreference } from '@/lib/theme';
 import { toast } from 'sonner';
 import { IconBack } from '@/components/shared/DirectionalIcon';
-import { Loader2, Check, User, Globe2, Target, Eye, Heart, Camera, AlertTriangle, Info, Compass, Bell, Layers, Sparkles, SlidersHorizontal } from 'lucide-react';
+import { Loader2, Check, User, Globe2, Target, Eye, Heart, Camera, AlertTriangle, Info, Compass, Bell, Layers, Sparkles, SlidersHorizontal, Languages } from 'lucide-react';
 import { HomeLayoutEditor } from '@/components/settings/HomeLayoutEditor';
 import { DisplayPrefsEditor } from '@/components/settings/DisplayPrefsEditor';
 import { useLeechPrefs } from '@/hooks/useLeechPrefs';
@@ -21,6 +21,8 @@ import { useFeatureHints } from '@/hooks/useFeatureHints';
 import { useSubscription } from '@/hooks/useSubscription';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useReviewStyle } from '@/hooks/useReviewStyle';
+import { useInterfaceLanguage } from '@/hooks/useInterfaceLanguage';
+import { InterfaceLanguagePicker } from '@/components/i18n/InterfaceLanguagePicker';
 import { useFsrsCalibration } from '@/hooks/useFsrsCalibration';
 import { useFsrsWeights } from '@/hooks/useFsrsWeights';
 import { useFsrsFit } from '@/hooks/useFsrsFit';
@@ -113,6 +115,7 @@ const Settings = () => {
 
   const push = usePushNotifications();
   const { style: reviewStyle, setStyle: setReviewStyle } = useReviewStyle();
+  const { language: interfaceLanguage } = useInterfaceLanguage();
   const fsrsCalibration = useFsrsCalibration();
   const { weights: fsrsWeights, fittedAt: fsrsFittedAt, reviews: fsrsWeightReviews } = useFsrsWeights();
   const fsrsFit = useFsrsFit();
@@ -277,6 +280,25 @@ const Settings = () => {
         </div>
 
         <div className="space-y-8">
+          {/* Interface language */}
+          <section className="space-y-3">
+            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
+              <Languages className="h-4 w-4" />
+              لغة الواجهة
+            </div>
+            <div className="p-3 rounded-2xl bg-card shadow-soft space-y-3">
+              <p className="text-xs text-muted-foreground">
+                اختر لغة القوائم والأزرار. المحتوى الذي تتعلمه لا يتغيّر.
+              </p>
+              <InterfaceLanguagePicker />
+              {interfaceLanguage === 'hybrid' && (
+                <p className="text-xs text-muted-foreground">
+                  اضغط زر «ع» في أسفل الشاشة، ثم اضغط على أي نص لترى معناه بالعربية.
+                </p>
+              )}
+            </div>
+          </section>
+
           {/* Profile Section */}
           <section className="space-y-3">
             <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">

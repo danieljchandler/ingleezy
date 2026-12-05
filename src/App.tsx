@@ -9,6 +9,7 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DialectProvider } from "@/contexts/DialectContext";
 import { AiAssistantProvider } from "@/contexts/AiAssistantContext";
 import { AssistantMount } from "@/components/assistant/AssistantMount";
+import { InterfaceLanguageMount } from "@/components/i18n/InterfaceLanguageMount";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
 import { RecapNudge } from "@/components/recap/RecapNudge";
 import { lazyRetry } from "@/lib/lazyRetry";
@@ -513,6 +514,7 @@ const App = () => {
               as the tour, and it gates itself on route and sign-in. */}
           <RecapNudge />
           <AssistantMount />
+          <InterfaceLanguageMount />
           </AiAssistantProvider>
         </BrowserRouter>
       </TooltipProvider>

@@ -86,6 +86,7 @@ export const aProfile = (over: Row = {}): Row => ({
   fsrs_weights_fitted_at: null,
   fsrs_weights_reviews: null,
   review_style: null,
+  interface_language: null,
   created_at: daysAgo(30),
   updated_at: daysAgo(1),
   ...over,
