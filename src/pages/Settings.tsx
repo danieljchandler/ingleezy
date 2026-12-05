@@ -473,7 +473,7 @@ const Settings = () => {
                     onClick={() => toggleInterest(c.id)}
                     aria-pressed={selected}
                     className={cn(
-                      'flex items-center gap-1.5 px-3 py-2 rounded-full border-2 text-sm transition-all duration-200',
+                      'flex items-center gap-1.5 px-3 py-2 coarse:min-h-11 rounded-full border-2 text-sm transition-all duration-200',
                       selected
                         ? 'border-primary bg-primary/5 text-foreground font-medium'
                         : 'border-border bg-card text-muted-foreground hover:border-primary/30'
@@ -554,7 +554,7 @@ const Settings = () => {
                     aria-checked={themePref === value}
                     onClick={() => chooseTheme(value)}
                     className={cn(
-                      'flex-1 rounded-full border px-3 py-2 text-sm font-medium transition-colors',
+                      'flex-1 rounded-full border px-3 py-2 coarse:min-h-11 text-sm font-medium transition-colors',
                       themePref === value
                         ? 'border-primary bg-primary text-primary-foreground'
                         : 'border-border bg-card text-muted-foreground hover:border-primary/40',

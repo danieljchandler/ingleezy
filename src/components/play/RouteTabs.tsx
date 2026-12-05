@@ -46,7 +46,7 @@ export function RouteTabs<Id extends string>({ label, tabs, active, aside }: Rou
             to={tab.to}
             aria-current={tab.id === active ? "page" : undefined}
             className={cn(
-              "flex-1 whitespace-nowrap rounded-xl px-2.5 py-1.5 text-center text-sm font-medium no-underline transition-colors",
+              "inline-flex flex-1 items-center justify-center whitespace-nowrap rounded-xl px-2.5 py-1.5 coarse:min-h-11 text-center text-sm font-medium no-underline transition-colors",
               tab.id === active
                 ? "bg-card text-foreground shadow-soft"
                 : "text-muted-foreground hover:text-foreground active:bg-card/60",

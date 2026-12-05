@@ -30,7 +30,7 @@ export const ReviewStyleSwitch = ({ className }: { className?: string }) => {
             title={title}
             onClick={() => setStyle(value)}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-sm font-medium transition-colors",
+              "flex items-center gap-1.5 rounded-lg px-2.5 py-1 coarse:min-h-11 text-sm font-medium transition-colors",
               active
                 ? "bg-primary/10 text-primary"
                 : "text-muted-foreground hover:text-foreground",

@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 export default {
   darkMode: ["class"],
@@ -194,5 +195,11 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // `coarse:` applies only where the main pointer is a finger (phones, tablets).
+    // Tap targets grow to 44px there and stay at their desktop size for a mouse.
+    // Tailwind 4 ships this as `pointer-coarse`; v3 does not.
+    plugin(({ addVariant }) => addVariant("coarse", "@media (pointer: coarse)")),
+  ],
 } satisfies Config;
