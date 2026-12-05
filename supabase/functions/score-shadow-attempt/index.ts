@@ -27,9 +27,11 @@
  *   wordDiffs: Array<{ ref?: string, said?: string, status: 'match'|'sub'|'missing'|'extra' }>
  * }
  *
- * Required env: MUNSIT_API_KEY (Arabic clips), DEEPGRAM_API_KEY (English ones).
+ * Required env: MUNSIT_API_KEY (Arabic clips); DEEPGRAM_API_KEY or, failing
+ * that, GEMINI_API_KEY (English ones).
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { geminiAsrAvailable, geminiTranscribe } from "../_shared/geminiTranscribe.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { boundedText, InputTooLargeError, inputTooLargeResponse } from "../_shared/inputLimits.ts";
 import { munsitModel, munsitFallbackModel } from "../_shared/asrConfig.ts";
@@ -207,6 +209,14 @@ async function munsitCall(audioBase64: string, mimeType: string, apiKey: string,
  */
 const DEEPGRAM_URL = "https://api.deepgram.com/v1/listen";
 
+/** Decode the request body's base64 audio for the Gemini fallback. */
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
+
 /**
  * Transcribe an English shadowing take.
  *
@@ -289,9 +299,16 @@ serve(async (req) => {
 
     let recognizedText: string;
     if (isEnglish) {
-      const deepgramKey = Deno.env.get("DEEPGRAM_API_KEY");
-      if (!deepgramKey) throw new Error("DEEPGRAM_API_KEY not configured");
-      recognizedText = await deepgramTranscribe(audioBase64, mimeType || "audio/wav", deepgramKey, referenceText);
+      // Deepgram when its key exists, else Gemini (a Gemini-only project
+      // would otherwise 500 here).
+      const deepgramKey = Deno.env.get("DEEPGRAM_API_KEY")?.trim();
+      if (deepgramKey) {
+        recognizedText = await deepgramTranscribe(audioBase64, mimeType || "audio/wav", deepgramKey, referenceText);
+      } else if (geminiAsrAvailable()) {
+        recognizedText = (await geminiTranscribe(base64ToBytes(audioBase64), mimeType || "audio/wav", "en")).text.trim();
+      } else {
+        throw new Error("No speech-to-text key configured: set DEEPGRAM_API_KEY or GEMINI_API_KEY");
+      }
     } else {
       const apiKey = Deno.env.get("MUNSIT_API_KEY");
       if (!apiKey) throw new Error("MUNSIT_API_KEY not configured");
