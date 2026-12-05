@@ -141,7 +141,10 @@ export function AppDock({ className }: { className?: string }) {
                     <Icon className="h-5 w-5" strokeWidth={2.6} aria-hidden />
                   </span>
                 ) : (
-                  <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
+                  // Same h-7 box as the Add tab's pill, so all five labels sit on one line.
+                  <span className="grid h-7 place-items-center">
+                    <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
+                  </span>
                 )}
                 <span>{label}</span>
               </Link>

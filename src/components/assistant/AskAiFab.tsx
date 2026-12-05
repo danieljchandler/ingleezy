@@ -56,10 +56,17 @@ export function AskAiFab({ className }: { className?: string }) {
       data-feedback-ignore="true"
       onClick={() => openChat()}
       className={cn(
-        "fixed right-3 z-40 flex items-center justify-center gap-1.5 rounded-full",
+        // end-3, not right-3: in RTL the right edge is where lines start, so a
+        // button parked there sat on checkmarks and icons (/pricing's list).
+        // The inline end (left in RTL) is where Arabic lines run out short.
+        "fixed end-3 z-40 flex items-center justify-center gap-1.5 rounded-full",
         "bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105",
-        "md:right-6",
-        ownsItsBottom ? "bottom-36 md:bottom-24" : "bottom-24 md:bottom-6",
+        "md:end-6",
+        // The dock sits at safe-area-inset + 12px and is 68px tall; without the
+        // inset here the button overlapped it on phones with a home bar.
+        ownsItsBottom
+          ? "bottom-[calc(env(safe-area-inset-bottom)+9rem)] md:bottom-24"
+          : "bottom-[calc(env(safe-area-inset-bottom)+6rem)] md:bottom-6",
         // A 44px circle on a phone, the labelled pill from md up. The pill was
         // 150px of button floating over whatever card sat under it — a plan
         // step, a pronunciation result — on every page at phone width.
