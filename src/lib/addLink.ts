@@ -55,3 +55,20 @@ export function planAddLink(input: string, isAdmin: boolean): AddLinkPlan {
   }
   return { kind: "reject" };
 }
+
+/**
+ * The link in a share from the phone's share menu. The manifest's share_target
+ * opens /add?title=…&text=…&url=… (GET, links only, so no service worker step).
+ * Android apps disagree on where the link goes: Chrome fills `url`, TikTok and
+ * most others put it inside `text` with a caption. Look in all three, `url`
+ * first. Returns the link to prefill, or null when the share held none.
+ */
+export function sharedLinkFromParams(params: URLSearchParams): string | null {
+  for (const key of ["url", "text", "title"]) {
+    const value = params.get(key);
+    if (!value) continue;
+    const link = extractLink(value);
+    if (link) return link;
+  }
+  return null;
+}
