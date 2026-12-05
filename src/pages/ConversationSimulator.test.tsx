@@ -31,8 +31,9 @@ vi.mock("@/lib/sseChat", async (importOriginal) => {
   };
 });
 
-vi.mock("@/hooks/useOpenAIRealtime", () => ({
-  useOpenAIRealtime: () => ({
+vi.mock("@/hooks/useLiveVoice", () => ({
+  ENGINE_NAME: { gemini: "Gemini Live", realtime: "ChatGPT Realtime" },
+  useLiveVoice: () => ({
     status: "idle",
     error: null,
     turns: [],
@@ -40,6 +41,7 @@ vi.mock("@/hooks/useOpenAIRealtime", () => ({
     setMuted: vi.fn(),
     start: vi.fn(),
     stop: vi.fn(),
+    engine: "gemini",
   }),
 }));
 
