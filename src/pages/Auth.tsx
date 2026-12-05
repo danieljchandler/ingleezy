@@ -2,7 +2,6 @@ import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable/index";
 import { Button } from "@/components/design-system";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -339,8 +338,12 @@ const Auth = () => {
             onClick={async () => {
               setIsSubmitting(true);
               try {
-                const { error } = await lovable.auth.signInWithOAuth("google", {
-                  redirect_uri: window.location.origin,
+                // Standalone Supabase OAuth (the old Lovable broker only works on
+                // Lovable hosting). The site URL must be in Supabase Auth's
+                // redirect allow-list.
+                const { error } = await supabase.auth.signInWithOAuth({
+                  provider: "google",
+                  options: { redirectTo: window.location.origin },
                 });
                 if (error) {
                   toast({
