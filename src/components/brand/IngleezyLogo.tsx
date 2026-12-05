@@ -1,26 +1,30 @@
 import { cn } from "@/lib/utils";
+import { ALEF_MARK as M } from "./alefMark";
 
 /**
- * The wordmark: "ıngleezy", lowercase, in Funnel Display at its heaviest,
- * with the i's dot lifted off and set as a gold sphere.
+ * The wordmark: "إngleezy" in Inter Tight 800, with "eezy" on a tilted red
+ * caption-highlight block (brand "Caption · Rec", 2026-12-03).
  *
- * It is live text, not an image, so it scales, themes and stays crisp. The
- * glyphs are a dotless ı plus a drawn dot rather than a plain i, because the
- * dot is the one coloured thing in the mark: gold is the brand's highlighter,
- * and the dot is the brand highlighting itself. The sphere's soft light echoes
- * the grainy 3D art used across the app.
+ * The "i" is an Arabic alef with hamza below (إ), drawn from Inter Tight's own
+ * "l" so its stem matches the letters beside it (see alefMark.ts). The
+ * highlight is the product in one gesture: a real English line with one word
+ * lit up, the way the app's captions mark the word to stop on.
  *
- * The visible letters are hidden from assistive tech (a screen reader would
- * otherwise spell out the dotless ı); the lockup is announced as "Ingleezy".
- * Tracking is −3.5%, but zero after the ı, or it touches the n and reads "m".
+ * Live text plus one inline SVG, so it scales, themes and stays crisp. The
+ * visible letters are hidden from assistive tech and the lockup is announced
+ * as "Ingleezy". Text on the red is always the dark ink (accent-foreground):
+ * white on this red fails contrast.
  */
 export function IngleezyLogo({
   className,
   iconOnly = false,
+  plain = false,
 }: {
   className?: string;
   /** The app-icon tile instead of the wordmark — headers and tight spots. */
   iconOnly?: boolean;
+  /** No highlight block, for places where a red block would compete. */
+  plain?: boolean;
 }) {
   if (iconOnly) {
     return (
@@ -41,23 +45,40 @@ export function IngleezyLogo({
       className={cn("inline-block select-none whitespace-nowrap font-wordmark text-foreground", className)}
     >
       <span aria-hidden>
-        <span className="relative inline-block" style={{ letterSpacing: 0, marginRight: "0.035em" }}>
-          ı
-          <WordmarkDot />
-        </span>
-        ngleezy
+        <AlefGlyph />
+        ngl
+        {plain ? (
+          "eezy"
+        ) : (
+          <span className="ms-[0.05em] inline-block -rotate-2 rounded-[0.16em] bg-accent px-[0.1em] pb-[0.06em] leading-[1.05] text-accent-foreground">
+            eezy
+          </span>
+        )}
       </span>
     </span>
   );
 }
 
-/** The gold dot over the ı. Exported so the app icon tile can share it. */
-export function WordmarkDot({ className }: { className?: string }) {
+/**
+ * The alef mark sized as one letter of the surrounding text: one Inter Tight
+ * advance wide, sitting on the baseline, the hamza hanging below it like a
+ * descender. Takes the text colour.
+ */
+export function AlefGlyph({ className }: { className?: string }) {
+  const height = M.ascender + M.hamzaBottom;
   return (
-    <span
+    <svg
       aria-hidden
-      className={cn("absolute left-1/2 top-[0.05em] h-[0.17em] w-[0.17em] -ml-[0.085em] rounded-full", className)}
-      style={{ background: "radial-gradient(circle at 32% 30%, #FBE39B 0%, #E9AD20 52%, #B8820F 100%)" }}
-    />
+      viewBox={`0 ${-M.ascender} ${M.advance} ${height}`}
+      className={cn("inline-block overflow-visible", className)}
+      style={{
+        width: `${M.advance / M.unitsPerEm}em`,
+        height: `${height / M.unitsPerEm}em`,
+        verticalAlign: `${-M.hamzaBottom / M.unitsPerEm}em`,
+      }}
+    >
+      <path d={M.alef} fill="currentColor" />
+      <path d={M.hamza} fill="currentColor" stroke="currentColor" strokeWidth={M.hamzaStroke} strokeLinejoin="round" />
+    </svg>
   );
 }

@@ -143,7 +143,7 @@ test.describe("the story list", () => {
 
     await page.goto("/stories");
 
-    await expect(page.getByText(/ما فيه قصص بعد/i)).toBeVisible();
+    await expect(page.getByText(/لا توجد قصص بعد/i)).toBeVisible();
   });
 
   test("opens a story from the list", async ({ page, db }) => {
@@ -184,7 +184,7 @@ test.describe("playing through a story", () => {
   test("counts the scene against the story's length", async ({ page }) => {
     await page.goto(`/stories/${STORY}`);
 
-    await expect(page.getByText("المشهد 1 · 3 مشاهد بالكل")).toBeVisible();
+    await expect(page.getByText("المشهد 1 · 3 مشاهد إجمالاً")).toBeVisible();
   });
 
   test("follows the branch the reader picks", async ({ page }) => {
@@ -201,7 +201,7 @@ test.describe("playing through a story", () => {
   test("records the whole path taken, not just where the reader stopped", async ({ page, db }) => {
     await page.goto(`/stories/${STORY}`);
     await page.getByText("Ask the shopkeeper").click();
-    await expect(page.getByText("خلصت القصة!")).toBeVisible();
+    await expect(page.getByText("أنهيت القصة!")).toBeVisible();
 
     await expect.poll(() => db.rows("story_progress").length).toBe(1);
     expect(db.rows("story_progress")[0]).toMatchObject({
@@ -216,18 +216,18 @@ test.describe("playing through a story", () => {
     await page.goto(`/stories/${STORY}`);
     await page.getByText("Ask the shopkeeper").click();
 
-    await expect(page.getByText("خلصت القصة!")).toBeVisible();
+    await expect(page.getByText("أنهيت القصة!")).toBeVisible();
     await expect(page.getByText("You found the hotel")).toBeVisible();
     await expect(page.getByText("وصلت الفندق")).toBeVisible();
-    await expect(page.getByText("وش تسوي؟")).toHaveCount(0);
+    await expect(page.getByText("ماذا تفعل؟")).toHaveCount(0);
   });
 
   test("starts over from the ending", async ({ page, db }) => {
     await page.goto(`/stories/${STORY}`);
     await page.getByText("Ask the shopkeeper").click();
-    await expect(page.getByText("خلصت القصة!")).toBeVisible();
+    await expect(page.getByText("أنهيت القصة!")).toBeVisible();
 
-    await page.getByRole("button", { name: "العب مرة ثانية" }).click();
+    await page.getByRole("button", { name: "العب مرة أخرى" }).click();
 
     await expect(page.getByText("You are in the market")).toBeVisible();
     // The reset has to reach the server too, or the next visit resumes at the
@@ -254,7 +254,7 @@ test.describe("playing through a story", () => {
     await page.goto(`/stories/${STORY}`);
 
     await expect(page.getByText("You are more lost than before")).toBeVisible();
-    await expect(page.getByText("المشهد 2 · 3 مشاهد بالكل")).toBeVisible();
+    await expect(page.getByText("المشهد 2 · 3 مشاهد إجمالاً")).toBeVisible();
   });
 
   test("starts a finished story from the beginning", async ({ page, db }) => {
@@ -294,7 +294,7 @@ test.describe("playing through a story", () => {
     // Nothing validates that a choice's target exists — not the admin form, not
     // the schema. A dead end with no restart would strand the reader on a page
     // whose only other control is the browser back button.
-    await expect(page.getByText(/ما لقينا المشهد/i)).toBeVisible();
+    await expect(page.getByText(/لم نجد المشهد/i)).toBeVisible();
     await page.getByRole("button", { name: "ابدأ القصة من جديد" }).click();
     await expect(page.getByText("Scene number 0")).toBeVisible();
   });
@@ -304,8 +304,8 @@ test.describe("playing through a story", () => {
 
     await page.goto(`/stories/${STORY}`);
 
-    await expect(page.getByText(/هذي القصة ما فيها مشاهد بعد/i)).toBeVisible();
-    await page.getByRole("button", { name: "رجوع للقصص" }).click();
+    await expect(page.getByText(/لا توجد مشاهد في هذه القصة بعد/i)).toBeVisible();
+    await page.getByRole("button", { name: "العودة إلى القصص" }).click();
     await expect(page).toHaveURL(/\/stories$/);
   });
 });
@@ -332,13 +332,13 @@ test.describe("reading aids", () => {
 
     await expect(page.getByText("أنت في السوق. البائع ينادي عليك.")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "ورّني الترجمة" }).click();
+    await page.getByRole("button", { name: "أظهر الترجمة" }).click();
     await expect(page.getByText("أنت في السوق. البائع ينادي عليك.")).toBeVisible();
   });
 
   test("hides it again", async ({ page }) => {
     await page.goto(`/stories/${STORY}`);
-    await page.getByRole("button", { name: "ورّني الترجمة" }).click();
+    await page.getByRole("button", { name: "أظهر الترجمة" }).click();
     await expect(page.getByText("أنت في السوق. البائع ينادي عليك.")).toBeVisible();
 
     await page.getByRole("button", { name: "أخفِ الترجمة" }).click();
@@ -418,7 +418,7 @@ test.describe("saving a word from a scene", () => {
     // is a different control from the vocabulary pill.
     await page.getByRole("button", { name: "dates", exact: true }).click();
 
-    await expect(page.getByText("حفظناها في كلماتي")).toBeVisible();
+    await expect(page.getByText("حُفظت في كلماتي")).toBeVisible();
     await expect.poll(() => db.rows("user_vocabulary").length).toBe(1);
     // The sentence containing the word, not the whole scene: a flashcard whose
     // example is three sentences long is not a usable example.
@@ -437,7 +437,7 @@ test.describe("saving a word from a scene", () => {
 
     await page.goto(`/stories/${STORY}`);
     await page.getByRole("button", { name: "dates", exact: true }).click();
-    await expect(page.getByText("حفظناها في كلماتي")).toBeVisible();
+    await expect(page.getByText("حُفظت في كلماتي")).toBeVisible();
 
     await expect(page.getByRole("button", { name: "dates", exact: true })).toBeDisabled();
   });
@@ -465,11 +465,11 @@ test.describe("saving a word from a scene", () => {
 
     await page.goto(`/stories/${STORY}`);
 
-    // The handler opens with `if (!user) toast.error('سجّل دخولك عشان تحفظ الكلمات')`,
+    // The handler opens with `if (!user) toast.error('سجّل دخولك لتحفظ الكلمات')`,
     // but the same button is `disabled={isSaved || !user}` — so the click never
     // lands and that message is unreachable. A signed-out reader sees a word
     // pill with a plus on it that does nothing, and is told nothing.
     await expect(page.getByRole("button", { name: "dates", exact: true })).toBeDisabled();
-    await expect(page.getByText("سجّل دخولك عشان تحفظ الكلمات")).toHaveCount(0);
+    await expect(page.getByText("سجّل دخولك لتحفظ الكلمات")).toHaveCount(0);
   });
 });

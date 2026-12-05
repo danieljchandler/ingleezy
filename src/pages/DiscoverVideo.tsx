@@ -1,3 +1,4 @@
+import { safeEmbedUrl, safeExternalHttpsUrl } from "@/lib/safeEmbedUrl";
 import { useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from "react";
 import { usePageAiContext } from "@/contexts/AiAssistantContext";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
@@ -49,6 +50,8 @@ import {
   videoLevel,
 } from "@/lib/watch";
 import { supabase } from "@/integrations/supabase/client";
+import { useRecordWordLookup, type WordLookup } from "@/hooks/useVideoDebrief";
+import { VideoDebriefCard } from "@/components/discover/VideoDebriefCard";
 import { recordContinue } from "@/lib/continueProgress";
 import { useUserLevel } from "@/hooks/useUserLevel";
 import { useQueryClient } from "@tanstack/react-query";
@@ -250,6 +253,7 @@ const TranscriptRow = ({
   fusha,
   onSaveArabicWord,
   onSaveEnglishWord,
+  onLookupEnglishWord,
   savedWords,
   lineRef,
   onPlay,
@@ -264,6 +268,8 @@ const TranscriptRow = ({
   fusha?: string;
   onSaveArabicWord?: (word: VocabItem) => void;
   onSaveEnglishWord?: (word: VocabItem) => void;
+  /** Told when an English word's meaning was looked up: the debrief quizzes on these. */
+  onLookupEnglishWord?: (word: WordLookup) => void;
   savedWords?: Set<string>;
   lineRef?: React.Ref<HTMLLIElement>;
   onPlay: () => void;
@@ -319,6 +325,7 @@ const TranscriptRow = ({
                   ? (word) => onSaveEnglishWord({ ...word, startMs: line.startMs, endMs: line.endMs })
                   : undefined
               }
+              onLookup={onLookupEnglishWord ? (word) => onLookupEnglishWord({ ...word, lineId: line.id }) : undefined}
             />
           </p>
         ) : (
@@ -621,6 +628,7 @@ const DiscoverVideo = () => {
   const { data: video, isLoading } = useDiscoverVideo(videoId);
   const { user, isAuthenticated } = useAuth();
   const addUserVocabulary = useAddUserVocabulary();
+  const recordLookup = useRecordWordLookup(video?.id);
   const recordView = useRecordVideoView();
 
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
@@ -910,6 +918,9 @@ const DiscoverVideo = () => {
           sentence_audio_url: sentenceAudioUrl,
           word_audio_url: wordAudioUrl,
           source: "discover",
+          // Which video it came from, so the debrief can quiz "the words you
+          // saved from this clip".
+          source_video_id: video?.id,
         });
         setSavedWords((prev) => new Set(prev).add(savedKey));
         toast.success("حُفظت في كلماتي");
@@ -1257,12 +1268,16 @@ const DiscoverVideo = () => {
 
   const resolvedEmbedUrl = useMemo(() => {
     if (!video) return "";
-    if (video.platform !== "tiktok") return video.embed_url;
+    // embed_url is stored data and lands in an iframe src: only allow-listed
+    // https embed hosts get through (javascript:/data: URLs render nothing).
+    if (video.platform !== "tiktok") return safeEmbedUrl(video.embed_url) ?? "";
 
     return (
-      getTikTokEmbedUrl(video.embed_url) ||
-      getTikTokEmbedUrl(video.source_url) ||
-      video.embed_url
+      safeEmbedUrl(
+        getTikTokEmbedUrl(video.embed_url) ||
+          getTikTokEmbedUrl(video.source_url) ||
+          video.embed_url,
+      ) ?? ""
     );
   }, [video]);
 
@@ -1277,7 +1292,10 @@ const DiscoverVideo = () => {
   const resolvedTikTokCiteUrl = useMemo(() => {
     if (!video || video.platform !== "tiktok") return "";
     if (resolvedTikTokVideoId && resolvedTikTokAuthorUrl) {
-      return `${resolvedTikTokAuthorUrl.replace(/\/$/, "")}/video/${resolvedTikTokVideoId}`;
+      return (
+        safeExternalHttpsUrl(`${resolvedTikTokAuthorUrl.replace(/\/$/, "")}/video/${resolvedTikTokVideoId}`) ??
+        ""
+      );
     }
 
     // Prefer a canonical watch URL whenever we have an ID.
@@ -1286,7 +1304,7 @@ const DiscoverVideo = () => {
       return `https://www.tiktok.com/video/${resolvedTikTokVideoId}`;
     }
 
-    return video.source_url || resolvedEmbedUrl || video.embed_url;
+    return safeExternalHttpsUrl(video.source_url) || safeExternalHttpsUrl(resolvedEmbedUrl || video.embed_url) || "";
   }, [video, resolvedEmbedUrl, resolvedTikTokAuthorUrl, resolvedTikTokVideoId]);
 
   // Use TikTok's official player iframe as a muted visual companion only.
@@ -1437,6 +1455,9 @@ const DiscoverVideo = () => {
     const onMessage = (e: MessageEvent) => {
       const data = e?.data as { type?: string; value?: any; "x-tiktok-player"?: boolean } | undefined;
       if (!data || data["x-tiktok-player"] !== true) return;
+      // Only the TikTok frame we rendered may drive playback state.
+      const frameWindow = tiktokIframeElRef.current?.contentWindow;
+      if (!frameWindow || e.source !== frameWindow) return;
       // Re-assert mute whenever the player talks to us (defense in depth).
       const audio = tiktokAudioRef.current;
       switch (data.type) {
@@ -1547,8 +1568,17 @@ const DiscoverVideo = () => {
           if (resolvedId) {
             setResolvedTikTokVideoId(resolvedId);
           }
-          if (typeof data?.author_url === "string" && data.author_url.includes("tiktok.com/@")) {
-            setResolvedTikTokAuthorUrl(data.author_url);
+          const safeAuthorUrl = safeExternalHttpsUrl(typeof data?.author_url === "string" ? data.author_url : null);
+          if (safeAuthorUrl) {
+            try {
+              const authorParsed = new URL(safeAuthorUrl);
+              const host = authorParsed.hostname.toLowerCase();
+              if ((host === "tiktok.com" || host.endsWith(".tiktok.com")) && authorParsed.pathname.startsWith("/@")) {
+                setResolvedTikTokAuthorUrl(safeAuthorUrl);
+              }
+            } catch {
+              /* ignore malformed author_url */
+            }
           }
         }
       } catch {
@@ -1574,7 +1604,7 @@ const DiscoverVideo = () => {
   if (!video) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-6 text-center">
-        <p className="text-muted-foreground">ما لقينا الفيديو</p>
+        <p className="text-muted-foreground">لم نجد الفيديو</p>
         <Button variant="outline" onClick={goBack}>رجوع</Button>
       </div>
     );
@@ -1647,7 +1677,7 @@ const DiscoverVideo = () => {
                       allow="autoplay; fullscreen; picture-in-picture"
                       referrerPolicy="strict-origin-when-cross-origin"
                     />
-                  ) : (
+                  ) : resolvedTikTokCiteUrl ? (
                     <a
                       href={resolvedTikTokCiteUrl}
                       target="_blank"
@@ -1656,7 +1686,7 @@ const DiscoverVideo = () => {
                     >
                       شاهد على تيك توك
                     </a>
-                  )}
+                  ) : null}
                   {/* Fallback prompt when the muted iframe never confirms it
                       started. pointer-events-none is essential: the hint must
                       never intercept the tap meant for TikTok's own play button
@@ -1673,13 +1703,15 @@ const DiscoverVideo = () => {
             </div>
           ) : (
             <div className={cn("aspect-video mx-auto", horizontalVideoMaxHeightClass)}>
-              <iframe
-                src={resolvedEmbedUrl}
-                className="w-full h-full"
-                title={video.title}
-                allowFullScreen
-                allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"
-              />
+              {resolvedEmbedUrl ? (
+                <iframe
+                  src={resolvedEmbedUrl}
+                  className="w-full h-full"
+                  title={video.title}
+                  allowFullScreen
+                  allow="autoplay; encrypted-media; fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin"
+                />
+              ) : null}
             </div>
           )}
 
@@ -1821,7 +1853,7 @@ const DiscoverVideo = () => {
                   <label className="flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-2 text-sm">
                     <span>
                       <span className="block font-medium">فصحى</span>
-                      <span className="block text-xs text-muted-foreground">نفس الجملة بالعربي الفصيح</span>
+                      <span className="block text-xs text-muted-foreground">الجملة نفسها بالعربية الفصحى</span>
                     </span>
                     <Switch checked={showFusha} onCheckedChange={setShowFusha} aria-label="أظهر سطر الفصحى" />
                   </label>
@@ -1851,6 +1883,7 @@ const DiscoverVideo = () => {
                     fusha={showFusha ? fushaFor(line) : undefined}
                     onSaveArabicWord={isAuthenticated ? handleSaveToMyWords : undefined}
                     onSaveEnglishWord={isAuthenticated ? handleSaveEnglishWord : undefined}
+                    onLookupEnglishWord={isAuthenticated ? recordLookup : undefined}
                     savedWords={savedWords}
                     lineRef={(el) => {
                       if (el) lineRefs.current.set(line.id, el);
@@ -1886,6 +1919,15 @@ const DiscoverVideo = () => {
             </ol>
           )}
         </section>
+
+        {/* The way into the tutor's debrief of this clip. English clips only:
+            the session quizzes the English the learner heard, and a bridged
+            Arabic clip has none. */}
+        {lines.some((line) => lineView(line).spokenLang === "en") && (
+          <div className="mx-3 mt-2">
+            <VideoDebriefCard videoId={video.id} savedCount={savedWords.size} />
+          </div>
+        )}
 
         {/* What the clip teaches, under the transcript rather than competing
             with it. Collapsed except the grammar notes, which are levelled to

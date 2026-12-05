@@ -58,19 +58,19 @@ function classifyError(error: Error): "network" | "auth" | "unknown" {
 // not a message for the learner.
 const ERROR_MESSAGES: Record<string, { title: string; description: string; action: string }> = {
   network: {
-    title: "ما قدرنا نوصل",
-    description: "ما وصلنا للخادم. تأكد من الإنترنت وجرّب مرة ثانية.",
-    action: "جرّب مرة ثانية",
+    title: "تعذّر الاتصال",
+    description: "تعذّر الوصول إلى الخادم. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.",
+    action: "حاول مرة أخرى",
   },
   auth: {
     title: "انتهت الجلسة",
-    description: "سجّل دخولك مرة ثانية عشان تكمّل.",
+    description: "سجّل دخولك مرة أخرى للمتابعة.",
     action: "سجّل الدخول",
   },
   unknown: {
-    title: "صار خطأ",
-    description: "الصفحة واجهت خطأ وهي تحمّل. سجّلنا التفاصيل عندنا.",
-    action: "جرّب مرة ثانية",
+    title: "حدث خطأ",
+    description: "واجهت الصفحة خطأ أثناء التحميل. تم تسجيل التفاصيل لدينا.",
+    action: "حاول مرة أخرى",
   },
 };
 
@@ -139,7 +139,7 @@ export class ErrorBoundary extends React.Component<Props, State> {
                   onClick={this.toggleDetails}
                   className="text-xs text-muted-foreground underline hover:text-foreground"
                 >
-                  {this.state.showDetails ? "أخفِ التفاصيل" : "ورّني التفاصيل"}
+                  {this.state.showDetails ? "إخفاء التفاصيل" : "عرض التفاصيل"}
                 </button>
                 {this.state.showDetails && (
                   <pre className="mt-2 text-xs whitespace-pre-wrap rounded-md bg-muted p-3 border">

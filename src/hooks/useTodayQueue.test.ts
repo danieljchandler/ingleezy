@@ -65,17 +65,18 @@ const visible = (tasks: ReturnType<typeof useTodayQueue>) =>
   tasks.filter((task) => !task.hidden).map((task) => task.id);
 
 describe("the task list", () => {
-  it("offers the seven daily tasks", async () => {
+  it("offers the eight daily tasks", async () => {
     const rendered = renderHookWithProviders(() => useTodayQueue(), { persona: "free" });
     cleanup = rendered.cleanup;
 
-    await waitFor(() => expect(rendered.result.current.length).toBe(7));
+    await waitFor(() => expect(rendered.result.current.length).toBe(8));
     expect(rendered.result.current.map((task) => task.id).sort()).toEqual([
       "daily-challenge",
       "daily-story",
       "flashcards",
       "listening",
       "reading",
+      "recap",
       "set-phrases",
       "souq",
     ]);
@@ -85,7 +86,7 @@ describe("the task list", () => {
     const rendered = renderHookWithProviders(() => useTodayQueue(), { persona: "free" });
     cleanup = rendered.cleanup;
 
-    await waitFor(() => expect(rendered.result.current.length).toBe(7));
+    await waitFor(() => expect(rendered.result.current.length).toBe(8));
     for (const task of rendered.result.current) {
       expect(task.route, `${task.id} has no route`).toMatch(/^\//);
     }
@@ -95,7 +96,7 @@ describe("the task list", () => {
     const rendered = renderHookWithProviders(() => useTodayQueue(), { persona: "free" });
     cleanup = rendered.cleanup;
 
-    await waitFor(() => expect(rendered.result.current.length).toBe(7));
+    await waitFor(() => expect(rendered.result.current.length).toBe(8));
     for (const task of rendered.result.current) {
       expect(task.estMinutes).toBeGreaterThan(0);
       expect(task.xpEstimate).toBeGreaterThanOrEqual(0);
@@ -277,7 +278,7 @@ describe("today's video", () => {
     });
     cleanup = rendered.cleanup;
 
-    await waitFor(() => expect(rendered.result.current.length).toBe(7));
+    await waitFor(() => expect(rendered.result.current.length).toBe(8));
     expect(visible(rendered.result.current)).not.toContain("listening");
   });
 });
@@ -289,7 +290,7 @@ describe("completion", () => {
     const rendered = renderHookWithProviders(() => useTodayQueue(), { persona: "free" });
     cleanup = rendered.cleanup;
 
-    await waitFor(() => expect(rendered.result.current.length).toBe(7));
+    await waitFor(() => expect(rendered.result.current.length).toBe(8));
     for (const id of alwaysShown) {
       expect(taskById(rendered.result.current, id)?.done).toBe(false);
     }
@@ -328,6 +329,64 @@ describe("completion", () => {
   });
 });
 
+describe("the recap", () => {
+  const summary = (over: Record<string, unknown> = {}) => ({
+    date: "2026-03-11",
+    windowDays: 1,
+    hasContent: true,
+    counts: { videos: 1, words: 2, lookups: 0, slips: 0, lessons: 0, stories: 0, chats: 0 },
+    headline: "أمس: مقطع واحد وكلمتان",
+    firstVideo: "At the café",
+    status: "ready",
+    ...over,
+  });
+
+  it("hides when there is nothing from yesterday to go over", async () => {
+    const rendered = renderHookWithProviders(() => useTodayQueue(), { persona: "free" });
+    cleanup = rendered.cleanup;
+
+    await waitFor(() => expect(rendered.result.current.length).toBe(8));
+    expect(taskById(rendered.result.current, "recap")?.hidden).toBe(true);
+  });
+
+  it("offers yesterday's recap with the server's headline", async () => {
+    const rendered = renderHookWithProviders(() => useTodayQueue(), {
+      persona: "standard",
+      seed: (backend) => backend.stubFunction("daily-recap", summary()),
+    });
+    cleanup = rendered.cleanup;
+
+    await waitFor(() => expect(taskById(rendered.result.current, "recap")?.hidden).toBe(false));
+    const recap = taskById(rendered.result.current, "recap");
+    expect(recap?.title).toBe("مراجعة أمس");
+    expect(recap?.subtitle).toBe("أمس: مقطع واحد وكلمتان");
+    expect(recap?.route).toBe("/recap");
+    expect(recap?.done).toBe(false);
+  });
+
+  it("is done once the server has the recap stored", async () => {
+    const rendered = renderHookWithProviders(() => useTodayQueue(), {
+      persona: "standard",
+      seed: (backend) => backend.stubFunction("daily-recap", summary({ status: "completed", windowDays: 7 })),
+    });
+    cleanup = rendered.cleanup;
+
+    await waitFor(() => expect(taskById(rendered.result.current, "recap")?.done).toBe(true));
+    expect(taskById(rendered.result.current, "recap")?.title).toBe("مراجعة الأسبوع");
+  });
+
+  it("stays on the list, ticked, once done on this device even if the summary has gone", async () => {
+    act(() => markTaskCompletedToday("recap"));
+    const rendered = renderHookWithProviders(() => useTodayQueue(), { persona: "free" });
+    cleanup = rendered.cleanup;
+
+    await waitFor(() => expect(rendered.result.current.length).toBe(8));
+    const recap = taskById(rendered.result.current, "recap");
+    expect(recap?.hidden).toBe(false);
+    expect(recap?.done).toBe(true);
+  });
+});
+
 describe("when the server cannot be reached", () => {
   it("still offers the tasks that do not depend on it", async () => {
     // A failed count must not blank the home page; the reading, souq and
@@ -342,7 +401,7 @@ describe("when the server cannot be reached", () => {
     });
     cleanup = rendered.cleanup;
 
-    await waitFor(() => expect(rendered.result.current.length).toBe(7));
+    await waitFor(() => expect(rendered.result.current.length).toBe(8));
     expect(visible(rendered.result.current)).toEqual(
       expect.arrayContaining(["daily-challenge", "reading", "souq"]),
     );

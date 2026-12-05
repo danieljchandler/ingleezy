@@ -1920,6 +1920,49 @@ export type Database = {
           },
         ]
       }
+      learner_recaps: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          dialect: string
+          id: string
+          outcome: Json | null
+          plan: NonNullable<Json>
+          recap_date: string
+          status: string
+          updated_at: string
+          user_id: string
+          window_days: number
+        }
+        ComputedFields: never
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          dialect: string
+          id?: string
+          outcome?: Json | null
+          plan: NonNullable<Json>
+          recap_date: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          window_days?: number
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          dialect?: string
+          id?: string
+          outcome?: Json | null
+          plan?: NonNullable<Json>
+          recap_date?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          window_days?: number
+        }
+        Relationships: []
+      }
       lesson_progress: {
         Row: {
           best_score: number | null
@@ -2701,8 +2744,12 @@ export type Database = {
           custom_institution: string | null
           desired_retention: number | null
           display_name: string | null
+          fsrs_weights: Json | null
+          fsrs_weights_fitted_at: string | null
+          fsrs_weights_reviews: number | null
           id: string
           institution_id: string | null
+          interface_language: string | null
           interests: string[]
           invited_via: string | null
           learning_reason: string | null
@@ -2718,6 +2765,7 @@ export type Database = {
           placement_taken_at_yemeni: string | null
           preferred_dialect: string | null
           proficiency_level: string | null
+          review_style: string | null
           show_institution: boolean
           show_on_leaderboard: boolean
           updated_at: string
@@ -2733,8 +2781,12 @@ export type Database = {
           custom_institution?: string | null
           desired_retention?: number | null
           display_name?: string | null
+          fsrs_weights?: Json | null
+          fsrs_weights_fitted_at?: string | null
+          fsrs_weights_reviews?: number | null
           id?: string
           institution_id?: string | null
+          interface_language?: string | null
           interests?: string[]
           invited_via?: string | null
           learning_reason?: string | null
@@ -2750,6 +2802,7 @@ export type Database = {
           placement_taken_at_yemeni?: string | null
           preferred_dialect?: string | null
           proficiency_level?: string | null
+          review_style?: string | null
           show_institution?: boolean
           show_on_leaderboard?: boolean
           updated_at?: string
@@ -2764,8 +2817,12 @@ export type Database = {
           custom_institution?: string | null
           desired_retention?: number | null
           display_name?: string | null
+          fsrs_weights?: Json | null
+          fsrs_weights_fitted_at?: string | null
+          fsrs_weights_reviews?: number | null
           id?: string
           institution_id?: string | null
+          interface_language?: string | null
           interests?: string[]
           invited_via?: string | null
           learning_reason?: string | null
@@ -2781,6 +2838,7 @@ export type Database = {
           placement_taken_at_yemeni?: string | null
           preferred_dialect?: string | null
           proficiency_level?: string | null
+          review_style?: string | null
           show_institution?: boolean
           show_on_leaderboard?: boolean
           updated_at?: string
@@ -2948,6 +3006,76 @@ export type Database = {
           referrer_id?: string
           rewarded_at?: string | null
           status?: string
+        }
+        Relationships: []
+      }
+      review_log: {
+        Row: {
+          card_id: string
+          created_at: string
+          deck: string
+          difficulty_after: number | null
+          difficulty_before: number | null
+          direction: string
+          duration_ms: number | null
+          elapsed_days: number | null
+          id: number
+          item_id: string
+          quiz_format: string | null
+          quiz_step: number | null
+          rating: string | null
+          repetitions_after: number | null
+          repetitions_before: number | null
+          reviewed_at: string
+          scheduled_days: number | null
+          stability_after: number | null
+          stability_before: number | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_id: string
+          created_at?: string
+          deck: string
+          difficulty_after?: number | null
+          difficulty_before?: number | null
+          direction: string
+          duration_ms?: number | null
+          elapsed_days?: number | null
+          id?: never
+          item_id: string
+          quiz_format?: string | null
+          quiz_step?: number | null
+          rating?: string | null
+          repetitions_after?: number | null
+          repetitions_before?: number | null
+          reviewed_at: string
+          scheduled_days?: number | null
+          stability_after?: number | null
+          stability_before?: number | null
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          created_at?: string
+          deck?: string
+          difficulty_after?: number | null
+          difficulty_before?: number | null
+          direction?: string
+          duration_ms?: number | null
+          elapsed_days?: number | null
+          id?: never
+          item_id?: string
+          quiz_format?: string | null
+          quiz_step?: number | null
+          rating?: string | null
+          repetitions_after?: number | null
+          repetitions_before?: number | null
+          reviewed_at?: string
+          scheduled_days?: number | null
+          stability_after?: number | null
+          stability_before?: number | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -3899,6 +4027,8 @@ export type Database = {
           jingle_audio_url: string | null
           jingle_lyrics: string | null
           lapses: number
+          last_result: string | null
+          last_result_at: string | null
           last_reviewed_at: string | null
           mnemonic: string | null
           next_review_at: string
@@ -3924,6 +4054,8 @@ export type Database = {
           jingle_audio_url?: string | null
           jingle_lyrics?: string | null
           lapses?: number
+          last_result?: string | null
+          last_result_at?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
           next_review_at?: string
@@ -3948,6 +4080,8 @@ export type Database = {
           jingle_audio_url?: string | null
           jingle_lyrics?: string | null
           lapses?: number
+          last_result?: string | null
+          last_result_at?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
           next_review_at?: string
@@ -4146,6 +4280,7 @@ export type Database = {
           jingle_lyrics: string | null
           lapses: number
           last_result: string | null
+          last_result_at: string | null
           last_reviewed_at: string | null
           mnemonic: string | null
           msa_form: string | null
@@ -4166,6 +4301,7 @@ export type Database = {
           sentence_text: string | null
           source: string | null
           source_upload_id: string | null
+          source_video_id: string | null
           stage: string
           tags: string[] | null
           transliteration: string | null
@@ -4195,6 +4331,7 @@ export type Database = {
           jingle_lyrics?: string | null
           lapses?: number
           last_result?: string | null
+          last_result_at?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
           msa_form?: string | null
@@ -4215,6 +4352,7 @@ export type Database = {
           sentence_text?: string | null
           source?: string | null
           source_upload_id?: string | null
+          source_video_id?: string | null
           stage?: string
           tags?: string[] | null
           transliteration?: string | null
@@ -4243,6 +4381,7 @@ export type Database = {
           jingle_lyrics?: string | null
           lapses?: number
           last_result?: string | null
+          last_result_at?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
           msa_form?: string | null
@@ -4263,6 +4402,7 @@ export type Database = {
           sentence_text?: string | null
           source?: string | null
           source_upload_id?: string | null
+          source_video_id?: string | null
           stage?: string
           tags?: string[] | null
           transliteration?: string | null
@@ -4273,7 +4413,15 @@ export type Database = {
           word_english?: string
           word_family?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "user_vocabulary_source_video_id_fkey"
+            columns: ["source_video_id"]
+            isOneToOne: false
+            referencedRelation: "discover_videos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_xp: {
         Row: {
@@ -4411,6 +4559,83 @@ export type Database = {
           watched_seconds?: number
         }
         Relationships: []
+      }
+      video_study_guides: {
+        Row: {
+          created_at: string
+          guide: Json
+          model: string | null
+          transcript_hash: string
+          updated_at: string
+          version: number
+          video_id: string
+        }
+        Insert: {
+          created_at?: string
+          guide: Json
+          model?: string | null
+          transcript_hash: string
+          updated_at?: string
+          version?: number
+          video_id: string
+        }
+        Update: {
+          created_at?: string
+          guide?: Json
+          model?: string | null
+          transcript_hash?: string
+          updated_at?: string
+          version?: number
+          video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_study_guides_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: true
+            referencedRelation: "discover_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      video_word_lookups: {
+        Row: {
+          created_at: string
+          id: string
+          line_id: string | null
+          user_id: string
+          video_id: string
+          word_arabic: string | null
+          word_english: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          line_id?: string | null
+          user_id: string
+          video_id: string
+          word_arabic?: string | null
+          word_english: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          line_id?: string | null
+          user_id?: string
+          video_id?: string
+          word_arabic?: string | null
+          word_english?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_word_lookups_video_id_fkey"
+            columns: ["video_id"]
+            isOneToOne: false
+            referencedRelation: "discover_videos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       vocab_battles: {
         Row: {
@@ -4719,6 +4944,9 @@ export type Database = {
           interval_days: number
           is_leech: boolean
           lapses: number
+          last_quiz_at: string | null
+          last_quiz_format: string | null
+          last_quiz_step: number | null
           last_result: string | null
           last_reviewed_at: string | null
           mnemonic: string | null
@@ -4747,6 +4975,9 @@ export type Database = {
           interval_days?: number
           is_leech?: boolean
           lapses?: number
+          last_quiz_at?: string | null
+          last_quiz_format?: string | null
+          last_quiz_step?: number | null
           last_result?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
@@ -4774,6 +5005,9 @@ export type Database = {
           interval_days?: number
           is_leech?: boolean
           lapses?: number
+          last_quiz_at?: string | null
+          last_quiz_format?: string | null
+          last_quiz_step?: number | null
           last_result?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null

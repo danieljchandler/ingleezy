@@ -47,7 +47,7 @@ const ResetPassword = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (password.length < 6) {
-      setError("كلمة المرور لازم 6 أحرف على الأقل");
+      setError("يجب ألا تقل كلمة المرور عن 6 أحرف");
       return;
     }
     if (password !== confirm) {
@@ -60,7 +60,7 @@ const ResetPassword = () => {
       const { error: updateError } = await supabase.auth.updateUser({ password });
       if (updateError) {
         toast({
-          title: "ما قدرنا نغيّر كلمة المرور",
+          title: "تعذّر تغيير كلمة المرور",
           description: updateError.message,
           variant: "destructive",
         });
@@ -68,7 +68,7 @@ const ResetPassword = () => {
       }
       toast({
         title: "تغيّرت كلمة المرور",
-        description: "دخلت بكلمة المرور الجديدة.",
+        description: "سجّلت الدخول بكلمة المرور الجديدة.",
       });
       navigate("/");
     } finally {
@@ -98,7 +98,7 @@ const ResetPassword = () => {
             <div className="space-y-4">
               <p className="text-destructive text-sm">{error}</p>
               <Button onClick={() => navigate("/auth")} className="w-full">
-                رجوع لتسجيل الدخول
+                العودة إلى تسجيل الدخول
               </Button>
             </div>
           )}

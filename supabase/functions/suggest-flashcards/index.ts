@@ -6,6 +6,8 @@
 // deduplication compares, and comparing the wrong half means the learner is
 // offered words they already own whenever two English words share a gloss.
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { DIALECTS, clampArray, clampInt, clampText, oneOf } from "../_shared/inputLimits.ts";
+import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { chatTarget, missingAiKeyError } from "../_shared/aiGateway.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
@@ -23,9 +25,16 @@ Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
+  // Free-tier daily cap, like every other paid-model endpoint.
+  const cap = await enforceDailyCap(req, "suggest-flashcards", 15, corsHeaders, { standard: 45, allin: 90 });
+  if (cap.limited) return cap.response;
+
   try {
-    const { topic, dialect = "Gulf", existingWords = [], count = 10 } = await req.json();
-    if (!topic || typeof topic !== "string") {
+    const body = await req.json();
+    const topic = clampText(body?.topic, 300).trim();
+    const dialect = oneOf(body?.dialect, DIALECTS, "Gulf");
+    const count = clampInt(body?.count, 1, 20, 10);
+    if (!topic) {
       return new Response(JSON.stringify({ error: "topic is required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -36,7 +45,9 @@ Deno.serve(async (req) => {
     if (ai.missingKey) throw new Error(missingAiKeyError(MODEL_IDS.GEMINI_FLASH)!);
 
     const dialectGuide = DIALECT_GUIDE[dialect] ?? DIALECT_GUIDE.Gulf;
-    const existingList = (existingWords as string[]).slice(0, 500);
+    const existingList = clampArray<unknown>(body?.existingWords, 500)
+      .filter((w): w is string => typeof w === "string")
+      .map((w) => w.slice(0, 60));
 
     const systemPrompt = `You are an expert English vocabulary tutor. Your learners are native Arabic speakers.
 GLOSS DIALECT: ${dialect}. ${dialectGuide}

@@ -1,14 +1,14 @@
 import { cn } from "@/lib/utils";
+import { ALEF_MARK as M } from "./alefMark";
 
 /**
- * The Ingleezy mark: the wordmark's ı, a bar with a gold dot over it, drawn
- * inline so the bar inherits `currentColor` and can carry the signature
- * loading pulse — the bar breathes, the dot ticks. This is the brand's
- * ownable loading state (guide §5): a glyph from the name doing the waiting
- * instead of a generic spinner.
+ * The Ingleezy mark: the wordmark's إ, an alef bar with the hamza below,
+ * drawn inline so the bar inherits `currentColor` and can carry the signature
+ * loading pulse — the bar breathes, the hamza ticks up to meet it. A glyph
+ * from the name doing the waiting instead of a generic spinner.
  *
- * The dot is always gold, whatever colour the bar takes: it is the one
- * coloured thing in the identity.
+ * The hamza is always the accent red, whatever colour the bar takes: the
+ * highlighter is the one loud colour in the identity.
  */
 export function IngleezyMark({
   className,
@@ -21,23 +21,25 @@ export function IngleezyMark({
   /** Accessible name; omit for purely decorative uses. */
   label?: string;
 }) {
+  // Crop to the ink: stem top to hamza bottom, with room for the stroke.
+  const pad = 40;
+  const top = -1490 - pad;
   return (
     <svg
-      viewBox="0 0 100 300"
-      className={cn("h-8 w-auto", className)}
+      viewBox={`0 ${top} ${M.advance} ${M.hamzaBottom - top + pad}`}
+      className={cn("h-8 w-auto overflow-visible", className)}
       role={label ? "img" : undefined}
       aria-label={label}
       aria-hidden={label ? undefined : true}
     >
-      <circle
-        cx="50" cy="44" r="36"
+      <path d={M.alef} fill="currentColor" className={animate ? "animate-mark-bar" : undefined} />
+      <path
+        d={M.hamza}
         fill="hsl(var(--accent))"
+        stroke="hsl(var(--accent))"
+        strokeWidth={M.hamzaStroke}
+        strokeLinejoin="round"
         className={animate ? "animate-mark-dot" : undefined}
-      />
-      <rect
-        x="21" y="112" width="58" height="188" rx="6"
-        fill="currentColor"
-        className={animate ? "animate-mark-bar" : undefined}
       />
     </svg>
   );
@@ -50,7 +52,7 @@ export function IngleezyMark({
 export function IngleezyLoading({ className }: { className?: string }) {
   return (
     <div className={cn("flex min-h-[40vh] items-center justify-center", className)}>
-      <IngleezyMark animate className="h-12 text-primary" label="جارٍ التحميل" />
+      <IngleezyMark animate className="h-12 text-foreground" label="جارٍ التحميل" />
     </div>
   );
 }

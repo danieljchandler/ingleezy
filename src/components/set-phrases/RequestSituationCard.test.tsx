@@ -92,7 +92,7 @@ async function render({ persona = "free", dialect = "Gulf", seed }: Options = {}
 }
 
 const describeSituation = (text: string) =>
-  fireEvent.change(screen.getByPlaceholderText(/تطلب من مديرك/), {
+  fireEvent.change(screen.getByPlaceholderText(/طلب إجازة يوم من مديرك/), {
     target: { value: text },
   });
 
@@ -119,12 +119,12 @@ describe("asking for phrases", () => {
   it("offers situations to start from", async () => {
     await render();
 
-    fireEvent.click(screen.getByRole("button", { name: "مقابلة وظيفية بالإنجليزي" }));
+    fireEvent.click(screen.getByRole("button", { name: "مقابلة وظيفية بالإنجليزية" }));
 
     // A blank box is the hardest thing to answer; the suggestions are there to
     // show the shape of a useful answer rather than to be used as-is.
-    expect(screen.getByPlaceholderText(/تطلب من مديرك/)).toHaveValue(
-      "مقابلة وظيفية بالإنجليزي",
+    expect(screen.getByPlaceholderText(/طلب إجازة يوم من مديرك/)).toHaveValue(
+      "مقابلة وظيفية بالإنجليزية",
     );
   });
 
@@ -134,7 +134,7 @@ describe("asking for phrases", () => {
 
     await generate();
 
-    expect(toasts.error).toHaveBeenCalledWith("اوصف الموقف بجملة أو جملتين.");
+    expect(toasts.error).toHaveBeenCalledWith("صف الموقف بجملة أو جملتين.");
     expect(backend.callsTo("request-situation-phrases")).toEqual([]);
   });
 
@@ -186,7 +186,7 @@ describe("asking for phrases", () => {
 
     // Rephrasing is the fix, and a learner will not guess that from an empty
     // card.
-    expect(toasts.error).toHaveBeenCalledWith("ما رجعت عبارات، جرّب صياغة ثانية.");
+    expect(toasts.error).toHaveBeenCalledWith("لم تصل عبارات، جرّب صياغة أخرى.");
   });
 
   it("reports a refusal the function returned with a 200", async () => {
@@ -267,7 +267,7 @@ describe("keeping a phrase", () => {
     await waitFor(() =>
       expect(screen.getByRole("button", { name: /محفوظة/ })).toBeInTheDocument(),
     );
-    expect(toasts.success).toHaveBeenCalledWith("حفظناها في عباراتي");
+    expect(toasts.success).toHaveBeenCalledWith("حُفظت في عباراتي");
     expect(saveButtons()).toHaveLength(1);
   });
 
@@ -325,7 +325,7 @@ describe("keeping a phrase", () => {
     // the rest, then reports success unconditionally. When every insert fails —
     // signed out, offline, RLS — the learner is told the set was saved and finds
     // an empty deck later.
-    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("حفظنا كل العبارات"));
+    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("حُفظت كل العبارات"));
     expect(toasts.error).not.toHaveBeenCalled();
     for (const button of saveButtons()) expect(button).toBeInTheDocument();
   });

@@ -10,8 +10,9 @@
  * Body: { situation: string, dialect: string, count?: number }
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { DIALECTS, clampInt, clampText, oneOf } from "../_shared/inputLimits.ts";
+import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 import { chatTarget } from "../_shared/aiGateway.ts";
 
@@ -28,27 +29,18 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const { situation, dialect = "Gulf", count = 6 } = await req.json();
-    if (!situation || typeof situation !== "string" || situation.trim().length < 3) {
+    const body = await req.json();
+    const situation = clampText(body?.situation, 400);
+    const dialect = oneOf(body?.dialect, DIALECTS, "Gulf");
+    if (situation.trim().length < 3) {
       return new Response(JSON.stringify({ error: "situation required" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    const authHeader = req.headers.get("Authorization") ?? "";
-    const userClient = createClient(
-      Deno.env.get("SUPABASE_URL")!,
-      Deno.env.get("SUPABASE_ANON_KEY")!,
-      { global: { headers: { Authorization: authHeader } } },
-    );
-    const { data: { user } } = await userClient.auth.getUser();
-    if (!user) {
-      return new Response(JSON.stringify({ error: "auth_required", message: "Please sign in to use this feature." }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
+    const cap = await enforceDailyCap(req, "situation-phrases", 20, corsHeaders, { standard: 60, allin: 120 });
+    if (cap.limited) return cap.response;
 
     const ai = chatTarget(MODEL_IDS.GEMINI_FAST);
     if (!ai.apiKey) {
@@ -58,7 +50,7 @@ serve(async (req) => {
       });
     }
 
-    const n = Math.max(3, Math.min(10, Number(count) || 6));
+    const n = clampInt(body?.count, 3, 10, 6);
     const sys = `You generate natural situational ENGLISH phrases for Arabic-speaking English learners. The learner may describe the situation in Arabic or English.
 ${DIALECT_RULES[dialect] ?? DIALECT_RULES.Gulf}
 Rules:

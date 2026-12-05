@@ -24,17 +24,17 @@ function firstArabicRun(text: string): string | null {
 }
 
 const SUGGESTED_SEEDED = [
-  "ليش ترجمها كذا؟",
+  "لماذا تُرجمت هكذا؟",
   "اشرح لي القاعدة",
   "زدني تفاصيل",
-  "عطني بدائل ثانية",
+  "أعطني بدائل أخرى",
 ];
 
 const SUGGESTED_PAGE = [
-  "وش اللي قدامي؟",
+  "ما الذي أمامي؟",
   "اشرحها لي ببساطة",
   "اختبرني فيها",
-  "وش أتعلّم بعدها؟",
+  "ماذا أتعلّم بعدها؟",
 ];
 
 interface ChatTabProps {
@@ -68,10 +68,10 @@ export function ChatTab({ onComposerFocus }: ChatTabProps = {}) {
         next.delete(index);
         return next;
       });
-      toast.error("ما وصل البلاغ — جرّب بعد شوي.");
+      toast.error("لم يصل البلاغ، حاول بعد قليل.");
       return;
     }
-    toast.success("شكراً — بيراجعها متحدث أصلي.");
+    toast.success("شكراً، سيراجعها متحدث أصلي.");
   }, [activeDialect]);
 
   useEffect(() => {
@@ -121,15 +121,15 @@ export function ChatTab({ onComposerFocus }: ChatTabProps = {}) {
             if (err.status === 429) {
               showCapToast((err.body as Parameters<typeof showCapToast>[0]) ?? {});
             } else if (err.status === 402) {
-              toast.error("خلص رصيد الذكاء الاصطناعي");
+              toast.error("نفد رصيد الذكاء الاصطناعي");
             } else if (err.status === 401) {
-              toast.error("سجّل دخولك عشان تسأل");
+              toast.error("سجّل دخولك لتسأل");
             } else {
-              toast.error("ما قدرنا نوصل للمساعد");
+              toast.error("تعذّر الوصول إلى المساعد");
             }
           } else {
             console.error(err);
-            toast.error("صار خطأ");
+            toast.error("حدث خطأ");
           }
           // Drop the empty assistant placeholder, keep the user's message.
           setMessages((prev) =>
@@ -149,10 +149,10 @@ export function ChatTab({ onComposerFocus }: ChatTabProps = {}) {
     return (
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-6 text-center">
         <p className="text-sm text-muted-foreground">
-          سجّل دخولك عشان تسأل المدرّب عن أي شي تشوفه في التطبيق.
+          سجّل دخولك لتسأل المدرّب عن أي شيء تراه في التطبيق.
         </p>
         <Button asChild size="sm">
-          <Link to="/auth">سجّل دخول</Link>
+          <Link to="/auth">سجّل الدخول</Link>
         </Button>
       </div>
     );
@@ -168,8 +168,8 @@ export function ChatTab({ onComposerFocus }: ChatTabProps = {}) {
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">
               {seed
-                ? "اسأل عن أي شي — خيارات الترجمة، القواعد، المفردات، الثقافة…"
-                : "اسأل عن اللي في الصفحة، أو عن أي شي في الإنجليزي."}
+                ? "اسأل عن أي شيء — خيارات الترجمة، القواعد، المفردات، الثقافة…"
+                : "اسأل عمّا في الصفحة، أو عن أي شيء في الإنجليزية."}
             </p>
             <div className="flex flex-wrap gap-1.5">
               {suggestions.map((s) => (

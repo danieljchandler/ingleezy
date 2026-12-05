@@ -90,6 +90,8 @@ const CORRECTION_KINDS = [
   "article",
   "preposition",
   "verb_tense",
+  "capitalization",
+  "punctuation",
   "grammar",
   "other",
 ] as const;
@@ -185,9 +187,9 @@ async function reviewText(
 The learner has TYPED an English reply${promptEnglish ? " to this message:\n\n" + promptEnglish : ""}.
 
 Correct their writing against how natives actually text:
-- Fix real errors: spelling, wrong word choice, word order, articles, prepositions, verb tense, and grammar.
-- Pay particular attention to the places Arabic pulls a writer off course: a missing or added "a/an/the", a preposition mapped straight from Arabic, and a tense that Arabic marks differently.
-- Do NOT nitpick informal punctuation, missing capitals in a casual text, or a valid but less common phrasing.
+- Fix real errors: spelling, wrong word choice, word order, articles, prepositions, verb tense, capitalization, punctuation, and grammar.
+- Pay particular attention to the places Arabic pulls a writer off course: a missing or added "a/an/the", a preposition mapped straight from Arabic, a tense that Arabic marks differently (including present perfect vs past simple), lowercase standalone "i", uncapitalized sentence starts, and Arabic punctuation leaks (،, ؟, ؛ instead of ,, ?, ;).
+- Do NOT nitpick a valid but less common phrasing.
 - corrected_english is the learner's own reply, minimally repaired — keep their meaning, register and voice. It is NOT a fresh model answer.
 - Each correction lists the exact original span, the corrected span, a kind from [${CORRECTION_KINDS.join(", ")}], and one short, encouraging explanation IN ${label.toUpperCase()} — this is the moment the explanation has to land, so give it in the language the learner thinks in.
 - An empty corrections array means the reply was fine as written.

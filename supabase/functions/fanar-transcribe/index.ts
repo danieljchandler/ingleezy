@@ -1,7 +1,14 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import {
+  assertOwnStorageUrl,
+  MAX_FETCH_BYTES,
+  readBodyCapped,
+  ResponseTooLargeError,
+  safeFetch,
+} from "../_shared/safeFetch.ts";
 
 
 const FANAR_STT_TIMEOUT_MS = 2 * 60 * 1000;
@@ -73,25 +80,45 @@ serve(async (req) => {
         );
       }
 
-      console.log(`fanar-transcribe: fetching audio from URL: ${audioUrl.substring(0, 100)}...`);
-
-      const audioResponse = await fetch(audioUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36',
-          'Referer': new URL(audioUrl).origin + '/',
-          'Accept': '*/*',
-        },
-      });
-      if (!audioResponse.ok) {
-        console.error(`fanar-transcribe: failed to fetch audio: ${audioResponse.status}`);
+      try {
+        assertOwnStorageUrl(audioUrl);
+      } catch {
         return new Response(
-          JSON.stringify({ error: "Failed to fetch audio from URL", status: audioResponse.status }),
+          JSON.stringify({ error: "audioUrl must point to this app's storage" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      let audioBytes: Uint8Array;
+      let audioType = "audio/mpeg";
+      try {
+        const { response: audioResponse } = await safeFetch(audioUrl, {
+          headers: { 'Accept': '*/*' },
+        });
+        if (!audioResponse.ok) {
+          console.error(`fanar-transcribe: failed to fetch audio: ${audioResponse.status}`);
+          return new Response(
+            JSON.stringify({ error: "Failed to fetch audio" }),
+            { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        audioType = audioResponse.headers.get("content-type")?.split(";")[0] || audioType;
+        audioBytes = await readBodyCapped(audioResponse, MAX_FETCH_BYTES);
+      } catch (e) {
+        if (e instanceof ResponseTooLargeError) {
+          return new Response(
+            JSON.stringify({ error: "Audio file is too large" }),
+            { status: 413, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+        console.error("fanar-transcribe: audio fetch refused or failed:", e instanceof Error ? e.message : e);
+        return new Response(
+          JSON.stringify({ error: "Failed to fetch audio" }),
           { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      const audioBlob = await audioResponse.blob();
-      audioFile = new File([audioBlob], "audio.mp3", { type: audioBlob.type || "audio/mpeg" });
+      audioFile = new File([audioBytes as BlobPart], "audio.mp3", { type: audioType });
     } else {
       const formData = await req.formData();
       audioFile = formData.get("audio") as File;
@@ -194,7 +221,7 @@ serve(async (req) => {
       if (error.name === "AbortError") {
         errorMessage = "Fanar STT request timed out.";
       } else {
-        errorMessage = error.message;
+        errorMessage = "transcription_error";
       }
     }
     return new Response(

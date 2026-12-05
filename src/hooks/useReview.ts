@@ -1,14 +1,25 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
-import { calculateNextReview, elapsedDaysSince, Rating, type ScheduleOptions } from '@/lib/spacedRepetition';
-import { useDesiredRetention } from './useDesiredRetention';
+import { calculateNextReview, Rating, type ScheduleOptions } from '@/lib/spacedRepetition';
+import { useReviewScheduleOptions } from './useReviewScheduleOptions';
+import { withBossFirst } from '@/lib/quizBossCard';
+import {
+  isMissingQuizColumn,
+  markQuizColumnsMissing,
+  quizRatingFields,
+  withoutQuizFields,
+  type QuizAsked,
+} from '@/lib/quizRatingFields';
 import {
   buildReviewOrder,
+  isFirstRating,
+  recognitionChannel,
   scheduleDirectionFor,
   type CardDirection,
   type ScheduleDirection,
 } from '@/lib/reviewOrder';
+import { all as allQueued, claimsNewCard, ratingsHidingCards, withoutQueued } from '@/lib/reviewQueue';
 import { useAddXP, useIncrementReviews, useCheckAchievements } from './useGamification';
 import { useDialect } from '@/contexts/DialectContext';
 import { useNewCardCap } from './useNewCardCap';
@@ -43,6 +54,7 @@ export interface WordReview {
   production_repetitions?: number | null;
   production_last_reviewed_at?: string | null;
   production_next_review_at?: string | null;
+  last_result?: string | null;
 }
 
 export interface VocabularyWord {
@@ -84,14 +96,36 @@ export interface DueCurriculumCard extends WordWithReview {
   repetitions: number;
 }
 
-export const useDueWords = (mixAll = false) => {
+export interface DueCurriculumOptions {
+  holdProductionBelow?: number;
+  bossFirst?: boolean;
+}
+
+export function dueWordsKey(
+  userId: string | undefined,
+  mixAll: boolean,
+  activeDialect: string,
+  remainingNewBudget: number,
+  options?: DueCurriculumOptions,
+) {
+  return [
+    'due-words',
+    userId,
+    mixAll ? 'all' : activeDialect,
+    options?.holdProductionBelow ?? null,
+    !!options?.bossFirst,
+    remainingNewBudget,
+  ] as const;
+}
+
+export const useDueWords = (mixAll = false, options?: DueCurriculumOptions) => {
   const { user } = useAuth();
   const { activeDialect } = useDialect();
   const { cap: newCap } = useNewCardCap();
   const { remaining: remainingNewBudget } = useRemainingNewCardBudget(newCap);
 
   return useQuery({
-    queryKey: ['due-words', user?.id, mixAll ? 'all' : activeDialect, remainingNewBudget],
+    queryKey: dueWordsKey(user?.id, mixAll, activeDialect, remainingNewBudget, options),
     queryFn: async (): Promise<DueCurriculumCard[]> => {
       if (!user) return [];
 
@@ -167,20 +201,23 @@ export const useDueWords = (mixAll = false) => {
           const repetitions = review?.repetitions ?? 0;
           cards.push({
             ...word,
-            // Alternate the input channel for recognition cards: hearing the
-            // word and recalling its meaning is the direction that matters most
-            // for a spoken dialect, and it was absent from every deck. Only
-            // words that have some audio to play can be served this way.
-            card_type: repetitions > 0 && hasAudio(word) && repetitions % 2 === 1
-              ? 'audio'
-              : 'recognition',
+            card_type: recognitionChannel({
+              repetitions,
+              hasAudio: hasAudio(word),
+              isLeech: !!review?.is_leech,
+            }),
             due_at: review?.next_review_at ?? now,
+            last_reviewed_at: review?.last_reviewed_at ?? null,
             repetitions,
-          });
+          } as DueCurriculumCard);
         }
 
         // Production, once unlocked by a confident recognition rating.
+        const heldByQuiz =
+          typeof options?.holdProductionBelow === 'number' &&
+          (review?.ease_factor ?? 0) < options.holdProductionBelow;
         const productionDue =
+          !heldByQuiz &&
           !!review?.production_next_review_at &&
           new Date(review.production_next_review_at).getTime() <= nowMs;
         if (productionDue && review) {
@@ -188,24 +225,41 @@ export const useDueWords = (mixAll = false) => {
             ...word,
             card_type: 'production',
             due_at: review.production_next_review_at!,
+            last_reviewed_at: review.production_last_reviewed_at ?? null,
             repetitions: review.production_repetitions ?? 0,
-          });
+          } as DueCurriculumCard);
         }
       }
 
-      // Due-date priority, new-card cap and direction interleaving, shared with
-      // the personal deck. The new-card budget is server-persisted via
-      // daily_new_card_counts, so it's a real daily limit rather than a
-      // per-page-load one.
-      return buildReviewOrder(cards, { newCardCap: remainingNewBudget });
+      const queued = ratingsHidingCards(allQueued(user.id), nowMs);
+      const unrated = withoutQueued(cards, queued, (card) => ({
+        wordId: card.id,
+        direction: scheduleDirectionFor(card.card_type),
+      }));
+      const queuedNewCards = new Set(queued.filter(claimsNewCard).map((item) => item.wordId)).size;
+
+      const ordered = buildReviewOrder(unrated, {
+        newCardCap: Math.max(0, remainingNewBudget - queuedNewCards),
+      });
+      return options?.bossFirst
+        ? withBossFirst(ordered, (card) => ({
+            isLeech: !!card.review?.is_leech,
+            lapses: (card.review?.lapses ?? 0) + (card.review?.production_lapses ?? 0),
+            direction: scheduleDirectionFor(card.card_type),
+          }))
+        : ordered;
     },
     enabled: !!user,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: (query) => (query.state.status === 'error' ? 'always' : false),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 0,
   });
 };
 
-/** Whether a word has audio to play — recorded, or synthesisable from its text. */
+/** Whether a word has English audio to play — recorded, or synthesisable from its English text. */
 function hasAudio(word: VocabularyWord): boolean {
-  return !!word.audio_url || !!word.word_arabic;
+  return !!word.audio_url || !!word.word_english;
 }
 
 export const useReviewStats = (mixAll = false) => {
@@ -300,9 +354,14 @@ export function buildReviewUpdate(
   const difficulty = (production ? currentReview?.production_difficulty : currentReview?.difficulty) ?? 5.0;
   const intervalDays = (production ? currentReview?.production_interval_days : currentReview?.interval_days) ?? 0;
   const repetitions = (production ? currentReview?.production_repetitions : currentReview?.repetitions) ?? 0;
-  const elapsedDays = elapsedDaysSince(
-    production ? currentReview?.production_last_reviewed_at : currentReview?.last_reviewed_at,
-  );
+  const lastReviewedAt = production
+    ? currentReview?.production_last_reviewed_at
+    : currentReview?.last_reviewed_at;
+  const elapsedDays = (() => {
+    if (!lastReviewedAt) return undefined;
+    const then = new Date(lastReviewedAt).getTime();
+    return Number.isNaN(then) ? undefined : Math.max(0, (now.getTime() - then) / (24 * 60 * 60 * 1000));
+  })();
 
   const result = calculateNextReview(rating, stability, difficulty, intervalDays, repetitions, elapsedDays, options);
 
@@ -324,6 +383,7 @@ export function buildReviewUpdate(
         production_last_reviewed_at: nowIso,
         production_lapses: productionLapses,
         is_leech: isLeech,
+        last_result: rating,
       }
     : {
         ease_factor: result.stability,
@@ -334,6 +394,7 @@ export function buildReviewUpdate(
         last_reviewed_at: nowIso,
         lapses,
         is_leech: isLeech,
+        last_result: rating,
       };
 
   // Unlock the production direction once the learner can recognise the word.
@@ -357,57 +418,53 @@ export async function submitRatingToServer(
   currentReview: WordReview | null,
   direction: ScheduleDirection = 'recognition',
   options?: ScheduleOptions,
+  asked?: QuizAsked | null,
+  reviewedAt: Date = new Date(),
 ) {
-  // A production rating with no existing row would build a production-only
-  // column set and insert it without next_review_at, which is NOT NULL — a
-  // constraint violation surfacing as an opaque failure. Production is only ever
-  // unlocked from an existing recognition row, so this is unreachable; fail
-  // loudly rather than relying on a comment.
   if (!currentReview && direction === 'production') {
     throw new Error(
       `Cannot create a production review for word ${wordId} with no recognition row`,
     );
   }
 
-  // The card id seeds the load-balancing fuzz so a deck saved in one sitting
-  // doesn't come due as one 200-card day; the retention target flows from the
-  // learner's Settings dial via the calling hook.
-  const { update, result } = buildReviewUpdate(rating, direction, currentReview, new Date(), {
+  const { update, result } = buildReviewUpdate(rating, direction, currentReview, reviewedAt, {
     fuzzSeed: wordId,
     ...options,
   });
 
-  if (currentReview) {
-    const { error } = await supabase
+  const reviewedAtIso = String(update.last_reviewed_at ?? update.production_last_reviewed_at);
+  const write = { ...update, ...quizRatingFields(asked, reviewedAtIso) };
+  const send = async (fields: Record<string, unknown>) => {
+    if (!currentReview) {
+      return supabase
+        .from('word_reviews')
+        .insert({ user_id: userId, word_id: wordId, ...fields } as never);
+    }
+    if (!currentReview.id) {
+      return supabase
+        .from('word_reviews')
+        .update(fields as never)
+        .eq('user_id', userId)
+        .eq('word_id', wordId);
+    }
+    return supabase
       .from('word_reviews')
-      .update(update as never)
+      .update(fields as never)
       .eq('id', currentReview.id);
-    if (error) throw error;
-  } else {
-    // A word with no row can only be rated in recognition — production is
-    // unlocked from an existing recognition row, never created cold.
-    const { error } = await supabase
-      .from('word_reviews')
-      .insert({ user_id: userId, word_id: wordId, ...update } as never);
-    if (error) throw error;
+  };
 
-    // First-ever rating of this word: claim daily new-card budget (shared
-    // with the personal-vocab review path). Best-effort — never blocks the
-    // review submission.
-    //
-    // Awaited in a try rather than `.catch()`ed. `rpc()` returns postgrest-js's
-    // builder, which is a *thenable* — it implements `then` and nothing else —
-    // so `.catch` on it is undefined and calling it threw a TypeError on every
-    // first rating of a word. The insert above had already succeeded by then,
-    // so the card was saved while the rating's whole tail was skipped: no XP,
-    // no weekly goal, no streak, no achievement check. Down the offline queue
-    // it read as a permanent failure, which dropped the item and told the
-    // learner their rating could not be saved, after it had been.
+  let { error } = await send(write);
+  if (error && isMissingQuizColumn(error)) {
+    markQuizColumnsMissing();
+    ({ error } = await send(withoutQuizFields(write)));
+  }
+  if (error) throw error;
+
+  if ((!currentReview || currentReview.id !== '') && isFirstRating(direction, currentReview)) {
     try {
       await supabase.rpc('increment_new_card_count', { _amount: 1 });
     } catch {
-      // The budget is not the rating. A card the learner has now seen is worth
-      // more than an accurate count of how many new ones they saw today.
+      // Budget accounting is not worth failing a saved review over.
     }
   }
 
@@ -416,7 +473,7 @@ export async function submitRatingToServer(
 
 export const useSubmitReview = () => {
   const { user } = useAuth();
-  const desiredRetention = useDesiredRetention();
+  const scheduleFor = useReviewScheduleOptions();
   const queryClient = useQueryClient();
   const addXP = useAddXP();
   const incrementReviews = useIncrementReviews();
@@ -427,15 +484,17 @@ export const useSubmitReview = () => {
       wordId,
       rating,
       currentReview,
+      direction = 'recognition',
+      asked,
     }: {
       wordId: string;
       rating: Rating;
       currentReview: WordReview | null;
+      direction?: ScheduleDirection;
+      asked?: QuizAsked | null;
     }) => {
       if (!user) throw new Error('Must be logged in');
-      return submitRatingToServer(user.id, wordId, rating, currentReview, 'recognition', {
-        desiredRetention,
-      });
+      return submitRatingToServer(user.id, wordId, rating, currentReview, direction, scheduleFor(wordId), asked);
     },
     onSuccess: ({ rating }) => {
       queryClient.invalidateQueries({ queryKey: ['review-stats'] });

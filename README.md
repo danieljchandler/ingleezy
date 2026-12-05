@@ -113,6 +113,29 @@ the sitemap is omitted — which is the honest answer, because the committed
 files it replaces spent eight months pointing every URL at Hakiya's domain.
 Whatever it is set to also belongs in the edge functions' `ALLOWED_ORIGINS`.
 
+## Deploying
+
+Live since 2026-12-01 at **https://ingleezy.pages.dev** (Cloudflare Pages, free
+plan, project `ingleezy`), backed by the Supabase project `rawkvbehwsigjbjdqrhj`.
+Every merge to main deploys itself once CI is green
+(`.github/workflows/deploy.yml`): new migrations first (`supabase db push`, only
+to `rawkvbehwsigjbjdqrhj`, when `supabase/migrations` changed), then the site to
+Pages, and the edge functions to Supabase when `supabase/functions` changed. A
+failed migration stops the site and functions from shipping. It needs three repository secrets
+and four variables, listed at the top of that file; a job whose secret is
+missing skips rather than fails. The Actions tab's "Run workflow" redeploys
+everything. By hand, from a checkout:
+
+```sh
+VITE_PUBLIC_SITE_URL=https://ingleezy.pages.dev npm run build
+npx wrangler pages deploy dist --project-name ingleezy --branch main
+```
+
+`public/_headers` is in Cloudflare's format, and there is no top-level
+`404.html`, so Pages serves `index.html` for deep links. A new domain also
+needs adding to the `ALLOWED_ORIGINS` secret and to Supabase Auth's site URL
+and redirect allow-list.
+
 The e2e suite needs **no Supabase credentials** — it runs against a hermetic
 fake (`e2e/support/supabase.ts`), and `npm test` likewise.
 

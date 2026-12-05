@@ -31,7 +31,7 @@ beforeEach(() => {
 async function open() {
   render(<ReferralCard />);
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: /عزّم أصحابك/ }));
+    fireEvent.click(screen.getByRole("button", { name: /ادعُ أصدقاءك/ }));
   });
 }
 
@@ -57,7 +57,7 @@ describe("the offer copy", () => {
   it("falls back to a plain invite when rewards are not configured", async () => {
     invoke.mockResolvedValue({ data: info({ rewards_enabled: false }), error: null });
     await open();
-    expect(screen.getByText("ادعُ أصحابك")).toBeInTheDocument();
+    expect(screen.getByText("ادعُ أصدقاءك")).toBeInTheDocument();
     expect(screen.queryByText(/first month free/)).not.toBeInTheDocument();
   });
 
@@ -67,10 +67,53 @@ describe("the offer copy", () => {
   });
 });
 
+describe("sharing", () => {
+  it("copies Arabic share text teaching English when rewards are enabled", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "انسخ الدعوة" }));
+    });
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const shared = writeText.mock.calls[0][0] as string;
+    expect(shared).toContain("أتعلم الإنجليزية");
+    expect(shared).toContain("شهرك الأول مجاناً");
+    expect(shared).toContain("https://ingleezy.app/?ref=GVQX7RPM");
+    expect(shared).not.toContain("spoken Arabic");
+  });
+
+  it("copies plain Arabic share text without free-month promise when rewards are disabled", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+    invoke.mockResolvedValue({ data: info({ rewards_enabled: false }), error: null });
+
+    await open();
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "انسخ الدعوة" }));
+    });
+
+    expect(writeText).toHaveBeenCalledTimes(1);
+    const shared = writeText.mock.calls[0][0] as string;
+    expect(shared).toContain("أتعلم الإنجليزية");
+    expect(shared).not.toContain("شهرك الأول مجاناً");
+    expect(shared).toContain("https://ingleezy.app/?ref=GVQX7RPM");
+    expect(shared).not.toContain("spoken Arabic");
+  });
+});
+
 describe("redeeming", () => {
   it("sends the entered code and confirms", async () => {
     await open();
-    fireEvent.change(screen.getByLabelText("كود الدعوة"), { target: { value: "ABCD2345" } });
+    fireEvent.change(screen.getByLabelText("رمز الدعوة"), { target: { value: "ABCD2345" } });
     invoke.mockResolvedValueOnce({ data: { ok: true }, error: null });
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: "Redeem" }));
@@ -81,19 +124,19 @@ describe("redeeming", () => {
     });
     // The input row retires once this account has redeemed.
     await waitFor(() =>
-      expect(screen.queryByLabelText("كود الدعوة")).not.toBeInTheDocument(),
+      expect(screen.queryByLabelText("رمز الدعوة")).not.toBeInTheDocument(),
     );
   });
 
   it("hides the redeem row for an account that already used a code", async () => {
     invoke.mockResolvedValue({ data: info({ redeemed: true }), error: null });
     await open();
-    expect(screen.queryByLabelText("كود الدعوة")).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("رمز الدعوة")).not.toBeInTheDocument();
   });
 
   it("surfaces the server's reason when a redeem is refused", async () => {
     await open();
-    fireEvent.change(screen.getByLabelText("كود الدعوة"), { target: { value: "OLDACCT2" } });
+    fireEvent.change(screen.getByLabelText("رمز الدعوة"), { target: { value: "OLDACCT2" } });
     invoke.mockResolvedValueOnce({
       data: { error: "new_accounts_only", message: "Referral codes can only be used within your first month." },
       error: null,
@@ -103,7 +146,7 @@ describe("redeeming", () => {
     });
 
     // The input stays — the learner may have another (valid) code.
-    expect(screen.getByLabelText("كود الدعوة")).toBeInTheDocument();
+    expect(screen.getByLabelText("رمز الدعوة")).toBeInTheDocument();
   });
 });
 
@@ -111,7 +154,7 @@ describe("failure", () => {
   it("collapses back to the button when the code cannot load", async () => {
     invoke.mockResolvedValue({ data: null, error: { message: "boom" } });
     await open();
-    expect(screen.getByRole("button", { name: /عزّم أصحابك/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /ادعُ أصدقاءك/ })).toBeInTheDocument();
     expect(screen.queryByText("GVQX7RPM")).not.toBeInTheDocument();
   });
 });

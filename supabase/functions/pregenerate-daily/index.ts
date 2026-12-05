@@ -22,6 +22,7 @@
  */
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { isServiceRoleCall } from "../_shared/requireRole.ts";
 import {
   DailyStoryError,
   existingStory,
@@ -64,7 +65,7 @@ async function isAuthorised(req: Request): Promise<boolean> {
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!token) return false;
-  if (token === SERVICE_ROLE) return true;
+  if (await isServiceRoleCall(req)) return true;
 
   try {
     const supa = createClient(SUPABASE_URL, SERVICE_ROLE, {

@@ -4,7 +4,8 @@
 // analyze-gulf-arabic arbitration) exists because Arabic dialect ASR is
 // genuinely hard. English is the easy case: one Deepgram nova-3 pass gives
 // word-level timestamps and utterance segmentation good enough to publish.
-// So this pipeline is deliberately small:
+// So this pipeline is deliberately small (with no DEEPGRAM_API_KEY, step 2
+// runs on Gemini instead; see _shared/geminiTranscribe.ts):
 //
 //   1. Acquire audio — same ladder as the Arabic pipeline: staged
 //      `video-audio` storage → cached `audio_files` row → download-media.
@@ -31,6 +32,7 @@ import { isServiceRoleCall } from "../_shared/requireRole.ts";
 import { askBrain } from "../_shared/aiBrain.ts";
 import type { Dialect } from "../_shared/dialectHelpers.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
+import { geminiAsrAvailable, geminiTranscribe } from "../_shared/geminiTranscribe.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -221,8 +223,12 @@ Deno.serve(async (req) => {
       .maybeSingle();
     if (videoErr || !video) return json({ error: "video_not_found" }, 404, cors);
 
-    const deepgramKey = Deno.env.get("DEEPGRAM_API_KEY");
-    if (!deepgramKey) throw new Error("DEEPGRAM_API_KEY not configured");
+    // Deepgram when its key exists; Gemini otherwise, so a project running on
+    // a free Gemini key alone can still transcribe.
+    const deepgramKey = Deno.env.get("DEEPGRAM_API_KEY")?.trim();
+    if (!deepgramKey && !geminiAsrAvailable()) {
+      throw new Error("No speech-to-text key configured: set DEEPGRAM_API_KEY or GEMINI_API_KEY");
+    }
 
     await sb.from("discover_videos").update({
       transcription_status: "processing",
@@ -272,7 +278,10 @@ Deno.serve(async (req) => {
     }
 
     // ── Step 2: Transcribe ──────────────────────────────────────────────────
-    const utterances = await deepgramUtterances(audioBytes, audioContentType, deepgramKey);
+    const utterances: Utterance[] = deepgramKey
+      ? await deepgramUtterances(audioBytes, audioContentType, deepgramKey)
+      : (await geminiTranscribe(audioBytes, audioContentType, "en")).segments
+        .map((s) => ({ transcript: s.text, start: s.start, end: s.end }));
     const english = utterances
       .map((u) => ({
         text: (u.transcript ?? "").trim(),

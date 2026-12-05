@@ -123,7 +123,7 @@ export function LiveVoicePanel({
                   <span>{t.role === "user" ? "أنت" : "المعلّم"}</span>
                   {t.role === "assistant" && t.hasDialectDrift && (
                     <span className="rounded-full bg-tint-gold px-1.5 py-0.5 text-[10px] font-semibold text-accent-ink">
-                      خرج عن الإنجليزي
+                      خرج عن الإنجليزية
                     </span>
                   )}
                 </div>

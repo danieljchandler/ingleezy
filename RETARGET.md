@@ -1150,7 +1150,8 @@ to fix it.
 
 All nine are done. What is left is not a retarget step:
 
-10. **Ingleezy's own Supabase project** — create it, push these migrations to
+10. **Ingleezy's own Supabase project** — DONE 2026-12-01 (`rawkvbehwsigjbjdqrhj`;
+    app live at https://ingleezy.pages.dev). Was: create it, push these migrations to
     it, regenerate `types.ts` against it. The migrations replay cleanly from
     scratch now, which is what makes this a task rather than an excavation,
     and `typesDrift.ts` shrinks to nothing the moment the types are

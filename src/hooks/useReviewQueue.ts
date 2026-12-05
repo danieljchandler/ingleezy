@@ -8,9 +8,10 @@ import {
   useCheckAchievements,
 } from "@/hooks/useGamification";
 import { submitRatingToServer } from "@/hooks/useReview";
-import { useDesiredRetention } from "@/hooks/useDesiredRetention";
+import { useReviewScheduleOptions } from "@/hooks/useReviewScheduleOptions";
 import type { Rating } from "@/lib/spacedRepetition";
 import type { ScheduleDirection } from "@/lib/reviewOrder";
+import type { QuizAsked } from "@/lib/quizRatingFields";
 import { localDateKey } from "@/lib/localDate";
 import {
   all,
@@ -45,13 +46,15 @@ interface EnqueueArgs {
   currentReview: QueuedReviewSnapshot | null;
   /** Which schedule to update. Defaults to recognition. */
   direction?: ScheduleDirection;
+  /** Quiz format & step metadata when rated inside quiz mode. */
+  asked?: QuizAsked | null;
 }
 
 export function useReviewQueue() {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const addXP = useAddXP();
-  const desiredRetention = useDesiredRetention();
+  const scheduleFor = useReviewScheduleOptions();
   const incrementReviews = useIncrementReviews();
   const checkAchievements = useCheckAchievements();
 
@@ -88,12 +91,10 @@ export function useReviewQueue() {
             item.wordId,
             item.rating,
             item.currentReview as any,
-            // Entries queued before directions existed carry no `direction`;
-            // those were all recognition ratings, so defaulting keeps a queue
-            // that survived the deploy flushing correctly instead of writing
-            // them into the wrong column set.
             item.direction ?? "recognition",
-            { desiredRetention }
+            scheduleFor(item.wordId),
+            item.asked,
+            new Date(item.queuedAt),
           );
           remove(user.id, item.id);
           setPendingCount(count(user.id));
@@ -145,7 +146,7 @@ export function useReviewQueue() {
       flushingRef.current = false;
       setIsFlushing(false);
     }
-  }, [user, addXP, incrementReviews, checkAchievements, queryClient, desiredRetention]);
+  }, [user, addXP, incrementReviews, checkAchievements, queryClient, scheduleFor]);
 
   const enqueue = useCallback(
     (args: EnqueueArgs) => {
@@ -155,6 +156,7 @@ export function useReviewQueue() {
         rating: args.rating,
         currentReview: args.currentReview,
         direction: args.direction ?? "recognition",
+        asked: args.asked ?? null,
       });
       setPendingCount(count(user.id));
       void flush();

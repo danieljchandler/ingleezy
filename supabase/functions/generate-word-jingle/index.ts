@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { getDialectLabel, getDialectVocabRules } from "../_shared/dialectHelpers.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
@@ -23,7 +22,7 @@ serve(async (req) => {
   if (cap.limited) return cap.response;
 
   try {
-    const { word_arabic, word_english, dialect = "Gulf" } = await req.json();
+    const { word_arabic, word_english, dialect: _dialect = "Gulf" } = await req.json();
 
     if (!word_arabic || !word_english) {
       return new Response(
@@ -48,14 +47,9 @@ serve(async (req) => {
       );
     }
 
-    // Step 1: Generate a dialect-specific music prompt
-    const dialectLabel = getDialectLabel(dialect);
-    const dialectRules = getDialectVocabRules(dialect);
-    const dialectStyle = dialect === "Egyptian"
-      ? "Egyptian Arabic pop/shaabi style with Egyptian dialect vocals"
-      : dialect === "Yemeni"
-      ? "Yemeni folk-pop style with Yemeni dialect vocals"
-      : "Khaliji/Gulf Arabic pop style with Gulf dialect vocals";
+    // The jingle sings the ENGLISH word — the thing being memorised. The Arabic
+    // gloss rides along in the request only so the writer knows the meaning.
+    const jingleStyle = "upbeat English pop style with clear, friendly English vocals";
 
     const promptGenResponse = await fetch(
       ai.url,
@@ -67,14 +61,12 @@ serve(async (req) => {
           messages: [
             {
               role: "system",
-              content: `You are a creative music director for Arabic educational jingles.
-
-${dialectRules}
+              content: `You are a creative music director writing short, catchy jingles for memorizing ENGLISH words.
 
 Return STRICT JSON only (no markdown fences, no commentary), shape:
 {
-  "lyrics": "<the actual sung lyrics in ${dialectLabel} Arabic with full tashkeel (harakat). 2-4 short lines. Repeat the target word at least 3 times. A tiny bit of simple English is OK if it helps the hook.>",
-  "prompt": "<English music-generation prompt: 10-second ${dialectStyle} jingle, describe mood, tempo, voices, instrumentation. Emphasize that the lyrics above must be sung clearly and prominently.>"
+  "lyrics": "<sung lyrics in simple, clear English. 2-4 short lines. Repeat the target English word at least 3 times, clearly and naturally.>",
+  "prompt": "<English music-generation prompt: 10-second ${jingleStyle} jingle, describe mood, tempo, voices, instrumentation. Emphasize that the lyrics above must be sung clearly and prominently.>"
 }
 
 STRICT SAFETY RULES (the music model has a strict safety filter — violations cause generation to fail):
@@ -85,7 +77,7 @@ STRICT SAFETY RULES (the music model has a strict safety filter — violations c
             },
             {
               role: "user",
-              content: `Create a wholesome 10-second jingle that teaches the ${dialectLabel} word "${word_arabic}" (meaning "${word_english}"). Arabic must include tashkeel. Return JSON only.`,
+              content: `Create a wholesome 10-second jingle that teaches the English word "${word_english}" (meaning "${word_arabic}" in Arabic). Return JSON only.`,
             },
           ],
           response_format: { type: "json_object" },
@@ -124,7 +116,7 @@ STRICT SAFETY RULES (the music model has a strict safety filter — violations c
     }
 
     const musicPrompt = lyrics
-      ? `${stylePrompt}\n\nLyrics to sing clearly (${dialectLabel} Arabic with tashkeel):\n${lyrics}`
+      ? `${stylePrompt}\n\nLyrics to sing clearly (English):\n${lyrics}`
       : stylePrompt;
 
     if (!musicPrompt) {
@@ -150,7 +142,7 @@ STRICT SAFETY RULES (the music model has a strict safety filter — violations c
         },
       );
 
-    const safeFallbackPrompt = `A cheerful, family-friendly 10-second ${dialectLabel} children's jingle. ${dialectStyle}. A happy group of kids sings the Arabic word "${word_arabic}" three times in a playful, sing-song way over bright, bouncy percussion and a simple melodic hook. Sunny, wholesome, market-day vibe. No lyrics other than the repeated Arabic word and gentle "la la la" vocables.`;
+    const safeFallbackPrompt = `A cheerful, family-friendly 10-second English children's jingle. ${jingleStyle}. A happy group of kids sings the English word "${word_english}" three times in a playful, sing-song way over bright, bouncy percussion and a simple melodic hook. Sunny, wholesome, market-day vibe. No lyrics other than the repeated English word and gentle "la la la" vocables.`;
 
     let lyriaResponse = await callLyria(musicPrompt);
     let lyriaData: any = null;

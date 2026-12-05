@@ -2,13 +2,11 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { AppShell } from "@/components/layout/AppShell";
 import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useUserXP, useUserAchievements, calculateLevel, xpProgressInLevel } from "@/hooks/useGamification";
 import { Flame, Sparkles, BookOpen, Trophy, Settings as SettingsIcon } from "lucide-react";
-import { IconBack } from "@/components/shared/DirectionalIcon";
 import { cn } from "@/lib/utils";
 import { ReferralCard } from "@/components/social/ReferralCard";
 import { LevelJourneyCard } from "@/components/social/LevelJourneyCard";
@@ -105,13 +103,11 @@ const Profile = () => {
   const initial = (profile?.display_name?.[0] ?? user?.email?.[0] ?? "?").toUpperCase();
 
   return (
-    <AppShell>
-      <div className="px-4 pt-4 pb-24">
-        {/* Top bar */}
-        <div className="flex items-center justify-between mb-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate(-1)} className="gap-1.5 -ms-2">
-            <IconBack className="h-4 w-4" /> رجوع
-          </Button>
+    <>
+      <div className="pb-8">
+        {/* Top bar. The back button went when this became a tab of Progress:
+            the tab row and the dock are the way out now. */}
+        <div className="flex items-center justify-end mb-4">
           <Button variant="ghost" size="sm" onClick={() => navigate("/settings")} className="gap-1.5">
             <SettingsIcon className="h-4 w-4" /> الإعدادات
           </Button>
@@ -146,9 +142,9 @@ const Profile = () => {
               </div>
             </div>
 
-            <h1 className="mt-5 text-[28px] font-normal leading-10 text-foreground">
+            <h2 className="mt-5 text-[28px] font-normal leading-10 text-foreground">
               {loading ? <Skeleton className="h-7 w-40 mx-auto" /> : (profile?.display_name ?? "مسافر")}
-            </h1>
+            </h2>
             <p className="text-overline mt-1">عضو منذ {memberSince}</p>
 
             {/* XP rail */}
@@ -283,7 +279,7 @@ const Profile = () => {
           )}
         </section>
       </div>
-    </AppShell>
+    </>
   );
 };
 

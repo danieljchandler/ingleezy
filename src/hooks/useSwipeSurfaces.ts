@@ -6,7 +6,7 @@ import { useRef, type PointerEvent as ReactPointerEvent } from "react";
  * The whole RTL question is settled here, once, so no call site has to think
  * about it. The app runs right-to-left, so "forward" for an Arabic reader is a
  * drag toward the LEFT — the same direction their eye travels. That puts the
- * chooser on the left of the feed and the profile on the right, mirrored from
+ * chooser (now `/library`) on the left of the feed (`/`), mirrored from
  * how this would be built in English. Getting it backwards produces an app
  * that feels subtly wrong and never gets reported as a bug, which is exactly
  * why it belongs in one function rather than scattered across pages.

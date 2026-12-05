@@ -1,3 +1,4 @@
+import { safeInternalPath } from "@/lib/safeEmbedUrl";
 import { useEffect, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -147,16 +148,20 @@ const AdminFeedback = () => {
                         {row.type}
                       </span>
                       <span className="text-xs px-2 py-0.5 rounded-full bg-muted">{row.status.replace("_", " ")}</span>
-                      {row.route && (
-                        <a
-                          href={row.route}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="text-xs text-primary hover:underline inline-flex items-center gap-1"
-                        >
-                          {row.route} <ExternalLink className="h-3 w-3" />
-                        </a>
-                      )}
+                      {row.route &&
+                        (safeInternalPath(row.route) ? (
+                          <a
+                            href={safeInternalPath(row.route)!}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs text-primary hover:underline inline-flex items-center gap-1"
+                          >
+                            {row.route} <ExternalLink className="h-3 w-3" />
+                          </a>
+                        ) : (
+                          // Learner-written text: never an href unless it is an in-app path.
+                          <span className="text-xs text-muted-foreground break-all">{row.route}</span>
+                        ))}
                       <span className="text-xs text-muted-foreground">
                         {formatDistanceToNow(new Date(row.created_at), { addSuffix: true })}
                       </span>

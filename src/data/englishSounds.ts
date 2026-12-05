@@ -1,5 +1,5 @@
 /**
- * The English Sounds journey — 28 stops teaching the English sound system to
+ * The English Sounds journey — 30 stops teaching the English sound system to
  * Arabic speakers, replacing the old Alphabet Journey (which taught the
  * Arabic alphabet — the wrong direction once the app itself flipped).
  *
@@ -36,8 +36,9 @@
  *     substitute — plus consonant clusters (Arabic syllable structure
  *     forbids most of English's, producing the well-documented "sipring"/
  *     "isport" vowel-epenthesis repair) and final-consonant devoicing,
- *     which the literature flags as disproportionately important because
- *     it is a WORD-FINAL phenomenon and Arabic-L1 errors cluster there.
+ *     consonant clusters, final-consonant devoicing, schwa (/ə/), and word
+ *     stress — which the literature flags as essential because Arabic vowels
+ *     keep full quality in unstressed syllables and stress shifts meaning.
  *
  * Every phonology rule this curriculum teaches against is also one of the
  * three hardcoded FALLBACK_INTERFERENCE_RULES the AI coaching prompts use
@@ -618,14 +619,50 @@ export const ENGLISH_SOUNDS: EnglishSound[] = [
     ],
     minimalPairs: [{ target: "bag", confuse: "back" }, { target: "rob", confuse: "rope" }, { target: "bed", confuse: "bet" }],
   },
+  {
+    code: "schwa", order_index: 28, display: "ə", ipa: "/ə/", keyword: "about", keyword_ar: "حول / عن", voiced: undefined,
+    mouth_ar: "أرخِ فكك ولسانك تماماً في وسط الفم وأخرج صوتاً قصيراً خفيفاً جداً — كأنه همهمة سريعة بلا أي شدّ أو فتح واضح للفم.",
+    interference_ar: "العربية لا تختصر الحركات غير المنبورة، بينما /ə/ هو أكثر صوت متكرر في الإنجليزية ويختبئ وراء كل حروف العلة: a في about، وe في problem، وo في doctor. نطق كل حرف علة بقوته الكاملة يجعل كلامك متقطعاً وثقيلاً.",
+    spellings: [{ grapheme: "a", example: "about" }, { grapheme: "e", example: "problem" }, { grapheme: "o", example: "doctor" }],
+    examples: [
+      { en: "about", ar: "عن", position: "initial" },
+      { en: "banana", ar: "موزة", position: "medial" },
+      { en: "sofa", ar: "أريكة", position: "final" },
+    ],
+    spotWords: [
+      { word: "about", hasSound: true }, { word: "cat", hasSound: false },
+      { word: "banana", hasSound: true }, { word: "bed", hasSound: false },
+      { word: "problem", hasSound: true }, { word: "pen", hasSound: false },
+      { word: "doctor", hasSound: true }, { word: "hot", hasSound: false },
+    ],
+    minimalPairs: [{ target: "support", confuse: "sport" }, { target: "police", confuse: "please" }, { target: "aside", confuse: "said" }],
+  },
+  {
+    code: "word_stress", order_index: 29, display: "ˈ◌", ipa: "stress (ˈ)", keyword: "present", keyword_ar: "هدية / يقدّم", voiced: undefined,
+    mouth_ar: "انطق المقطع المنبور أطول قليلاً وأعلى صوتاً وأوضح حركة، واخطف المقاطع الباقية بخفة وسرعة — الإيقاع الإنجليزي يقفز من نبرة إلى نبرة ولا يساوي بين كل المقاطع.",
+    interference_ar: "متحدثو العربية يوزعون القوة بالتساوي على مقاطع الكلمة، لكن تغيير موضع النبر في الإنجليزية يغيّر المعنى كلياً: PREsent (هدية) غير preSENT (يقدّم)، وREcord (سجل) غير reCORD (يسجّل).",
+    spellings: [{ grapheme: "PRE-sent", example: "present" }, { grapheme: "RE-cord", example: "record" }, { grapheme: "OB-ject", example: "object" }],
+    examples: [
+      { en: "present", ar: "هدية / يقدّم", position: "initial" },
+      { en: "record", ar: "سجل / يسجّل", position: "initial" },
+      { en: "important", ar: "مهم", position: "medial" },
+    ],
+    spotWords: [
+      { word: "important", hasSound: true }, { word: "hot", hasSound: false },
+      { word: "tomorrow", hasSound: true }, { word: "cat", hasSound: false },
+      { word: "computer", hasSound: true }, { word: "book", hasSound: false },
+      { word: "banana", hasSound: true }, { word: "pen", hasSound: false },
+    ],
+    minimalPairs: [{ target: "desert", confuse: "dessert" }, { target: "import", confuse: "important" }, { target: "record", confuse: "report" }],
+  },
 ];
 
 export const SOUNDS_BY_CODE: Record<string, EnglishSound> = Object.fromEntries(
   ENGLISH_SOUNDS.map((s) => [s.code, s]),
 );
 
-/** Indices of sounds that anchor each checkpoint (every 7 → 4 checkpoints). */
-export const CHECKPOINT_INDICES = [6, 13, 20, 27];
+/** Indices of sounds that anchor each checkpoint (stages of 7, 7, 7, 9 → 4 checkpoints). */
+export const CHECKPOINT_INDICES = [6, 13, 20, 29];
 
 /** The 6 mini-lesson step ids, in order. */
 export const SOUND_STEPS = [

@@ -16,11 +16,19 @@ import {
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { learnerPromptBlock } from "../_shared/learnerProfile.ts";
 import {
+  canMint,
   clampReportedSeconds,
+  holdSeconds,
   remainingSeconds,
   VOICE_MONTHLY_SECONDS,
 } from "../_shared/voiceBudgetCore.ts";
-import { getMonthUsedSeconds, recordVoiceUsage } from "../_shared/voiceBudget.ts";
+import {
+  getMonthUsedSeconds,
+  recordVoiceUsage,
+  releaseVoiceReservation,
+  reserveVoiceSeconds,
+  settleVoiceReservation,
+} from "../_shared/voiceBudget.ts";
 
 const REALTIME_MODEL = "gpt-realtime-2";
 
@@ -135,8 +143,20 @@ Deno.serve(async (req) => {
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } },
       );
     }
-    const seconds = clampReportedSeconds(body.seconds);
-    if (seconds > 0) await recordVoiceUsage(userId, mode, seconds);
+    // Minting already charged the call (a reservation, see below); the report
+    // settles that charge to the real duration, bounded on both sides by
+    // voiceBudgetCore.settledSeconds. Only a call that was never reserved —
+    // a stale bundle's, or a hold that could not be written — is recorded as
+    // a new row.
+    const reported = clampReportedSeconds(body.seconds);
+    const reservationIdArg =
+      typeof body.reservation_id === "string" && body.reservation_id.trim().length > 0
+        ? body.reservation_id.trim()
+        : null;
+    const settled = reservationIdArg
+      ? await settleVoiceReservation(userId, mode, reservationIdArg, body.seconds)
+      : null;
+    if (settled === null && reported > 0) await recordVoiceUsage(userId, mode, reported);
     if (await isAdminUser(userId)) {
       return new Response(
         JSON.stringify({ ok: true, voice_limit_seconds: null, voice_remaining_seconds: null }),
@@ -170,7 +190,7 @@ Deno.serve(async (req) => {
     voiceLimitSeconds = VOICE_MONTHLY_SECONDS[tier];
     const used = await getMonthUsedSeconds(cap.userId);
     voiceRemainingSeconds = remainingSeconds(voiceLimitSeconds, used);
-    if (voiceRemainingSeconds <= 0) {
+    if (!canMint(voiceRemainingSeconds)) {
       return new Response(
         JSON.stringify({
           error: "voice_minutes_exhausted",
@@ -192,6 +212,25 @@ Deno.serve(async (req) => {
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
+
+  // The minute meter used to be debited only when the browser reported a
+  // duration, so a client that never reported got unmetered voice. The call is
+  // now charged when it opens: a hold of min(remaining, MAX_SESSION_SECONDS)
+  // is written to voice_usage just before the upstream session is created, and
+  // the report settles it down to the real duration. A report that never comes
+  // leaves the hold charged. A hold is given back if the upstream refuses.
+  // Admins are unmetered (voiceRemainingSeconds is null) and reserve nothing.
+  let reservationId: string | null = null;
+  const maxSessionSeconds = voiceRemainingSeconds === null ? null : holdSeconds(voiceRemainingSeconds);
+  const reserve = async () => {
+    if (maxSessionSeconds === null) return;
+    reservationId = await reserveVoiceSeconds(cap.userId, mode, maxSessionSeconds);
+  };
+  const release = async () => {
+    const id = reservationId;
+    reservationId = null;
+    await releaseVoiceReservation(cap.userId, id);
+  };
 
   try {
     const sdp = typeof body.sdp === "string" ? body.sdp.trim() : "";
@@ -243,6 +282,24 @@ Deno.serve(async (req) => {
       },
     };
 
+    await reserve();
+    if (voiceLimitSeconds !== null && reservationId) {
+      const usedAfter = await getMonthUsedSeconds(cap.userId);
+      if (usedAfter > voiceLimitSeconds) {
+        await release();
+        return new Response(
+          JSON.stringify({
+            error: "voice_minutes_exhausted",
+            message:
+              `You've used this month's live voice minutes (${Math.round(voiceLimitSeconds / 60)} min on your plan). ` +
+              "Your balance resets at the start of next month — or upgrade for more.",
+            limit_seconds: voiceLimitSeconds,
+            upgrade_url: "/pricing",
+          }),
+          { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+    }
     const tokenUpstream = await fetch("https://api.openai.com/v1/realtime/client_secrets", {
       method: "POST",
       headers: {
@@ -256,6 +313,7 @@ Deno.serve(async (req) => {
     if (!tokenUpstream.ok) {
       const txt = await tokenUpstream.text();
       console.error("[realtime-session-token] client secret upstream error", tokenUpstream.status, txt);
+      await release();
       return new Response(
         JSON.stringify({ error: "Failed to mint Realtime client secret", details: txt }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -274,6 +332,7 @@ Deno.serve(async (req) => {
 
     if (!tokenValue) {
       console.error("[realtime-session-token] malformed client secret response", data);
+      await release();
       return new Response(
         JSON.stringify({ error: "Malformed Realtime client secret response" }),
         { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -286,6 +345,7 @@ Deno.serve(async (req) => {
     // This intentionally avoids edge-runtime FormData/multipart handling.
     if (sdp) {
       if (!sdp.startsWith("v=")) {
+        await release();
         return new Response(
           JSON.stringify({ error: "Invalid SDP offer", message: "The browser sent a malformed WebRTC offer." }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -304,6 +364,7 @@ Deno.serve(async (req) => {
       if (!sdpUpstream.ok) {
         const txt = await sdpUpstream.text();
         console.error("[realtime-session-token] raw SDP upstream error", sdpUpstream.status, txt);
+        await release();
         return new Response(
           JSON.stringify({ error: "Failed to exchange Realtime SDP", details: txt }),
           { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
@@ -324,6 +385,8 @@ Deno.serve(async (req) => {
         model: REALTIME_MODEL,
         voice,
         session_id: data.session?.id,
+        reservation_id: reservationId,
+        max_session_seconds: maxSessionSeconds,
         voice_limit_seconds: voiceLimitSeconds,
         voice_remaining_seconds: voiceRemainingSeconds,
       }),
@@ -331,6 +394,7 @@ Deno.serve(async (req) => {
     );
   } catch (e) {
     console.error("[realtime-session-token] error", e);
+    await release();
     return new Response(
       JSON.stringify({ error: e instanceof Error ? e.message : "Unknown error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },

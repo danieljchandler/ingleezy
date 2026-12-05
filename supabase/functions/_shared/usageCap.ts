@@ -259,7 +259,8 @@ export async function enforceDailyCap(
 
   if (error) {
     console.error(`[usageCap] increment failed for ${key}:`, error.message);
-    // Don't block on counter failure.
+    // Signed-in callers fail open (logged above) so a counter outage does not
+    // block a user; the anonymous path fails closed.
     return { limited: false, userId, count: 0, limit: effectiveLimit };
   }
 
@@ -289,4 +290,104 @@ export async function enforceDailyCap(
   }
 
   return { limited: false, userId, count, limit: effectiveLimit };
+}
+
+/**
+ * The client address to bucket an anonymous caller under.
+ *
+ * Trust assumption: these functions run behind Supabase's edge, which fronts
+ * Cloudflare and a gateway. Cloudflare sets `cf-connecting-ip` to the address
+ * it saw, overwriting any client-supplied value, so it is preferred. Failing
+ * that, `x-real-ip` (set by the gateway), then the FIRST `X-Forwarded-For`
+ * entry: Supabase's edge writes that from the connecting client, whereas the
+ * LAST entry is a proxy hop inside the platform (every caller would share one
+ * bucket). If the platform ever stops overwriting these headers, a client
+ * could pick its own bucket; revisit this function then.
+ *
+ * An IP bucket is a backstop and not accounting: NAT shares one and a botnet
+ * rotates out of one.
+ */
+export function clientIpForBucket(req: Request): string {
+  const cf = req.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf;
+  const real = req.headers.get("x-real-ip")?.trim();
+  if (real) return real;
+  const forwarded = req.headers.get("x-forwarded-for");
+  if (forwarded) {
+    const first = forwarded.split(",").map((hop) => hop.trim()).find(Boolean);
+    if (first) return first;
+  }
+  return "unknown";
+}
+
+/**
+ * A daily cap that also holds for callers with no account.
+ *
+ * Signed-in callers get the ordinary per-user cap; anonymous callers are
+ * bucketed per IP under a synthetic id and fail CLOSED (503) on counter error.
+ */
+export async function enforceAnonymousDailyCap(
+  req: Request,
+  key: string,
+  limit: number,
+  corsHeaders: Record<string, string>,
+): Promise<CapResult> {
+  const userId = await getUserId(req);
+  if (userId) return enforceDailyCap(req, key, limit, corsHeaders);
+
+  const ip = clientIpForBucket(req);
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`anon-cap:${ip}`));
+  const hex = Array.from(new Uint8Array(digest).slice(0, 16))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const anonId =
+    `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-` +
+    `${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+
+  const { data, error } = await admin().rpc("increment_usage_counter", {
+    _user_id: anonId,
+    _key: key,
+    _amount: 1,
+  });
+
+  if (error) {
+    console.error(`[usageCap] anonymous increment failed for ${key}:`, error.message);
+    // Unlike the signed-in path this fails CLOSED: an anonymous caller holds
+    // nothing we'd be wrongly blocking, and a counter outage must not turn the
+    // public endpoints into unmetered paid model/ASR calls.
+    return {
+      limited: true,
+      response: new Response(
+        JSON.stringify({
+          error: "cap_unavailable",
+          message: "This feature is temporarily unavailable. Please try again shortly.",
+        }),
+        { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json", "Retry-After": "30" } },
+      ),
+    };
+  }
+
+  const count = typeof data === "number" ? data : Number(data);
+  if (count > limit) {
+    return {
+      limited: true,
+      response: new Response(
+        JSON.stringify({
+          error: "daily_limit_reached",
+          message:
+            `You've reached today's free limit for this feature (${limit}/day). ` +
+            `Sign up free to keep going.`,
+          key,
+          count,
+          limit,
+          tier: "free",
+          upgrade_url: "/auth",
+        }),
+        { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      ),
+    };
+  }
+
+  // The synthetic id doubles as the accounting identity the caller may log.
+  return { limited: false, userId: anonId, count, limit };
 }

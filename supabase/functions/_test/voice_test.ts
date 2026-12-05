@@ -155,7 +155,7 @@ Deno.test("realtime-session-token records a reported call and answers with the b
 
   assertEquals(status, 200);
   assertEquals(body.ok, true);
-  const insert = calls.findIndex((url) => url.includes("voice_usage"));
+  const insert = calls.findIndex((url, i) => url.includes("voice_usage") && bodies[i]);
   assertStringIncludes(bodies[insert] ?? "", '"seconds":95');
   assertStringIncludes(bodies[insert] ?? "", '"mode":"practice"');
   // Free tier is 1800s; 95 used → 1705 left, for the "N min left" UI.
@@ -171,7 +171,7 @@ Deno.test("realtime-session-token clamps a forged duration report", async () => 
   );
 
   assertEquals(status, 200);
-  const insert = calls.findIndex((url) => url.includes("voice_usage"));
+  const insert = calls.findIndex((url, i) => url.includes("voice_usage") && bodies[i]);
   // The client reports its own elapsed time, so the value is clamped, never
   // trusted: a forged report costs its sender one two-hour call, not a month.
   assertStringIncludes(bodies[insert] ?? "", '"seconds":7200');
@@ -795,4 +795,205 @@ for (const name of ["realtime-session-token", "scrape-x-post"]) {
       fn.restore();
     }
   });
+}
+
+// ── realtime-session-token: reservations ────────────────────────────────────
+// The meter used to be debited only by the browser's own report, so a client
+// that never reported got unmetered voice. A mint now writes a hold; a report
+// settles it; a missing report leaves it charged.
+
+Deno.test("realtime-session-token holds budget at mint, before the upstream is called", async () => {
+  const { status, body, calls, bodies } = await call(
+    "realtime-session-token",
+    { dialect: "Gulf" },
+    subscriber({
+      "api.openai.com": openai(),
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "POST" ? json([{ id: "res-1" }], 201) : json([]),
+    }),
+  );
+
+  assertEquals(status, 200);
+  const hold = calls.findIndex((url, i) => url.includes("voice_usage") && bodies[i]);
+  assertStringIncludes(bodies[hold] ?? "", '"seconds":1200');
+  assert(hold < calls.findIndex((url) => url.includes("client_secrets")));
+  assertEquals(body.reservation_id, "res-1");
+  assertEquals(body.max_session_seconds, 1200);
+});
+
+Deno.test("realtime-session-token holds only what is left when less than a session remains", async () => {
+  const { bodies, calls } = await call(
+    "realtime-session-token",
+    { dialect: "Gulf" },
+    subscriber({
+      "api.openai.com": openai(),
+      "/rest/v1/subscribers": () => json(null),
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "POST" ? json([{ id: "res-2" }], 201) : json([{ seconds: 1800 - 300 }]),
+    }),
+  );
+
+  const hold = calls.findIndex((url, i) => url.includes("voice_usage") && bodies[i]);
+  assertStringIncludes(bodies[hold] ?? "", '"seconds":300');
+});
+
+Deno.test("realtime-session-token will not open a call on a few seconds of budget", async () => {
+  const { status, body, calls } = await call(
+    "realtime-session-token",
+    { dialect: "Gulf" },
+    subscriber({
+      "api.openai.com": openai(),
+      "/rest/v1/subscribers": () => json(null),
+      "/rest/v1/voice_usage": () => json([{ seconds: 1800 - 10 }]),
+    }),
+  );
+
+  assertEquals(status, 429);
+  assertEquals(body.error, "voice_minutes_exhausted");
+  assert(!calls.some((url) => url.includes("client_secrets")));
+});
+
+Deno.test("realtime-session-token gives the hold back when the upstream refuses", async () => {
+  const { status, calls, methods } = await callWithMethods(
+    { dialect: "Gulf" },
+    subscriber({
+      "api.openai.com": () => json({ error: "nope" }, 500),
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "POST" ? json([{ id: "res-3" }], 201) : json([]),
+    }),
+  );
+
+  assertEquals(status, 502);
+  const del = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "DELETE");
+  assert(del >= 0, "the failed mint must not stay charged");
+});
+
+Deno.test("realtime-session-token settles a report down to the call's real length", async () => {
+  const minted = new Date(Date.now() - 200_000).toISOString();
+  const { status, calls, methods, bodies } = await callWithMethods(
+    { action: "report", mode: "practice", seconds: 100, reservation_id: "res-1" },
+    subscriber({
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "GET"
+          ? json([{ id: "res-1", seconds: 1200, created_at: minted }])
+          : json([]),
+    }),
+  );
+
+  assertEquals(status, 200);
+  const patch = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "PATCH");
+  assertStringIncludes(bodies[patch] ?? "", '"seconds":110');
+  // No second row: the hold *is* the usage row.
+  assert(!calls.some((url, i) => url.includes("voice_usage") && methods[i] === "POST"));
+});
+
+Deno.test("realtime-session-token cannot be settled below the time that has passed", async () => {
+  const minted = new Date(Date.now() - 900_000).toISOString();
+  const { calls, methods, bodies } = await callWithMethods(
+    { action: "report", mode: "practice", seconds: 1, reservation_id: "res-1" },
+    subscriber({
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "GET"
+          ? json([{ id: "res-1", seconds: 1200, created_at: minted }])
+          : json([]),
+    }),
+  );
+
+  // Fifteen minutes have passed since the mint; "1 second" is not credible.
+  const patch = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "PATCH");
+  assertStringIncludes(bodies[patch] ?? "", '"seconds":810');
+});
+
+Deno.test("realtime-session-token releases the hold when OpenAI fetch throws", async () => {
+  const { status, calls, methods } = await callWithMethods(
+    { dialect: "Gulf" },
+    subscriber({
+      "api.openai.com": () => {
+        throw new TypeError("network down");
+      },
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "POST" ? json([{ id: "res-throw" }], 201) : json([]),
+    }),
+  );
+
+  assertEquals(status, 500);
+  const del = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "DELETE");
+  assert(del >= 0, "outer catch must release the hold when upstream fetch throws");
+});
+
+Deno.test("realtime-session-token records a new row when reservation_id is omitted or null without altering an open hold", async () => {
+  for (const reportBody of [
+    { action: "report", mode: "practice", seconds: 42, reservation_id: null },
+    { action: "report", mode: "practice", seconds: 42 },
+  ]) {
+    const { status, calls, methods, bodies } = await callWithMethods(
+      reportBody,
+      subscriber({
+        "/rest/v1/voice_usage": (request) =>
+          request.method === "GET"
+            ? json([{ id: "res-open", seconds: 1200, created_at: new Date().toISOString() }])
+            : json([]),
+      }),
+    );
+
+    assertEquals(status, 200);
+    // Neither explicit null nor omitted reservation_id may alter an open hold.
+    assert(!calls.some((url, i) => url.includes("voice_usage") && methods[i] === "PATCH"));
+    const post = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "POST");
+    assert(post >= 0, "expected a new voice_usage POST row");
+    assertStringIncludes(bodies[post] ?? "", '"seconds":42');
+  }
+});
+
+Deno.test("realtime-session-token releases the hold and returns 429 when concurrent mints overshoot the budget", async () => {
+  let reads = 0;
+  const { status, body, calls, methods } = await callWithMethods(
+    { dialect: "Gulf" },
+    subscriber({
+      "api.openai.com": openai(),
+      "/rest/v1/subscribers": () => json(null),
+      "/rest/v1/voice_usage": (request) => {
+        if (request.method === "POST") return json([{ id: "res-race" }], 201);
+        if (request.method === "GET") {
+          reads += 1;
+          // Pre-reserve check sees 100s remaining (1700 used < 1800), but after
+          // reserving 100s a concurrent mint pushed total usage to 1900 > 1800.
+          return json([{ seconds: reads === 1 ? 1700 : 1900 }]);
+        }
+        return json([]);
+      },
+    }),
+  );
+
+  assertEquals(status, 429);
+  assertEquals(body.error, "voice_minutes_exhausted");
+  assertEquals(body.limit_seconds, 1800);
+  assert(!calls.some((url) => url.includes("client_secrets")), "must not call OpenAI on overshoot");
+  assert(
+    calls.some((url, i) => url.includes("voice_usage") && methods[i] === "DELETE"),
+    "must release the hold on concurrent overshoot",
+  );
+});
+
+async function callWithMethods(body: unknown, upstreams: Record<string, UpstreamHandler>) {
+  const fn = await loadFunction("realtime-session-token", { upstreams });
+  try {
+    const response = await fn.handler(jsonRequest("realtime-session-token", body, {}));
+    const text = await response.text();
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      // non-JSON response
+    }
+    return {
+      status: response.status,
+      body: parsed,
+      calls: fn.calls.map((c) => c.url),
+      methods: fn.calls.map((c) => c.method),
+      bodies: fn.calls.map((c) => c.body),
+    };
+  } finally {
+    fn.restore();
+  }
 }

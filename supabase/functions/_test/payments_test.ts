@@ -17,24 +17,44 @@ const USER = "00000000-0000-4000-8000-000000000001";
 function upstreams(options: {
   email?: string | null;
   existingCustomer?: string | null;
+  existingCustomerMetadata?: Record<string, string>;
   stripeFails?: boolean;
+  confirmed?: boolean;
 } = {}) {
-  const { email = "learner@example.com", existingCustomer = null, stripeFails = false } = options;
+  const {
+    email = "learner@example.com",
+    existingCustomer = null,
+    existingCustomerMetadata = {},
+    stripeFails = false,
+    confirmed = true,
+  } = options;
 
   return {
     "/auth/v1/user": () =>
       email === null
         ? json({ message: "invalid claim" }, 401)
-        : json({ id: USER, email, aud: "authenticated", role: "authenticated" }),
+        : json({
+          id: USER,
+          email,
+          email_confirmed_at: confirmed ? "2026-01-01T00:00:00Z" : null,
+          aud: "authenticated",
+          role: "authenticated",
+        }),
 
     "api.stripe.com": (request: Request) => {
       if (stripeFails) return json({ error: { message: "card_declined" } }, 402);
 
       const url = new URL(request.url);
 
+      if (url.pathname.includes("/customers") && request.method === "POST") {
+        // Create / update: echo an id so the caller can use it.
+        return json({ id: existingCustomer ?? "cus_created", email });
+      }
       if (url.pathname.includes("/customers")) {
         return json({
-          data: existingCustomer ? [{ id: existingCustomer, email }] : [],
+          data: existingCustomer
+            ? [{ id: existingCustomer, email, metadata: existingCustomerMetadata }]
+            : [],
         });
       }
       if (url.pathname.includes("checkout/sessions")) {
@@ -115,13 +135,19 @@ Deno.test("create-checkout reuses an existing Stripe customer", async () => {
   }
 });
 
-Deno.test("create-checkout passes the email when there is no customer yet", async () => {
+Deno.test("create-checkout creates a customer tagged with the user id when there is none yet", async () => {
   const fn = await loadFunction("create-checkout", { upstreams: upstreams() });
   try {
     await fn.handler(jsonRequest("create-checkout", { tier: "standard" }));
 
+    const create = fn.callsTo("/customers").find((c) => c.method === "POST");
+    const created = stripeForm(create?.body ?? null);
+    assertEquals(created.get("email"), "learner@example.com");
+    assertEquals(created.get("metadata[user_id]"), USER);
     const form = stripeForm(fn.callsTo("checkout/sessions").at(-1)?.body ?? null);
-    assertEquals(form.get("customer_email"), "learner@example.com");
+    assertEquals(form.get("customer"), "cus_created");
+    assertEquals(form.get("client_reference_id"), USER);
+    assertEquals(form.get("subscription_data[metadata][user_id]"), USER);
   } finally {
     fn.restore();
   }
@@ -137,7 +163,7 @@ Deno.test("create-checkout looks the customer up by the caller's own email", asy
   try {
     await fn.handler(jsonRequest("create-checkout", { tier: "standard" }));
 
-    const lookup = fn.callsTo("/customers").at(-1);
+    const lookup = fn.callsTo("/customers").find((c) => c.method === "GET");
     assertStringIncludes(decodeURIComponent(lookup?.url ?? ""), "someone@example.com");
   } finally {
     fn.restore();
@@ -413,14 +439,18 @@ Deno.test("check-subscription converts a referral and credits the referrer", asy
         if (url.pathname.includes("balance_transactions")) {
           return json({ id: "cbtxn_1", amount: -500 });
         }
+        if (url.pathname.includes("/invoices")) {
+          return json({ data: [{ id: "in_1", amount_paid: 455 }] });
+        }
         return json({ data: [] });
       },
       // …and a pending redemption that this check claims.
       "/rest/v1/referral_redemptions": (request) =>
         request.method === "PATCH"
           ? json([{ id: "red_1", referrer_id: REFERRER }])
-          : json([]),
-      "/auth/v1/admin/users": () => json({ user: { id: REFERRER, email: "referrer@example.com" } }),
+          : json([{ id: "red_1" }]),
+      "/auth/v1/admin/users": () =>
+        json({ user: { id: REFERRER, email: "referrer@example.com", email_confirmed_at: "2026-01-01T00:00:00Z" } }),
     },
   });
   try {
@@ -453,6 +483,159 @@ Deno.test("check-subscription touches no referral machinery for an unsubscribed 
 
     // No active subscription → no conversion claim, no reward.
     assertEquals(fn.callsTo("referral_redemptions").filter((c) => c.method === "PATCH").length, 0);
+  } finally {
+    fn.restore();
+  }
+});
+
+// ── Hardening (security audit 2026-11) ──────────────────────────────────────
+
+Deno.test("create-checkout ignores an Origin that is not on the allow-list", async () => {
+  const fn = await loadFunction("create-checkout", { upstreams: upstreams() });
+  try {
+    await fn.handler(
+      jsonRequest("create-checkout", { tier: "standard" }, { origin: "https://evil.example" }),
+    );
+    const form = stripeForm(fn.callsTo("checkout/sessions").at(-1)?.body ?? null);
+    assert(!(form.get("success_url") ?? "").includes("evil.example"));
+    assert(!(form.get("cancel_url") ?? "").includes("evil.example"));
+  } finally {
+    fn.restore();
+  }
+});
+
+Deno.test("customer-portal return_url never uses a foreign Origin", async () => {
+  const fn = await loadFunction("customer-portal", {
+    upstreams: upstreams({ existingCustomer: "cus_existing" }),
+  });
+  try {
+    await fn.handler(jsonRequest("customer-portal", {}, { origin: "http://localhost.attacker.com" }));
+    const form = stripeForm(fn.callsTo("billing_portal").at(-1)?.body ?? null);
+    assert(!(form.get("return_url") ?? "").includes("attacker"));
+  } finally {
+    fn.restore();
+  }
+});
+
+Deno.test("an email-matched customer tagged with another user is never adopted", async () => {
+  const fn = await loadFunction("customer-portal", {
+    upstreams: upstreams({
+      existingCustomer: "cus_victim",
+      existingCustomerMetadata: { user_id: "11111111-2222-4333-8444-555555555555" },
+    }),
+  });
+  try {
+    const response = await fn.handler(jsonRequest("customer-portal", {}));
+    assertEquals(response.status, 404);
+    assertEquals(fn.callsTo("billing_portal").length, 0);
+  } finally {
+    fn.restore();
+  }
+});
+
+Deno.test("an unconfirmed email is not matched to a Stripe customer", async () => {
+  const fn = await loadFunction("customer-portal", {
+    upstreams: upstreams({ existingCustomer: "cus_existing", confirmed: false }),
+  });
+  try {
+    const response = await fn.handler(jsonRequest("customer-portal", {}));
+    assertEquals(response.status, 404);
+    assertEquals(fn.callsTo("billing_portal").length, 0);
+  } finally {
+    fn.restore();
+  }
+});
+
+Deno.test("a legacy email match is tagged with the user id", async () => {
+  const fn = await loadFunction("customer-portal", {
+    upstreams: upstreams({ existingCustomer: "cus_existing" }),
+  });
+  try {
+    await fn.handler(jsonRequest("customer-portal", {}));
+    const update = fn.callsTo("/customers/cus_existing").find((c) => c.method === "POST");
+    assertEquals(stripeForm(update?.body ?? null).get("metadata[user_id]"), USER);
+  } finally {
+    fn.restore();
+  }
+});
+
+Deno.test("check-subscription caches complimentary access for 24h, not forever", async () => {
+  const fn = await loadFunction("check-subscription", {
+    upstreams: {
+      ...upstreams(),
+      "/rest/v1/user_roles": () => json({ role: "complimentary" }),
+    },
+  });
+  try {
+    const response = await fn.handler(jsonRequest("check-subscription", {}));
+    assertEquals((await response.json()).complimentary, true);
+    const upsert = fn.callsTo("/rest/v1/subscribers").find((c) => c.method === "POST");
+    const row = JSON.parse(upsert?.body ?? "{}");
+    const end = Date.parse(row.subscription_end);
+    assert(end > Date.now() + 23 * 3_600_000 && end < Date.now() + 25 * 3_600_000, row.subscription_end);
+  } finally {
+    fn.restore();
+  }
+});
+
+Deno.test("a referral is not converted until the referred learner has paid an invoice", async () => {
+  const fn = await loadFunction("check-subscription", {
+    upstreams: {
+      ...upstreams({ existingCustomer: "cus_referred" }),
+      "api.stripe.com": (request: Request) => {
+        const url = new URL(request.url);
+        if (url.pathname.includes("/customers")) {
+          return json({ data: [{ id: "cus_referred", email: "x", metadata: {} }] });
+        }
+        if (url.pathname.includes("/subscriptions")) {
+          return json({
+            data: [{ id: "sub_1", items: { data: [{ price: { product: "prod_U77NfmTFN3mabx" } }] } }],
+          });
+        }
+        if (url.pathname.includes("/invoices")) return json({ data: [{ id: "in_0", amount_paid: 0 }] });
+        return json({ data: [] });
+      },
+      "/rest/v1/referral_redemptions": () => json([{ id: "red_1", referrer_id: "x" }]),
+    },
+  });
+  try {
+    await fn.handler(jsonRequest("check-subscription", {}));
+    assertEquals(fn.callsTo("referral_redemptions").filter((c) => c.method === "PATCH").length, 0);
+    assertEquals(fn.callsTo("balance_transactions").length, 0);
+  } finally {
+    fn.restore();
+  }
+});
+
+Deno.test("a referrer at the 30-day reward cap is not credited again", async () => {
+  const REFERRER = "99999999-8888-4777-8666-555555555555";
+  const fn = await loadFunction("check-subscription", {
+    upstreams: {
+      ...upstreams({ existingCustomer: "cus_referred" }),
+      "api.stripe.com": (request: Request) => {
+        const url = new URL(request.url);
+        if (url.pathname.includes("/customers")) {
+          return json({ data: [{ id: "cus_referred", email: "x", metadata: {} }] });
+        }
+        if (url.pathname.includes("/subscriptions")) {
+          return json({
+            data: [{ id: "sub_1", items: { data: [{ price: { product: "prod_U77NfmTFN3mabx" } }] } }],
+          });
+        }
+        if (url.pathname.includes("/invoices")) return json({ data: [{ id: "in_1", amount_paid: 455 }] });
+        return json({ data: [] });
+      },
+      "/rest/v1/referral_redemptions": (request: Request) =>
+        request.method === "PATCH"
+          ? json([{ id: "red_1", referrer_id: REFERRER }])
+          : request.method === "HEAD"
+          ? new Response(null, { status: 200, headers: { "content-range": "*/10" } })
+          : json([{ id: "red_1" }]),
+    },
+  });
+  try {
+    await fn.handler(jsonRequest("check-subscription", {}));
+    assertEquals(fn.callsTo("balance_transactions").length, 0);
   } finally {
     fn.restore();
   }

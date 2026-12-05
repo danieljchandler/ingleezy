@@ -14,7 +14,7 @@ import { Lock, Check, Flag, Trophy, Volume2, VolumeX } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * The English Sounds journey — a 28-stop caravan through the English sound
+ * The English Sounds journey — a 30-stop caravan through the English sound
  * system, replacing the Alphabet Journey that taught the Arabic alphabet
  * (the wrong direction once the app itself flipped). See
  * src/data/englishSounds.ts for the curriculum and its research basis.
@@ -50,7 +50,7 @@ const EnglishSounds = () => {
             {soundOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
           </button>
           <p className="text-xs text-muted-foreground">
-            {masteredCount} / 28 مُتقَن
+            {masteredCount} / {ENGLISH_SOUNDS.length} مُتقَن
           </p>
         </div>
       </div>
@@ -62,7 +62,7 @@ const EnglishSounds = () => {
           رحلة أصوات الإنجليزية
           <InfoHint
             title="رحلة أصوات الإنجليزية"
-            body="رحلة من 28 محطة عبر أصوات الإنجليزية — وأغلبها الأصوات التي لا توجد في العربية أو تُلبس بصوت عربي قريب. كل محطة درس مصغّر: اسمع الصوت، افهم كيف يُشكَّل، شاهد كيف يُكتب، ثم تدرّبان عليه بلعبتين. أتقن محطة لتفتح التي تليها."
+            body={`رحلة من ${ENGLISH_SOUNDS.length} محطة عبر أصوات الإنجليزية — وأغلبها الأصوات التي لا توجد في العربية أو تُلبس بصوت عربي قريب. كل محطة درس مصغّر: اسمع الصوت، افهم كيف يُشكَّل، شاهد كيف يُكتب، ثم تدرّبان عليه بلعبتين. أتقن محطة لتفتح التي تليها.`}
           />
         </h1>
         <p className="font-english text-3xl text-primary mt-2" dir="ltr">

@@ -67,7 +67,7 @@ const SavedChats = () => {
     setPendingDeleteId(null);
     if (!id) return;
     deleteConversation.mutate(id, {
-      onSuccess: () => toast.success("انحذفت"),
+      onSuccess: () => toast.success("حُذفت"),
       onError: () => toast.error("تعذّر الحذف"),
     });
   };
@@ -94,8 +94,8 @@ const SavedChats = () => {
               <EmptyState
                 variant="inline"
                 icon={MessageSquare}
-                title="ما فيه محادثات محفوظة"
-                body="لمّا تلقى محادثة مع الذكاء تستاهل الحفظ، المس «احفظ» في لوحة المحادثة وبتلقاها هنا."
+                title="لا توجد محادثات محفوظة"
+                body="عندما تجد محادثة مع الذكاء الاصطناعي تستحق الحفظ، المس «احفظ» في لوحة المحادثة وستجدها هنا."
               />
             </CardContent>
           </Card>
@@ -173,7 +173,7 @@ const SavedChats = () => {
       <AlertDialog open={pendingDeleteId !== null} onOpenChange={(open) => !open && setPendingDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>نحذف هذي المحادثة؟</AlertDialogTitle>
+            <AlertDialogTitle>هل تريد حذف هذه المحادثة؟</AlertDialogTitle>
             <AlertDialogDescription>
               It will be gone for good — saved chats aren't recoverable.
             </AlertDialogDescription>

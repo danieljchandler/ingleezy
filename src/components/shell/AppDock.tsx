@@ -1,14 +1,14 @@
 import { Link, useLocation } from "react-router-dom";
-import { Sun, BookOpen, MessageCircle, Layers, type LucideIcon } from "lucide-react";
+import { Play, BookOpen, MessageCircle, Layers, Plus, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
- * Four tabs: what to do today, what to learn from, who to talk to, and what
+ * Four tabs: what to watch, what to learn from, who to talk to, and what
  * you have kept.
  *
- *   اليوم   — the daily plan. The app's front door.
- *   المكتبة — everything you learn *from*: clips, the four skills, stories,
- *             games. The video feed lives here now rather than at /.
+ *   المقاطع — the clips feed. The app's front door (Landing when signed out).
+ *   المكتبة — everything you learn *from*: the four skills, stories, games,
+ *             and the link to the Today daily plan (/today).
  *   تكلّم   — everything you *say*: the tutor, "how do I say…", pronunciation.
  *   كلماتي  — everything you *keep*: saved words and phrases, review, mistakes.
  *
@@ -19,10 +19,14 @@ import { cn } from "@/lib/utils";
  * 10px.
  *
  * Each slot owns a set of routes, so the tab stays lit on the pages it leads
- * to (the feed lights المكتبة, /pronunciation lights تكلّم).
+ * to (/pronunciation lights تكلّم, /library and /stories light المكتبة).
  *
  * Profile is absent on purpose: it lives in the emblem, top-start, where it
  * never moves.
+ *
+ * In the middle sits أضِف, Hikaya's plus: not a place but a start, so it is
+ * drawn as a button. It opens /add, where an admin pastes a TikTok link and
+ * the video lands in Discover with its transcription under way.
  */
 
 interface Slot {
@@ -32,21 +36,25 @@ interface Slot {
   /** Path prefixes that light this tab. "/" only ever matches exactly. */
   owns: string[];
   tourId: string;
+  /** Drawn as a button rather than a tab: it starts something. */
+  primary?: boolean;
 }
 
 const SLOTS: Slot[] = [
-  { to: "/", label: "اليوم", icon: Sun, owns: ["/"], tourId: "nav-today" },
+  // tourId stays "nav-today" while OnboardingTour.tsx (outside this step's scope) queries it.
+  { to: "/", label: "المقاطع", icon: Play, owns: ["/", "/feed"], tourId: "nav-today" },
   {
     to: "/library",
     label: "المكتبة",
     icon: BookOpen,
     owns: [
-      "/library", "/feed", "/discover", "/listening", "/listen", "/reading",
+      "/library", "/discover", "/listening", "/listen", "/reading",
       "/reading-library", "/stories", "/write", "/vocab-games", "/souq-news",
       "/tutor-upload", "/curriculum", "/learn",
     ],
     tourId: "nav-library",
   },
+  { to: "/add", label: "أضِف", icon: Plus, owns: ["/add"], tourId: "nav-add", primary: true },
   {
     to: "/talk",
     label: "تكلّم",
@@ -113,8 +121,8 @@ export function AppDock({ className }: { className?: string }) {
       className={cn("fixed inset-x-3 z-40 mx-auto max-w-md sm:inset-x-4", className)}
       style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
     >
-      <ul className="grid h-[68px] grid-cols-4 gap-1 rounded-[28px] bg-card p-2 shadow-elegant ring-1 ring-border/60">
-        {SLOTS.map(({ to, label, icon: Icon, owns, tourId }) => {
+      <ul className="grid h-[68px] grid-cols-5 gap-1 rounded-[28px] bg-card p-2 shadow-elegant ring-1 ring-border/60">
+        {SLOTS.map(({ to, label, icon: Icon, owns, tourId, primary }) => {
           const active = slotOwns(owns, pathname);
           return (
             <li key={to} data-tour={tourId} className="min-w-0">
@@ -128,7 +136,13 @@ export function AppDock({ className }: { className?: string }) {
                     : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
+                {primary && !active ? (
+                  <span className="grid h-7 w-10 place-items-center rounded-lg bg-primary text-primary-foreground">
+                    <Icon className="h-5 w-5" strokeWidth={2.6} aria-hidden />
+                  </span>
+                ) : (
+                  <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
+                )}
                 <span>{label}</span>
               </Link>
             </li>

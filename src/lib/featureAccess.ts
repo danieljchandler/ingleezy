@@ -13,6 +13,8 @@ export type PremiumFeature =
   | 'meme_analyzer'
   | 'how_do_i_say'
   | 'learn_from_x'
+  | 'video_debrief'
+  | 'daily_recap'
   // All-In tier
   | 'unlimited_vocab'
   | 'full_discover'
@@ -24,6 +26,10 @@ export const FEATURE_REQUIREMENTS: Record<PremiumFeature, Exclude<FeatureTier, '
   meme_analyzer: 'standard',
   how_do_i_say: 'standard',
   learn_from_x: 'standard',
+  // The tutor sessions over a clip (debrief) and over yesterday (recap). The
+  // edge functions gate on any paid plan, so the client says Standard too.
+  video_debrief: 'standard',
+  daily_recap: 'standard',
   unlimited_vocab: 'allin',
   full_discover: 'allin',
   priority_ai: 'allin',
@@ -51,6 +57,8 @@ export function featureLabel(feature: PremiumFeature): string {
     case 'meme_analyzer': return 'محلل الميمز';
     case 'how_do_i_say': return 'ميزة «كيف أقول…؟»';
     case 'learn_from_x': return 'التعلّم من منشورات X';
+    case 'video_debrief': return 'مراجعة المقطع مع المعلّم';
+    case 'daily_recap': return 'مراجعة يومك مع المعلّم';
     case 'unlimited_vocab': return 'المفردات بلا حدود';
     case 'full_discover': return 'مكتبة اكتشف كاملة';
     case 'priority_ai': return 'أولوية معالجة الذكاء الاصطناعي';

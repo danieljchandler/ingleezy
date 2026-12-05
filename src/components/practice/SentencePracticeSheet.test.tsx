@@ -112,7 +112,7 @@ function render(seed: (backend: SupabaseBackend) => void = () => {}, open = true
   return harness;
 }
 
-const record = () => fireEvent.click(screen.getByRole("button", { name: /ابدأ التسجيل|جرّب مرة ثانية/ }));
+const record = () => fireEvent.click(screen.getByRole("button", { name: /ابدأ التسجيل|حاول مرة أخرى/ }));
 
 describe("setting the exercise", () => {
   it("names the word the sentence has to use", () => {
@@ -135,7 +135,7 @@ describe("setting the exercise", () => {
   it("says how long they have", () => {
     render();
 
-    expect(screen.getByText("يسجّل لين ١٥ ثانية.")).toBeInTheDocument();
+    expect(screen.getByText("يسجّل حتى ١٥ ثانية.")).toBeInTheDocument();
   });
 });
 
@@ -168,8 +168,8 @@ describe("recording", () => {
 
     // A record button that silently does nothing reads as the app being broken
     // rather than as a permission the learner can grant.
-    expect(screen.getByText(/المايك مرفوض/)).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /ابدأ التسجيل|جرّب مرة ثانية/ })).not.toBeInTheDocument();
+    expect(screen.getByText(/الوصول إلى الميكروفون مرفوض/)).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /ابدأ التسجيل|حاول مرة أخرى/ })).not.toBeInTheDocument();
   });
 
   it("asks the learner to speak up when nothing was heard", async () => {
@@ -180,7 +180,7 @@ describe("recording", () => {
 
     // Sending silence to the coach would come back as "you did not use the
     // word", which blames the learner for a microphone problem.
-    expect(screen.getByText(/ما سمعنا شي/)).toBeInTheDocument();
+    expect(screen.getByText(/لم نسمع شيئاً/)).toBeInTheDocument();
     expect(backend.callsTo("practice-sentence-coach")).toEqual([]);
   });
 });
@@ -210,7 +210,7 @@ describe("the coaching", () => {
 
     // The transcript is the first thing to check: half of "that is not what I
     // said" is the recogniser, and the learner can only tell by reading it.
-    await waitFor(() => expect(screen.getByText("اللي قلته")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("ما قلته")).toBeInTheDocument());
   });
 
   it("answers the two questions the exercise asks", async () => {
@@ -231,7 +231,7 @@ describe("the coaching", () => {
 
     await finishRecording({ blob: aTake() });
 
-    await waitFor(() => expect(screen.getByText("أطبع منها")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("أكثر طبيعية")).toBeInTheDocument());
     expect(screen.getByText("I went to the market yesterday")).toBeInTheDocument();
     expect(screen.getByText("رحت السوق أمس")).toBeInTheDocument();
   });
@@ -244,7 +244,7 @@ describe("the coaching", () => {
 
     // The L1-aware part of the coaching: the pattern is named, and the
     // explanation is in the learner's language, not the one they are learning.
-    await waitFor(() => expect(screen.getByText("من العربي للإنجليزي")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("من العربية إلى الإنجليزية")).toBeInTheDocument());
     expect(screen.getByText("article")).toBeInTheDocument();
     expect(screen.getByText("لا تنسَ the قبل market")).toBeInTheDocument();
   });
@@ -256,7 +256,7 @@ describe("the coaching", () => {
     await waitFor(() => expect(start).toHaveBeenCalled());
     await finishRecording({ blob: aTake() });
 
-    await waitFor(() => expect(screen.getByText("طرق ثانية تقولها فيها")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("طرق أخرى لقولها")).toBeInTheDocument());
     expect(screen.getByText("I headed to the market")).toBeInTheDocument();
   });
 
@@ -286,10 +286,10 @@ describe("the coaching", () => {
     // their Arabic is always wrong. An empty section is the honest answer when
     // the sentence was simply fine.
     await waitFor(() => expect(screen.getByText("Used target word")).toBeInTheDocument());
-    expect(screen.queryByText("أطبع منها")).not.toBeInTheDocument();
-    expect(screen.queryByText("طرق ثانية تقولها فيها")).not.toBeInTheDocument();
+    expect(screen.queryByText("أكثر طبيعية")).not.toBeInTheDocument();
+    expect(screen.queryByText("طرق أخرى لقولها")).not.toBeInTheDocument();
     expect(screen.queryByText("Tips")).not.toBeInTheDocument();
-    expect(screen.queryByText("من العربي للإنجليزي")).not.toBeInTheDocument();
+    expect(screen.queryByText("من العربية إلى الإنجليزية")).not.toBeInTheDocument();
   });
 
   it("passes on the coach's own explanation when it had nothing to say", async () => {
@@ -320,8 +320,8 @@ describe("going again", () => {
 
     // Two ways back to the microphone, because the button at the top has moved
     // off screen by the time the learner has read the coaching.
-    expect(screen.getByRole("button", { name: "جرّب مرة ثانية" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /جرّب جملة ثانية/ })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "حاول مرة أخرى" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /جرّب جملة أخرى/ })).toBeInTheDocument();
   });
 
   it("clears the previous coaching before the new take", async () => {
@@ -330,7 +330,7 @@ describe("going again", () => {
     await finishRecording({ blob: aTake() });
     await waitFor(() => expect(screen.getByText("Used target word")).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole("button", { name: /جرّب جملة ثانية/ }));
+    fireEvent.click(screen.getByRole("button", { name: /جرّب جملة أخرى/ }));
 
     // Coaching for the sentence before, sitting under a recording in progress,
     // reads as feedback on what is being said right now.
@@ -348,7 +348,7 @@ describe("when the coach fails", () => {
     // They have already spoken; a spinner that stops with nothing on screen
     // reads as the app having lost their sentence.
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: "جرّب مرة ثانية" })).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: "حاول مرة أخرى" })).toBeInTheDocument(),
     );
   });
 

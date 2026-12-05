@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Bookmark, MessageCircleQuestion, Captions, RotateCcw, Play, Zap } from "lucide-react";
 import { AppDock } from "@/components/shell/AppDock";
@@ -7,6 +7,7 @@ import { useDiscoverFeed } from "@/hooks/useDiscoverFeed";
 import { useSwipeSurfaces } from "@/hooks/useSwipeSurfaces";
 import { useAuth } from "@/hooks/useAuth";
 import { useReviewStreak } from "@/hooks/useReviewStreak";
+import { supabase } from "@/integrations/supabase/client";
 import { IngleezyMark } from "@/components/brand/IngleezyMark";
 import { AppShell } from "@/components/layout/AppShell";
 import { LandingHero } from "@/components/LandingHero";
@@ -14,17 +15,17 @@ import { Footer } from "@/components/Footer";
 import { cn } from "@/lib/utils";
 
 /**
- * The clips shelf: real English, one clip at a time.
+ * The home screen: real English, one clip at a time.
  *
- * This was the front door for a while. It moved to /feed, as the first shelf
- * of the library, when Today took the front door back: "what should I do
- * today" is the question an app opened out of habit has to answer first, and a
- * feed answers "what can I watch". It is still a full-screen, dark player,
- * because that is what video is in every app this audience uses.
+ * The app used to open on Today — a greeting, a streak, and a daily plan.
+ * That dashboard kept its content and moved to /today when the feed took the
+ * front door (with the landing hero shown to signed-out visitors). It is a
+ * full-screen, dark player, because that is what video is in every app this
+ * audience uses.
  *
- * Vertical scroll moves through clips. A horizontal swipe toward the end edge
- * (rightward, backward in an RTL app — see useSwipeSurfaces) returns to the
- * library.
+ * Vertical scroll moves through clips. A horizontal swipe toward the end/left
+ * edge (leftward, forward in an RTL app — see useSwipeSurfaces) opens the
+ * library (/library).
  *
  * The action rail is where the old hub lists went. "Transcribe" and "Ask" were
  * destinations you navigated to and then had to feed with content; here they
@@ -33,19 +34,45 @@ import { cn } from "@/lib/utils";
 
 const Feed = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, loading: authLoading } = useAuth();
+  const { user, isAuthenticated, loading: authLoading } = useAuth();
   const [seed] = useState(() => Math.floor(Math.random() * 100000));
-  const { data: feed, isLoading } = useDiscoverFeed(seed);
-  const swipe = useSwipeSurfaces({ onPrev: () => navigate("/library") });
+  const { data: feed, isPending } = useDiscoverFeed(seed);
+  const swipe = useSwipeSurfaces({ onNext: () => navigate("/library") });
   const { days: streakDays } = useReviewStreak();
 
+  // OAuth sign-in redirects to /, so check onboarding_completed here too
+  // (just like /today) so a new learner does not skip the wizard.
+  useEffect(() => {
+    if (!isAuthenticated || authLoading || !user) return;
+    let cancelled = false;
+    supabase
+      .from("profiles")
+      .select("onboarding_completed")
+      .eq("user_id", user.id)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!cancelled && data && !data.onboarding_completed) navigate("/onboarding");
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, authLoading, user, navigate]);
+
   const items = useMemo(() => feed?.items ?? [], [feed]);
+
+  if (authLoading) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background">
+        <IngleezyMark animate className="h-10 text-primary" label="جارٍ التحميل" />
+      </div>
+    );
+  }
 
   // A visitor who has never signed in has no feed to show — the recommender
   // is keyed on their history — so the front door stays the landing page for
   // them. Dropping a stranger into an empty video feed would be the worst
   // possible first impression of an app whose whole pitch is the content.
-  if (!authLoading && !isAuthenticated) {
+  if (!isAuthenticated) {
     return (
       <AppShell>
         <LandingHero />
@@ -73,10 +100,9 @@ const Feed = () => {
         </div>
         {/* The streak opens your day, not your account. Tapping a number to
             find out where that number came from is the only thing this chip
-            can mean, and Today is the page that answers it. It was a literal
-            0 until it shared Today's streak hook. */}
+            can mean, and /today is the page that answers it. */}
         <Link
-          to="/"
+          to="/today"
           aria-label={`سلسلتك: ${streakDays}`}
           className="pointer-events-auto flex items-center gap-1 font-display text-sm not-italic text-accent"
         >
@@ -85,7 +111,7 @@ const Feed = () => {
         </Link>
       </header>
 
-      {isLoading ? (
+      {isPending ? (
         <div className="flex min-h-[100dvh] items-center justify-center">
           <IngleezyMark animate className="h-12 text-periwinkle" label="جارٍ التحميل" />
         </div>
@@ -198,9 +224,9 @@ function EmptyFeed() {
     <div className="flex min-h-[100dvh] flex-col items-center justify-center gap-5 px-8 text-center">
       <IngleezyMark className="h-14 text-periwinkle" />
       <div>
-        <p className="text-lg font-semibold">ما فيه مقاطع جديدة الحين</p>
+        <p className="text-lg font-semibold">لا توجد مقاطع جديدة الآن</p>
         <p className="mt-1 text-sm text-white/60">
-          ارفع مقطعاً تحبه وحوّله لدرس، أو اختر مهارة تتدرب عليها.
+          ارفع مقطعاً تحبه وحوّله إلى درس، أو اختر مهارة تتدرب عليها.
         </p>
       </div>
       <div className="flex gap-2.5">

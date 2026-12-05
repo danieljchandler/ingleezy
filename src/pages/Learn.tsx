@@ -261,9 +261,9 @@ const Learn = () => {
         <div className="flex items-center justify-center py-24">
           <div className="text-center">
             <p className="text-lg text-muted-foreground mb-4">
-              {isMixedMode ? "تعذّر تحميل الكلمات" : "ما لقينا الموضوع"}
+              {isMixedMode ? "تعذّر تحميل الكلمات" : "لم نجد الموضوع"}
             </p>
-            <Button onClick={() => navigate("/")}>رجوع للرئيسية</Button>
+            <Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>
           </div>
         </div>
       </AppShell>
@@ -278,9 +278,9 @@ const Learn = () => {
         </div>
         <EmptyState
           icon={BookOpen}
-          title={isMixedMode ? "ما فيه كلمات جديدة" : "ما فيه كلمات بعد"}
-          body={isMixedMode ? "شفت كل الكلمات المتاحة. جرّب المراجعة!" : "أضف مفردات من لوحة الإدارة."}
-          action={<Button onClick={() => navigate("/")}>رجوع للرئيسية</Button>}
+          title={isMixedMode ? "لا توجد كلمات جديدة" : "لا توجد كلمات بعد"}
+          body={isMixedMode ? "رأيت كل الكلمات المتاحة. جرّب المراجعة!" : "أضف مفردات من لوحة الإدارة."}
+          action={<Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>}
         />
       </AppShell>
     );
@@ -304,10 +304,10 @@ const Learn = () => {
           )} />
 
           <h1 className="text-2xl font-bold text-foreground mb-2">
-            {isGreatScore ? "ممتاز!" : "مجهود طيب"}
+            {isGreatScore ? "ممتاز!" : "جهد طيب"}
           </h1>
           <p className="text-muted-foreground mb-8">
-            {isGreatScore ? "أحسنت — تقدّمك حلو" : "واصل التمرين وبتتحسّن"}
+            {isGreatScore ? "أحسنت، تقدّمك رائع" : "واصل التمرين وستتحسّن"}
           </p>
 
           <div className="p-6 rounded-3xl mb-8 bg-card shadow-soft">
@@ -326,7 +326,7 @@ const Learn = () => {
                 icon={Sparkles}
                 rows={topic!.realWorldPrompts}
                 defaultOpen
-                blurb="استخدم اللي تعلّمته في موقف حقيقي."
+                blurb="استخدم ما تعلّمته في موقف حقيقي."
               />
             </div>
           )}
@@ -334,21 +334,16 @@ const Learn = () => {
           <div className="space-y-3">
             <Button onClick={handleRestartSession} className="w-full">
               <RotateCcw className="h-4 w-4 me-2" />
-              {isMixedMode ? "تعلّم كلمات أكثر" : "تمرّن مرة ثانية"}
+              {isMixedMode ? "تعلّم كلمات أكثر" : "تمرّن مرة أخرى"}
             </Button>
-            {!isMixedMode && (
-              <Button variant="outline" onClick={() => navigate("/curriculum")} className="w-full">
-                رجوع للمنهج
-              </Button>
-            )}
             <Button variant="outline" onClick={() => navigate("/")} className="w-full">
-              رجوع للرئيسية
+              العودة إلى الرئيسية
             </Button>
           </div>
 
           {!isAuthenticated && (
             <p className="mt-6 text-sm text-muted-foreground">
-              <Link to="/auth" className="text-primary hover:underline">سجّل دخولك</Link> عشان نحفظ تقدّمك
+              <Link to="/auth" className="text-primary hover:underline">سجّل دخولك</Link> لنحفظ تقدّمك
             </p>
           )}
         </div>
@@ -402,7 +397,7 @@ const Learn = () => {
         <div className="mb-4 space-y-3">
           <SoundSpotlight entries={topic?.soundSpotlight ?? []} />
           <LessonPlanSection
-            title="وش في هذا الدرس"
+            title="ماذا في هذا الدرس"
             icon={ListChecks}
             rows={topic?.lessonSequence ?? []}
           />

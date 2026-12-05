@@ -15,11 +15,11 @@ import { SoundSpotlight } from "./SoundSpotlight";
  */
 
 const tts = vi.hoisted(() => ({
-  asked: [] as Array<{ text: string; skip?: boolean; dialect?: string }>,
+  asked: [] as Array<{ text: string; skip?: boolean; dialect?: string; voice?: string }>,
   url: "blob:sound" as string | null,
 }));
 vi.mock("@/hooks/useAzureTTS", () => ({
-  useAzureTTS: (options: { text: string; skip?: boolean; dialect?: string }) => {
+  useAzureTTS: (options: { text: string; skip?: boolean; dialect?: string; voice?: string }) => {
     tts.asked.push(options);
     return { ttsUrl: options.skip ? null : tts.url, isLoading: false, regenerate: vi.fn() };
   },
@@ -44,8 +44,8 @@ afterEach(() => {
 });
 
 const entries: SoundSpotlightEntry[] = [
-  { sound: "ع", example: "عين", explanation: "A constriction deep in the throat." },
-  { sound: "ح", example: "حار", explanation: "Breathy, not the English h." },
+  { sound: "p", example: "pen", explanation: "نفثة هواء خفيفة عند نطق الصوت." },
+  { sound: "v", example: "van", explanation: "اهتزاز في الشفة السفلى مع الأسنان." },
 ];
 
 let cleanup: (() => void) | undefined;
@@ -78,8 +78,8 @@ describe("SoundSpotlight — deciding whether to appear", () => {
   });
 
   it("appears for a row with only a sound", () => {
-    renderSpotlight([{ sound: "ق" }]);
-    expect(screen.getByText("ق")).toBeInTheDocument();
+    renderSpotlight([{ sound: "p" }]);
+    expect(screen.getByText("p")).toBeInTheDocument();
   });
 
   it("drops the blank rows and keeps the rest", () => {
@@ -91,9 +91,9 @@ describe("SoundSpotlight — deciding whether to appear", () => {
 describe("SoundSpotlight — the rows", () => {
   it("shows the sound, the example and the explanation", () => {
     renderSpotlight();
-    expect(screen.getByText("ع")).toBeInTheDocument();
-    expect(screen.getByText("عين")).toBeInTheDocument();
-    expect(screen.getByText("A constriction deep in the throat.")).toBeInTheDocument();
+    expect(screen.getByText("p")).toBeInTheDocument();
+    expect(screen.getByText("pen")).toBeInTheDocument();
+    expect(screen.getByText("نفثة هواء خفيفة عند نطق الصوت.")).toBeInTheDocument();
   });
 
   it("keeps every row the lesson authored", () => {
@@ -101,23 +101,23 @@ describe("SoundSpotlight — the rows", () => {
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
 
-  it("marks the Arabic right-to-left", () => {
+  it("marks the English sound and example left-to-right", () => {
     renderSpotlight();
-    expect(screen.getByText("عين")).toHaveAttribute("dir", "rtl");
-    expect(screen.getByText("ع")).toHaveAttribute("dir", "rtl");
+    expect(screen.getByText("pen")).toHaveAttribute("dir", "ltr");
+    expect(screen.getByText("p")).toHaveAttribute("dir", "ltr");
   });
 
   it("leaves the example out when there is none", () => {
-    renderSpotlight([{ sound: "ق", explanation: "Further back than k." }]);
+    renderSpotlight([{ sound: "p", explanation: "Stronger puff of air than b." }]);
     expect(screen.queryByRole("button", { name: /^شغّل/ })).not.toBeInTheDocument();
   });
 
   it("keeps two rows apart even when they name the same sound", () => {
-    // The key is built from the sound, so a lesson covering ع twice — initial
+    // The key is built from the sound, so a lesson covering p twice — initial
     // and medial, say — would collide without the index.
     renderSpotlight([
-      { sound: "ع", example: "عين" },
-      { sound: "ع", example: "سعيد" },
+      { sound: "p", example: "pen" },
+      { sound: "p", example: "apple" },
     ]);
     expect(screen.getAllByRole("listitem")).toHaveLength(2);
   });
@@ -126,30 +126,32 @@ describe("SoundSpotlight — the rows", () => {
 describe("SoundSpotlight — hearing an example", () => {
   it("offers to play each example", () => {
     renderSpotlight();
-    expect(screen.getByRole("button", { name: "شغّل عين" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "شغّل حار" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "شغّل pen" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "شغّل van" })).toBeInTheDocument();
   });
 
   it("plays the clip that was made for that example", () => {
     renderSpotlight();
-    fireEvent.click(screen.getByRole("button", { name: "شغّل عين" }));
+    fireEvent.click(screen.getByRole("button", { name: "شغّل pen" }));
     expect(play).toHaveBeenCalledWith("blob:sound");
   });
 
-  it("synthesises in the dialect the learner is studying", () => {
-    // ع and ح are pronounced differently across the modules, so a Gulf clip on
-    // an Egyptian lesson would be teaching the wrong sound.
+  it("always synthesises in the English Azure voice regardless of the learner's dialect", () => {
     renderSpotlight(entries, "Egyptian");
-    expect(tts.asked.every((ask) => ask.dialect === "Egyptian")).toBe(true);
+    expect(
+      tts.asked.every(
+        (ask) => ask.dialect === "English" && ask.voice === "en-US-JennyNeural",
+      ),
+    ).toBe(true);
   });
 
   it("asks for nothing when a row has no example", () => {
-    renderSpotlight([{ sound: "ق", explanation: "Further back than k." }]);
+    renderSpotlight([{ sound: "p", explanation: "Stronger puff of air than b." }]);
     expect(tts.asked[0]).toMatchObject({ skip: true });
   });
 
   it("treats a whitespace-only example as no example", () => {
-    renderSpotlight([{ sound: "ق", example: "   " }]);
+    renderSpotlight([{ sound: "p", example: "   " }]);
     expect(tts.asked[0]).toMatchObject({ skip: true });
   });
 
@@ -168,7 +170,7 @@ describe("SoundSpotlight — collapsing", () => {
   it("starts open, because the notes are the point", () => {
     renderSpotlight();
     expect(toggle()).toHaveAttribute("aria-expanded", "true");
-    expect(screen.getByText("عين")).toBeVisible();
+    expect(screen.getByText("pen")).toBeVisible();
   });
 
   it("closes on a tap", () => {
@@ -177,14 +179,14 @@ describe("SoundSpotlight — collapsing", () => {
     renderSpotlight();
     fireEvent.click(toggle());
     expect(toggle()).toHaveAttribute("aria-expanded", "false");
-    expect(screen.getByText("عين")).not.toBeVisible();
+    expect(screen.getByText("pen")).not.toBeVisible();
   });
 
   it("opens again", () => {
     renderSpotlight();
     fireEvent.click(toggle());
     fireEvent.click(toggle());
-    expect(screen.getByText("عين")).toBeVisible();
+    expect(screen.getByText("pen")).toBeVisible();
   });
 
   it("turns the chevron over when open", () => {
@@ -202,14 +204,14 @@ describe("SoundSpotlight — collapsing", () => {
     // two-sound lesson.
     renderSpotlight();
     fireEvent.click(screen.getAllByRole("button", { name: /^شغّل/ })[0]);
-    expect(lastAskFor("عين")?.skip).toBe(false);
+    expect(lastAskFor("pen")?.skip).toBe(false);
 
     fireEvent.click(toggle());
     fireEvent.click(toggle());
 
     // Still armed, so the row never went back to asking for nothing — which is
     // what a remount would have done.
-    expect(lastAskFor("عين")?.skip).toBe(false);
+    expect(lastAskFor("pen")?.skip).toBe(false);
   });
 
   it("requests no clip before anything is tapped", () => {

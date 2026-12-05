@@ -109,7 +109,7 @@ const MemeAnalyzer = () => {
 
   const handleSaveToMyWords = useCallback(async (word: VocabItem) => {
     if (!isAuthenticated || !user) {
-      toast.error("سجّل دخولك عشان تحفظ الكلمات");
+      toast.error("سجّل دخولك لتحفظ الكلمات");
       return;
     }
 
@@ -169,7 +169,7 @@ const MemeAnalyzer = () => {
         sentence_audio_url: sentenceAudioUrl,
       });
       setSavedWords((prev) => new Set(prev).add(wordKey(word)));
-      toast.success("حفظناها في كلماتي!", { description: word.english });
+      toast.success("حُفظت في كلماتي!", { description: word.english });
     } catch {
       toast.error("تعذّر حفظ الكلمة");
     }
@@ -243,16 +243,16 @@ const MemeAnalyzer = () => {
       const hasExplanation = analysisResult.memeExplanation?.casual || analysisResult.memeExplanation?.cultural;
       const hasLines = (analysisResult.onScreenText?.lines?.length ?? 0) > 0;
       if (!hasExplanation && !hasLines) {
-        throw new Error("ما قدرنا نطلع أي نص إنجليزي من الميم. جرّب صورة أوضح.");
+        throw new Error("تعذّر استخراج أي نص إنجليزي من الميم. جرّب صورة أوضح.");
       }
 
       setResult(analysisResult);
       setProgress(100);
-      toast.success("حلّلنا الميم! 🎉");
+      toast.success("اكتمل تحليل الميم! 🎉");
     } catch (err) {
       console.error("Meme analysis error:", err);
       toast.error("فشل التحليل", {
-        description: err instanceof Error ? err.message : "صار خطأ غير متوقع",
+        description: err instanceof Error ? err.message : "حدث خطأ غير متوقع",
       });
     } finally {
       clearInterval(progressInterval);
@@ -282,7 +282,7 @@ const MemeAnalyzer = () => {
           <InfoHint {...PAGE_HINTS["meme"]} size="md" />
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          ارفع ميم إنجليزي ونفكّكه لك كلمة كلمة
+          ارفع ميماً إنجليزياً وسنفكّكه لك كلمة كلمة
         </p>
       </div>
 
@@ -399,7 +399,7 @@ const MemeAnalyzer = () => {
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Laugh className="h-5 w-5 text-primary" />
-                  وش الطريف فيه
+                  ما الطريف فيه
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
@@ -543,7 +543,7 @@ const MemeAnalyzer = () => {
           {/* Analyze another */}
           <Button variant="outline" onClick={clearFile} className="w-full gap-2">
             <Upload className="h-4 w-4" />
-            حلّل ميم ثاني
+            حلّل ميماً آخر
           </Button>
         </div>
       )}

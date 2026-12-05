@@ -1,0 +1,190 @@
+name: Deploy
+
+# Ships main once CI has passed on it: new database migrations to the
+# Supabase project first, then the site to Cloudflare Pages (project
+# `ingleezy`, https://ingleezy.pages.dev) and the edge functions to the same
+# Supabase project. If the migrations fail, neither the site nor the functions
+# ship, so live code never runs ahead of the schema it needs. Only a green CI run on main triggers it, so a red merge
+# never reaches users.
+#
+# Repository secrets (Settings → Secrets and variables → Actions):
+#   CLOUDFLARE_API_TOKEN   token with Account → Cloudflare Pages → Edit
+#   CLOUDFLARE_ACCOUNT_ID  the account that owns the `ingleezy` Pages project
+#   SUPABASE_ACCESS_TOKEN  personal access token from supabase.com/dashboard/account/tokens
+# Repository variables (same page, Variables tab; all public values):
+#   VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, VITE_SUPABASE_PROJECT_ID,
+#   VITE_PUBLIC_SITE_URL
+#
+# A job whose secret is not set yet skips with a notice instead of failing, so
+# merging this before the secrets exist leaves main green.
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Redeploys everything by hand from the Actions tab.
+  workflow_dispatch:
+
+# One deploy at a time, in order; never cancel one halfway through.
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  database:
+    name: Migrations → Supabase
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ vars.VITE_SUPABASE_PROJECT_ID }}
+      # The only project this workflow may push migrations to: Ingleezy's own.
+      # A token that can also reach Hikaya or Maktaba must never migrate them.
+      INGLEEZY_REF: rawkvbehwsigjbjdqrhj
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+
+      # Main takes squash merges, so HEAD~1..HEAD is exactly what merged.
+      - name: Decide
+        id: gate
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$PROJECT_REF" ]; then
+            echo "::notice::SUPABASE_ACCESS_TOKEN or the VITE_SUPABASE_PROJECT_ID variable not set; skipping migrations."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ "$PROJECT_REF" != "$INGLEEZY_REF" ]; then
+            echo "::error::VITE_SUPABASE_PROJECT_ID is '$PROJECT_REF', not Ingleezy's project ($INGLEEZY_REF). Refusing to push migrations."
+            exit 1
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || \
+               ! git diff --quiet HEAD~1 HEAD -- supabase/migrations; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No changes under supabase/migrations; nothing to apply."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: supabase/setup-cli@v1
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          version: latest
+
+      - name: Link
+        if: steps.gate.outputs.ready == 'true'
+        run: supabase link --project-ref "$INGLEEZY_REF"
+
+      # Logged first so a failed run shows exactly what it tried to apply. No
+      # --include-all: a migration dated before the newest applied one fails
+      # here on purpose, for a person to look at.
+      - name: Dry run
+        if: steps.gate.outputs.ready == 'true'
+        run: supabase db push --linked --dry-run
+
+      - name: Apply
+        if: steps.gate.outputs.ready == 'true'
+        run: supabase db push --linked --yes
+
+  site:
+    name: Site → Cloudflare Pages
+    needs: database
+    # Runs when the migrations applied or had nothing to do; never after they fail.
+    if: >-
+      !cancelled() && needs.database.result != 'failure' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - name: Check secrets
+        id: gate
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::notice::CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID not set; skipping the site deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - uses: actions/setup-node@v4
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+        if: steps.gate.outputs.ready == 'true'
+
+      - name: Build
+        if: steps.gate.outputs.ready == 'true'
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+          VITE_SUPABASE_PROJECT_ID: ${{ vars.VITE_SUPABASE_PROJECT_ID }}
+          VITE_PUBLIC_SITE_URL: ${{ vars.VITE_PUBLIC_SITE_URL }}
+
+      - name: Deploy
+        if: steps.gate.outputs.ready == 'true'
+        run: npx --yes wrangler@4 pages deploy dist --project-name ingleezy --branch main --commit-dirty=true
+
+  functions:
+    name: Edge functions → Supabase
+    needs: database
+    if: >-
+      !cancelled() && needs.database.result != 'failure' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: ${{ vars.VITE_SUPABASE_PROJECT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 2
+
+      # Main takes squash merges, so HEAD~1..HEAD is exactly what merged. A
+      # merge that leaves the functions alone skips the ~93-function deploy.
+      - name: Decide
+        id: gate
+        run: |
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$PROJECT_REF" ]; then
+            echo "::notice::SUPABASE_ACCESS_TOKEN or the VITE_SUPABASE_PROJECT_ID variable not set; skipping the functions deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif [ "${{ github.event_name }}" = "workflow_dispatch" ] || \
+               ! git diff --quiet HEAD~1 HEAD -- supabase/functions supabase/config.toml; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::No changes under supabase/functions; nothing to deploy."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: supabase/setup-cli@v1
+        if: steps.gate.outputs.ready == 'true'
+        with:
+          version: latest
+
+      # Uses supabase/config.toml's verify_jwt settings, same as a local deploy.
+      - name: Deploy
+        if: steps.gate.outputs.ready == 'true'
+        run: supabase functions deploy --remote="$PROJECT_REF" --yes

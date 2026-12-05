@@ -114,7 +114,7 @@ test.describe("Ask AI panel", () => {
 
     // The per-line chip and the floating button read the same on screen; the
     // chip's longer accessible name is what separates them.
-    await page.getByRole("button", { name: "اسأل الذكاء عن هذي الجملة" }).first().click();
+    await page.getByRole("button", { name: "اسأل الذكاء عن هذه الجملة" }).first().click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
     // The card names the sentence, and the passage is still readable above it.

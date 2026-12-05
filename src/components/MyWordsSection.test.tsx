@@ -327,7 +327,7 @@ describe("MyWordsSection — deleting a word", () => {
     await heading();
 
     fireEvent.click(deleteButtons()[0]);
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("انحذفت الكلمة"));
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith("حُذفت الكلمة"));
   });
 
   it("takes the row off the list", async () => {

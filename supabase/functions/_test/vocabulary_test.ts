@@ -440,8 +440,8 @@ Deno.test("generate-mnemonic anchors on the pronunciation when it has one", asyn
   );
 
   const i = calls.findIndex((u) => u.includes("ai.gateway"));
-  // The technique is sound-alike, so the transliteration is the useful input —
-  // the Arabic script tells an English speaker nothing about how it sounds.
+  // The technique is sound-alike, so the pronunciation hint helps anchor
+  // how the English target sounds.
   assertStringIncludes(bodies[i] ?? "", "kitaab");
   assertStringIncludes(bodies[i] ?? "", "Anchor on the SOUND");
 });
@@ -465,7 +465,7 @@ Deno.test("generate-mnemonic says whether it is a word or a phrase", async () =>
   );
 
   const i = calls.findIndex((u) => u.includes("ai.gateway"));
-  assertStringIncludes(bodies[i] ?? "", "Arabic phrase:");
+  assertStringIncludes(bodies[i] ?? "", "English phrase:");
 });
 
 Deno.test("generate-mnemonic refuses a request missing either half", async () => {

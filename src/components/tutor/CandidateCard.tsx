@@ -120,7 +120,7 @@ export function CandidateCard({ candidate, audioUrl, onUpdate, onApprove, onReje
             value={candidate.word_english}
             onChange={(e) => onUpdate(candidate.id, { word_english: e.target.value })}
             className="text-sm text-muted-foreground"
-            placeholder="المعنى بالعربي"
+            placeholder="المعنى بالعربية"
             disabled={isDecided}
           />
         </div>
@@ -182,7 +182,7 @@ export function CandidateCard({ candidate, audioUrl, onUpdate, onApprove, onReje
             disabled={isDecided}
           />
           {!suggestImage && candidate.image_enabled && (
-            <span className="text-xs text-accent">كلمة مجرّدة — الصورة قد ما تفيد</span>
+            <span className="text-xs text-accent">كلمة مجرّدة، وقد لا تفيد الصورة</span>
           )}
         </div>
 

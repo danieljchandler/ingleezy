@@ -37,6 +37,8 @@ export const GRAMMAR_CATEGORY_IDS = [
   // safe (a fresh rung); renaming one is what orphans recorded mastery.
   "articles",
   "prepositions",
+  "present-perfect",
+  "phrasal-verbs",
 ] as const;
 
 export type GrammarCategoryId = (typeof GRAMMAR_CATEGORY_IDS)[number];
@@ -96,6 +98,21 @@ export const CATEGORY_KEYWORDS: { id: GrammarCategoryId; keywords: string[] }[] 
       "sentence structure", "word order", "syntax",
       "nominal sentence", "verbal sentence", "clause",
       "بنية الجملة", "ترتيب",
+    ],
+  },
+  {
+    id: "present-perfect",
+    keywords: [
+      "present perfect", "past participle", "since vs for",
+      "already and yet", "ever and never",
+      "مضارع تام", "المضارع التام",
+    ],
+  },
+  {
+    id: "phrasal-verbs",
+    keywords: [
+      "phrasal verb", "phrasal verbs", "verb particle", "separable verb",
+      "فعل مركب", "أفعال مركبة", "افعال مركبة",
     ],
   },
   {

@@ -32,12 +32,12 @@ type ContextKind = PageAiContext["kind"] | "sentence";
 const KIND_META: Record<ContextKind, { icon: typeof Quote; label: string }> = {
   sentence: { icon: Quote, label: "جملة" },
   video: { icon: Clapperboard, label: "في هذا المقطع" },
-  story: { icon: BookOpen, label: "في هذي القصة" },
+  story: { icon: BookOpen, label: "في هذه القصة" },
   passage: { icon: FileText, label: "في هذا النص" },
   drill: { icon: Dumbbell, label: "في هذا التمرين" },
-  word: { icon: Languages, label: "هذي الكلمة" },
-  phrase: { icon: Sparkles, label: "هذي العبارة" },
-  page: { icon: LayoutGrid, label: "في هذي الصفحة" },
+  word: { icon: Languages, label: "هذه الكلمة" },
+  phrase: { icon: Sparkles, label: "هذه العبارة" },
+  page: { icon: LayoutGrid, label: "في هذه الصفحة" },
 };
 
 interface AskAiContextCardProps {
@@ -98,7 +98,7 @@ export function AskAiContextCard({ seed, payload, pageKind, onClearSeed }: AskAi
             <CollapsibleTrigger asChild>
               <button
                 type="button"
-                aria-label={open ? "أخفِ السياق" : "ورّني السياق"}
+                aria-label={open ? "أخفِ السياق" : "أظهر السياق"}
                 className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
               >
                 <ChevronDown

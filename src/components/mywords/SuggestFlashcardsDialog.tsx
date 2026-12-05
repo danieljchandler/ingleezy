@@ -65,7 +65,7 @@ export const SuggestFlashcardsDialog = ({ open, onOpenChange }: Props) => {
       if (error) throw error;
       const cards = (data?.flashcards || []) as Suggestion[];
       if (cards.length === 0) {
-        toast.error("ما رجعت اقتراحات جديدة. جرّب موضوعاً ثانياً.");
+        toast.error("لم تصل اقتراحات جديدة. جرّب موضوعاً آخر.");
       } else {
         setSuggestions(cards);
         setSelected(new Set(cards.map((_, i) => i)));
@@ -128,13 +128,13 @@ export const SuggestFlashcardsDialog = ({ open, onOpenChange }: Props) => {
             بطاقات يقترحها الذكاء
           </DialogTitle>
           <DialogDescription>
-            اكتب موضوعاً والذكاء يقترح ١٠ كلمات إنجليزية ما عندك منها.
+            اكتب موضوعاً وسيقترح الذكاء ١٠ كلمات إنجليزية ليست لديك.
           </DialogDescription>
         </DialogHeader>
 
         <div className="space-y-3">
           <Textarea
-            placeholder="مثلاً: تطلب أكل في مطعم، أفراد العائلة، الطقس، عبارات اجتماعات العمل…"
+            placeholder="مثلاً: طلب الطعام في مطعم، أفراد العائلة، الطقس، عبارات اجتماعات العمل…"
             value={topic}
             onChange={(e) => setTopic(e.target.value)}
             rows={2}
@@ -142,7 +142,7 @@ export const SuggestFlashcardsDialog = ({ open, onOpenChange }: Props) => {
           />
           <Button onClick={handleGenerate} disabled={loading || !topic.trim()} className="w-full gap-2">
             {loading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Sparkles className="h-4 w-4" />}
-            {loading ? "نولّد…" : "ولّد اقتراحات"}
+            {loading ? "جارٍ التوليد…" : "ولّد اقتراحات"}
           </Button>
         </div>
 

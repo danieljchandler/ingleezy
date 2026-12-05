@@ -1,6 +1,15 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { isServiceRoleCall, requireContentManager } from "../_shared/requireRole.ts";
+import { enforceDailyCap } from "../_shared/usageCap.ts";
+import {
+  InputTooLargeError,
+  boundedArray,
+  boundedText,
+  clampText,
+  inputTooLargeResponse,
+} from "../_shared/inputLimits.ts";
 import {
   arbitrateDispute,
   jaccard,
@@ -1616,23 +1625,7 @@ serve(async (req) => {
   }
 
   // Allow internal service-role calls (e.g. from process-approved-video).
-  // Detect by exact env match OR by inspecting the JWT payload for a
-  // service role / missing sub claim — robust to env-var drift across functions.
-  const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
-  const bearer = authHeader.slice('Bearer '.length).trim();
-  let isInternalServiceCall = !!(serviceRoleKey && bearer === serviceRoleKey);
-  if (!isInternalServiceCall) {
-    try {
-      const parts = bearer.split('.');
-      if (parts.length === 3) {
-        const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
-        // Service-role / anon JWTs have role but no user sub
-        if (payload && (payload.role === 'service_role' || !payload.sub)) {
-          isInternalServiceCall = true;
-        }
-      }
-    } catch { /* not a JWT we can parse — fall through to user auth */ }
-  }
+  const isInternalServiceCall = await isServiceRoleCall(req);
 
   try {
     if (!isInternalServiceCall) {
@@ -1647,8 +1640,32 @@ serve(async (req) => {
           status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         });
       }
+
+      // One request here is roughly ten model calls, so it is counted like the
+      // other expensive features. Free accounts get a few runs a day; paid
+      // tiers get room for a study session. Admins bypass inside the cap.
+      const cap = await enforceDailyCap(req, 'analyze-gulf-arabic', 5, corsHeaders, {
+        standard: 15,
+        allin: 40,
+      });
+      if (cap.limited) return cap.response;
     }
     const body = await req.json();
+    if (!isInternalServiceCall) {
+      // The pipeline (service role) is trusted with whole-video transcripts; a
+      // learner's paste is bounded. 60k characters is well over an hour of speech.
+      try {
+        for (const f of ['transcript', 'munsitTranscript', 'fanarTranscript', 'sonioxTranscript', 'azureTranscript', 'scribeTranscript', 'cohereTranscript', 'sonioxTranslation']) {
+          boundedText(body?.[f], f, 60000);
+        }
+        boundedText(body?.phrase, 'phrase', 300);
+        boundedText(body?.originalUrl, 'originalUrl', 2048);
+        boundedArray(body?.onScreenTextSegments, 'onScreenTextSegments', 2000);
+      } catch (e) {
+        if (e instanceof InputTooLargeError) return inputTooLargeResponse(e, corsHeaders);
+        throw e;
+      }
+    }
     const { transcript, munsitTranscript, fanarTranscript, sonioxTranscript, azureTranscript, scribeTranscript, cohereTranscript, sonioxTranslation, visualContext, originalUrl, videoId: pipelineVideoId, dialectModule, isMeme, onScreenTextSegments } = body;
     DIALECT_MODULE = (dialectModule === 'Egyptian' || dialectModule === 'Yemeni') ? dialectModule : 'Gulf';
     console.log('Dialect module for this request:', DIALECT_MODULE);
@@ -1666,7 +1683,7 @@ serve(async (req) => {
       console.log('Phrase translation:', body.phrase);
       const resp = await callAI({
         systemPrompt: 'You are a Gulf Arabic translator. Translate the given Arabic word or phrase to English. Return ONLY the English translation — 1 to 5 words, no punctuation, no explanation.',
-        userContent: body.phrase,
+        userContent: clampText(body.phrase, 300),
         apiKey: OPENROUTER_API_KEY,
         maxTokens: 30,
       });
@@ -2572,8 +2589,12 @@ serve(async (req) => {
         partial ? '(partial)' : ''
       );
 
-      // Store result in cache for future use (fire and forget)
-      if (originalUrl) {
+      // Store result in cache for future use (fire and forget). The cache is
+      // shared by every learner and written under the service role, so only the
+      // pipeline or a content manager may fill it; a learner's own analysis is
+      // returned to them but never published to the catalogue.
+      const mayWriteSharedCache = isInternalServiceCall || !(await requireContentManager(req, corsHeaders)).denied;
+      if (originalUrl && mayWriteSharedCache) {
         try {
           const parsedUrl = new URL(originalUrl);
           const hostname = parsedUrl.hostname.replace(/^www\./, '').replace(/^m\./, '');

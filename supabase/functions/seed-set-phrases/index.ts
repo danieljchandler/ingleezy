@@ -25,6 +25,10 @@ const DIALECT_RULES: Record<string, string> = {
 
 async function generatePhrases(dialect: string, occasionName: string): Promise<any[]> {
   const ai = chatTarget(MODEL_IDS.GEMINI_FAST);
+  const isPhrasalVerbs = /phrasal/i.test(occasionName);
+  const occasionGuidance = isPhrasalVerbs
+    ? `\n- PHRASAL VERBS FOCUS: Every phrase_english MUST teach a high-frequency conversational English phrasal verb (e.g. turn on/off, look up, look for, give up, pick up, put off, run out of, figure out, hang out, show up) inside a natural everyday sentence. Where the phrasal verb is separable with a pronoun object (e.g. "turn it on", "pick me up"), include natural pronoun placement and explain the verb + particle meaning shift in cultural_note.`
+    : "";
   const sys = `You curate ENGLISH situational-phrase libraries for Arabic-speaking English learners.
 ${DIALECT_RULES[dialect] ?? DIALECT_RULES.Gulf}
 Rules:
@@ -35,7 +39,7 @@ Rules:
 - phrase_phonetic_ar / reply_phonetic_ar: the ENGLISH pronounced in Arabic letters (e.g. "ثانك يو" for "thank you"), readable aloud immediately.
 - scenario_english: a 1-sentence scenario in the learner's dialect Arabic describing when someone says the phrase (the column name is historical).
 - For BOTH the phrase and its reply, also provide a "literal" word-for-word ARABIC gloss (phrase_literal, reply_literal) that preserves the ENGLISH word order. It may sound stiff — it shows learners how the English is built.
-- cultural_note: a short usage note in the learner's dialect Arabic, only when register or culture matters.`;
+- cultural_note: a short usage note in the learner's dialect Arabic, only when register or culture matters.${occasionGuidance}`;
 
   const resp = await fetch(ai.url, {
     method: "POST",

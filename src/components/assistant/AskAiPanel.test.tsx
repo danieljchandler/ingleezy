@@ -135,7 +135,7 @@ describe("AskAiPanel", () => {
   it("offers suggested prompts before the first message", async () => {
     render();
     await open();
-    expect(screen.getByText("وش اللي قدامي؟")).toBeInTheDocument();
+    expect(screen.getByText("ما الذي أمامي؟")).toBeInTheDocument();
   });
 
   it("clears the conversation via New chat", async () => {
@@ -151,7 +151,7 @@ describe("AskAiPanel", () => {
     });
 
     expect(screen.queryByText(/Because it is idiomatic\./)).toBeNull();
-    expect(screen.getByText("وش اللي قدامي؟")).toBeInTheDocument();
+    expect(screen.getByText("ما الذي أمامي؟")).toBeInTheDocument();
   });
 
   /**

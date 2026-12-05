@@ -20,9 +20,9 @@ describe("normalisation", () => {
 });
 
 describe("stages", () => {
-  it("mirrors the English Sounds journey's four checkpoint groups of seven", () => {
+  it("mirrors the English Sounds journey's four checkpoint groups", () => {
     expect(SPELLING_STAGES).toHaveLength(4);
-    for (const stage of SPELLING_STAGES) expect(stage.sounds).toHaveLength(7);
+    expect(SPELLING_STAGES.map((s) => s.sounds.length)).toEqual([7, 7, 7, 9]);
     // Between them, every sound, in order.
     const all = SPELLING_STAGES.flatMap((s) => s.sounds.map((snd) => snd.code));
     expect(all).toEqual(ENGLISH_SOUNDS.map((s) => s.code));

@@ -31,6 +31,7 @@
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { boundedText, InputTooLargeError, inputTooLargeResponse } from "../_shared/inputLimits.ts";
 import { munsitModel, munsitFallbackModel } from "../_shared/asrConfig.ts";
 import {
   recordLearnerErrorsForRequest,
@@ -38,7 +39,13 @@ import {
 } from "../_shared/learnerErrors.ts";
 import { contributeLearnerAudio } from "../_shared/learnerAudioContribution.ts";
 import { normalizeDialect } from "../_shared/transcriptDiffCore.ts";
-import { resolveUserId } from "../_shared/usageCap.ts";
+import { enforceAnonymousDailyCap, resolveUserId } from "../_shared/usageCap.ts";
+
+// The longest clip line a learner shadows is a sentence or two. The alignment
+// below is O(tokens x tokens x chars^2), so the reference is bounded before it
+// reaches it, and anonymous callers are allowed here.
+const MAX_REFERENCE_CHARS = 1000;
+const MAX_REFERENCE_TOKENS = 200;
 
 
 const MUNSIT_BASE = "https://api.munsit.com/api/v1";
@@ -259,7 +266,15 @@ serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    const { audioBase64, mimeType, referenceText, dialect, locale } = await req.json();
+    const cap = await enforceAnonymousDailyCap(req, "score-shadow-attempt", 60, corsHeaders);
+    if (cap.limited) return cap.response;
+
+    const reqBody = await req.json();
+    const { audioBase64, mimeType, dialect, locale } = reqBody;
+    const referenceText = boundedText(reqBody?.referenceText, "referenceText", MAX_REFERENCE_CHARS);
+    if (referenceText.split(/\s+/).filter(Boolean).length > MAX_REFERENCE_TOKENS) {
+      throw new InputTooLargeError("referenceText", MAX_REFERENCE_TOKENS);
+    }
     if (!audioBase64 || !referenceText) {
       return new Response(JSON.stringify({ error: "audioBase64 and referenceText are required" }), {
         status: 400,
@@ -342,6 +357,7 @@ serve(async (req) => {
       { headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   } catch (err) {
+    if (err instanceof InputTooLargeError) return inputTooLargeResponse(err, corsHeaders);
     const msg = err instanceof Error ? err.message : String(err);
     console.error("score-shadow-attempt error:", msg);
     return new Response(JSON.stringify({ error: msg }), {

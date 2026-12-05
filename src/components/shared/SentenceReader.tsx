@@ -117,7 +117,7 @@ export const SentenceReader = ({
                   ) : (
                     <ChevronDown className="h-3 w-3" />
                   )}
-                  {isOpen ? "أخفِ الترجمة" : "ورّني الترجمة"}
+                  {isOpen ? "أخفِ الترجمة" : "أظهر الترجمة"}
                 </button>
               ) : <span />}
               {/*

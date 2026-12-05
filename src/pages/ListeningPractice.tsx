@@ -488,7 +488,7 @@ const ListeningPractice = () => {
             <Input
               value={answer}
               onChange={(e) => setAnswer(e.target.value)}
-              placeholder="اكتب اللي سمعته بالإنجليزي…"
+              placeholder="اكتب ما سمعته بالإنجليزية…"
               className="font-english text-2xl text-center h-16"
               disabled={showResult}
             />

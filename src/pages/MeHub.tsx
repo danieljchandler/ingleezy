@@ -1,9 +1,9 @@
 import { Link } from "react-router-dom";
 import {
-  BookOpen, Languages, FileText, Heart, BarChart3, Trophy, Users, User, Settings,
-  CreditCard, GraduationCap, Newspaper, Compass, MessageCircleQuestion, Laugh,
-  Twitter, Mic, BookOpenText, MessagesSquare,
-  SpellCheck, Target, TriangleAlert, Headset, type LucideIcon,
+  BookOpen, Languages, Heart, BarChart3, Trophy, Users, Settings,
+  CreditCard, GraduationCap, Newspaper, MessageCircleQuestion, Laugh,
+  Twitter, BookOpenText, MessagesSquare, Gamepad2,
+  SpellCheck, TriangleAlert, type LucideIcon,
 } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { AppShell } from "@/components/layout/AppShell";
@@ -44,26 +44,26 @@ interface Item {
   show?: boolean;
 }
 
-/** Your own material. The only entries that are yours rather than the app's. */
+/** Your own material. The only entries that are yours rather than the app's.
+ *  D3: `/my-transcriptions` is hidden until an English transcription pipeline exists. */
 const library = (signedIn: boolean): Item[] => [
   { label: "كلماتي", icon: BookOpen, to: "/my-words", show: signedIn },
   { label: "ترجمات محفوظة", icon: Languages, to: "/translate/saved", show: signedIn },
-  { label: "نصوصي المفرّغة", icon: FileText, to: "/my-transcriptions", show: signedIn },
   { label: "فيديوهات أعجبتني", icon: Heart, to: "/liked-videos", show: signedIn },
 ];
 
 /** Tools and content, one grid. The old split between them was a distinction
- *  the learner never had to make: both are things you go and do. */
+ *  the learner never had to make: both are things you go and do.
+ *  Translate, How do I say and Culture Guide are one tile now: they are the
+ *  modes of the Ask page, which carries all three addresses as its tabs.
+ *  D3: `/transcribe` is hidden until an English version exists. */
 const tools = (signedIn: boolean): Item[] => [
-  { label: "ترجم", icon: Languages, to: "/translate" },
-  { label: "فرّغ صوتاً", icon: Mic, to: "/transcribe" },
+  { label: "اسأل", icon: MessageCircleQuestion, to: "/ask" },
   { label: "ارفع درساً", icon: GraduationCap, to: "/tutor-upload", show: signedIn },
-  { label: "كيف أقول؟", icon: MessageCircleQuestion, to: "/how-do-i-say" },
   { label: "قصص", icon: BookOpenText, to: "/stories" },
   { label: "أخبار السوق", icon: Newspaper, to: "/souq-news" },
   { label: "محلل الميمز", icon: Laugh, to: "/meme" },
   { label: "منشور X", icon: Twitter, to: "/learn-from-x" },
-  { label: "ماذا أفعل؟", icon: Compass, to: "/culture-guide" },
 ];
 
 /**
@@ -76,23 +76,27 @@ const tools = (signedIn: boolean): Item[] => [
  *
  * "Your day" used to lead this list. Today is the front door and a dock tab
  * now, so a second door here would only be a duplicate.
+ *
+ * D3: `/native-feedback` is hidden until English native reviewers exist.
  */
-const practice = (signedIn: boolean): Item[] => [
+const practice = (): Item[] => [
   { label: "محادثة", icon: MessagesSquare, to: "/conversation" },
   { label: "قواعد", icon: SpellCheck, to: "/grammar" },
-  { label: "تحدّي اليوم", icon: Target, to: "/daily-challenge" },
-  { label: "أخطاؤك", icon: TriangleAlert, to: "/mistakes", show: signedIn },
-  { label: "تصحيح من متحدث", icon: Headset, to: "/native-feedback", show: signedIn },
+  // The games, the battles and the daily challenge are the tabs of one page.
+  { label: "العب", icon: Gamepad2, to: "/play" },
 ];
 
+/** Where you are. The passport, the charts and the mistakes are the tabs of
+ *  the Progress page; the mistakes keep a tile of their own because they are
+ *  the one entry here that is something to do, not something to read. */
 const progress = (signedIn: boolean): Item[] => [
-  { label: "إحصاءاتك", icon: BarChart3, to: "/analytics", show: signedIn },
+  { label: "تقدّمك", icon: BarChart3, to: "/progress", show: signedIn },
+  { label: "أخطاؤك", icon: TriangleAlert, to: "/mistakes", show: signedIn },
   { label: "لوحة الصدارة", icon: Trophy, to: "/leaderboard" },
   { label: "الأصدقاء", icon: Users, to: "/friends", show: signedIn },
 ];
 
 const account = (signedIn: boolean, admin: boolean): Item[] => [
-  { label: "الملف الشخصي", icon: User, to: "/profile", show: signedIn },
   { label: "الإعدادات", icon: Settings, to: "/settings", show: signedIn },
   { label: "الأسعار والباقات", icon: CreditCard, to: "/pricing" },
   { label: "الإدارة", icon: GraduationCap, to: "/admin", show: admin },
@@ -147,7 +151,7 @@ const MeHub = () => {
           today once it is kept, firoza for the rest. */}
       <section aria-labelledby="me-week" className="mb-3 rounded-[28px] bg-card p-[18px] shadow-card">
         <span className="inline-block rounded-full bg-tint-sage px-2.5 py-0.5 text-xs font-semibold leading-[18px] text-success-ink">
-          هالأسبوع
+          هذا الأسبوع
         </span>
         <p id="me-week" className="mt-1 font-display text-[56px] leading-[66px] tabular-nums">
           {activeDays}
@@ -213,7 +217,7 @@ const MeHub = () => {
       </Section>
 
       <Section title="تدرّب">
-        <Grid items={visible(practice(isAuthenticated))} />
+        <Grid items={visible(practice())} />
       </Section>
 
       <Section title="أدواتك">

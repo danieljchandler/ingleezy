@@ -23,7 +23,9 @@ test.describe("the Talk tab", () => {
 
   test("lists the speaking tools", async ({ page }) => {
     for (const [name, path] of [
-      [/كيف أقول…؟/, /\/how-do-i-say$/],
+      // Step 8: the row that opened How do I say opens the Ask page, which
+      // sends Arabic there.
+      [/^اسأل/, /\/ask$/],
       [/^النطق/, /\/pronunciation$/],
     ] as const) {
       await page.goto("/talk");

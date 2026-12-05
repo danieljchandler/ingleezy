@@ -48,7 +48,7 @@ describe("the way in", () => {
 
     // It hangs off every sentence in the app, so the default has to disappear
     // into the line rather than compete with it.
-    expect(screen.getByRole("button", { name: "اسأل الذكاء عن هذي الجملة" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "اسأل الذكاء عن هذه الجملة" })).toBeInTheDocument();
     expect(screen.getByTestId("probe")).toHaveTextContent("closed");
   });
 
@@ -72,7 +72,7 @@ describe("opening the assistant", () => {
   it("passes the sentence without an English gloss when none exists", () => {
     render({ english: undefined });
 
-    fireEvent.click(screen.getByRole("button", { name: "اسأل الذكاء عن هذي الجملة" }));
+    fireEvent.click(screen.getByRole("button", { name: "اسأل الذكاء عن هذه الجملة" }));
 
     expect(screen.getByTestId("probe")).toHaveTextContent("open|chat|شفيك اليوم؟~");
   });

@@ -2,43 +2,58 @@
 <!-- Arabic-first: the app chrome speaks the learner's language and lays out
      right-to-left. English CONTENT blocks opt back out via .font-english
      (direction:ltr + bidi isolation) and per-element dir attributes. -->
-<html lang="ar" dir="rtl">
+<!-- class="dark": dark is the default theme. The script below corrects it for
+     a stored light or "system" choice before first paint; src/lib/theme.ts
+     owns the logic and re-applies it once the app loads. -->
+<html lang="ar" dir="rtl" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <meta name="theme-color" content="#FAF9F5" />
-    <meta name="theme-color" content="#0E181B" media="(prefers-color-scheme: dark)" />
+    <meta name="theme-color" content="#161616" />
+    <script>
+      // Pre-paint theme: mirrors resolvedTheme() in src/lib/theme.ts, so a light
+      // choice never flashes graphite while the bundle loads.
+      (function () {
+        try {
+          var p = localStorage.getItem("ingleezy:theme");
+          var light = p === "light" ||
+            (p === "system" && !window.matchMedia("(prefers-color-scheme: dark)").matches);
+          if (light) {
+            document.documentElement.classList.remove("dark");
+            document.querySelector('meta[name="theme-color"]').setAttribute("content", "#F2F2F2");
+          }
+        } catch (e) { /* storage blocked: stay on the dark default */ }
+      })();
+    </script>
     <meta name="apple-mobile-web-app-capable" content="yes" />
-    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black" />
 
-    <title>Ingleezy — اتعلم إنجليزي حقيقي</title>
-    <meta name="description" content="اتعلم الإنجليزي اللي الناس بتتكلمه فعلاً — فيديوهات حقيقية، بطاقات ذكية، وتصحيح نطق بالذكاء الاصطناعي، مصمم خصيصاً للناطقين بالعربية." />
+    <title>Ingleezy — تعلّم الإنجليزية الحقيقية</title>
+    <meta name="description" content="تعلّم الإنجليزية التي يتحدّثها الناس فعلاً — فيديوهات حقيقية، بطاقات ذكية، وتصحيح نطق بالذكاء الاصطناعي، مصمّم خصيصاً للناطقين بالعربية." />
     <meta name="author" content="Ingleezy" />
 
     <meta property="og:title" content="Ingleezy — English for Arabic speakers" />
-    <meta property="og:description" content="اتعلم إنجليزي حقيقي من فيديوهات حقيقية — مع شرح بلهجتك وبالفصحى. مصمم للناطقين بالعربية." />
+    <meta property="og:description" content="تعلّم الإنجليزية الحقيقية من فيديوهات واقعية — مع شرح بلهجتك وبالفصحى. مصمّم للناطقين بالعربية." />
     <meta property="og:type" content="website" />
     <!-- Made absolute at build time from VITE_PUBLIC_SITE_URL (vite.config.ts);
          most link-preview crawlers ignore a relative image URL. -->
     <meta property="og:image" content="/og-image.jpg" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Ingleezy — إنجليزي محكي حقيقي، كلمة كلمة." />
+    <meta property="og:image:alt" content="Ingleezy — الإنجليزية المحكية الحقيقية، كلمة بكلمة." />
     <meta property="og:site_name" content="Ingleezy" />
 
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:title" content="Ingleezy — English for Arabic speakers" />
-    <meta name="twitter:description" content="اتعلم إنجليزي حقيقي من فيديوهات حقيقية — مصمم للناطقين بالعربية." />
+    <meta name="twitter:description" content="تعلّم الإنجليزية الحقيقية من فيديوهات واقعية — مصمّم للناطقين بالعربية." />
     <meta name="twitter:image" content="/og-image.jpg" />
 
-    <!-- The four font files every first screen draws with: the interface face
-         (Latin), the Arabic interface face at regular and semibold, and the
-         Arabic headline serif. Preloaded so text does not render in a fallback
-         and then jump. The rest load on demand by unicode-range (src/fonts.css). -->
-    <link rel="preload" href="/fonts/v1/funnel-sans-300-800-latin.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/v1/ibm-plex-sans-arabic-400-arabic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/v1/ibm-plex-sans-arabic-600-arabic.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/v1/noto-naskh-arabic-400-700-arabic.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- The two font files every first screen draws with: Inter Tight (Latin)
+         and Readex Pro (Arabic), both variable, so one file each covers every
+         weight. Preloaded so text does not render in a fallback and then jump.
+         Latin-ext loads on demand by unicode-range (src/fonts.css). -->
+    <link rel="preload" href="/fonts/v2/inter-tight-400-900-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/v2/readex-pro-160-700-arabic.woff2" as="font" type="font/woff2" crossorigin />
 
     <link rel="icon" type="image/svg+xml" href="/brand/ingleezy-icon.svg" />
     <link rel="icon" type="image/png" href="/favicon.png" />

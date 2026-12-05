@@ -247,14 +247,14 @@ test.describe("word families", () => {
     backend.stubFunction("enrich-word-roots", { ok: true, examined: 2, resolved: 2, skippedFree: 0 });
 
     await page.goto("/my-words");
-    await expect(page.getByRole("button", { name: /دوّر عائلات لـ2/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /ابحث عن عائلات لـ2/ })).toBeVisible();
 
     // Nothing has been spent just by opening the page: this is the only part of
     // the feature that costs credits, and it waits to be asked twice.
     expect(backend.functionCalls.filter((c) => c.name === "enrich-word-roots")).toHaveLength(0);
 
-    await page.getByRole("button", { name: /دوّر عائلات لـ2/ }).click();
-    await page.getByRole("button", { name: "دوّر العائلات" }).click();
+    await page.getByRole("button", { name: /ابحث عن عائلات لـ2/ }).click();
+    await page.getByRole("button", { name: "ابحث عن العائلات" }).click();
 
     await expect
       .poll(() => backend.functionCalls.filter((c) => c.name === "enrich-word-roots").length)

@@ -176,7 +176,7 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
                 <Mic className="h-6 w-6" />
               </button>
             </CountdownRing>
-            <p className="text-xs text-muted-foreground">ردّد الحين</p>
+            <p className="text-xs text-muted-foreground">ردّد الآن</p>
             <div className="w-full max-w-xs">
               <LevelMeter level={recorder.level} />
             </div>

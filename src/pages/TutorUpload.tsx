@@ -188,7 +188,7 @@ const TutorUpload = () => {
           </div>
           <div className="flex items-center justify-center gap-2 text-muted-foreground">
             <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="text-sm">نسوّي البطاقات…</span>
+            <span className="text-sm">جارٍ إنشاء البطاقات…</span>
           </div>
         </div>
       )}
@@ -200,7 +200,7 @@ const TutorUpload = () => {
             <Check className="h-8 w-8 text-primary" />
           </div>
           <div>
-            <h2 className="text-xl font-heading font-bold mb-2">جهزت البطاقات!</h2>
+            <h2 className="text-xl font-heading font-bold mb-2">البطاقات جاهزة!</h2>
             <p className="text-muted-foreground">
               {approvedCount} new word{approvedCount !== 1 ? "s" : ""} added to your vocabulary
             </p>
@@ -213,7 +213,7 @@ const TutorUpload = () => {
             <Button variant="outline" onClick={() => {
               setStep("upload");
             }}>
-              ارفع مقطعاً ثانياً
+              ارفع مقطعاً آخر
             </Button>
           </div>
         </div>

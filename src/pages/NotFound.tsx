@@ -26,10 +26,10 @@ const NotFound = () => {
           <h1
             className="text-2xl font-semibold mb-3 text-foreground"
           >
-            ما لقينا هذي الصفحة
+            لم نجد هذه الصفحة
           </h1>
           <p className="text-muted-foreground mb-6">
-            يمكن الرابط مكسور، أو الصفحة انتقلت. ارجع للرئيسية وابدأ من جديد.
+            ربما الرابط معطّل، أو نُقلت الصفحة. عد إلى الرئيسية وابدأ من جديد.
           </p>
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Button onClick={() => navigate(-1)} variant="outline" className="h-11">

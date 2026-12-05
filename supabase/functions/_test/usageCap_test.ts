@@ -237,3 +237,49 @@ Deno.test("a subscriber with no recorded tier gets the top tier's ladder, not a 
   const body = await response.json();
   assertEquals(body.tier, "allin");
 });
+
+async function callShadow(
+  upstreams: Record<string, () => Response>,
+  headers: Record<string, string> = {},
+): Promise<{ response: Response }> {
+  const fn = await loadFunction("score-shadow-attempt", { upstreams });
+  try {
+    const req = new Request("http://localhost/score-shadow-attempt", {
+      method: "POST",
+      headers: { "content-type": "application/json", ...headers },
+      body: JSON.stringify({ audioBase64: btoa("x"), referenceText: "الجو", mimeType: "audio/wav", locale: "ar-SA" }),
+    });
+    return { response: await fn.handler(req) };
+  } finally {
+    fn.restore();
+  }
+}
+
+Deno.test("clientIpForBucket prefers cf-connecting-ip, then x-real-ip, then the FIRST forwarded hop", async () => {
+  const { clientIpForBucket } = await import("../_shared/usageCap.ts");
+  const req = (h: Record<string, string>) => new Request("https://x.test/", { headers: h });
+
+  assertEquals(
+    clientIpForBucket(req({
+      "cf-connecting-ip": "203.0.113.1",
+      "x-real-ip": "203.0.113.2",
+      "x-forwarded-for": "203.0.113.3, 10.0.0.1",
+    })),
+    "203.0.113.1",
+  );
+  assertEquals(
+    clientIpForBucket(req({ "x-real-ip": "203.0.113.2", "x-forwarded-for": "203.0.113.3, 10.0.0.1" })),
+    "203.0.113.2",
+  );
+  // The last hop is a platform proxy; the first is the client.
+  assertEquals(clientIpForBucket(req({ "x-forwarded-for": "203.0.113.3, 10.0.0.1, 10.0.0.2" })), "203.0.113.3");
+  assertEquals(clientIpForBucket(req({})), "unknown");
+});
+
+Deno.test("an anonymous caller fails CLOSED (503) when the counter errors", async () => {
+  const { response } = await callShadow(
+    backend({ user: null, usageFails: true }),
+    { "x-forwarded-for": "203.0.113.9" },
+  );
+  assertEquals(response.status, 503);
+});

@@ -30,25 +30,27 @@ interface Tool {
 
 const TOOLS: Tool[] = [
   {
-    to: "/how-do-i-say",
-    title: "كيف أقول…؟",
-    body: "اكتب اللي تبي تقوله بلهجتك، ونعطيك الإنجليزي اللي يقولونه فعلاً.",
+    // The Ask page: Arabic in gives the English people actually say (what
+    // this row used to open directly); English in gives a breakdown.
+    to: "/ask",
+    title: "اسأل",
+    body: "اكتب ما تريد قوله بالعربية لتعرف كيف يُقال بالإنجليزية، أو الصق نصاً إنجليزياً لتفهمه.",
     icon: MessageCircleQuestion,
   },
   {
     to: "/pronunciation",
     title: "النطق",
-    body: "سجّل صوتك وشوف وين نطقك صح ووين يحتاج شغل.",
+    body: "سجّل صوتك واعرف أين نطقك صحيح وأين يحتاج إلى تدريب.",
     icon: Mic,
   },
   {
     to: "/sounds",
-    title: "أصوات الإنجليزي",
+    title: "أصوات الإنجليزية",
     // The Latin letters are isolated: bare, they pull the Arabic comma and
     // full stop around them to the wrong side of the line.
     body: (
       <>
-        الأصوات اللي ما فيها العربي، صوت صوت، مثل <bdi dir="ltr">p</bdi> و<bdi dir="ltr">v</bdi>.
+        الأصوات غير الموجودة في العربية، صوتاً صوتاً، مثل <bdi dir="ltr">p</bdi> و<bdi dir="ltr">v</bdi>.
       </>
     ),
     icon: AudioLines,
@@ -56,7 +58,7 @@ const TOOLS: Tool[] = [
   {
     to: "/saved-chats",
     title: "محادثاتك المحفوظة",
-    body: "ارجع لمحادثة سابقة مع المعلّم.",
+    body: "عد إلى محادثة سابقة مع المعلّم.",
     icon: MessagesSquare,
   },
 ];
@@ -80,7 +82,7 @@ const Talk = () => (
           مكالمة مع المعلّم
         </h2>
         <p className="mt-1 text-[15px] leading-6 text-muted-foreground">
-          تكلّم بالإنجليزي عن أي موضوع، وتجيك التصحيحات بلهجتك.
+          تحدّث بالإنجليزية عن أي موضوع، وتصلك التصحيحات بلهجتك.
         </p>
         <Link
           to="/conversation"

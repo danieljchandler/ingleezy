@@ -112,8 +112,8 @@ export function AskAiPanel() {
       {
         onSuccess: (row) => {
           setConversationId(row.id);
-          toast.success(conversationId ? "حدّثنا المحادثة" : "حفظنا المحادثة", {
-            description: "تلقاها في «المحادثات المحفوظة».",
+          toast.success(conversationId ? "حُدّثت المحادثة" : "حُفظت المحادثة", {
+            description: "ستجدها في «المحادثات المحفوظة».",
           });
         },
         onError: () => toast.error("تعذّر حفظ المحادثة"),

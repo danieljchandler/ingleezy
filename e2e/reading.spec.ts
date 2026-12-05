@@ -145,7 +145,7 @@ test.describe("choosing what to read", () => {
   test("passes a scenario the learner described", async ({ page, backend }) => {
     await page.goto("/reading");
     await page.getByText("اقرأ نصاً").click();
-    await page.getByLabel(/اوصف الموقف/).fill("ordering coffee at a café");
+    await page.getByLabel(/صف الموقف/).fill("ordering coffee at a café");
     await page.getByRole("button", { name: /مبتدئ/ }).click();
 
     await expect(page.getByRole("heading", { name: "At the cafe" })).toBeVisible();
@@ -158,7 +158,7 @@ test.describe("choosing what to read", () => {
   test("omits an empty scenario rather than sending a blank string", async ({ page, backend }) => {
     await page.goto("/reading");
     await page.getByText("اقرأ نصاً").click();
-    await page.getByLabel(/اوصف الموقف/).fill("   ");
+    await page.getByLabel(/صف الموقف/).fill("   ");
     await page.getByRole("button", { name: /مبتدئ/ }).click();
 
     await expect(page.getByRole("heading", { name: "At the cafe" })).toBeVisible();
@@ -378,7 +378,7 @@ test.describe("the comprehension quiz", () => {
     await startQuiz(page);
 
     await page.getByRole("button", { name: /to the cafe/i }).click();
-    await page.getByRole("button", { name: /السؤال التالي|شوف النتيجة/ }).click();
+    await page.getByRole("button", { name: /السؤال التالي|اعرض النتيجة/ }).click();
 
     await expect(page.getByText("What did they order?")).toBeVisible();
   });
@@ -408,9 +408,9 @@ test.describe("the comprehension quiz", () => {
     expect(await completedToday(page)).not.toContain("reading");
 
     await page.getByRole("button", { name: /to the cafe/i }).click();
-    await page.getByRole("button", { name: /السؤال التالي|شوف النتيجة/ }).click();
+    await page.getByRole("button", { name: /السؤال التالي|اعرض النتيجة/ }).click();
     await page.getByRole("button", { name: /^coffee$/i }).click();
-    await page.getByRole("button", { name: /السؤال التالي|شوف النتيجة/ }).click();
+    await page.getByRole("button", { name: /السؤال التالي|اعرض النتيجة/ }).click();
 
     // Opening the quiz is not reading the passage; finishing it is the only
     // signal the page has that the work was actually done.
@@ -456,7 +456,7 @@ test.describe("when the passage cannot be generated", () => {
     // Two failures is a real outage; leaving the spinner up forever is the one
     // outcome worse than an error.
     await expect(page.getByRole("heading", { name: "في المقهى" })).toHaveCount(0);
-    await expect(page.getByText(/فشل|جرّب مرة ثانية|تعذّر/).first()).toBeVisible({
+    await expect(page.getByText(/فشل|حاول مرة أخرى|تعذّر/).first()).toBeVisible({
       timeout: 20_000,
     });
   });

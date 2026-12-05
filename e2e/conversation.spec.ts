@@ -92,8 +92,8 @@ async function startTopic(page: Page, label = "حديث حر") {
 }
 
 async function send(page: Page, text: string) {
-  await page.getByPlaceholder("اكتب بالإنجليزي…").fill(text);
-  await page.getByPlaceholder("اكتب بالإنجليزي…").press("Enter");
+  await page.getByPlaceholder("اكتب بالإنجليزية…").fill(text);
+  await page.getByPlaceholder("اكتب بالإنجليزية…").press("Enter");
 }
 
 test.describe("starting a conversation", () => {
@@ -122,11 +122,11 @@ test.describe("starting a conversation", () => {
     // Pinned as-is: the input is mounted only once `messages` is non-empty, so
     // a learner who wants to open with their own sentence has to pick a topic
     // first and talk over the tutor's greeting.
-    await expect(page.getByPlaceholder("اكتب بالإنجليزي…")).toHaveCount(0);
+    await expect(page.getByPlaceholder("اكتب بالإنجليزية…")).toHaveCount(0);
 
     await startTopic(page);
     await expectSaid(page, OPENER);
-    await expect(page.getByPlaceholder("اكتب بالإنجليزي…")).toBeVisible();
+    await expect(page.getByPlaceholder("اكتب بالإنجليزية…")).toBeVisible();
   });
 
   test("opens with an empty history so the tutor speaks first", async ({ page, backend }) => {
@@ -246,7 +246,7 @@ test.describe("the streamed reply", () => {
     await send(page, "أنا بخير");
 
     await expect(page.getByText("أنا بخير")).toBeVisible();
-    await expect(page.getByPlaceholder("اكتب بالإنجليزي…")).toHaveValue("");
+    await expect(page.getByPlaceholder("اكتب بالإنجليزية…")).toHaveValue("");
   });
 
   test("lifts a correction out of the front of the reply", async ({ page, backend }) => {
@@ -306,7 +306,7 @@ test.describe("the streamed reply", () => {
 
     // `[DONE]` is what breaks the read loop. Without it the box stays disabled
     // and the conversation is one turn long forever.
-    await expect(page.getByPlaceholder("اكتب بالإنجليزي…")).toBeEnabled();
+    await expect(page.getByPlaceholder("اكتب بالإنجليزية…")).toBeEnabled();
   });
 
   test("sends nothing for an empty box", async ({ page, backend }) => {
@@ -318,7 +318,7 @@ test.describe("the streamed reply", () => {
     await expectSaid(page, OPENER);
     const before = backend.callsTo("free-chat").length;
 
-    await page.getByPlaceholder("اكتب بالإنجليزي…").press("Enter");
+    await page.getByPlaceholder("اكتب بالإنجليزية…").press("Enter");
 
     expect(backend.callsTo("free-chat")).toHaveLength(before);
   });
@@ -451,7 +451,7 @@ test.describe("what a learner can keep", () => {
     await startTopic(page);
     await expectSaid(page, OPENER);
 
-    await page.getByRole("button", { name: /اسمع/ }).click();
+    await page.getByRole("button", { name: /استمع/ }).click();
 
     // Replies are English now, so the dialect-routed Arabic voices are gone:
     // one multilingual provider covers the reply and any Arabic aside in a
@@ -475,7 +475,7 @@ test.describe("what a learner can keep", () => {
     await startTopic(page);
     await expectSaid(page, OPENER);
 
-    await page.getByRole("button", { name: /اسمع/ }).click();
+    await page.getByRole("button", { name: /استمع/ }).click();
 
     await expect.poll(() => backend.callsTo("elevenlabs-tts").length).toBe(1);
     expect(backend.callsTo("azure-tts")).toHaveLength(0);
@@ -496,7 +496,7 @@ test.describe("what a learner can keep", () => {
     await startTopic(page);
     await expectSaid(page, OPENER);
 
-    await page.getByRole("button", { name: /اسمع/ }).click();
+    await page.getByRole("button", { name: /استمع/ }).click();
 
     await expect.poll(() => backend.callsTo("elevenlabs-tts").length).toBe(1);
   });

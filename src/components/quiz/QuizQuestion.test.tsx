@@ -105,7 +105,7 @@ describe("asking the question", () => {
   it("asks for the English", () => {
     render();
 
-    expect(screen.getByText("وش هذي بالإنجليزي؟")).toBeInTheDocument();
+    expect(screen.getByText("ما هذه بالإنجليزية؟")).toBeInTheDocument();
   });
 
   it("shows the picture when the word has one", () => {
@@ -214,7 +214,7 @@ describe("multiple choice", () => {
     fireEvent.click(screen.getByRole("button", { name: "market" }));
 
     expect(onAnswer).toHaveBeenCalledWith(true, "market");
-    expect(screen.getByText("صح! أحسنت")).toBeInTheDocument();
+    expect(screen.getByText("صحيح! أحسنت")).toBeInTheDocument();
   });
 
   it("reports a wrong answer with what was chosen", () => {
@@ -227,7 +227,7 @@ describe("multiple choice", () => {
     // The chosen answer is recorded, not just the verdict — which word a
     // learner confused it with is the useful half.
     expect(onAnswer).toHaveBeenCalledWith(false, chosen);
-    expect(screen.getByText("مو بالضبط — واصل التمرين")).toBeInTheDocument();
+    expect(screen.getByText("ليس تماماً، واصل التمرين")).toBeInTheDocument();
   });
 
   it("stops accepting answers once one is given", () => {
@@ -277,14 +277,14 @@ describe("multiple choice", () => {
 
     // The result banner from the previous word carrying over would tell the
     // learner they had answered a question they have not seen.
-    expect(screen.queryByText("صح! أحسنت")).not.toBeInTheDocument();
+    expect(screen.queryByText("صحيح! أحسنت")).not.toBeInTheDocument();
     expect(screen.getByText("مطعم")).toBeInTheDocument();
   });
 });
 
 describe("typing the answer", () => {
   const typeAndSubmit = (text: string) => {
-    fireEvent.change(screen.getByPlaceholderText("اكتب الكلمة بالإنجليزي…"), {
+    fireEvent.change(screen.getByPlaceholderText("اكتب الكلمة بالإنجليزية…"), {
       target: { value: text },
     });
     fireEvent.click(screen.getByRole("button", { name: "تحقّق" }));
@@ -296,7 +296,7 @@ describe("typing the answer", () => {
     typeAndSubmit("market");
 
     expect(onAnswer).toHaveBeenCalledWith(true, "market");
-    expect(screen.getByText("صح! أحسنت")).toBeInTheDocument();
+    expect(screen.getByText("صحيح! أحسنت")).toBeInTheDocument();
   });
 
   it("ignores case and surrounding space", () => {
@@ -349,13 +349,13 @@ describe("typing the answer", () => {
     const { onAnswer } = render({ mode: "typing" });
 
     typeAndSubmit("shop");
-    fireEvent.change(screen.getByPlaceholderText("اكتب الكلمة بالإنجليزي…"), {
+    fireEvent.change(screen.getByPlaceholderText("اكتب الكلمة بالإنجليزية…"), {
       target: { value: "market" },
     });
 
     // The correct answer is on screen by now; letting them retype it would make
     // the score a measure of reading.
-    expect(screen.getByPlaceholderText("اكتب الكلمة بالإنجليزي…")).toBeDisabled();
+    expect(screen.getByPlaceholderText("اكتب الكلمة بالإنجليزية…")).toBeDisabled();
     expect(screen.queryByRole("button", { name: "تحقّق" })).not.toBeInTheDocument();
     expect(onAnswer).toHaveBeenCalledTimes(1);
   });
@@ -384,7 +384,7 @@ describe("typing the answer", () => {
 
     // A field still holding the previous answer would submit it for the new
     // word on the first keypress.
-    expect(screen.getByPlaceholderText("اكتب الكلمة بالإنجليزي…")).toHaveValue("");
-    expect(screen.queryByText("صح! أحسنت")).not.toBeInTheDocument();
+    expect(screen.getByPlaceholderText("اكتب الكلمة بالإنجليزية…")).toHaveValue("");
+    expect(screen.queryByText("صحيح! أحسنت")).not.toBeInTheDocument();
   });
 });

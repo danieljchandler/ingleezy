@@ -2,6 +2,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ROUTES } from "./support/routes/manifest";
+import { hintKeyForPath } from "@/lib/pageAiContext";
+import { PAGE_HINTS } from "@/lib/pageHints";
 
 /**
  * Every learner route has a way in that does not involve typing a URL.
@@ -26,16 +28,20 @@ import { ROUTES } from "./support/routes/manifest";
 /** Routes deliberately without an in-app link, and why. */
 const NO_LINK_NEEDED: Record<string, string> = {
   "/": "the front door — nothing links to it because everything starts there",
-  "/index": "a redirect kept for old bookmarks",
+  "/index": "a redirect kept for old bookmarks: Today moved to /today",
+  "/feed": "a redirect kept for old bookmarks: the feed is the front door now",
   "/learn-hub": "a redirect kept for old bookmarks",
   "/practice": "a redirect kept for old bookmarks",
-  "/today": "a redirect kept for old bookmarks: Today is the front door now",
   "/choose": "a redirect kept for old bookmarks: the chooser became the library",
   "/auth": "reached by the guard on every protected route, not by a link",
   "/onboarding": "entered once, straight after sign-up",
   "/reset-password": "arrived at from a link in an email",
   "/quiz/:lessonId": "opened from inside a lesson, which builds the path from data",
   "/today/story": "opened from the Today plan, which builds the path from data",
+  "/curriculum": "D4: no English curriculum exists yet — non-admin learners redirect to /library",
+  "/transcribe": "D3: hidden from learner navigation until an English ASR pipeline exists; direct route kept",
+  "/my-transcriptions": "D3: hidden from learner navigation alongside /transcribe; direct route kept",
+  "/native-feedback": "D3: hidden from learner navigation until English native reviewers exist; direct route kept",
 };
 
 // Resolved from the working directory rather than import.meta.url: under the
@@ -103,6 +109,36 @@ describe("route reachability", () => {
         `surface a learner can find, or add it to NO_LINK_NEEDED with the reason it is ` +
         `reached another way.`,
     ).toEqual([]);
+  });
+
+  it("gives the fewer-doors pages and every address they absorbed a way in and a page hint", () => {
+    // Step 8 folded ten addresses into three pages. Each old address renders
+    // its page with a tab on; the new pages need their own door, and the Ask
+    // AI assistant needs something to say about every one of them.
+    const linked = linkedPaths();
+    const doors = [
+      "/ask", "/how-do-i-say", "/translate", "/culture-guide", "/translate/saved",
+      "/play", "/vocab-games", "/battles", "/daily-challenge",
+      "/progress", "/profile", "/analytics", "/mistakes",
+    ];
+    for (const path of doors) {
+      expect(ROUTES.some((r) => r.path === path), `${path} is not a route`).toBe(true);
+      expect(isReachable(path, linked), `nothing links to ${path}`).toBe(true);
+      const key = hintKeyForPath(path);
+      expect(key && PAGE_HINTS[key], `${path} has no page hint`).toBeTruthy();
+    }
+  });
+
+  it("gives the tutor sessions a way in and a page hint", () => {
+    // Step 9: the debrief is reached from the card under a clip, the recap
+    // from the strip and the Today plan.
+    const linked = linkedPaths();
+    for (const path of ["/debrief/:videoId", "/recap"]) {
+      expect(ROUTES.some((r) => r.path === path), `${path} is not a route`).toBe(true);
+      expect(isReachable(path, linked), `nothing links to ${path}`).toBe(true);
+      const key = hintKeyForPath(path.replace(":videoId", "v1"));
+      expect(key && PAGE_HINTS[key], `${path} has no page hint`).toBeTruthy();
+    }
   });
 
   it("keeps the allow-list from outliving the routes it excuses", () => {

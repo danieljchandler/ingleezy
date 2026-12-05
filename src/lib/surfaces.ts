@@ -1,12 +1,11 @@
 /**
  * What the library offers, and where each thing lives.
  *
- * Before the chooser, the app spread 41 entries across three hub screens and
+ * Before the library, the app spread 41 entries across three hub screens and
  * asked the learner to read a list before doing anything. The list is gone:
- * the library carries the clips feed, the four skills and three shelves, and
- * the long tail stays routable by URL without competing for attention. The
- * speaking tools moved to the تكلّم tab (/talk), which is why "ask" is no
- * longer here.
+ * the library carries the four skills, three shelves, and links to Today
+ * (/today) and the clips feed (/). The speaking tools moved to the تكلّم tab
+ * (/talk), which is why "ask" is no longer here.
  *
  * Skills and shelves are deliberately separate types. The four skills are a
  * closed, permanent set — the classic language quadrant — and each one owns a
@@ -36,8 +35,9 @@ export const SKILLS: Surface[] = [
 /** The rest of the shelf: content you browse and tools you bring content to. */
 export const SHELVES: Surface[] = [
   { id: "stories", label: "قصص", latin: "Stories", to: "/stories", icon: "BookOpenText" },
-  { id: "games", label: "ألعاب", latin: "Games", to: "/vocab-games", icon: "Gamepad2" },
-  { id: "upload", label: "ارفع مقطع", latin: "Upload", to: "/tutor-upload", icon: "Upload" },
+  // Play: the word games, battles and the daily challenge, as tabs of one page.
+  { id: "games", label: "ألعاب", latin: "Games", to: "/play", icon: "Gamepad2" },
+  { id: "upload", label: "ارفع مقطعاً", latin: "Upload", to: "/tutor-upload", icon: "Upload" },
 ];
 
 /**

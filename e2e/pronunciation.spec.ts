@@ -396,15 +396,15 @@ test.describe("shadow mode", () => {
     seedWords(db);
   });
 
-  test("points an empty clip queue at the two places clips come from", async ({ page }) => {
+  test("points an empty clip queue at Discover and hides the transcribe shortcut", async ({ page }) => {
     await page.goto("/pronunciation");
     await page.getByRole("button", { name: "محاكاة" }).click();
 
     await expect(page.getByText("لا توجد مقاطع أصلية بعد")).toBeVisible();
-    // Both routes are offered because the queue draws from both: published
-    // Discover videos and the learner's own uploaded transcriptions.
+    // D3: /transcribe is hidden until an English ASR pipeline exists, so the
+    // empty shadow state points only to Discover.
     await expect(page.getByRole("button", { name: "تصفح الفيديوهات" })).toBeVisible();
-    await expect(page.getByRole("button", { name: "ارفع صوتاً" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "ارفع صوتاً" })).toHaveCount(0);
   });
 
   test("builds a queue from published Discover transcripts", async ({ page, db }) => {

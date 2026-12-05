@@ -6,6 +6,13 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 import { learnerPromptBlock } from "../_shared/learnerProfile.ts";
 
 
+const CATEGORY_FOCUS: Record<string, string> = {
+  "present-perfect":
+    "Focus specifically on Present Perfect vs Past Simple: Arabic uses one past form and has no present perfect. Contrast finished past time (yesterday, last week, in 2020 -> past simple) with life experience, unfinished time (since, for), recent/expected actions (already, yet, just, ever, never), and present results (have/has + past participle). Include realistic Arabic-transfer wrong options (e.g., 'I have seen him yesterday' or 'I saw it already').",
+  "phrasal-verbs":
+    "Focus specifically on high-frequency English phrasal verbs (e.g., turn on/off, look up, look for, give up, pick up, put off, run out of, figure out, get along). Test particle meaning, separable pronoun placement ('turn it on', never 'turn on it'), and contrast against literal Arabic calques ('open the light', 'close the phone') or stiff one-word replacements.",
+};
+
 serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
@@ -31,7 +38,7 @@ serve(async (req) => {
     const systemExtra = `You are an English grammar teacher for native ${dialectLabel} speakers. Generate exactly 5 multiple-choice grammar drill questions.
 Category: ${category || "mixed"}
 Difficulty: ${difficulty || "beginner"}
-Each question tests a specific ENGLISH grammar concept, built to catch the errors Arabic speakers actually make in that category (see the interference patterns above — a drill whose wrong options are the Arabic-shaped forms teaches twice).
+${CATEGORY_FOCUS[category] ? `Category guidance: ${CATEGORY_FOCUS[category]}\n` : ""}Each question tests a specific ENGLISH grammar concept, built to catch the errors Arabic speakers actually make in that category (see the interference patterns above — a drill whose wrong options are the Arabic-shaped forms teaches twice).
 The question sentence and all choices are English; the instruction line and the explanation are in ${dialectLabel} Arabic — grammar explained in the learner's own language.
 Return the questions via the provided tool only.
 

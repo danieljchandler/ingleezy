@@ -26,6 +26,9 @@ const PHRASE_ID = "11111111-0000-4000-8000-000000000000";
 function caller(extra: Record<string, UpstreamHandler> = {}): Record<string, UpstreamHandler> {
   return {
     "/auth/v1/user": () => json({ id: USER, aud: "authenticated", role: "authenticated" }),
+    "/rest/v1/subscribers": () => json({ subscribed: true, subscription_end: null }),
+    "/rest/v1/user_roles": () => json(null),
+    "/rest/v1/rpc/increment_usage_counter": () => json(1),
     "/rest/v1/learner_errors": () => json({}, 201),
     "/rest/v1/set_phrases": () => json(null),
     ...extra,
@@ -454,4 +457,16 @@ Deno.test("score-set-phrase-voice reports a phrase with no text for the target",
   // as zero and read as bad pronunciation.
   assertEquals(status, 500);
   assertStringIncludes(String(body.error), "no canonical text");
+});
+
+Deno.test("score-shadow-attempt refuses an oversize reference before scoring", async () => {
+  const long = await shadow("ا".repeat(1001), "مرحبا");
+  assertEquals(long.status, 413);
+
+  // Within the character bound but past the token bound.
+  const manyWords = await shadow(Array.from({ length: 201 }, () => "ب").join(" "), "مرحبا");
+  assertEquals(manyWords.status, 413);
+
+  const ok = await shadow("الجو حلو اليوم", "الجو حلو اليوم");
+  assertEquals(ok.status, 200);
 });

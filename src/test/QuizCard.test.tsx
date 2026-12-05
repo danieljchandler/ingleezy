@@ -60,9 +60,8 @@ describe("QuizCard audio", () => {
   });
 
   it("renders the audio button", async () => {
-    // Use a settled (rejected) fetch, not a never-resolving promise: this word
-    // routes through the module-level munsit serial queue, and a hung request
-    // would leave that queue pending and starve every later test's TTS call.
+    // Use a settled (rejected) fetch so the async TTS effect finishes cleanly
+    // inside the test without leaving a pending handle.
     vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("Network error")));
     render(<QuizCard word={makeWord()} otherWords={otherWords} onAnswer={vi.fn()} />);
     expect(screen.getByRole("button", { name: "شغّل النطق" })).toBeInTheDocument();
@@ -132,8 +131,15 @@ describe("QuizCard audio", () => {
     });
 
     expect(vi.mocked(fetch as typeof global.fetch)).toHaveBeenCalledWith(
-      expect.stringMatching(/munsit-tts|azure-tts/),
-      expect.objectContaining({ method: "POST" })
+      expect.stringMatching(/\/functions\/v1\/azure-tts$/),
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ text: "dog", voice: "en-US-JennyNeural" }),
+      }),
+    );
+    expect(vi.mocked(fetch as typeof global.fetch)).not.toHaveBeenCalledWith(
+      expect.stringMatching(/munsit-tts/),
+      expect.anything(),
     );
     expect(vi.mocked(URL.createObjectURL)).toHaveBeenCalled();
     expect(vi.mocked(Audio)).toHaveBeenCalledWith("blob:mock-generated-url");
@@ -212,7 +218,7 @@ describe("QuizCard audio", () => {
     });
     expect(onAnswer).not.toHaveBeenCalled();
 
-    fireEvent.click(screen.getByText("كمّل"));
+    fireEvent.click(screen.getByText("متابعة"));
 
     expect(onAnswer).toHaveBeenCalledWith(false);
   });

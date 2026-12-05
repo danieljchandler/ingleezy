@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { User, Session } from '@supabase/supabase-js';
 import { supabase } from '@/integrations/supabase/client';
+import { FREECHAT_KEY_PREFIX } from '@/lib/storageKeys';
 import { initAnalytics, identify, resetAnalytics } from '@/lib/analytics';
 
 export const useAuth = () => {
@@ -63,6 +64,18 @@ export const useAuth = () => {
 
   const signOut = useCallback(async () => {
     const { error } = await supabase.auth.signOut();
+    // The free-chat transcript is per user but lives in localStorage: drop it
+    // (and the old unscoped key) so the next person on this browser cannot read it.
+    try {
+      const stale: string[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key && key.startsWith(FREECHAT_KEY_PREFIX)) stale.push(key);
+      }
+      stale.forEach((key) => localStorage.removeItem(key));
+    } catch {
+      /* storage unavailable: nothing to clear */
+    }
     return { error };
   }, []);
 

@@ -30,6 +30,8 @@ interface Props {
   sentenceArabic?: string;
   source: string;
   onSaveWord?: (word: VocabItem) => void;
+  /** Told once a tapped word's meaning is known: the post-video debrief quizzes on these. */
+  onLookup?: (word: { english: string; arabic: string | null }) => void;
   savedWords?: Set<string>;
   className?: string;
 }
@@ -47,6 +49,7 @@ export function TappableEnglishText({
   sentenceArabic,
   source,
   onSaveWord,
+  onLookup,
   savedWords,
   className,
 }: Props) {
@@ -69,7 +72,12 @@ export function TappableEnglishText({
 
   const lookup = useCallback(
     async (word: string) => {
-      if (!word || lookups[word]?.translation || lookups[word]?.loading) return;
+      if (!word || lookups[word]?.loading) return;
+      const known = lookups[word]?.translation;
+      if (known) {
+        onLookup?.({ english: word, arabic: known });
+        return;
+      }
       setLookups((prev) => ({ ...prev, [word]: { translation: null, loading: true } }));
       try {
         const { data, error } = await supabase.functions.invoke("translate-phrase", {
@@ -78,11 +86,13 @@ export function TappableEnglishText({
         const translation =
           !error && typeof data?.translation === "string" ? data.translation : null;
         setLookups((prev) => ({ ...prev, [word]: { translation, loading: false } }));
+        // Recorded once the meaning is in: a tap that showed nothing taught nothing.
+        if (translation) onLookup?.({ english: word, arabic: translation });
       } catch {
         setLookups((prev) => ({ ...prev, [word]: { translation: null, loading: false } }));
       }
     },
-    [activeDialect, lookups],
+    [activeDialect, lookups, onLookup],
   );
 
   return (
@@ -124,7 +134,7 @@ export function TappableEnglishText({
                 <button
                   type="button"
                   onClick={() => void say(word)}
-                  aria-label="اسمع الكلمة"
+                  aria-label="استمع إلى الكلمة"
                   className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-colors hover:bg-tint-firoza"
                 >
                   <Volume2 className="h-[18px] w-[18px]" aria-hidden />
@@ -140,7 +150,7 @@ export function TappableEnglishText({
               ) : state?.translation ? (
                 <p dir="rtl" className="font-naskh text-xl leading-8">{state.translation}</p>
               ) : (
-                <p className="text-xs text-muted-foreground">ما فيه ترجمة.</p>
+                <p className="text-xs text-muted-foreground">لا توجد ترجمة.</p>
               )}
               {onSaveWord && (
                 <Button

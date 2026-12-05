@@ -26,6 +26,7 @@ import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 // unaffected.
 import * as webpush from "https://esm.sh/web-push@3.6.7";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { isServiceRoleCall } from "../_shared/requireRole.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
 const SERVICE_ROLE = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
@@ -88,11 +89,37 @@ function hoursSince(iso: string | null): number {
  * notifications to every subscribed learner, which is exactly how an app gets
  * its notifications switched off.
  */
+/**
+ * Push endpoints are stored by the learner, so one could name any URL and have
+ * this function POST to it. Only the browsers' own push services are sent to.
+ */
+const PUSH_HOST_SUFFIXES = [
+  "fcm.googleapis.com",
+  "updates.push.services.mozilla.com",
+  ".notify.windows.com",
+  "web.push.apple.com",
+  ".push.apple.com",
+];
+
+function isKnownPushEndpoint(endpoint: unknown): boolean {
+  if (typeof endpoint !== "string") return false;
+  let u: URL;
+  try {
+    u = new URL(endpoint);
+  } catch {
+    return false;
+  }
+  if (u.protocol !== "https:" || u.username || u.password) return false;
+  if (u.port && u.port !== "443") return false;
+  const host = u.hostname.toLowerCase();
+  return PUSH_HOST_SUFFIXES.some((s) => (s.startsWith(".") ? host.endsWith(s) : host === s || host.endsWith("." + s)));
+}
+
 async function isAuthorised(req: Request): Promise<boolean> {
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
   if (!token) return false;
-  if (token === SERVICE_ROLE) return true;
+  if (await isServiceRoleCall(req)) return true;
 
   try {
     const supa = createClient(SUPABASE_URL, SERVICE_ROLE, {
@@ -155,6 +182,11 @@ serve(async (req) => {
       const hour = localHour(sub.timezone);
       if (hour === null || hour < LOCAL_HOUR_START || hour > LOCAL_HOUR_END) continue;
       if (hoursSince(sub.last_sent_at) < MIN_HOURS_BETWEEN) continue;
+
+      if (!isKnownPushEndpoint(sub.endpoint)) {
+        console.warn(`skipping push subscription ${sub.id}: endpoint is not a known push service`);
+        continue;
+      }
 
       considered++;
 

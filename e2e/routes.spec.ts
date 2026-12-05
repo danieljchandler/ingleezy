@@ -22,12 +22,12 @@ const FAILURE_SIGNALS = [
   // The global window.error / unhandledrejection handlers in App.tsx. These
   // make the sweep a crash detector for free: any unhandled rejection anywhere
   // on the page raises one of these toasts.
-  /صار خطأ في الصفحة/,
-  /التطبيق وقف فجأة قبل شوي/,
-  /صار خطأ ما توقعناه/,
+  /حدث خطأ في الصفحة/,
+  /توقّف التطبيق فجأة قبل قليل/,
+  /حدث خطأ غير متوقّع/,
 ];
 
-const NOT_FOUND = /ما لقينا هذي الصفحة/;
+const NOT_FOUND = /لم نجد هذه الصفحة/;
 
 /**
  * Wait for the lazily-loaded chunk to mount.
@@ -214,11 +214,38 @@ test.describe("the catch-all", () => {
     await expect(page.getByText(NOT_FOUND)).toBeVisible();
   });
 
-  test("does not swallow a real route that looks similar", async ({ page, signInAs }) => {
+  test("redirects a non-admin learner away from /curriculum rather than 404ing", async ({ page, signInAs }) => {
     await signInAs("free");
     await page.goto("/curriculum");
 
     await waitForPage(page);
+    await expect(page).toHaveURL(/\/library$/);
     await expect(page.getByText(NOT_FOUND)).toHaveCount(0);
   });
+});
+
+test.describe("hidden Arabic-only doors (D3)", () => {
+  test("hides /transcribe, /my-transcriptions, and /native-feedback links on /me", async ({
+    page,
+    signInAs,
+  }) => {
+    await signInAs("free");
+    await page.goto("/me");
+    await waitForPage(page);
+
+    await expect(page.getByRole("link", { name: "فرّغ صوتاً" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "نصوصي المفرّغة" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "تصحيح من متحدث" })).toHaveCount(0);
+  });
+
+  for (const path of ["/transcribe", "/my-transcriptions", "/native-feedback"]) {
+    test(`direct route ${path} still resolves`, async ({ page, signInAs }) => {
+      await signInAs("free");
+      await page.goto(path);
+
+      await waitForPage(page);
+      await expect(page).toHaveURL(new RegExp(`${path.replace(/\//g, "\\/")}$`));
+      await expect(page.getByText(NOT_FOUND)).toHaveCount(0);
+    });
+  }
 });

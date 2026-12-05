@@ -166,7 +166,7 @@ describe("reviews falling due", () => {
     const large = render(dueCards(12));
     cleanup = large.cleanup;
     await waitFor(() => expect(large.result.current.isSuccess).toBe(true));
-    expect(large.result.current.data?.[0].body).toContain("لا تخلّها تفوتك");
+    expect(large.result.current.data?.[0].body).toContain("لا تدعها تتراكم");
   });
 });
 

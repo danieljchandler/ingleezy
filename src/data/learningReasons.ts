@@ -26,7 +26,7 @@ export const LEARNING_REASONS: LearningReason[] = [
   { id: 'living', label: 'Living abroad', desc: 'Shops, transport, neighbours, admin', labelAr: 'العيش في الخارج', descAr: 'متاجر ومواصلات وجيران ومعاملات', icon: '🧭' },
   { id: 'travel', label: 'Travel', desc: 'Getting around and being polite', labelAr: 'السفر', descAr: 'التنقل والمجاملات', icon: '✈️' },
   { id: 'faith', label: 'Study & scholarship', desc: 'Academic and scholarly contexts', labelAr: 'الدراسة والعلم', descAr: 'سياقات أكاديمية وعلمية', icon: '📖' },
-  { id: 'media', label: 'Media & culture', desc: 'Shows, music, social media', labelAr: 'الإعلام والثقافة', descAr: 'مسلسلات وموسيقى وسوشيال ميديا', icon: '🎬' },
+  { id: 'media', label: 'Media & culture', desc: 'Shows, music, social media', labelAr: 'الإعلام والثقافة', descAr: 'مسلسلات وموسيقى ووسائل تواصل اجتماعي', icon: '🎬' },
 ];
 
 /** The label stored on the profile, or null when nothing is selected. */

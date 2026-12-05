@@ -22,7 +22,7 @@ const STEP_LABELS: Record<SoundStepId, string> = {
   meet: "تعرّف على الصوت",
   mouth: "شكّل الصوت",
   spell: "كيف يُكتب",
-  examples: "كلمات عليه",
+  examples: "كلمات فيها الصوت",
   spot: "اكتشف الصوت",
   contrast: "ميّز بينهما",
 };
@@ -180,7 +180,7 @@ const EnglishSound = () => {
               </div>
             ))}
             <Button onClick={(e) => { tapFeedback(e.currentTarget); handleStepDone("examples"); setStepIdx(4); }} size="lg" className="w-full mt-4">
-              تمام <ChevronNext className="h-4 w-4 ms-1" />
+              حسناً <ChevronNext className="h-4 w-4 ms-1" />
             </Button>
           </div>
         )}
@@ -262,7 +262,7 @@ const EnglishSound = () => {
           }}
           disabled={stepIdx === SOUND_STEPS.length - 1}
         >
-          تخطّي <ChevronNext className="h-4 w-4 ms-1" />
+          تخطَّ <ChevronNext className="h-4 w-4 ms-1" />
         </Button>
       </div>
     </AppShell>

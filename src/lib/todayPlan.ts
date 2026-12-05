@@ -18,6 +18,8 @@ import type { TodayTask, TodayTaskId } from "@/hooks/useTodayQueue";
 const PRIORITY: TodayTaskId[] = [
   "listening",
   "flashcards",
+  // Yesterday gone over with the tutor: only on the list when there was a yesterday.
+  "recap",
   "daily-challenge",
   "daily-story",
   "reading",

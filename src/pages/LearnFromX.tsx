@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -104,7 +105,10 @@ const LearnFromX = () => {
   const { activeDialect } = useDialect();
   const addUserVocabulary = useAddUserVocabulary();
 
-  const [urlInput, setUrlInput] = useState("");
+  // The Add page opens this with the pasted post in ?url=, so it is waiting in
+  // the field rather than lost on the way here.
+  const [searchParams] = useSearchParams();
+  const [urlInput, setUrlInput] = useState(() => searchParams.get("url") ?? "");
   const [isScraping, setIsScraping] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [extractedText, setExtractedText] = useState<string | null>(null);
@@ -145,7 +149,7 @@ const LearnFromX = () => {
       setIsScraping(false);
       setIsAnalyzing(true);
 
-      toast.success("تم استخراج المنشور!", { description: "نحلّل الإنجليزي…" });
+      toast.success("تم استخراج المنشور!", { description: "نحلّل النص الإنجليزي…" });
 
       // Step 2: break the English down, scaffolded in the learner's dialect
       const { data: analyzeData, error: analyzeError } = await supabase.functions.invoke("analyze-english-text", {
@@ -158,12 +162,12 @@ const LearnFromX = () => {
       const normalized = normalizeTranscriptResult(analyzeData.result);
       setResult(normalized);
 
-      toast.success("خلص التحليل!", {
-        description: `لقينا ${normalized.vocabulary.length} كلمة`,
+      toast.success("اكتمل التحليل!", {
+        description: `وجدنا ${normalized.vocabulary.length} كلمة`,
       });
     } catch (err) {
       console.error("Error:", err);
-      toast.error("فشل", { description: err instanceof Error ? err.message : "صار خطأ غير متوقع" });
+      toast.error("فشل", { description: err instanceof Error ? err.message : "حدث خطأ غير متوقع" });
     } finally {
       setIsScraping(false);
       setIsAnalyzing(false);
@@ -172,7 +176,7 @@ const LearnFromX = () => {
 
   const handleSaveWord = async (vocab: VocabItem) => {
     if (!isAuthenticated) {
-      toast.error("سجّل دخولك عشان تحفظ الكلمات");
+      toast.error("سجّل دخولك لتحفظ الكلمات");
       return;
     }
     // Keyed lowercase to match TappableEnglishText, which is the other way
@@ -196,7 +200,7 @@ const LearnFromX = () => {
         sentence_english: vocab.sentenceEnglish ?? matchedLine?.english,
       });
       setSavedWords((prev) => new Set([...prev, key]));
-      toast.success(`حفظنا "${vocab.english}"`);
+      toast.success(`حُفظت "${vocab.english}"`);
     } catch {
       toast.error("تعذّر حفظ الكلمة");
     }
@@ -254,7 +258,7 @@ const LearnFromX = () => {
             {isScraping && (
               <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                نجيب المنشور…
+                جارٍ جلب المنشور…
               </div>
             )}
             {isAnalyzing && extractedText && (
@@ -343,7 +347,7 @@ const LearnFromX = () => {
                   );
                 })}
                 {vocabulary.length === 0 && (
-                  <p className="text-sm text-muted-foreground text-center py-6">ما طلعت مفردات</p>
+                  <p className="text-sm text-muted-foreground text-center py-6">لم تظهر مفردات</p>
                 )}
               </div>
             </TabsContent>
@@ -390,8 +394,8 @@ const LearnFromX = () => {
         {!result && !isLoading && (
           <div className="text-center py-12 text-muted-foreground">
             <Twitter className="h-12 w-12 mx-auto mb-3 opacity-20" />
-            <p className="text-sm">الصق رابط منشور من X فوق عشان تبدأ</p>
-            <p className="text-xs mt-1 opacity-70">أفضل شي مع المنشورات الإنجليزية النصية</p>
+            <p className="text-sm">الصق رابط منشور من X في الأعلى لتبدأ</p>
+            <p className="text-xs mt-1 opacity-70">يعمل بأفضل شكل مع المنشورات الإنجليزية النصية</p>
           </div>
         )}
       </div>

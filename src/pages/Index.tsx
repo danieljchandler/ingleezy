@@ -18,6 +18,7 @@ import { ChevronNext, ChevronOpen } from "@/components/shared/DirectionalIcon";
 import { StreakCard } from "@/components/today/StreakCard";
 import { WordsCard } from "@/components/today/WordsCard";
 import { Art } from "@/components/brand/Art";
+import { IngleezyMark } from "@/components/brand/IngleezyMark";
 import { PlanCard } from "@/components/today/PlanCard";
 import { PhraseOfTheDay } from "@/components/PhraseOfTheDay";
 import { ContinueCard } from "@/components/ContinueCard";
@@ -25,7 +26,7 @@ import { LandingHero } from "@/components/LandingHero";
 import { Footer } from "@/components/Footer";
 
 /**
- * Today: the front door.
+ * Today: the daily plan at /today.
  *
  * One question to answer — what should I do now? — so the page is a greeting,
  * the streak, a three-step plan with one button, and a way to the tutor. It
@@ -34,7 +35,7 @@ import { Footer } from "@/components/Footer";
  * video card, six task rows, a cards-due banner, XP chips and weekly goals.
  * Nothing it did was lost: the queue is the plan (and its extras), the
  * dialect lives in Settings, sign-out in Settings, the sounds ring on the Talk
- * tab, and the clips feed in the library.
+ * tab, and the clips feed at /.
  *
  * The welcome copy greets in the learner's language without ornament. The
  * brand earns its appeal from the dialect in every label, not from heritage
@@ -100,8 +101,16 @@ const Index = () => {
     checkProfile();
   }, [isAuthenticated, authLoading, user, navigate, activeDialect]);
 
+  if (authLoading) {
+    return (
+      <div className="flex min-h-[100dvh] items-center justify-center bg-background">
+        <IngleezyMark animate className="h-10 text-primary" label="جارٍ التحميل" />
+      </div>
+    );
+  }
+
   // Logged-out visitors get the landing hero instead of the plan.
-  if (!authLoading && !isAuthenticated) {
+  if (!isAuthenticated) {
     return (
       <AppShell>
         <LandingHero />
@@ -187,7 +196,7 @@ const Index = () => {
             to="/conversation"
             className="flex items-center gap-3 rounded-3xl bg-card py-2.5 pe-4 ps-3 text-foreground no-underline shadow-card transition-transform active:scale-[0.99]"
           >
-            <Art name="mic" eager className="h-[60px] w-[60px] shrink-0 rounded-[18px] bg-muted" />
+            <Art name="mic" eager className="h-[60px] w-[60px] shrink-0" />
             <span className="min-w-0 flex-1">
               <span className="block text-[15px] font-semibold leading-[22px]">{AR.today.talkCall}</span>
               <span className="block text-[13px] leading-5 text-muted-foreground">{AR.today.talkCallBody}</span>

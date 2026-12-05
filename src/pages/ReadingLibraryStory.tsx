@@ -216,8 +216,8 @@ const ReadingLibraryStory = () => {
     return (
       <AppShell>
         <div className="text-center py-16">
-          <p>ما لقينا القصة</p>
-          <Button variant="link" onClick={() => navigate('/reading-library')}>رجوع للمكتبة</Button>
+          <p>لم نجد القصة</p>
+          <Button variant="link" onClick={() => navigate('/reading-library')}>العودة إلى المكتبة</Button>
         </div>
       </AppShell>
     );
@@ -332,7 +332,7 @@ const ReadingLibraryStory = () => {
             <div className="flex flex-wrap items-center gap-4">
               <div className="flex items-center gap-2">
                 <Switch checked={showScaffold} onCheckedChange={setShowScaffold} id="scaffold-toggle" />
-                <Label htmlFor="scaffold-toggle" className="text-sm">ورّني العربي</Label>
+                <Label htmlFor="scaffold-toggle" className="text-sm">أظهر العربية</Label>
               </div>
             </div>
           </Card>

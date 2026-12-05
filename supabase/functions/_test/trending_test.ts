@@ -63,7 +63,7 @@ function caller(extra: Record<string, UpstreamHandler> = {}): Record<string, Ups
   return {
     "/auth/v1/user": () => json({ id: USER, aud: "authenticated", role: "authenticated" }),
     "/rest/v1/subscribers": () => json({ subscribed: true, subscription_end: null }),
-    "/rest/v1/user_roles": () => json(null),
+    "/rest/v1/user_roles": () => json([{ role: "admin" }]),
     "/rest/v1/rpc/increment_usage_counter": () => json(1),
     ...extra,
   };
@@ -132,6 +132,15 @@ Deno.test("discover-trending-videos will not run for an anonymous caller", async
 
   assertEquals(result.status, 401);
   assertEquals(result.body.error, "auth_required");
+});
+
+Deno.test("discover-trending-videos is limited to the content team", async () => {
+  // Each call spends about 1,200 units of the shared YouTube quota, so a
+  // signed-in learner must not be able to run it.
+  const result = await call({}, caller({ ...youtube([englishClip()]), "/rest/v1/user_roles": () => json([]) }));
+
+  assertEquals(result.status, 403);
+  assertEquals(result.body.error, "forbidden");
 });
 
 Deno.test("discover-trending-videos says so when it has no API key", async () => {

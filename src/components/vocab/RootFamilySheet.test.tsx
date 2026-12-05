@@ -86,7 +86,7 @@ describe("opening a family", () => {
     render([aWord(0)]);
 
     expect(
-      await screen.findByText("كلمة وحدة تعرفها من هذي العائلة"),
+      await screen.findByText("كلمة واحدة تعرفها من هذه العائلة"),
     ).toBeInTheDocument();
   });
 

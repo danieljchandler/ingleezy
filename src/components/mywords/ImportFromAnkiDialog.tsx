@@ -135,12 +135,12 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
       return;
     }
     setFilename(file.name);
-    setProgress({ phase: "parsing", message: "نقرأ رزمة Anki…" });
+    setProgress({ phase: "parsing", message: "جارٍ قراءة رزمة Anki…" });
     try {
       const isApkg = /\.(apkg|colpkg)$/i.test(file.name);
       const parsed = isApkg ? await parseApkg(file) : await parseAnkiText(file);
       if (parsed.cards.length === 0) {
-        toast.error("ما لقينا بطاقات قابلة للاستيراد في الملف.");
+        toast.error("لم نجد بطاقات قابلة للاستيراد في الملف.");
         setProgress(null);
         return;
       }
@@ -149,7 +149,7 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
       setProgress(null);
     } catch (err: any) {
       console.error("[anki] parse error", err);
-      toast.error(err?.message || "ما قدرنا نقرأ ملف Anki.");
+      toast.error(err?.message || "تعذّرت قراءة ملف Anki.");
       setProgress(null);
     }
   };
@@ -383,7 +383,7 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
               <ul className="list-disc list-inside space-y-0.5">
                 <li>الصيغة: <span className="font-medium">Anki Deck Package (.apkg)</span></li>
                 <li>✅ Support older Anki versions</li>
-                <li>✅ <span className="font-medium text-accent">Include scheduling information</span> — لازم عشان يبقى تقدّمك في المراجعة</li>
+                <li>✅ <span className="font-medium text-accent">Include scheduling information</span> ، ضروري ليبقى تقدّمك في المراجعة</li>
                 <li>✅ Include media</li>
               </ul>
             </div>
@@ -420,7 +420,7 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
         <AlertDialog open={confirmWipe} onOpenChange={setConfirmWipe}>
           <AlertDialogContent>
             <AlertDialogHeader>
-              <AlertDialogTitle>نحذف استيراد Anki السابق؟</AlertDialogTitle>
+              <AlertDialogTitle>هل تريد حذف استيراد Anki السابق؟</AlertDialogTitle>
               <AlertDialogDescription>
                 This will permanently remove {priorCount?.toLocaleString() ?? "all"} card{priorCount === 1 ? "" : "s"} previously imported from Anki for the <span className="font-medium">{activeDialect}</span> dialect, along with any review progress you've made on them here. Cards added other ways are not affected.
               </AlertDialogDescription>
@@ -435,7 +435,7 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
                 disabled={wiping}
                 className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
               >
-                {wiping ? "نحذف…" : "احذف"}
+                {wiping ? "جارٍ الحذف…" : "احذف"}
               </AlertDialogAction>
             </AlertDialogFooter>
           </AlertDialogContent>
@@ -518,8 +518,8 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
                     {/* Column order follows the cells below: the Arabic side of
                         the imported card, then its English side. Which one is
                         the learner's target depends on the deck they built. */}
-                    <th className="text-right p-2">العربي</th>
-                    <th className="text-left p-2">الإنجليزي</th>
+                    <th className="text-right p-2">العربية</th>
+                    <th className="text-left p-2">الإنجليزية</th>
                     <th className="text-left p-2">الجملة</th>
                     <th className="text-left p-2">الوسائط</th>
                   </tr>
@@ -546,7 +546,7 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
 
             <DialogFooter>
               <Button variant="outline" onClick={reset}>
-                اختر ملفاً ثانياً
+                اختر ملفاً آخر
               </Button>
               <Button onClick={handleImport}>
                 Import {deck.cards.length.toLocaleString()} cards
@@ -559,7 +559,7 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
           <div className="space-y-4 py-4">
             <div className="flex items-center gap-2 text-sm">
               <Loader2 className="h-4 w-4 animate-spin text-primary" />
-              <span>{progress.message || "نشتغل…"}</span>
+              <span>{progress.message || "جارٍ العمل…"}</span>
             </div>
             {typeof progress.current === "number" && typeof progress.total === "number" && progress.total > 0 && (
               <>
@@ -570,7 +570,7 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
               </>
             )}
             <p className="text-xs text-muted-foreground text-center">
-              خلّ هذي النافذة مفتوحة لين يخلص الاستيراد.
+              أبقِ هذه النافذة مفتوحة حتى يكتمل الاستيراد.
             </p>
           </div>
         )}
@@ -579,7 +579,7 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
           <div className="space-y-4 py-2">
             <div className="flex flex-col items-center gap-3 py-4">
               <CheckCircle2 className="h-12 w-12 text-success" />
-              <p className="font-semibold text-lg">خلص الاستيراد</p>
+              <p className="font-semibold text-lg">اكتمل الاستيراد</p>
               <div className="text-sm text-muted-foreground text-center space-y-1">
                 <p>{result.inserted.toLocaleString()} new cards added</p>
                 {result.skipped > 0 && <p>{result.skipped.toLocaleString()} duplicates skipped</p>}
@@ -587,7 +587,7 @@ export function ImportFromAnkiDialog({ open, onOpenChange }: Props) {
               </div>
             </div>
             <DialogFooter>
-              <Button onClick={() => handleClose(false)}>تمام</Button>
+              <Button onClick={() => handleClose(false)}>حسناً</Button>
             </DialogFooter>
           </div>
         )}

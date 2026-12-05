@@ -66,7 +66,7 @@ const atCard = (page: Page, index: number, total: number) =>
  * unrelated actions.
  */
 async function answer(page: Page, english: string) {
-  await page.getByRole("button", { name: "كمّل للاختبار" }).click();
+  await page.getByRole("button", { name: "تابع إلى الاختبار" }).click();
   await page.getByRole("radio", { name: english, exact: true }).click();
 }
 
@@ -76,7 +76,7 @@ const answerCorrectly = (page: Page, index: number) => answer(page, `word ${inde
 /** Miss the current card, then acknowledge the correction. */
 async function answerWrongly(page: Page, wrongEnglish: string) {
   await answer(page, wrongEnglish);
-  await page.getByRole("button", { name: /^كمّل$/ }).click();
+  await page.getByRole("button", { name: /^متابعة$/ }).click();
 }
 
 test.describe("working through a lesson", () => {
@@ -94,12 +94,12 @@ test.describe("working through a lesson", () => {
 
   test("keeps the Arabic hidden until the learner asks for it", async ({ page }) => {
     await page.goto(`/learn/${LESSON}`);
-    await expect(page.getByText(/جرّب تقول معناها/)).toBeVisible();
+    await expect(page.getByText(/حاول أن تقول معناها/)).toBeVisible();
 
     // Production-first: showing the Arabic straight away turns a recall attempt
     // into a reading exercise.
     await expect(page.getByText("كلمة1")).toHaveCount(0);
-    await page.getByRole("button", { name: "ورّني العربي" }).click();
+    await page.getByRole("button", { name: "أظهر العربية" }).click();
     await expect(page.getByText("كلمة1")).toBeVisible();
   });
 
@@ -125,7 +125,7 @@ test.describe("working through a lesson", () => {
     // the start, so matching on "book" would find that instead.
     await expect(page.getByTitle("عائلة الكلمة")).toHaveCount(0);
 
-    await page.getByRole("button", { name: "ورّني العربي" }).click();
+    await page.getByRole("button", { name: "أظهر العربية" }).click();
 
     await expect(page.getByTitle("عائلة الكلمة")).toBeVisible();
   });
@@ -144,22 +144,29 @@ test.describe("working through a lesson", () => {
     ]);
 
     await page.goto(`/learn/${LESSON}`);
-    await page.getByRole("button", { name: "ورّني العربي" }).click();
+    await page.getByRole("button", { name: "أظهر العربية" }).click();
 
     // Most curriculum words have no family until an admin backfills them, so
     // an empty chip would be the normal case rather than the exception.
     await expect(page.getByTitle("عائلة الكلمة")).toHaveCount(0);
   });
 
-  test("asks for the English once the quiz starts", async ({ page }) => {
+  test("asks for the English once the quiz starts and speaks it in an English voice", async ({ page, backend }) => {
     await page.goto(`/learn/${LESSON}`);
-    await page.getByRole("button", { name: "كمّل للاختبار" }).click();
+    await page.getByRole("button", { name: "تابع إلى الاختبار" }).click();
 
-    await expect(page.getByText(/وش معناها بالإنجليزي/)).toBeVisible();
+    await expect(page.getByText(/ما معناها بالإنجليزية/)).toBeVisible();
     await expect(page.getByRole("radiogroup")).toBeVisible();
     // The Arabic is the prompt now, so it is shown whether or not it was
     // revealed on the intro card.
     await expect(page.getByText("كلمة1")).toBeVisible();
+
+    await expect.poll(() => backend.callsTo("azure-tts").length, { timeout: 10_000 }).toBeGreaterThan(0);
+    expect(backend.lastCallTo("azure-tts")?.body).toMatchObject({
+      text: "word 1",
+      voice: "en-US-JennyNeural",
+    });
+    expect(backend.callsTo("munsit-tts")).toHaveLength(0);
   });
 
   test("advances to the next word after a correct answer", async ({ page }) => {
@@ -176,17 +183,20 @@ test.describe("working through a lesson", () => {
 
     // A wrong answer does not auto-advance; it holds until Continue is tapped,
     // so the correct option is actually read rather than flashing past.
-    await expect(page.getByRole("button", { name: /^كمّل$/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^متابعة$/ })).toBeVisible();
     await atCard(page, 0, 4);
   });
 
-  test("finishes with a score once every word is answered", async ({ page }) => {
+  test("finishes with a score once every word is answered and offers no curriculum door", async ({ page }) => {
     await page.goto(`/learn/${LESSON}`);
     for (let index = 0; index < 4; index++) await answerCorrectly(page, index);
 
     await expect(page.getByRole("heading", { name: /ممتاز!/ })).toBeVisible();
     await expect(page.getByText("100%")).toBeVisible();
     await expect(page.getByText("4 / 4 correct")).toBeVisible();
+    // D4: no English curriculum exists yet, so learners must not be offered a
+    // button back to /curriculum.
+    await expect(page.getByRole("button", { name: "رجوع للمنهج" })).toHaveCount(0);
   });
 
   test("scores a mixed session honestly", async ({ page }) => {
@@ -196,7 +206,7 @@ test.describe("working through a lesson", () => {
     for (let index = 1; index < 4; index++) await answerCorrectly(page, index);
 
     await expect(page.getByText("75%")).toBeVisible();
-    await expect(page.getByRole("heading", { name: /مجهود طيب/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /جهد طيب/ })).toBeVisible();
   });
 
   test("restarting clears the score rather than adding to it", async ({ page }) => {
@@ -204,7 +214,7 @@ test.describe("working through a lesson", () => {
     for (let index = 0; index < 4; index++) await answerCorrectly(page, index);
     await expect(page.getByText("100%")).toBeVisible();
 
-    await page.getByRole("button", { name: /تمرّن مرة ثانية|تعلّم كلمات أكثر/ }).click();
+    await page.getByRole("button", { name: /تمرّن مرة أخرى|تعلّم كلمات أكثر/ }).click();
 
     await expect(page.getByText("word 1", { exact: true })).toBeVisible();
     await atCard(page, 0, 4);
@@ -443,14 +453,14 @@ test.describe("when the lesson cannot be shown", () => {
     db.seed("vocabulary_words", []);
 
     await page.goto(`/learn/${lessonId(9)}`);
-    await expect(page.getByText(/ما لقينا الموضوع/)).toBeVisible();
+    await expect(page.getByText(/لم نجد الموضوع/)).toBeVisible();
   });
 
   test("says so for a lesson with no words yet", async ({ page, db }) => {
     seedLesson(db, 0);
 
     await page.goto(`/learn/${LESSON}`);
-    await expect(page.getByText(/ما فيه كلمات بعد/)).toBeVisible();
+    await expect(page.getByText(/لا توجد كلمات بعد/)).toBeVisible();
   });
 
   test("does not render an empty lesson when the query failed", async ({
@@ -466,7 +476,7 @@ test.describe("when the lesson cannot be shown", () => {
 
     // "No words yet" after a failed request tells the learner the lesson is
     // empty when it is not.
-    await expect(page.getByText(/ما فيه كلمات بعد/)).toHaveCount(0);
+    await expect(page.getByText(/لا توجد كلمات بعد/)).toHaveCount(0);
   });
 });
 
@@ -491,7 +501,7 @@ test.describe("the standalone quiz", () => {
     await expect(page.getByText("1 / 5")).toBeVisible();
     // Arabic prompt, English options: the learner is asked to *produce* the
     // English, not pick the Arabic out of a line-up.
-    await expect(page.getByText("وش معناها بالإنجليزي؟")).toBeVisible();
+    await expect(page.getByText("ما معناها بالإنجليزية؟")).toBeVisible();
     await expect(page.getByRole("radio")).toHaveCount(4);
 
     // The deck is shuffled, so the answer has to be read off the prompt rather
@@ -518,7 +528,7 @@ test.describe("the standalone quiz", () => {
 
     // Four options are needed for a multiple choice; three words would make the
     // right answer guessable by elimination.
-    await expect(page.getByText(/محتاج كلمات أكثر/)).toBeVisible();
+    await expect(page.getByText(/تحتاج إلى كلمات أكثر/)).toBeVisible();
     await expect(page.getByText(/٤ كلمات على الأقل/)).toBeVisible();
   });
 
@@ -527,43 +537,57 @@ test.describe("the standalone quiz", () => {
     db.seed("topics", []);
     await page.goto(`/quiz/${lessonId(9)}`);
 
-    await expect(page.getByText(/ما لقينا الموضوع/)).toBeVisible();
+    await expect(page.getByText(/لم نجد الموضوع/)).toBeVisible();
   });
 });
 
 test.describe("the curriculum overview", () => {
-  test.beforeEach(async ({ signInAs, db }) => {
+  test("redirects non-admin learners to /library until an English curriculum exists", async ({
+    page,
+    signInAs,
+    db,
+  }) => {
     await signInAs("free");
     seedLesson(db, 4);
-  });
-
-  test("links a lesson row into the lesson runner", async ({ page }) => {
-    await page.goto("/curriculum");
-
-    await page.getByRole("link", { name: /Greetings/ }).click();
-    await expect(page).toHaveURL(new RegExp(`/learn/${LESSON}$`));
-  });
-
-  test("shows a lesson in progress with how far through it is", async ({ page, db }) => {
-    db.seed("lesson_progress", [
-      aLessonProgress({
-        lesson_id: LESSON,
-        status: "in_progress",
-        last_word_index: 1,
-        words_seen: 2,
-        words_total: 4,
-      }),
-    ]);
 
     await page.goto("/curriculum");
-    await expect(page.getByText(/50% through/)).toBeVisible();
+    await expect(page).toHaveURL(/\/library$/);
   });
 
-  test("counts the words in a lesson through the relationship", async ({ page }) => {
-    await page.goto("/curriculum");
+  test.describe("admin access", () => {
+    test.beforeEach(async ({ signInAs, db }) => {
+      await signInAs("admin");
+      seedLesson(db, 4);
+    });
 
-    // Resolved by the backend from real rows rather than a pre-shaped embed, so
-    // this exercises the `vocabulary_words(id)` join the page actually issues.
-    await expect(page.getByText(/4 words/)).toBeVisible();
+    test("links a lesson row into the lesson runner", async ({ page }) => {
+      await page.goto("/curriculum");
+
+      await page.getByRole("link", { name: /Greetings/ }).click();
+      await expect(page).toHaveURL(new RegExp(`/learn/${LESSON}$`));
+    });
+
+    test("shows a lesson in progress with how far through it is", async ({ page, db }) => {
+      db.seed("lesson_progress", [
+        aLessonProgress({
+          lesson_id: LESSON,
+          status: "in_progress",
+          last_word_index: 1,
+          words_seen: 2,
+          words_total: 4,
+        }),
+      ]);
+
+      await page.goto("/curriculum");
+      await expect(page.getByText(/50% through/)).toBeVisible();
+    });
+
+    test("counts the words in a lesson through the relationship", async ({ page }) => {
+      await page.goto("/curriculum");
+
+      // Resolved by the backend from real rows rather than a pre-shaped embed, so
+      // this exercises the `vocabulary_words(id)` join the page actually issues.
+      await expect(page.getByText(/4 words/)).toBeVisible();
+    });
   });
 });

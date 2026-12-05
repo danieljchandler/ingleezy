@@ -98,7 +98,7 @@ export const TimeRangeSelector = ({
   return (
     <div className="space-y-3" dir="ltr">
       <div className="flex items-center justify-between text-sm text-muted-foreground">
-        <span>اختر المقطع اللي تبي تعالجه</span>
+        <span>اختر الجزء الذي تريد معالجته</span>
         <span className="font-mono text-xs">
           {/*
             The effective cap, not the configured one. On a forty-five-second

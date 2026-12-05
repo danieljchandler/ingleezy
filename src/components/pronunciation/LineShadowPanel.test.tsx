@@ -251,7 +251,7 @@ describe("hearing it and repeating it", () => {
 
     await listenThrough();
 
-    expect(screen.getByText("ردّد الحين")).toBeInTheDocument();
+    expect(screen.getByText("ردّد الآن")).toBeInTheDocument();
     // Two seconds of clip plus a breath and a half.
     expect(recorder.start).toHaveBeenCalledWith(
       expect.objectContaining({ maxDurationMs: 3500, trailingSilenceMs: 600 }),

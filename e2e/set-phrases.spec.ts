@@ -202,7 +202,7 @@ test.describe("a practice session", () => {
     await page.goto("/set-phrases/practice");
 
     await expect(page.getByText("وصلت عرس صديقك")).toBeVisible();
-    await expect(page.getByText("وش تقول بالإنجليزي؟")).toBeVisible();
+    await expect(page.getByText("ماذا تقول بالإنجليزية؟")).toBeVisible();
     await expect(page.getByText("1 / 1")).toBeVisible();
     expect(backend.lastCallTo("generate-set-phrase-quiz")?.body).toMatchObject({ length: 8 });
   });
@@ -221,8 +221,8 @@ test.describe("a practice session", () => {
 
     await page.goto("/set-phrases/practice");
 
-    await expect(page.getByText("ما فيه عبارات جاهزة بعد.")).toBeVisible();
-    await expect(page.getByText(/اطلب من المشرف يضيف/)).toBeVisible();
+    await expect(page.getByText("لا توجد عبارات جاهزة بعد.")).toBeVisible();
+    await expect(page.getByText(/اطلب من المشرف إضافتها/)).toBeVisible();
   });
 
   test("reports a quiz that could not be built", async ({
@@ -235,7 +235,7 @@ test.describe("a practice session", () => {
 
     await page.goto("/set-phrases/practice");
 
-    await expect(page.getByText("ما فيه عبارات جاهزة بعد.")).toBeVisible();
+    await expect(page.getByText("لا توجد عبارات جاهزة بعد.")).toBeVisible();
   });
 
   test("keeps the choices hidden until the learner asks for them", async ({ page }) => {
@@ -333,7 +333,7 @@ test.describe("a practice session", () => {
     await page.getByRole("button", { name: "Congratulations!" }).click();
     await page.getByRole("button", { name: "التالي" }).click();
 
-    await expect(page.getByText("خلّصت الجلسة!")).toBeVisible();
+    await expect(page.getByText("أنهيت الجلسة!")).toBeVisible();
     await expect(page).toHaveURL(/\/set-phrases$/);
   });
 

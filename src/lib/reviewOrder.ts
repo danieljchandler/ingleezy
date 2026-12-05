@@ -37,13 +37,50 @@ export function scheduleDirectionFor(direction: CardDirection): ScheduleDirectio
   return direction === 'production' ? 'production' : 'recognition';
 }
 
+/** Whether two cards are the same word on the same schedule. */
+export function sameScheduleCard<T extends { id: string; card_type: CardDirection }>(a: T, b: T): boolean {
+  return a.id === b.id && scheduleDirectionFor(a.card_type) === scheduleDirectionFor(b.card_type);
+}
+
 /** The minimum a card must expose to be ordered. */
 export interface SchedulableCard {
   card_type: CardDirection;
   /** Completed reviews in this direction. 0 means the card is new. */
   repetitions: number;
+  /** When this card's direction was last reviewed, or null/undefined if never. */
+  last_reviewed_at?: string | null;
   /** ISO timestamp the card came due, used to prioritise the most overdue. */
   due_at: string;
+}
+
+export interface FirstRatingMemory {
+  repetitions?: number | null;
+  last_reviewed_at?: string | null;
+}
+
+/** Whether rating this schedule next is a word's first rating. */
+export function isFirstRating(
+  direction: ScheduleDirection,
+  memory: FirstRatingMemory | null | undefined,
+): boolean {
+  if (direction !== 'recognition') return false;
+  if (!memory) return true;
+  return (memory.repetitions ?? 0) === 0 && !memory.last_reviewed_at;
+}
+
+/** Which input channel a recognition-side card is tested through. */
+export function recognitionChannel({
+  repetitions,
+  hasAudio,
+  isLeech = false,
+}: {
+  repetitions: number;
+  hasAudio: boolean;
+  isLeech?: boolean;
+}): CardDirection {
+  if (repetitions === 0 || !hasAudio) return 'recognition';
+  if (isLeech) return 'audio';
+  return repetitions % 2 === 1 ? 'audio' : 'recognition';
 }
 
 export interface OrderOptions {
@@ -54,7 +91,7 @@ export interface OrderOptions {
   newCardCap: number;
 }
 
-/** A card with no completed reviews in its direction. */
+/** A card with zero completed reviews in this direction. */
 export const isNewCard = (card: SchedulableCard): boolean => card.repetitions === 0;
 
 /**

@@ -6,7 +6,7 @@ test.describe("signed out", () => {
     await stubSupabase(page);
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: /إنجليزي محكي حقيقي/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: /إنجليزية محكية حقيقية/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /انضم للتجربة/ })).toBeVisible();
   });
 
@@ -22,9 +22,9 @@ test.describe("signed out", () => {
     await stubSupabase(page);
     await page.goto("/");
 
-    // "/" is Today for a learner, but a stranger has no plan, no streak and no
-    // history to build one from — the landing page is the right first sight.
-    await expect(page.getByRole("heading", { name: /إنجليزي محكي حقيقي/ })).toBeVisible();
+    // "/" is the feed for a learner, but a stranger has no history to build
+    // one from — the landing page is the right first sight.
+    await expect(page.getByRole("heading", { name: /إنجليزية محكية حقيقية/ })).toBeVisible();
   });
 });
 
@@ -32,17 +32,17 @@ test.describe("signed in — Today", () => {
   test("opens on the day's plan", async ({ page }) => {
     await signIn(page);
     await stubSupabase(page, { myWordsDue: 3 });
-    await page.goto("/");
+    await page.goto("/today");
 
     // The plan itself, with one button, not a dashboard of rings and rows.
     await expect(page.getByRole("heading", { name: "خطة اليوم" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^(ابدأ|كمّل): / })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^(ابدأ|واصل): / })).toBeVisible();
   });
 
   test("the review step counts every deck and routes into the session", async ({ page }) => {
     await signIn(page);
     await stubSupabase(page, { curriculumDue: 2, myWordsDue: 3 });
-    await page.goto("/");
+    await page.goto("/today");
 
     // 2 curriculum + 3 saved words — the old banner used to show only one deck.
     const review = page.getByRole("button", { name: /^راجع 5 كلمات —/ });
@@ -86,7 +86,7 @@ test.describe("signed in — review session", () => {
 
     await expect(page.getByText("word 1")).toBeVisible();
     // Progress spans the whole day, not just the deck in front of you.
-    await expect(page.getByText(/المنهج · 1 \/ 2 مستحقة · 5 أخرى في مجموعات ثانية/)).toBeVisible();
+    await expect(page.getByText(/المنهج · 1 \/ 2 مستحقة · 5 أخرى في مجموعات أخرى/)).toBeVisible();
   });
 
   test("forwards past an empty deck into one that has cards", async ({ page }) => {
@@ -184,9 +184,22 @@ test.describe("signed in — curriculum", () => {
     lesson_progress: progress,
   });
 
-  test("lists stages with their lessons — the curriculum used to be admin-only", async ({ page }) => {
+  test("redirects a non-admin learner to /library until an English curriculum exists", async ({ page }) => {
     await signIn(page);
     await stubSupabase(page, { tables: curriculumTables() });
+    await page.goto("/curriculum");
+
+    await expect(page).toHaveURL(/\/library$/);
+  });
+
+  test("lists stages with their lessons for admins", async ({ page }) => {
+    await signIn(page);
+    await stubSupabase(page, {
+      tables: {
+        ...curriculumTables(),
+        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
+      },
+    });
     await page.goto("/curriculum");
 
     await expect(page.getByRole("heading", { name: "Foundations" })).toBeVisible();
@@ -204,7 +217,12 @@ test.describe("signed in — curriculum", () => {
 
   test("marks exactly one lesson as next up", async ({ page }) => {
     await signIn(page);
-    await stubSupabase(page, { tables: curriculumTables() });
+    await stubSupabase(page, {
+      tables: {
+        ...curriculumTables(),
+        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
+      },
+    });
     await page.goto("/curriculum");
 
     // One obvious next action, not a wall of equally-weighted rows.
@@ -214,18 +232,21 @@ test.describe("signed in — curriculum", () => {
   test("shows a completed lesson with its best score, and moves next up along", async ({ page }) => {
     await signIn(page);
     await stubSupabase(page, {
-      tables: curriculumTables([
-        {
-          user_id: TEST_USER_ID,
-          lesson_id: LESSON_A,
-          status: "completed",
-          last_word_index: 0,
-          words_seen: 2,
-          words_total: 2,
-          best_score: 90,
-          completed_at: new Date().toISOString(),
-        },
-      ]),
+      tables: {
+        ...curriculumTables([
+          {
+            user_id: TEST_USER_ID,
+            lesson_id: LESSON_A,
+            status: "completed",
+            last_word_index: 0,
+            words_seen: 2,
+            words_total: 2,
+            best_score: 90,
+            completed_at: new Date().toISOString(),
+          },
+        ]),
+        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
+      },
     });
     await page.goto("/curriculum");
 
@@ -236,7 +257,12 @@ test.describe("signed in — curriculum", () => {
 
   test("a lesson row links into the lesson", async ({ page }) => {
     await signIn(page);
-    await stubSupabase(page, { tables: curriculumTables() });
+    await stubSupabase(page, {
+      tables: {
+        ...curriculumTables(),
+        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
+      },
+    });
     await page.goto("/curriculum");
 
     await page.getByRole("link", { name: /Greetings/ }).click();
@@ -303,9 +329,11 @@ test.describe("signed in — grammar drills", () => {
     await signIn(page);
     await stubSupabase(page, {
       tables: drilled([
-        // All eight rungs attempted — with any tile untouched the nudge
+        // All ten rungs attempted — with any tile untouched the nudge
         // switches to "You haven't tried X yet", which is the other branch.
         ["articles", "Articles", 10, 9],
+        ["present-perfect", "Present Perfect", 10, 9],
+        ["phrasal-verbs", "Phrasal Verbs", 10, 9],
         ["verb-conjugation", "Verb Conjugation", 10, 9],
         ["prepositions", "Prepositions", 10, 9],
         ["pronouns", "Pronouns", 10, 9],

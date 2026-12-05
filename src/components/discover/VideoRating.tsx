@@ -6,11 +6,11 @@ import { toast } from "sonner";
 
 const LABELS = [
   "",
-  "ما أفادني",
-  "أفادني شوي",
-  "حلو",
+  "لم يفدني",
+  "أفادني قليلاً",
+  "جيد",
   "ممتاز",
-  "عجبني — زودوا مثله!",
+  "أعجبني، أريد المزيد مثله!",
 ];
 
 interface VideoRatingProps {
@@ -39,7 +39,7 @@ export const VideoRating = ({ videoId, userId }: VideoRatingProps) => {
 
   const submitRating = async (value: number) => {
     if (!userId) {
-      toast.error("سجّل دخولك عشان تقيّم");
+      toast.error("سجّل دخولك لتقيّم");
       return;
     }
     setSaving(true);

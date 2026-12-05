@@ -6,6 +6,7 @@ import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, extname, join, resolve } from "node:path";
+import { readAlefMark } from "./alef-mark.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const TYPES = { ".html": "text/html", ".css": "text/css", ".woff2": "font/woff2", ".webp": "image/webp" };
@@ -22,6 +23,15 @@ const server = createServer(async (req, res) => {
   } catch {
     res.writeHead(404).end();
     return;
+  }
+  if (path === "/") {
+    // The alef in the wordmark comes from the same outlines as the app's.
+    const M = readAlefMark(root);
+    body = body.toString("utf8")
+      .replace("__ALEF_VIEWBOX__", `0 ${-M.ascender} ${M.advance} ${M.ascender + M.hamzaBottom}`)
+      .replace("__ALEF_BAR__", M.alef)
+      .replace("__ALEF_HAMZA__", M.hamza)
+      .replace("__ALEF_STROKE__", String(M.hamzaStroke));
   }
   res.writeHead(200, { "Content-Type": TYPES[extname(file)] ?? "application/octet-stream" });
   res.end(body);

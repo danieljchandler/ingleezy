@@ -64,16 +64,16 @@ const GENERIC_ID = "12345678-0000-4000-8000-000000000000";
 
 export const ROUTES: RouteSpec[] = [
   // ── Redirects ──────────────────────────────────────────────────────────────
-  { path: "/index", gate: "public", redirectsTo: "/" },
+  { path: "/index", gate: "public", redirectsTo: "/today" },
+  { path: "/feed", gate: "public", redirectsTo: "/" },
 
   // ── Public shell ───────────────────────────────────────────────────────────
-  // "/" is Today for a signed-in learner and the landing page for a visitor,
-  // so it stays public. The four dock tabs are "/", /library, /talk and
-  // /my-words; the clips feed that used to be "/" moved to /feed, and the old
-  // addresses of Today and the chooser redirect.
-  { path: "/", gate: "public", boundary: "TodayRoute" },
-  { path: "/today", gate: "public", redirectsTo: "/" },
-  { path: "/feed", gate: "public", boundary: "FeedRoute" },
+  // "/" is the clips feed for a signed-in learner and the landing page for a
+  // visitor, so it stays public. Today's daily plan moved to /today. The four
+  // dock tabs are "/", /library, /talk and /my-words, and the old addresses of
+  // the feed, Today and the chooser redirect.
+  { path: "/", gate: "public", boundary: "HomeRoute" },
+  { path: "/today", gate: "public", boundary: "TodayRoute" },
   { path: "/library", gate: "public", boundary: "LibraryRoute" },
   { path: "/talk", gate: "public", boundary: "TalkRoute" },
   { path: "/choose", gate: "public", redirectsTo: "/library" },
@@ -116,6 +116,8 @@ export const ROUTES: RouteSpec[] = [
   // ── Discover ───────────────────────────────────────────────────────────────
   { path: "/discover", gate: "public", boundary: "DiscoverRoute" },
   { path: "/discover/:videoId", params: { videoId: VIDEO_ID }, gate: "public", boundary: "DiscoverVideoRoute" },
+  { path: "/debrief/:videoId", params: { videoId: VIDEO_ID }, gate: "auth", boundary: "VideoDebriefRoute" },
+  { path: "/recap", gate: "auth", boundary: "RecapRoute" },
   { path: "/liked-videos", gate: "auth", boundary: "LikedVideosRoute" },
 
   // ── Stories, reading, listening ────────────────────────────────────────────
@@ -153,8 +155,13 @@ export const ROUTES: RouteSpec[] = [
   { path: "/vocab-games", gate: "public", boundary: "VocabGamesRoute" },
   { path: "/battles", gate: "auth", boundary: "VocabBattlesRoute" },
   { path: "/battles/:battleId", params: { battleId: GENERIC_ID }, gate: "auth", boundary: "BattlePlayRoute" },
+  // Step 8 (fewer doors): /play is the games tab; /vocab-games, /battles and
+  // /daily-challenge render the same page with their own tab on.
+  { path: "/play", gate: "public", boundary: "PlayRoute" },
 
   // ── AI helpers ─────────────────────────────────────────────────────────────
+  // /ask is the entry box; the four addresses below render it with a mode on.
+  { path: "/ask", gate: "public", boundary: "AskRoute" },
   { path: "/translate", gate: "auth", boundary: "TranslateRoute" },
   { path: "/translate/saved", gate: "auth", boundary: "SavedTranslationsRoute" },
   { path: "/saved-chats", gate: "auth", boundary: "SavedChatsRoute" },
@@ -167,10 +174,13 @@ export const ROUTES: RouteSpec[] = [
   { path: "/transcribe", gate: "auth", boundary: "TranscribeRoute" },
   { path: "/my-transcriptions", gate: "auth", boundary: "MyTranscriptionsRoute" },
   { path: "/tutor-upload", gate: "auth", boundary: "TutorUploadRoute" },
+  { path: "/add", gate: "auth", boundary: "AddRoute" },
 
   // ── Account ────────────────────────────────────────────────────────────────
   { path: "/me", gate: "auth", boundary: "MeHubRoute" },
   { path: "/profile", gate: "auth", boundary: "ProfileRoute" },
+  // /profile, /analytics and /mistakes render Progress with their own tab on.
+  { path: "/progress", gate: "auth", boundary: "ProgressRoute" },
   { path: "/settings", gate: "auth", boundary: "SettingsRoute" },
   { path: "/friends", gate: "auth", boundary: "FriendsRoute" },
 

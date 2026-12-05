@@ -89,14 +89,14 @@ function render({ signedIn = true, route = "/reading" }: { signedIn?: boolean; r
 describe("gating", () => {
   it("asks a signed-out visitor to sign in", async () => {
     render({ signedIn: false });
-    expect(await screen.findByText(/سجّل دخولك عشان تكلّم/)).toBeInTheDocument();
+    expect(await screen.findByText(/سجّل دخولك لتتحدث/)).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "ابدأ مكالمة صوتية" })).toBeNull();
   });
 
   it("shows the upgrade path to a free user instead of a dead button", () => {
     render();
     expect(screen.getByText(/ميزة مدفوعة/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "شوف الباقات" })).toHaveAttribute("href", "/pricing");
+    expect(screen.getByRole("link", { name: "اطّلع على الباقات" })).toHaveAttribute("href", "/pricing");
     expect(screen.queryByRole("button", { name: "ابدأ مكالمة صوتية" })).toBeNull();
   });
 });
@@ -134,7 +134,7 @@ describe("the call", () => {
 
     expect(screen.getByText("أنت")).toBeInTheDocument();
     expect(screen.getByText("المدرّب")).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "اكتم المايك" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "اكتم الميكروفون" })).toBeInTheDocument();
   });
 
   it("ends the call on demand and on unmount", async () => {
@@ -165,7 +165,7 @@ describe("the call", () => {
 
     // The balance doubles as the upgrade prompt: a learner watching it run
     // down knows why the next tier exists.
-    expect(screen.getByText(/باقي لك 12 دقيقة هذا الشهر/)).toBeInTheDocument();
+    expect(screen.getByText(/تبقّى لك 12 دقيقة هذا الشهر/)).toBeInTheDocument();
   });
 
   it("says nothing about minutes before a call has been attempted", () => {

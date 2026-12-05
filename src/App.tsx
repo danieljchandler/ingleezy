@@ -9,7 +9,9 @@ import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { DialectProvider } from "@/contexts/DialectContext";
 import { AiAssistantProvider } from "@/contexts/AiAssistantContext";
 import { AssistantMount } from "@/components/assistant/AssistantMount";
+import { InterfaceLanguageMount } from "@/components/i18n/InterfaceLanguageMount";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
+import { RecapNudge } from "@/components/recap/RecapNudge";
 import { lazyRetry } from "@/lib/lazyRetry";
 import { PageSkeleton } from "@/components/ui/skeleton-page";
 import { logClientError } from "@/lib/errorLog";
@@ -19,14 +21,13 @@ import { logClientError } from "@/lib/errorLog";
 const lazyPage = <T extends ComponentType<any>>(loader: () => Promise<{ default: T }>) =>
   lazy(lazyRetry(loader));
 
-// Today — the daily plan, and the front door.
+// Feed — the clips feed and front door (Landing when signed out); Index — Today at /today.
 const Index = lazyPage(() => import("./pages/Index"));
 const Feed = lazyPage(() => import("./pages/Feed"));
 const Library = lazyPage(() => import("./pages/Library"));
 const Talk = lazyPage(() => import("./pages/Talk"));
 const Learn = lazyPage(() => import("./pages/Learn"));
 const Curriculum = lazyPage(() => import("./pages/Curriculum"));
-const Mistakes = lazyPage(() => import("./pages/Mistakes"));
 const MeHub = lazyPage(() => import("./pages/MeHub"));
 const NotFound = lazyPage(() => import("./pages/NotFound"));
 
@@ -40,6 +41,7 @@ const SavedTranslations = lazyPage(() => import("./pages/SavedTranslations"));
 const SavedChats = lazyPage(() => import("./pages/SavedChats"));
 const MyWords = lazyPage(() => import("./pages/MyWords"));
 const TutorUpload = lazyPage(() => import("./pages/TutorUpload"));
+const Add = lazyPage(() => import("./pages/Add"));
 const MyWordsReview = lazyPage(() => import("./pages/MyWordsReview"));
 const MyPhrasesReview = lazyPage(() => import("./pages/MyPhrasesReview"));
 const MemeAnalyzer = lazyPage(() => import("./pages/MemeAnalyzer"));
@@ -47,6 +49,14 @@ const Discover = lazyPage(() => import("./pages/Discover"));
 const DiscoverVideo = lazyPage(() => import("./pages/DiscoverVideo"));
 const LearnFromX = lazyPage(() => import("./pages/LearnFromX"));
 const HowDoISay = lazyPage(() => import("./pages/HowDoISay"));
+// Fewer doors (Step 8): one Ask page with modes, one Play and one Progress page
+// with tabs. Every old address still renders, with its mode or tab preset.
+const Ask = lazyPage(() => import("./pages/Ask"));
+const Play = lazyPage(() => import("./pages/Play"));
+const Progress = lazyPage(() => import("./pages/Progress"));
+// The guided tutor sessions (Step 9): over a clip just watched, and over yesterday.
+const VideoDebrief = lazyPage(() => import("./pages/VideoDebrief"));
+const Recap = lazyPage(() => import("./pages/Recap"));
 const CultureGuide = lazyPage(() => import("./pages/CultureGuide"));
 const Pricing = lazyPage(() => import("./pages/Pricing"));
 const PronunciationPractice = lazyPage(() => import("./pages/PronunciationPractice"));
@@ -56,19 +66,14 @@ const ConversationSimulator = lazyPage(() => import("./pages/ConversationSimulat
 const ListeningPractice = lazyPage(() => import("./pages/ListeningPractice"));
 const Leaderboard = lazyPage(() => import("./pages/Leaderboard"));
 const ReadingPractice = lazyPage(() => import("./pages/ReadingPractice"));
-const DailyChallenge = lazyPage(() => import("./pages/DailyChallenge"));
-const LearningAnalytics = lazyPage(() => import("./pages/LearningAnalytics"));
 const GrammarDrills = lazyPage(() => import("./pages/GrammarDrills"));
-const VocabGames = lazyPage(() => import("./pages/VocabGames"));
 const Onboarding = lazyPage(() => import("./pages/Onboarding"));
 const Settings = lazyPage(() => import("./pages/Settings"));
-const Profile = lazyPage(() => import("./pages/Profile"));
 const Friends = lazyPage(() => import("./pages/Friends"));
 const LikedVideos = lazyPage(() => import("./pages/LikedVideos"));
 const Stories = lazyPage(() => import("./pages/Stories"));
 const DailyStory = lazyPage(() => import("./pages/DailyStory"));
 const StoryPlayer = lazyPage(() => import("./pages/StoryPlayer"));
-const VocabBattles = lazyPage(() => import("./pages/VocabBattles"));
 const BattlePlay = lazyPage(() => import("./pages/BattlePlay"));
 const PlacementQuiz = lazyPage(() => import("./pages/PlacementQuiz"));
 const SouqNews = lazyPage(() => import("./pages/SouqNews"));
@@ -156,8 +161,8 @@ const App = () => {
               ? parsed.payload
               : "";
 
-        toast.error("التطبيق وقف فجأة قبل شوي", {
-          description: msg || "سجّلنا التفاصيل في الكونسول. جرّب مرة ثانية.",
+        toast.error("توقّف التطبيق فجأة قبل قليل", {
+          description: msg || "سجّلنا التفاصيل في وحدة التحكم. حاول مرة أخرى.",
         });
         console.error("Recovered last crash:", parsed);
       }
@@ -173,8 +178,8 @@ const App = () => {
         stack: event.reason instanceof Error ? event.reason.stack ?? null : null,
         meta: { kind: "unhandledrejection" },
       });
-      toast.error("صار خطأ ما توقعناه", {
-        description: "جرّب مرة ثانية. لو تكرّر، خبّرنا وش كنت تسوي.",
+      toast.error("حدث خطأ غير متوقّع", {
+        description: "حاول مرة أخرى. وإذا تكرّر، أخبرنا بما كنت تفعله.",
       });
       // Prevent browser/dev overlay from treating it as fatal.
       event.preventDefault();
@@ -198,8 +203,8 @@ const App = () => {
         meta: { kind: "window.error", filename: event.filename, lineno: event.lineno },
       });
       // Don't spam toasts for every error; but make crashes visible.
-      toast.error("صار خطأ في الصفحة", {
-        description: "سجّلنا الخطأ في الكونسول. جرّب مرة ثانية.",
+      toast.error("حدث خطأ في الصفحة", {
+        description: "سجّلنا الخطأ في وحدة التحكم. حاول مرة أخرى.",
       });
 
       event.preventDefault();
@@ -223,13 +228,13 @@ const App = () => {
           <Suspense fallback={<PageSkeleton />}>
           <Routes>
             {/* Public learning app */}
-            {/* Home is Today: one plan for the day, then the four tabs —
-                اليوم · المكتبة · تكلّم · كلماتي (see AppDock). The clips feed
-                that used to be home is the first shelf of the library. */}
-            <Route path="/" element={<ErrorBoundary name="TodayRoute"><Index /></ErrorBoundary>} />
-            <Route path="/index" element={<Navigate to="/" replace />} />
-            <Route path="/today" element={<Navigate to="/" replace />} />
-            <Route path="/feed" element={<ErrorBoundary name="FeedRoute"><Feed /></ErrorBoundary>} />
+            {/* Home is the clips feed when signed in, and the landing page when
+                signed out. Today's daily plan lives at /today. The four dock
+                tabs are المقاطع · المكتبة · تكلّم · كلماتي (see AppDock). */}
+            <Route path="/" element={<ErrorBoundary name="HomeRoute"><Feed /></ErrorBoundary>} />
+            <Route path="/index" element={<Navigate to="/today" replace />} />
+            <Route path="/today" element={<ErrorBoundary name="TodayRoute"><Index /></ErrorBoundary>} />
+            <Route path="/feed" element={<Navigate to="/" replace />} />
             <Route path="/library" element={<ErrorBoundary name="LibraryRoute"><Library /></ErrorBoundary>} />
             <Route path="/talk" element={<ErrorBoundary name="TalkRoute"><Talk /></ErrorBoundary>} />
             {/* The chooser became the library. Kept as a redirect: it was a
@@ -262,6 +267,7 @@ const App = () => {
             <Route path="/review/my-words" element={<ErrorBoundary name="MyWordsReviewRoute"><ProtectedRoute><MyWordsReview /></ProtectedRoute></ErrorBoundary>} />
             <Route path="/review/my-phrases" element={<ErrorBoundary name="MyPhrasesReviewRoute"><ProtectedRoute><MyPhrasesReview /></ProtectedRoute></ErrorBoundary>} />
             <Route path="/tutor-upload" element={<ErrorBoundary name="TutorUploadRoute"><ProtectedRoute><TutorUpload /></ProtectedRoute></ErrorBoundary>} />
+            <Route path="/add" element={<ErrorBoundary name="AddRoute"><ProtectedRoute><Add /></ProtectedRoute></ErrorBoundary>} />
             <Route path="/meme" element={
               <ErrorBoundary name="MemeAnalyzerRoute">
                 <MemeAnalyzer />
@@ -273,9 +279,26 @@ const App = () => {
             <Route path="/quiz/:lessonId" element={<ErrorBoundary name="QuizRoute"><Quiz /></ErrorBoundary>} />
             <Route path="/discover" element={<ErrorBoundary name="DiscoverRoute"><Discover /></ErrorBoundary>} />
             <Route path="/discover/:videoId" element={<ErrorBoundary name="DiscoverVideoRoute"><DiscoverVideo /></ErrorBoundary>} />
+            <Route path="/debrief/:videoId" element={<ErrorBoundary name="VideoDebriefRoute"><ProtectedRoute><VideoDebrief /></ProtectedRoute></ErrorBoundary>} />
+            <Route path="/recap" element={<ErrorBoundary name="RecapRoute"><ProtectedRoute><Recap /></ProtectedRoute></ErrorBoundary>} />
             <Route path="/learn-from-x" element={
               <ErrorBoundary name="LearnFromXRoute">
                 <LearnFromX />
+              </ErrorBoundary>
+            } />
+            <Route path="/ask" element={
+              <ErrorBoundary name="AskRoute">
+                <Ask />
+              </ErrorBoundary>
+            } />
+            <Route path="/play" element={
+              <ErrorBoundary name="PlayRoute">
+                <Play tab="solo" />
+              </ErrorBoundary>
+            } />
+            <Route path="/progress" element={
+              <ErrorBoundary name="ProgressRoute">
+                <ProtectedRoute><Progress tab="you" /></ProtectedRoute>
               </ErrorBoundary>
             } />
             <Route path="/how-do-i-say" element={
@@ -341,12 +364,12 @@ const App = () => {
             } />
             <Route path="/daily-challenge" element={
               <ErrorBoundary name="DailyChallengeRoute">
-                <DailyChallenge />
+                <Play tab="daily" />
               </ErrorBoundary>
             } />
             <Route path="/analytics" element={
               <ErrorBoundary name="AnalyticsRoute">
-                <ProtectedRoute><LearningAnalytics /></ProtectedRoute>
+                <ProtectedRoute><Progress tab="charts" /></ProtectedRoute>
               </ErrorBoundary>
             } />
             <Route path="/grammar" element={
@@ -356,12 +379,12 @@ const App = () => {
             } />
             <Route path="/mistakes" element={
               <ErrorBoundary name="MistakesRoute">
-                <ProtectedRoute><Mistakes /></ProtectedRoute>
+                <ProtectedRoute><Progress tab="weak" /></ProtectedRoute>
               </ErrorBoundary>
             } />
             <Route path="/vocab-games" element={
               <ErrorBoundary name="VocabGamesRoute">
-                <VocabGames />
+                <Play tab="solo" />
               </ErrorBoundary>
             } />
             <Route path="/onboarding" element={
@@ -376,7 +399,7 @@ const App = () => {
             } />
             <Route path="/profile" element={
               <ErrorBoundary name="ProfileRoute">
-                <ProtectedRoute><Profile /></ProtectedRoute>
+                <ProtectedRoute><Progress tab="you" /></ProtectedRoute>
               </ErrorBoundary>
             } />
             <Route path="/friends" element={
@@ -395,7 +418,7 @@ const App = () => {
               <ErrorBoundary name="StoryPlayerRoute"><StoryPlayer /></ErrorBoundary>
             } />
             <Route path="/battles" element={
-              <ErrorBoundary name="VocabBattlesRoute"><ProtectedRoute><VocabBattles /></ProtectedRoute></ErrorBoundary>
+              <ErrorBoundary name="VocabBattlesRoute"><ProtectedRoute><Play tab="battles" /></ProtectedRoute></ErrorBoundary>
             } />
             <Route path="/battles/:battleId" element={
               <ErrorBoundary name="BattlePlayRoute"><ProtectedRoute><BattlePlay /></ProtectedRoute></ErrorBoundary>
@@ -487,7 +510,11 @@ const App = () => {
               makes the first-run tour reachable from the front door. It gates
               itself on a localStorage flag, so it costs nothing elsewhere. */}
           <OnboardingTour />
+          {/* The strip offering the day's recap: app-wide for the same reason
+              as the tour, and it gates itself on route and sign-in. */}
+          <RecapNudge />
           <AssistantMount />
+          <InterfaceLanguageMount />
           </AiAssistantProvider>
         </BrowserRouter>
       </TooltipProvider>
