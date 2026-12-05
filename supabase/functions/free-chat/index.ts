@@ -4,6 +4,7 @@
 // just appends the tutor-specific conversation/correction rules.
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { streamBrain, BrainHttpError } from "../_shared/aiBrain.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 import { getDialectLabel, type Dialect } from "../_shared/dialectHelpers.ts";
 import { getTransferPatterns } from "../_shared/englishHelpers.ts";
 import { detectTransferErrors } from "../_shared/transferErrorDetector.ts";
@@ -101,7 +102,7 @@ serve(async (req) => {
       cefr: level,
       systemPromptExtra: buildTutorExtras(effectiveDialect, level, topic) + driftNudge,
       messages: turns,
-      model: "google/gemini-3.1-pro-preview",
+      model: MODEL_IDS.GEMINI_PRO,
       temperature: 0.7,
       responseHeaders: corsHeaders,
       signal: req.signal,

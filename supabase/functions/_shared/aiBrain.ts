@@ -1200,7 +1200,7 @@ export async function streamBrain(task: StreamBrainTask): Promise<Response> {
               metadata: { streaming: true, model },
             });
             // Fire-and-forget a repair call so callers with onComplete can get
-            // the corrected text (e.g., conversation-practice buffers the stream).
+            // the corrected text after the stream ends.
             if (task.onComplete) {
               const repair = chatTarget(DEFAULT_FAST);
               if (repair.apiKey && leaks.severity !== 'none') {

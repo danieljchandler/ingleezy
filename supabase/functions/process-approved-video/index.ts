@@ -19,6 +19,7 @@ import {
   planAsrPayloads,
 } from "../_shared/audioChunk.ts";
 import { chatTarget } from "../_shared/aiGateway.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
 
 const ASR_TIMEOUT_MS = 5 * 60 * 1000;
@@ -1377,7 +1378,7 @@ async function runPipeline(
           const sampleLines = sanitizedLines.slice(0, 6).map((l) =>
             `${l.arabic ?? ""}${l.translation ? " — " + l.translation : ""}`
           ).join("\n");
-          const titleAi = chatTarget("google/gemini-3.5-flash-lite");
+          const titleAi = chatTarget(MODEL_IDS.GEMINI_FAST);
           if (titleAi.apiKey && sampleLines.trim()) {
             const aiResp = await fetch(titleAi.url, {
               method: "POST",

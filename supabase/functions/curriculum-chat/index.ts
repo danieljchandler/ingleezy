@@ -37,14 +37,14 @@ const MODEL_REGISTRY: Record<string, ModelConfig> = {
   [MODEL_IDS.GEMINI_FAST]: gateway(MODEL_IDS.GEMINI_FAST),
   [MODEL_IDS.GEMINI_FLASH]: gateway(MODEL_IDS.GEMINI_FLASH),
   [MODEL_IDS.GEMINI_PRO]: gateway(MODEL_IDS.GEMINI_PRO),
-  // Selector sends the hyphenated id; OpenRouter resolves the dotted one —
-  // the hyphen form 404s on that route.
+  // Legacy selector key: saved conversations still carry the hyphenated id,
+  // which OpenRouter 404s. The selector now sends MODEL_IDS.CLAUDE.
   "anthropic/claude-sonnet-4-5": openRouter(MODEL_IDS.CLAUDE),
   [MODEL_IDS.CLAUDE]: openRouter(MODEL_IDS.CLAUDE),
   [MODEL_IDS.QWEN]: openRouter(MODEL_IDS.QWEN),
-  "qwen/qwen3-235b-a22b": openRouter("qwen/qwen3-235b-a22b"),
+  [MODEL_IDS.QWEN_LARGE]: openRouter(MODEL_IDS.QWEN_LARGE),
   [MODEL_IDS.SABA]: openRouter(MODEL_IDS.SABA),
-  "google/gemma-3-12b-it": openRouter("google/gemma-3-12b-it"),
+  [MODEL_IDS.GEMMA]: openRouter(MODEL_IDS.GEMMA),
   fanar: { endpoint: FANAR_ENDPOINT, model: MODEL_IDS.FANAR, keyEnv: "FANAR_API_KEY" },
 };
 
@@ -583,8 +583,8 @@ serve(async (req) => {
           models: Array.from(
             new Set([
               modelId,
-              "google/gemini-3-flash-preview",
-              "google/gemini-3.1-pro-preview",
+              MODEL_IDS.GEMINI_FAST,
+              MODEL_IDS.GEMINI_PRO,
             ]),
           ).slice(0, 3),
           maxTokens: 4096,

@@ -249,7 +249,7 @@ async function callGateway(
 
   // Flash is fast enough for re-segmentation and stays well under the 150s
   // edge-function idle timeout. Pro was timing out on long transcripts.
-  const primary = "google/gemini-3-flash-preview";
+  const primary = MODEL_IDS.GEMINI_FAST;
   const fallback = MODEL_IDS.GEMINI_FLASH;
 
   try {

@@ -9,9 +9,14 @@ import { getDialectIdentity, getDialectVocabRules, getDialectLabel } from "../_s
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { DIALECTS, lastTurns, oneOf } from "../_shared/inputLimits.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
+import { wireModel } from "../_shared/aiGateway.ts";
 
 
-const GROUNDED_MODEL = "gemini-3.5-flash";
+// Native Gemini endpoint (googleSearch grounding is not OpenAI-compatible), so
+// it takes the bare id. Follows the registry's Flash; AI_FALLBACK_MODEL does not
+// apply because this call never goes through chatTarget.
+const GROUNDED_MODEL = wireModel(MODEL_IDS.GEMINI_FLASH, "gemini");
 
 function buildSystemPrompt(dialect: string): string {
   const dialectLabel = getDialectLabel(dialect);

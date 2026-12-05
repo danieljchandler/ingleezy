@@ -15,6 +15,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { askBrain } from "../_shared/aiBrain.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 import { type Dialect } from "../_shared/dialectHelpers.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 
@@ -91,7 +92,7 @@ Deno.serve(async (req) => {
       dialect: targetDialect,
       strategy: "solo",
       skipRepair: true,
-      models: ["google/gemini-3-flash-preview"],
+      models: [MODEL_IDS.GEMINI_FAST],
       systemPromptExtra: `You write ENGLISH reading material for Arabic speakers learning English.
 
 Requirements:

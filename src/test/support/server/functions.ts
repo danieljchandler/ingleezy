@@ -381,7 +381,6 @@ export const defaultFunctions: Record<string, FunctionHandler> = {
   "classify-tutor-segments": () => ok({ segments: [] }),
   "backfill-literal-translations": () => ok({ updated: 0 }),
   "notify-due-reviews": () => ok({ sent: 0 }),
-  "conversation-practice": () => ok({ reply: "" }),
 
   // The guided tutor sessions (Step 9). By default the learner has nothing to
   // recap and the clip cannot be debriefed: the Today queue and the recap

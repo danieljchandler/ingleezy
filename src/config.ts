@@ -164,15 +164,6 @@ export const REVIEW_XP: Record<string, number> = {
   easy: 20,
 };
 
-// ─── Weekly goals ────────────────────────────────────────────────────────────
-
-export const WEEKLY_GOALS = [
-  { label: 'Casual', reviews: 20, xp: 100 },
-  { label: 'Regular', reviews: 50, xp: 250 },
-  { label: 'Serious', reviews: 100, xp: 500 },
-  { label: 'Intense', reviews: 200, xp: 1000 },
-] as const;
-
 // ─── Gamification ────────────────────────────────────────────────────────────
 
 /** XP required for each level (index = level number, 0-based). */
