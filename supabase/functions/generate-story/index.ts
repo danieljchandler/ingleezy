@@ -146,7 +146,8 @@ The story should have ${numScenes} scenes. Make the narrative engaging and educa
         userPrompt,
         systemPromptExtra: systemExtra,
         strategy: "draft_critic",
-        models: ["google/gemini-3-flash-preview", "openai/gpt-5-mini"],
+        // No models[]: draft_critic falls back to MODEL_LINEUPS.CONTENT
+        // (Gemini drafts, Claude critiques), so the registry decides.
         tool: {
           name: "generate_story",
           description: "Generate a complete interactive English story with scenes and choices",

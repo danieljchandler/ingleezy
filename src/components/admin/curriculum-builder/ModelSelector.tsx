@@ -8,7 +8,7 @@ export type LLMModelId =
   | 'google/gemini-3.5-flash'
   | 'google/gemini-3-flash-preview'
   | 'google/gemini-3.1-pro-preview'
-  | 'anthropic/claude-sonnet-4-5'
+  | 'anthropic/claude-sonnet-4.5'
   | 'qwen/qwen3-max'
   | 'qwen/qwen3-235b-a22b'
   | 'mistralai/mistral-saba'
@@ -32,7 +32,7 @@ const MODEL_OPTIONS: ModelOption[] = [
     badge: 'Recommended',
   },
   {
-    id: 'anthropic/claude-sonnet-4-5',
+    id: 'anthropic/claude-sonnet-4.5',
     name: 'Claude Sonnet 4.5',
     provider: 'OpenRouter',
     description: 'Pipeline-aligned drafter & judge.',

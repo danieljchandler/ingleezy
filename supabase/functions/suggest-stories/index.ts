@@ -11,6 +11,7 @@
 
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { askBrain } from "../_shared/aiBrain.ts";
+import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 import { type Dialect } from "../_shared/dialectHelpers.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 
@@ -94,7 +95,7 @@ Deno.serve(async (req) => {
       dialect: targetDialect,
       strategy: "solo",
       skipRepair: true,
-      models: ["google/gemini-3-flash-preview"],
+      models: [MODEL_IDS.GEMINI_FAST],
       systemPromptExtra: `You are an expert curator of ENGLISH reading material for a language learning app. Its learners are native ${targetDialect} Arabic speakers learning English. Your job is to suggest authentic English texts suitable for reading practice.
 
 Suggest texts from REAL sources — public domain English literature, fables, short stories by known authors, essays, or well-known narratives. These should be texts that actually exist and can be faithfully reproduced, not inventions.

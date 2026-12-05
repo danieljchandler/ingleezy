@@ -87,9 +87,6 @@ verify_jwt = false
 [functions.discover-trending-videos]
 verify_jwt = false
 
-[functions.conversation-practice]
-verify_jwt = false
-
 [functions.azure-pronunciation]
 verify_jwt = false
 

@@ -27,6 +27,8 @@ export const MODEL_IDS = {
   GEMINI_PRO: 'google/gemini-3.1-pro-preview',             // heavy reasoning fallback
   GEMINI_FAST: 'google/gemini-3-flash-preview',    // cheapest utility default
   QWEN: 'qwen/qwen3-max',                          // third-leg verifier
+  QWEN_LARGE: 'qwen/qwen3-235b-a22b',              // curriculum builder option, via OpenRouter
+  GEMMA: 'google/gemma-3-12b-it',                  // curriculum builder option
   SABA: 'mistralai/mistral-saba',                  // Arabic-native 24B, via OpenRouter
   // All general Fanar work (merge fallback, meta enrichment, dialect
   // validation, curriculum chat) uses the pinned gen-2 model. Never use the
@@ -100,7 +102,7 @@ export const MODEL_WEIGHTS: Record<string, number> = {
   [MODEL_IDS.GEMINI_FAST]: 0.7,
   [MODEL_IDS.QWEN]: 0.6,
   [MODEL_IDS.SABA]: 0.7,
-  'openai/gpt-5-mini': 0.6,   // second drafter in generate-story
+  'openai/gpt-5-mini': 0.6,
 };
 
 export function getModelWeight(id: string): number {
