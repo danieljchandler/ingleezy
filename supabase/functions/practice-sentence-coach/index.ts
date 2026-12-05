@@ -27,6 +27,7 @@
  * }
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { geminiAsrAvailable, geminiTranscribe } from "../_shared/geminiTranscribe.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { recordLearnerErrors, resolveLearnerErrors } from "../_shared/learnerErrors.ts";
@@ -37,6 +38,14 @@ import { detectTransferErrors } from "../_shared/transferErrorDetector.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 
 const DEEPGRAM_URL = "https://api.deepgram.com/v1/listen";
+
+/** Decode the request body's base64 audio for the Gemini fallback. */
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
 
 interface CoachFeedback {
   used_target_word: boolean;
@@ -182,16 +191,22 @@ serve(async (req) => {
       );
     }
 
-    const deepgramKey = Deno.env.get("DEEPGRAM_API_KEY");
-    if (!deepgramKey) throw new Error("DEEPGRAM_API_KEY not configured");
-
-    // Step 1: Transcribe the English attempt.
-    const transcript = await deepgramTranscribe(
-      audioBase64,
-      mimeType || "audio/webm",
-      deepgramKey,
-      targetEnglish,
-    );
+    // Step 1: Transcribe the English attempt. Deepgram when its key exists,
+    // else Gemini (a Gemini-only project would otherwise 500 here).
+    const deepgramKey = Deno.env.get("DEEPGRAM_API_KEY")?.trim();
+    let transcript: string;
+    if (deepgramKey) {
+      transcript = await deepgramTranscribe(
+        audioBase64,
+        mimeType || "audio/webm",
+        deepgramKey,
+        targetEnglish,
+      );
+    } else if (geminiAsrAvailable()) {
+      transcript = (await geminiTranscribe(base64ToBytes(audioBase64), mimeType || "audio/webm", "en")).text.trim();
+    } else {
+      throw new Error("No speech-to-text key configured: set DEEPGRAM_API_KEY or GEMINI_API_KEY");
+    }
     if (!transcript) {
       return new Response(
         JSON.stringify({

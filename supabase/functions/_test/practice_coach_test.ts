@@ -538,16 +538,17 @@ Deno.test("practice-sentence-coach reports an ASR outage as its own message", as
   assertStringIncludes(String(result.body.error), "Deepgram 503");
 });
 
-Deno.test("practice-sentence-coach reports a missing ASR key as a server error", async () => {
+Deno.test("practice-sentence-coach reports missing ASR keys as a server error", async () => {
   const result = await call(
     "practice-sentence-coach",
     { audioBase64: AUDIO, targetEnglish: "market" },
     coachUpstreams(),
-    { env: { DEEPGRAM_API_KEY: undefined } },
+    // Gemini is the fallback when Deepgram is missing, so both have to go.
+    { env: { DEEPGRAM_API_KEY: undefined, GEMINI_API_KEY: undefined } },
   );
 
   assertEquals(result.status, 500);
-  assertStringIncludes(String(result.body.error), "DEEPGRAM_API_KEY");
+  assertStringIncludes(String(result.body.error), "DEEPGRAM_API_KEY or GEMINI_API_KEY");
 });
 
 Deno.test("practice-sentence-coach counts against the free-tier daily cap", async () => {

@@ -8,6 +8,7 @@
  * Body: { audioBase64: string, mimeType?: string, phraseId: string, target: 'phrase'|'reply' }
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { geminiAsrAvailable, geminiTranscribe } from "../_shared/geminiTranscribe.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import {
@@ -17,6 +18,14 @@ import {
 
 
 const DEEPGRAM_URL = "https://api.deepgram.com/v1/listen";
+
+/** Decode the request body's base64 audio for the Gemini fallback. */
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return bytes;
+}
 
 /**
  * Fold an English utterance down to what a fair comparison needs: case,
@@ -137,15 +146,22 @@ serve(async (req) => {
       : [];
     const candidates = [canonical, ...variants];
 
-    const apiKey = Deno.env.get("DEEPGRAM_API_KEY");
-    if (!apiKey) throw new Error("DEEPGRAM_API_KEY not configured");
-
-    const transcript = await deepgramTranscribe(
-      audioBase64,
-      mimeType || "audio/webm",
-      apiKey,
-      canonical,
-    );
+    // Deepgram when its key exists, else Gemini (a Gemini-only project would
+    // otherwise 500 here).
+    const apiKey = Deno.env.get("DEEPGRAM_API_KEY")?.trim();
+    let transcript: string;
+    if (apiKey) {
+      transcript = await deepgramTranscribe(
+        audioBase64,
+        mimeType || "audio/webm",
+        apiKey,
+        canonical,
+      );
+    } else if (geminiAsrAvailable()) {
+      transcript = (await geminiTranscribe(base64ToBytes(audioBase64), mimeType || "audio/webm", "en")).text;
+    } else {
+      throw new Error("No speech-to-text key configured: set DEEPGRAM_API_KEY or GEMINI_API_KEY");
+    }
 
     let best = 0;
     for (const c of candidates) {
