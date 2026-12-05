@@ -1,5 +1,5 @@
 import { Link, useLocation } from "react-router-dom";
-import { Play, BookOpen, MessageCircle, Layers, type LucideIcon } from "lucide-react";
+import { Play, BookOpen, MessageCircle, Layers, Plus, type LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 /**
@@ -23,6 +23,10 @@ import { cn } from "@/lib/utils";
  *
  * Profile is absent on purpose: it lives in the emblem, top-start, where it
  * never moves.
+ *
+ * In the middle sits أضِف, Hikaya's plus: not a place but a start, so it is
+ * drawn as a button. It opens /add, where an admin pastes a TikTok link and
+ * the video lands in Discover with its transcription under way.
  */
 
 interface Slot {
@@ -32,6 +36,8 @@ interface Slot {
   /** Path prefixes that light this tab. "/" only ever matches exactly. */
   owns: string[];
   tourId: string;
+  /** Drawn as a button rather than a tab: it starts something. */
+  primary?: boolean;
 }
 
 const SLOTS: Slot[] = [
@@ -48,6 +54,7 @@ const SLOTS: Slot[] = [
     ],
     tourId: "nav-library",
   },
+  { to: "/add", label: "أضِف", icon: Plus, owns: ["/add"], tourId: "nav-add", primary: true },
   {
     to: "/talk",
     label: "تكلّم",
@@ -114,8 +121,8 @@ export function AppDock({ className }: { className?: string }) {
       className={cn("fixed inset-x-3 z-40 mx-auto max-w-md sm:inset-x-4", className)}
       style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
     >
-      <ul className="grid h-[68px] grid-cols-4 gap-1 rounded-[28px] bg-card p-2 shadow-elegant ring-1 ring-border/60">
-        {SLOTS.map(({ to, label, icon: Icon, owns, tourId }) => {
+      <ul className="grid h-[68px] grid-cols-5 gap-1 rounded-[28px] bg-card p-2 shadow-elegant ring-1 ring-border/60">
+        {SLOTS.map(({ to, label, icon: Icon, owns, tourId, primary }) => {
           const active = slotOwns(owns, pathname);
           return (
             <li key={to} data-tour={tourId} className="min-w-0">
@@ -129,7 +136,13 @@ export function AppDock({ className }: { className?: string }) {
                     : "font-medium text-muted-foreground hover:bg-muted hover:text-foreground",
                 )}
               >
-                <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
+                {primary && !active ? (
+                  <span className="grid h-7 w-10 place-items-center rounded-lg bg-primary text-primary-foreground">
+                    <Icon className="h-5 w-5" strokeWidth={2.6} aria-hidden />
+                  </span>
+                ) : (
+                  <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
+                )}
                 <span>{label}</span>
               </Link>
             </li>

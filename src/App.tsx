@@ -40,6 +40,7 @@ const SavedTranslations = lazyPage(() => import("./pages/SavedTranslations"));
 const SavedChats = lazyPage(() => import("./pages/SavedChats"));
 const MyWords = lazyPage(() => import("./pages/MyWords"));
 const TutorUpload = lazyPage(() => import("./pages/TutorUpload"));
+const Add = lazyPage(() => import("./pages/Add"));
 const MyWordsReview = lazyPage(() => import("./pages/MyWordsReview"));
 const MyPhrasesReview = lazyPage(() => import("./pages/MyPhrasesReview"));
 const MemeAnalyzer = lazyPage(() => import("./pages/MemeAnalyzer"));
@@ -265,6 +266,7 @@ const App = () => {
             <Route path="/review/my-words" element={<ErrorBoundary name="MyWordsReviewRoute"><ProtectedRoute><MyWordsReview /></ProtectedRoute></ErrorBoundary>} />
             <Route path="/review/my-phrases" element={<ErrorBoundary name="MyPhrasesReviewRoute"><ProtectedRoute><MyPhrasesReview /></ProtectedRoute></ErrorBoundary>} />
             <Route path="/tutor-upload" element={<ErrorBoundary name="TutorUploadRoute"><ProtectedRoute><TutorUpload /></ProtectedRoute></ErrorBoundary>} />
+            <Route path="/add" element={<ErrorBoundary name="AddRoute"><ProtectedRoute><Add /></ProtectedRoute></ErrorBoundary>} />
             <Route path="/meme" element={
               <ErrorBoundary name="MemeAnalyzerRoute">
                 <MemeAnalyzer />

@@ -118,13 +118,13 @@ test.describe("the dock", () => {
     await signInAs("free");
   });
 
-  test("carries four tabs, and profile is not one of them", async ({ page }) => {
+  test("carries four tabs and the plus, and profile is not one of them", async ({ page }) => {
     await page.goto("/");
 
     const dock = page.getByRole("navigation", { name: "التنقل الرئيسي" });
-    // المقاطع · المكتبة · تكلّم · كلماتي. Profile lives in the emblem, which
-    // never moves.
-    await expect(dock.getByRole("link")).toHaveCount(4);
+    // المقاطع · المكتبة · أضِف · تكلّم · كلماتي. Profile lives in the emblem,
+    // which never moves.
+    await expect(dock.getByRole("link")).toHaveCount(5);
     await expect(dock.getByRole("link", { name: "أنا" })).toHaveCount(0);
   });
 
