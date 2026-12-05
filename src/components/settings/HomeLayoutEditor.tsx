@@ -47,30 +47,33 @@ export const HomeLayoutEditor = () => {
                 visible ? "border-border" : "border-border/40 opacity-60",
               )}
             >
-              <div className="flex flex-col">
+              {/* Side by side, not stacked: two 44px targets (Apple's minimum)
+                  stacked would make every row 88px tall, and the text can
+                  spare the width. */}
+              <div className="flex shrink-0">
                 <button
                   onClick={() => moveSection(section.id, -1)}
                   disabled={isFirst}
                   className={cn(
-                    "h-5 w-5 flex items-center justify-center rounded text-muted-foreground",
+                    "h-11 w-11 flex items-center justify-center rounded-lg text-muted-foreground",
                     "hover:bg-muted hover:text-foreground transition-colors",
                     "disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground",
                   )}
                   aria-label={`حرّك ${section.label} للأعلى`}
                 >
-                  <ChevronUp className="h-3.5 w-3.5" />
+                  <ChevronUp className="h-4 w-4" />
                 </button>
                 <button
                   onClick={() => moveSection(section.id, 1)}
                   disabled={isLast}
                   className={cn(
-                    "h-5 w-5 flex items-center justify-center rounded text-muted-foreground",
+                    "h-11 w-11 flex items-center justify-center rounded-lg text-muted-foreground",
                     "hover:bg-muted hover:text-foreground transition-colors",
                     "disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground",
                   )}
                   aria-label={`حرّك ${section.label} للأسفل`}
                 >
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <ChevronDown className="h-4 w-4" />
                 </button>
               </div>
 

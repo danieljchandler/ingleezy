@@ -260,7 +260,7 @@ const Auth = () => {
                         setIsSubmitting(false);
                       }
                     }}
-                    className="text-xs text-muted-foreground hover:text-primary transition-colors"
+                    className="inline-flex min-h-11 items-center text-xs text-muted-foreground hover:text-primary transition-colors"
                   >
                     نسيت كلمة المرور؟
                   </button>
@@ -373,7 +373,7 @@ const Auth = () => {
                 setIsLogin(!isLogin);
                 setErrors({});
               }}
-              className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+              className="min-h-11 text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
               {isLogin ? (
                 <>
