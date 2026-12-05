@@ -52,6 +52,7 @@ const ROUTE_HINTS: Array<[prefix: string, hintKey: string]> = [
   ["/recap", "recap"],
   ["/learn-from-x", "learn-from-x"],
   ["/ask", "ask"],
+  ["/add", "add"],
   ["/how-do-i-say", "how-do-i-say"],
   ["/culture-guide", "culture-guide"],
   ["/pricing", "pricing"],

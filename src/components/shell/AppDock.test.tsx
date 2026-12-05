@@ -4,7 +4,8 @@ import { renderWithProviders } from "@/test/support/react/harness";
 import { AppDock, shouldShowDock, slotOwns } from "./AppDock";
 
 /**
- * The dock: four tabs — المقاطع · المكتبة · تكلّم · كلماتي.
+ * The dock: four tabs — المقاطع · المكتبة · تكلّم · كلماتي — and أضِف, the
+ * plus in the middle.
  *
  * Each tab owns a family of routes, so the right one stays lit on the pages it
  * leads to. Getting that wrong is quiet: every link still works, but the
@@ -34,11 +35,11 @@ const current = () =>
   within(dock()).getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page");
 
 describe("the tabs", () => {
-  it("are the four, in order, with profile not among them", () => {
+  it("are the four and the plus, in order, with profile not among them", () => {
     render("/");
 
     expect(within(dock()).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "المقاطع", "المكتبة", "تكلّم", "كلماتي",
+      "المقاطع", "المكتبة", "أضِف", "تكلّم", "كلماتي",
     ]);
   });
 
@@ -46,7 +47,7 @@ describe("the tabs", () => {
     render("/");
 
     const hrefs = within(dock()).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/library", "/talk", "/my-words"]);
+    expect(hrefs).toEqual(["/", "/library", "/add", "/talk", "/my-words"]);
   });
 });
 
@@ -69,6 +70,11 @@ describe("which tab is lit", () => {
   it("lights تكلّم on the speaking tools", () => {
     render("/how-do-i-say");
     expect(current().map((link) => link.textContent)).toEqual(["تكلّم"]);
+  });
+
+  it("lights the plus on the Add page", () => {
+    render("/add");
+    expect(current().map((link) => link.textContent)).toEqual(["أضِف"]);
   });
 
   it("lights nothing on a page no tab owns", () => {

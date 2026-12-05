@@ -226,6 +226,12 @@ verify_jwt = true
 [functions.ingest-from-library]
 verify_jwt = false
 
+# The Add page's "paste a link" for admins: creates the discover_videos row
+# from a TikTok / YouTube / Instagram link and starts process-english-video.
+# Admin re-checked inside.
+[functions.ingest-shared-video]
+verify_jwt = true
+
 # The post-video debrief (Step 9): reads the caller's own saved words and
 # look-ups under the service role, and is subscribers-only
 # (requireActiveSubscription inside).

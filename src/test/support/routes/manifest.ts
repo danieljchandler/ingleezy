@@ -174,6 +174,7 @@ export const ROUTES: RouteSpec[] = [
   { path: "/transcribe", gate: "auth", boundary: "TranscribeRoute" },
   { path: "/my-transcriptions", gate: "auth", boundary: "MyTranscriptionsRoute" },
   { path: "/tutor-upload", gate: "auth", boundary: "TutorUploadRoute" },
+  { path: "/add", gate: "auth", boundary: "AddRoute" },
 
   // ── Account ────────────────────────────────────────────────────────────────
   { path: "/me", gate: "auth", boundary: "MeHubRoute" },

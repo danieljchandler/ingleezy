@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -104,7 +105,10 @@ const LearnFromX = () => {
   const { activeDialect } = useDialect();
   const addUserVocabulary = useAddUserVocabulary();
 
-  const [urlInput, setUrlInput] = useState("");
+  // The Add page opens this with the pasted post in ?url=, so it is waiting in
+  // the field rather than lost on the way here.
+  const [searchParams] = useSearchParams();
+  const [urlInput, setUrlInput] = useState(() => searchParams.get("url") ?? "");
   const [isScraping, setIsScraping] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [extractedText, setExtractedText] = useState<string | null>(null);
