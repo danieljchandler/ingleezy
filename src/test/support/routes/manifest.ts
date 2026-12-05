@@ -227,7 +227,7 @@ export const ROUTES: RouteSpec[] = [
   { path: "/admin/reading-library/:id/edit", params: { id: STORY_ID }, gate: "admin" },
 
   // ── Catch-all ──────────────────────────────────────────────────────────────
-  { path: "*", gate: "public" },
+  { path: "*", gate: "public", boundary: "NotFoundRoute" },
 ];
 
 /** Substitute `:params` to get a URL the browser can actually visit. */
