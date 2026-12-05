@@ -52,6 +52,10 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { useRecordWordLookup, type WordLookup } from "@/hooks/useVideoDebrief";
 import { VideoDebriefCard } from "@/components/discover/VideoDebriefCard";
+import { OnScreenTextPanel } from "@/components/discover/OnScreenTextPanel";
+import { SlowListenControl } from "@/components/discover/SlowListenControl";
+import { ChunkCapture } from "@/components/discover/ChunkCapture";
+import { screenTextFor, splitTranscriptLines } from "@/lib/onScreenText";
 import { recordContinue } from "@/lib/continueProgress";
 import { useUserLevel } from "@/hooks/useUserLevel";
 import { useQueryClient } from "@tanstack/react-query";
@@ -825,12 +829,10 @@ const DiscoverVideo = () => {
     return () => { cancelled = true; };
   }, [video]);
 
-  // Apply playback speed to hidden TikTok audio
-  useEffect(() => {
-    if (tiktokAudioRef.current) {
-      tiktokAudioRef.current.playbackRate = playbackSpeed;
-    }
-  }, [playbackSpeed, tiktokAudioReady]);
+  // The hidden TikTok audio always runs at 1x. Its player/v1 iframe takes no
+  // rate command, so slowing only the audio dragged the muted picture further
+  // out of sync every second; slow listening (SlowListenControl) replays one
+  // line on its own element instead.
 
 
   // Timer-based playback for non-YouTube videos (respects playback speed)
@@ -937,19 +939,25 @@ const DiscoverVideo = () => {
   );
   const handleSaveToMyWords = useCallback((word: VocabItem) => saveWord(word, "ar"), [saveWord]);
   const handleSaveEnglishWord = useCallback((word: VocabItem) => saveWord(word, "en"), [saveWord]);
+  // Which line has the phrase picker open (chunk capture).
+  const [chunkLineId, setChunkLineId] = useState<string | null>(null);
+  const translateChunk = useCallback(
+    async (phrase: string) => {
+      const { data, error } = await supabase.functions.invoke("translate-phrase", {
+        body: { phrase, dialect: video?.dialect, mode: "phrase", direction: "en_to_ar" },
+      });
+      return !error && typeof data?.translation === "string" ? data.translation : null;
+    },
+    [video?.dialect],
+  );
 
   const allLines = useMemo(
     () => ((video?.transcript_lines as any[]) ?? []) as TranscriptLine[],
     [video],
   );
-  const onScreenLines = useMemo(
-    () => allLines.filter((l: any) => l?.source === "on_screen" || l?.segmentType === "text_overlay"),
-    [allLines],
-  );
-  const lines = useMemo(
-    () => allLines.filter((l: any) => !(l?.source === "on_screen" || l?.segmentType === "text_overlay")),
-    [allLines],
-  );
+  // Overlays are shown above the transcript, never played as speech.
+  const lines = useMemo(() => splitTranscriptLines(allLines).spoken, [allLines]);
+  const screenText = useMemo(() => screenTextFor(video), [video]);
 
   // Most of the Discover library was analysed before the Fusha pass existed,
   // so the row is filled in on demand the first time a learner asks for it.
@@ -1727,9 +1735,6 @@ const DiscoverVideo = () => {
                 className="hidden"
                 onLoadedMetadata={() => {
                   setTiktokAudioReady(true);
-                  if (tiktokAudioRef.current) {
-                    tiktokAudioRef.current.playbackRate = playbackSpeed;
-                  }
                   sendTikTokCommand("mute");
                 }}
                 onTimeUpdate={(e) => setCurrentTimeMs((e.currentTarget.currentTime || 0) * 1000)}
@@ -1866,6 +1871,13 @@ const DiscoverVideo = () => {
             <p className="px-2 text-xs text-muted-foreground">جارٍ التحويل إلى الفصحى…</p>
           )}
 
+          <OnScreenTextPanel
+            lines={screenText}
+            showTranslations={showTranslations}
+            onSeek={(seconds) => handleSeek(seconds * 1000)}
+            className="mx-1 mb-2"
+          />
+
           {lines.length === 0 ? (
             <p className="px-2 py-8 text-center text-sm text-muted-foreground">لا يتوفر نص للفيديو</p>
           ) : (
@@ -1899,7 +1911,35 @@ const DiscoverVideo = () => {
                           variant="chip"
                           className="h-8 bg-card px-3 text-primary hover:bg-card hover:text-primary"
                         />
+                        {isTikTok && tiktokAudioUrl && (
+                          <SlowListenControl
+                            audioUrl={tiktokAudioUrl}
+                            startMs={line.startMs}
+                            endMs={line.endMs}
+                            onBeforePlay={stopTikTokAudio}
+                          />
+                        )}
+                        {isAuthenticated && view.spokenLang === "en" && chunkLineId !== line.id && (
+                          <button
+                            type="button"
+                            onClick={() => setChunkLineId(line.id)}
+                            className="flex h-8 items-center rounded-full bg-card px-3 text-sm text-primary shadow-card"
+                          >
+                            احفظ عبارة
+                          </button>
+                        )}
                       </div>
+                    )}
+                    {isCurrent && isAuthenticated && view.spokenLang === "en" && chunkLineId === line.id && (
+                      <ChunkCapture
+                        text={view.spoken}
+                        sentenceArabic={view.support}
+                        translate={translateChunk}
+                        onSave={(item) =>
+                          handleSaveEnglishWord({ ...item, startMs: line.startMs, endMs: line.endMs })
+                        }
+                        onClose={() => setChunkLineId(null)}
+                      />
                     )}
                     {isCurrent && imitating && displayLineShadowClip && (
                       <div className="mt-2">
@@ -1933,38 +1973,6 @@ const DiscoverVideo = () => {
             with it. Collapsed except the grammar notes, which are levelled to
             the learner. */}
         <section aria-label="عن المقطع" className="mx-3 mt-2 space-y-4 rounded-[28px] bg-card px-4 py-4 shadow-card">
-          {onScreenLines.length > 0 && (
-            <details className="group" open={!!video.is_meme}>
-              <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
-                <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 text-muted-foreground" />
-                نص على الشاشة ({onScreenLines.length})
-              </summary>
-              <div className="mt-2 space-y-2">
-                {onScreenLines.map((line) => {
-                  const view = lineView(line);
-                  return (
-                    <div key={line.id} className="rounded-2xl bg-muted/50 p-3">
-                      <p
-                        dir={view.spokenLang === "en" ? "ltr" : "rtl"}
-                        className={cn("text-base font-medium text-foreground", view.spokenLang === "en" && "font-english")}
-                      >
-                        {view.spoken}
-                      </p>
-                      {view.support && showTranslations && (
-                        <p
-                          dir={view.spokenLang === "en" ? "rtl" : "ltr"}
-                          className={cn("mt-1 text-sm text-muted-foreground", view.spokenLang === "ar" && "font-english")}
-                        >
-                          {view.support}
-                        </p>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </details>
-          )}
-
           {vocabulary.length > 0 && (
             <details className="group">
               <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
@@ -2012,7 +2020,14 @@ const DiscoverVideo = () => {
 
       <WatchToolbar
         speed={playbackSpeed}
-        onSpeed={() => setPlaybackSpeed((s) => nextSpeed(s))}
+        onSpeed={() => {
+          // TikTok's player takes no rate command: slow one line instead.
+          if (isTikTok && tiktokAudioUrl) {
+            toast.info("في تيك توك استعمل «استمع ببطء» تحت السطر");
+            return;
+          }
+          setPlaybackSpeed((s) => nextSpeed(s));
+        }}
         pauseAfterLine={playbackMode === "line"}
         onPauseAfterLine={() => setPlaybackMode((m) => (m === "line" ? "continuous" : "line"))}
         onRepeat={() => playLineByIndex(lineControlIndex)}
