@@ -33,6 +33,15 @@
       "purpose": "maskable"
     }
   ],
+  "share_target": {
+    "action": "/add",
+    "method": "GET",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url"
+    }
+  },
   "shortcuts": [
     {
       "name": "مراجعة البطاقات",

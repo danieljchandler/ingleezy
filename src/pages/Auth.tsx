@@ -32,7 +32,10 @@ const Auth = () => {
   const navigate = useNavigate();
   const location = useLocation();
   // Where the user was headed before being bounced to /auth (set by ProtectedRoute).
-  const redirectTo = (location.state as { from?: { pathname?: string } } | null)?.from?.pathname;
+  // The query string comes too: a link shared to the app arrives as /add?url=…,
+  // and dropping it at the login bounce would lose what was shared.
+  const from = (location.state as { from?: { pathname?: string; search?: string } } | null)?.from;
+  const redirectTo = from?.pathname ? `${from.pathname}${from.search ?? ""}` : undefined;
   const { toast } = useToast();
   const { signIn, signUp, isAuthenticated, loading } = useAuth();
   const [isLogin, setIsLogin] = useState(true);

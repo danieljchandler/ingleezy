@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { extractLink, isVideoPlatformUrl, planAddLink } from "./addLink";
+import { extractLink, isVideoPlatformUrl, planAddLink, sharedLinkFromParams } from "./addLink";
 
 const TIKTOK = "https://www.tiktok.com/@someone/video/7301234567890123456";
 
@@ -52,5 +52,21 @@ describe("planAddLink", () => {
   it("refuses anything else", () => {
     expect(planAddLink("https://example.com/page", true)).toEqual({ kind: "reject" });
     expect(planAddLink("just words", true)).toEqual({ kind: "reject" });
+  });
+});
+
+describe("sharedLinkFromParams", () => {
+  it("takes the url field when the sharing app fills it", () => {
+    expect(sharedLinkFromParams(new URLSearchParams({ url: TIKTOK, text: "caption" }))).toBe(TIKTOK);
+  });
+
+  it("finds the link inside TikTok's share text", () => {
+    const params = new URLSearchParams({ text: "Check this out! https://vt.tiktok.com/ZSabc123/ #fyp" });
+    expect(sharedLinkFromParams(params)).toBe("https://vt.tiktok.com/ZSabc123/");
+  });
+
+  it("returns null when the share held no link", () => {
+    expect(sharedLinkFromParams(new URLSearchParams({ title: "hello", text: "just words" }))).toBeNull();
+    expect(sharedLinkFromParams(new URLSearchParams())).toBeNull();
   });
 });

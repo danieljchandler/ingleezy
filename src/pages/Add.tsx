@@ -1,5 +1,5 @@
-import { useMemo, useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useEffect, useMemo, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { AlertTriangle, CheckCircle2, GraduationCap, Languages, Link2, Loader2, Plus } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageCorner } from "@/components/shell/PageCorner";
@@ -11,7 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { usePageAiContext } from "@/contexts/AiAssistantContext";
 import { PAGE_HINTS } from "@/lib/pageHints";
-import { planAddLink } from "@/lib/addLink";
+import { planAddLink, sharedLinkFromParams } from "@/lib/addLink";
 
 const PAGE_HINT = PAGE_HINTS.add;
 
@@ -58,6 +58,24 @@ const Add = () => {
   const { isAdmin, loading: rolesLoading } = useAdminAuth();
   const [link, setLink] = useState("");
   const [state, setState] = useState<LinkState>({ name: "idle" });
+  const [searchParams, setSearchParams] = useSearchParams();
+  const [shared, setShared] = useState(false);
+
+  // A link shared from the phone's share menu (manifest share_target) arrives
+  // as ?url= / ?text= / ?title=. Put it in the field and drop the query, so a
+  // reload doesn't refill it. Nothing runs until the user taps Add.
+  useEffect(() => {
+    if (!searchParams.has("url") && !searchParams.has("text") && !searchParams.has("title")) return;
+    const sharedLink = sharedLinkFromParams(searchParams);
+    if (sharedLink) {
+      setLink(sharedLink);
+      setShared(true);
+      setState({ name: "idle" });
+    } else {
+      setState({ name: "rejected" });
+    }
+    setSearchParams({}, { replace: true });
+  }, [searchParams, setSearchParams]);
 
   usePageAiContext(
     useMemo(
@@ -138,6 +156,7 @@ const Add = () => {
                 value={link}
                 onChange={(e) => {
                   setLink(e.target.value);
+                  setShared(false);
                   if (state.name !== "working") setState({ name: "idle" });
                 }}
                 placeholder="رابط تيك توك أو يوتيوب أو منشور على X"
@@ -149,6 +168,12 @@ const Add = () => {
                 {working ? <Loader2 className="h-4 w-4 animate-spin" aria-label="جارٍ الإضافة" /> : "أضِف"}
               </Button>
             </form>
+
+            {shared && state.name === "idle" && (
+              <p className="text-sm text-muted-foreground" role="status">
+                وصل الرابط الذي شاركته. اضغط «أضِف» للمتابعة.
+              </p>
+            )}
 
             {working && (
               <p className="flex items-center gap-2 text-sm text-muted-foreground">
