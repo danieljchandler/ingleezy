@@ -1,4 +1,4 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { AlertCircle, Crown, Loader2, Mic, MicOff, Phone, PhoneOff, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -6,7 +6,10 @@ import { useAiAssistant } from "@/contexts/AiAssistantContext";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
-import { useOpenAIRealtime } from "@/hooks/useOpenAIRealtime";
+import { defaultVoiceEngine, ENGINE_NAME, useLiveVoice } from "@/hooks/useLiveVoice";
+import { supabase } from "@/integrations/supabase/client";
+import { VoiceEnginePicker } from "@/components/assistant/VoiceEnginePicker";
+import type { VoiceEngine } from "../../../supabase/functions/_shared/liveVoiceCore";
 import { buildPagePayload, serializePagePayload } from "@/lib/pageAiContext";
 import { TappableArabicText } from "@/components/shared/TappableArabicText";
 import { cn } from "@/lib/utils";
@@ -23,7 +26,24 @@ export function VoiceTab() {
   const { user, loading: authLoading } = useAuth();
   const { subscribed, loading: subLoading } = useSubscription();
   const { pathname } = useLocation();
-  const { status, error, turns, muted, setMuted, start, stop, remainingSeconds } = useOpenAIRealtime();
+  // Gemini Live by default; an admin may try the other engine per call. The
+  // server serves whichever engine the client names, so this gates the picker
+  // for tidiness, not safety. One `has_role` lookup, only for a subscriber who
+  // can actually open this tab.
+  const [isAdmin, setIsAdmin] = useState(false);
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId || !subscribed) return;
+    let live = true;
+    void Promise.resolve(supabase.rpc("has_role", { _user_id: userId, _role: "admin" }))
+      .then(({ data }) => { if (live) setIsAdmin(data === true); })
+      .catch(() => { /* not an admin as far as this UI knows */ });
+    return () => { live = false; };
+  }, [userId, subscribed]);
+  const [engineChoice, setEngineChoice] = useState<VoiceEngine>(defaultVoiceEngine);
+  const { status, error, turns, muted, setMuted, start, stop, remainingSeconds, engine } = useLiveVoice({
+    engine: isAdmin ? engineChoice : undefined,
+  });
 
   // Closing the panel or switching tabs unmounts this component; the call must
   // not keep running (and billing) with no UI attached to it.
@@ -118,6 +138,9 @@ export function VoiceTab() {
       </div>
 
       <div className="shrink-0 space-y-2 border-t p-3">
+        {isAdmin && !live && !connecting && (
+          <VoiceEnginePicker value={engineChoice} onChange={setEngineChoice} />
+        )}
         <div className="flex items-center justify-center gap-3">
           {live || connecting ? (
             <>
@@ -165,7 +188,7 @@ export function VoiceTab() {
               {" · "}
             </>
           )}
-          يرى المدرّب ما على شاشتك. الصوت عبر ChatGPT Realtime.
+          يرى المدرّب ما على شاشتك. <span data-no-translate>{ENGINE_NAME[engine]}</span>
         </p>
       </div>
     </>

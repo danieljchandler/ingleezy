@@ -106,3 +106,21 @@ export const MODEL_WEIGHTS: Record<string, number> = {
 export function getModelWeight(id: string): number {
   return MODEL_WEIGHTS[id] ?? 0.8;
 }
+
+// ---- Live voice models Google serves ----------------------------------------
+// Not in MODEL_IDS on purpose: these never go through `aiGateway` (they are a
+// WebSocket the browser opens with a one-use token, not a chat call), and the
+// id has no `vendor/` prefix because Google's Live API wants the bare name
+// (`models/<id>` on the wire). The OpenAI voice ids (`gpt-live-1`,
+// `gpt-realtime-2`) are still declared in `liveVoiceCore.ts`; only the Gemini
+// engine, added 2026-11-30, is declared here.
+//
+// `gemini-3.8-live` is the id Google's ephemeral-token guide, pricing page and
+// Live API pages all name (checked 2026-11-30, aistudio.google.com/docs).
+// Its siblings share one price table: `gemini-3.8-live-extended-thinking` and
+// `gemini-3.1-flash-live-preview`. The token endpoint is v1beta and a preview.
+// Price: audio in $3.00 per Mtok (about $0.005 a minute), audio out $12.00 per
+// Mtok (about $0.018 a minute). (Hikaya docs/ai-spend-2026-10.md §2, §8.)
+export const LIVE_VOICE_MODEL_IDS = {
+  GEMINI_LIVE: 'gemini-3.8-live',
+} as const;

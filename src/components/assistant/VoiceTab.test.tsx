@@ -11,7 +11,7 @@ import { VoiceTab } from "./VoiceTab";
  * this mode is that the tutor knows what's on screen), and teardown — an
  * unmounted tab must never leave a live, billing call running.
  *
- * The realtime plumbing is `useOpenAIRealtime`'s job and has its own tests.
+ * The voice plumbing is `useLiveVoice`'s (and its two clients') job and has its own tests.
  */
 
 interface Turn {
@@ -31,8 +31,10 @@ const live = vi.hoisted(() => ({
   stop: vi.fn(),
 }));
 
-vi.mock("@/hooks/useOpenAIRealtime", () => ({
-  useOpenAIRealtime: () => ({
+vi.mock("@/hooks/useLiveVoice", () => ({
+  ENGINE_NAME: { gemini: "Gemini Live", realtime: "ChatGPT Realtime" },
+  defaultVoiceEngine: () => "gemini",
+  useLiveVoice: () => ({
     status: live.status,
     error: live.error,
     turns: live.turns,
@@ -41,10 +43,12 @@ vi.mock("@/hooks/useOpenAIRealtime", () => ({
     setMuted: live.setMuted,
     start: live.start,
     stop: live.stop,
+    engine: "gemini",
   }),
 }));
 
 const subscription = vi.hoisted(() => ({ subscribed: false, loading: false }));
+
 
 vi.mock("@/hooks/useSubscription", () => ({
   useSubscription: () => ({

@@ -8,7 +8,7 @@
 //      the ephemeral key and apply the returned SDP answer.
 //   5. Stream user + assistant transcripts from data-channel events.
 //
-// Drop-in replacement for useGeminiLive: same exported shape.
+// Same exported shape as useGeminiLive; useLiveVoice picks between them.
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -413,7 +413,9 @@ export function useOpenAIRealtime(opts: Options = {}) {
           "apikey": import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
           "Content-Type": "application/json",
         },
-        body: JSON.stringify({ dialect, difficulty, topicHint, mode, context }),
+        // client_api 2 + engine: this client speaks only Realtime, so it says so;
+        // without it the server would serve its own default, which may be Gemini.
+        body: JSON.stringify({ dialect, difficulty, topicHint, mode, context, client_api: 2, engine: "realtime" }),
       });
       if (!tokenResp.ok) {
         const t = await tokenResp.text();

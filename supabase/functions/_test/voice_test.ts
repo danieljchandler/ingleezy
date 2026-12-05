@@ -356,10 +356,11 @@ Deno.test("realtime-session-token says so when its key is missing", async () => 
     upstreams: subscriber({ "api.openai.com": openai() }),
   });
   try {
+    // No client_api: a bundle that speaks only Realtime, which cannot run here.
     const response = await fn.handler(jsonRequest("realtime-session-token", { dialect: "Gulf" }));
 
-    assertEquals(response.status, 500);
-    assertEquals((await response.json()).error, "OPENAI_API_KEY not configured");
+    assertEquals(response.status, 503);
+    assertEquals((await response.json()).error, "engine_unavailable");
     // Nothing is attempted without it — an unconfigured deployment must not
     // look like a network problem.
     assert(!fn.calls.some((c) => c.url.includes("api.openai.com")));
@@ -997,3 +998,149 @@ async function callWithMethods(body: unknown, upstreams: Record<string, Upstream
     fn.restore();
   }
 }
+
+// ── realtime-session-token: the Gemini Live engine ──────────────────────────
+// Ported from Hikaya. The browser connects to Google with a one-use token; the
+// long-lived GEMINI_API_KEY stays here. Gemini is the default when no OpenAI
+// key is set, and any client that names it (client_api 2) is served it.
+
+const AUTH_TOKENS = "generativelanguage.googleapis.com/v1beta/auth_tokens";
+
+/** voice_usage that writes the hold, as the live table does; a metered Gemini mint refuses without one. */
+const heldUsage: UpstreamHandler = (request) =>
+  request.method === "POST" ? json([{ id: "res-g" }], 201) : json([]);
+
+function geminiToken(): UpstreamHandler {
+  return () => json({ name: "auth_tokens/fixture-token" });
+}
+
+async function callEnv(
+  body: unknown,
+  upstreams: Record<string, UpstreamHandler>,
+  env: Record<string, string | undefined> = {},
+) {
+  const fn = await loadFunction("realtime-session-token", { upstreams, env });
+  try {
+    const response = await fn.handler(jsonRequest("realtime-session-token", body, {}));
+    const text = await response.text();
+    let parsed: Record<string, unknown> = {};
+    try {
+      parsed = JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      // non-JSON response
+    }
+    return {
+      status: response.status,
+      text,
+      body: parsed,
+      calls: fn.calls.map((c) => c.url),
+      methods: fn.calls.map((c) => c.method),
+      bodies: fn.calls.map((c) => c.body),
+      headers: fn.calls.map((c) => c.headers),
+    };
+  } finally {
+    fn.restore();
+  }
+}
+
+Deno.test("realtime-session-token mints a Gemini Live token when the client asks for Gemini", async () => {
+  const { status, body, calls, bodies, headers } = await callEnv(
+    { dialect: "Gulf", client_api: 2, engine: "gemini" },
+    subscriber({ [AUTH_TOKENS]: geminiToken(), "api.openai.com": openai(), "/rest/v1/voice_usage": heldUsage }),
+  );
+
+  assertEquals(status, 200);
+  assertEquals(body.engine, "gemini");
+  assertEquals(body.value, "auth_tokens/fixture-token");
+  assertStringIncludes(String(body.ws_url), "BidiGenerateContentConstrained");
+  assert(!calls.some((url) => url.includes("api.openai.com")), "Gemini must not touch OpenAI");
+  const mint = calls.findIndex((url) => url.includes(AUTH_TOKENS));
+  assert(mint >= 0, "expected the auth_tokens call");
+  assertEquals(headers[mint]?.["x-goog-api-key"], "fixture-gemini");
+  // The tutor's instructions are locked into the token, and they are the
+  // English practice partner's.
+  assertStringIncludes(bodies[mint] ?? "", "Speak ONLY English");
+  // The key goes in the header only, never the body or the answer.
+  assert(!(bodies[mint] ?? "").includes("fixture-gemini"));
+  assert(!JSON.stringify(body).includes("fixture-gemini"));
+});
+
+Deno.test("realtime-session-token defaults to Gemini when no OpenAI key is set", async () => {
+  const { status, body, calls } = await callEnv(
+    { dialect: "Gulf", client_api: 2 },
+    subscriber({ [AUTH_TOKENS]: geminiToken(), "/rest/v1/voice_usage": heldUsage }),
+    { OPENAI_API_KEY: undefined },
+  );
+
+  assertEquals(status, 200);
+  assertEquals(body.engine, "gemini");
+  assert(calls.some((url) => url.includes(AUTH_TOKENS)));
+});
+
+Deno.test("realtime-session-token keeps Realtime as the default while an OpenAI key is set", async () => {
+  const { status, body } = await callEnv(
+    { dialect: "Gulf", client_api: 2 },
+    subscriber({ "api.openai.com": openai() }),
+  );
+
+  assertEquals(status, 200);
+  assertEquals(body.engine, "realtime");
+});
+
+Deno.test("realtime-session-token refuses an engine it does not run, before any hold", async () => {
+  const { status, body, calls, methods } = await callEnv(
+    { dialect: "Gulf", client_api: 2, engine: "munsit" },
+    subscriber({ [AUTH_TOKENS]: geminiToken() }),
+  );
+
+  assertEquals(status, 400);
+  assertEquals(body.error, "unknown_engine");
+  assert(!calls.some((url, i) => url.includes("voice_usage") && methods[i] === "POST"));
+  assert(!calls.some((url) => url.includes(AUTH_TOKENS)));
+});
+
+Deno.test("realtime-session-token says so when the Gemini key is missing", async () => {
+  const { status, body, calls } = await callEnv(
+    { dialect: "Gulf", client_api: 2, engine: "gemini" },
+    subscriber({ [AUTH_TOKENS]: geminiToken() }),
+    { GEMINI_API_KEY: undefined },
+  );
+
+  assertEquals(status, 500);
+  assertEquals(body.error, "GEMINI_API_KEY not configured");
+  assert(!calls.some((url) => url.includes(AUTH_TOKENS)));
+});
+
+Deno.test("realtime-session-token holds Gemini minutes before asking Google, capped at 15", async () => {
+  const { status, body, calls, methods, bodies } = await callEnv(
+    { dialect: "Gulf", client_api: 2, engine: "gemini" },
+    subscriber({
+      [AUTH_TOKENS]: geminiToken(),
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "POST" ? json([{ id: "res-g" }], 201) : json([]),
+    }),
+  );
+
+  assertEquals(status, 200);
+  const hold = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "POST");
+  assert(hold >= 0 && hold < calls.findIndex((url) => url.includes(AUTH_TOKENS)));
+  assertStringIncludes(bodies[hold] ?? "", '"seconds":900');
+  assertEquals(body.reservation_id, "res-g");
+  assertEquals(body.max_session_seconds, 900);
+});
+
+Deno.test("realtime-session-token gives the Gemini hold back when Google refuses, without echoing it", async () => {
+  const { status, body, text, methods, calls } = await callEnv(
+    { dialect: "Gulf", client_api: 2, engine: "gemini" },
+    subscriber({
+      [AUTH_TOKENS]: () => new Response("quota exceeded for fixture-gemini", { status: 429 }),
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "POST" ? json([{ id: "res-g" }], 201) : json([]),
+    }),
+  );
+
+  assertEquals(status, 502);
+  assertEquals(body.error, "gemini_live_unavailable");
+  assert(!text.includes("fixture-gemini"));
+  assert(calls.some((url, i) => url.includes("voice_usage") && methods[i] === "DELETE"), "must release the hold");
+});

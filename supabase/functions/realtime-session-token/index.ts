@@ -5,6 +5,20 @@
 // The long-lived OPENAI_API_KEY never leaves the server.
 //
 // Per-dialect system prompt + voice is baked into the session config.
+//
+// Two engines live behind this one function (supabase/functions/_shared/
+// liveVoiceCore.ts, ported from Hikaya):
+//
+//   realtime — the OpenAI Realtime flow described above. Needs OPENAI_API_KEY.
+//   gemini   — Google's Gemini Live. The browser connects straight to Google
+//              with a one-use ephemeral token minted here, locked to this
+//              call's instructions, voice and transcription. GEMINI_API_KEY
+//              stays here. Same prompts, same minute hold, same report.
+//
+// The browser names the engine its client speaks (`engine`, with
+// `client_api: 2`); without one, Gemini is the default when no OpenAI key is
+// set, otherwise `VOICE_ENGINE=gemini` opts in. The response names the engine
+// it served.
 import { getDialectIdentity, getDialectLabel, getDialectVocabRules, primeDialectPrompt, type Dialect } from "../_shared/dialectHelpers.ts";
 import {
   enforceDailyCap,
@@ -29,8 +43,18 @@ import {
   reserveVoiceSeconds,
   settleVoiceReservation,
 } from "../_shared/voiceBudget.ts";
-
-const REALTIME_MODEL = "gpt-realtime-2";
+import {
+  engineHoldSeconds,
+  pickVoiceEngine,
+  REALTIME_MODEL,
+  VOICE_ENGINES,
+  type VoiceEngine,
+} from "../_shared/liveVoiceCore.ts";
+import {
+  DEFAULT_GEMINI_VOICE,
+  GEMINI_LIVE_WS_URL,
+  runGeminiLiveMint,
+} from "../_shared/geminiLiveMint.ts";
 
 // OpenAI Realtime voices: alloy, ash, ballad, coral, echo, sage, shimmer, verse.
 // The tutor speaks ENGLISH now, so the voice is not a dialect persona — it is
@@ -181,6 +205,45 @@ Deno.serve(async (req) => {
     : await enforceDailyCap(req, "live-session", 30, corsHeaders);
   if (cap.limited) return cap.response;
 
+  // Which engine serves this call, decided before the balance read and the
+  // hold so a refusal here costs nothing.
+  const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")?.trim() || "";
+  const clientApi = typeof body.client_api === "number" ? body.client_api : 1;
+  const choice = pickVoiceEngine({
+    requested: body.engine,
+    defaultRaw: Deno.env.get("VOICE_ENGINE"),
+    hasOpenAiKey: OPENAI_API_KEY !== "",
+    clientApi,
+  });
+  if (!choice.ok) {
+    return new Response(
+      JSON.stringify({
+        error: choice.error,
+        message: "That voice engine is not one this app runs.",
+        engines: VOICE_ENGINES,
+      }),
+      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+  const engine: VoiceEngine = choice.engine;
+  if (engine === "realtime" && !OPENAI_API_KEY) {
+    return new Response(
+      JSON.stringify({
+        error: "engine_unavailable",
+        message: "The OpenAI Realtime voice engine is not configured (no OPENAI_API_KEY). Use Gemini Live.",
+        engine,
+      }),
+      { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+  const GEMINI_API_KEY = Deno.env.get("GEMINI_API_KEY")?.trim() || "";
+  if (engine === "gemini" && !GEMINI_API_KEY) {
+    return new Response(
+      JSON.stringify({ error: "GEMINI_API_KEY not configured" }),
+      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+
   // Sessions are throttled per day above; minutes are the budget that tracks
   // what the upstream actually bills. Admins are unmetered.
   let voiceLimitSeconds: number | null = null;
@@ -205,14 +268,6 @@ Deno.serve(async (req) => {
     }
   }
 
-  const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY");
-  if (!OPENAI_API_KEY) {
-    return new Response(
-      JSON.stringify({ error: "OPENAI_API_KEY not configured" }),
-      { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
-    );
-  }
-
   // The minute meter used to be debited only when the browser reported a
   // duration, so a client that never reported got unmetered voice. The call is
   // now charged when it opens: a hold of min(remaining, MAX_SESSION_SECONDS)
@@ -221,7 +276,9 @@ Deno.serve(async (req) => {
   // leaves the hold charged. A hold is given back if the upstream refuses.
   // Admins are unmetered (voiceRemainingSeconds is null) and reserve nothing.
   let reservationId: string | null = null;
-  const maxSessionSeconds = voiceRemainingSeconds === null ? null : holdSeconds(voiceRemainingSeconds);
+  const maxSessionSeconds = voiceRemainingSeconds === null
+    ? null
+    : engineHoldSeconds(engine, holdSeconds(voiceRemainingSeconds));
   const reserve = async () => {
     if (maxSessionSeconds === null) return;
     reservationId = await reserveVoiceSeconds(cap.userId, mode, maxSessionSeconds);
@@ -250,6 +307,96 @@ Deno.serve(async (req) => {
           await learnerPromptBlock({ userId: cap.userId, dialect, includeWeak: true }),
         )
       : buildSystemInstruction(dialect, difficulty, topicHint);
+
+    // ---- Gemini Live ------------------------------------------------------
+    // Reserve first, then mint (see runGeminiLiveMint). Same instructions as
+    // Realtime: one model hears, thinks and speaks.
+    if (engine === "gemini") {
+      const geminiVoice = Deno.env.get("GEMINI_LIVE_VOICE")?.trim() || DEFAULT_GEMINI_VOICE;
+      let overLimit = false;
+      const minted = await runGeminiLiveMint({
+        apiKey: GEMINI_API_KEY,
+        instructions,
+        voice: geminiVoice,
+        holdSeconds: maxSessionSeconds,
+        // The reservation helper returns no id, rather than throwing, when the
+        // write fails; for a metered caller that must refuse the token. The
+        // same race check as the Realtime path below: a hold that tipped the
+        // month over the limit is given back and the call refused.
+        reserve: async () => {
+          await reserve();
+          if (maxSessionSeconds === null) return true;
+          if (reservationId === null) return false;
+          if (voiceLimitSeconds !== null && (await getMonthUsedSeconds(cap.userId)) > voiceLimitSeconds) {
+            overLimit = true;
+            await release();
+            return false;
+          }
+          return true;
+        },
+        release,
+      });
+      if (minted.kind === "no_key") {
+        return new Response(
+          JSON.stringify({ error: "GEMINI_API_KEY not configured" }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      if (minted.kind === "no_hold") {
+        if (overLimit && voiceLimitSeconds !== null) {
+          return new Response(
+            JSON.stringify({
+              error: "voice_minutes_exhausted",
+              message:
+                `You've used this month's live voice minutes (${Math.round(voiceLimitSeconds / 60)} min on your plan). ` +
+                "Your balance resets at the start of next month — or upgrade for more.",
+              limit_seconds: voiceLimitSeconds,
+              upgrade_url: "/pricing",
+            }),
+            { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+          );
+        }
+        console.error("[realtime-session-token] gemini live refused: the minute hold could not be written");
+        return new Response(
+          JSON.stringify({
+            error: "voice_hold_unavailable",
+            message: "Could not reserve your voice minutes just now. Try again in a moment.",
+          }),
+          { status: 503, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      if (minted.kind === "failed") {
+        // Status only. Google's body is never logged or sent on.
+        console.error("[realtime-session-token] gemini live token upstream failed, status", minted.upstreamStatus);
+        return new Response(
+          JSON.stringify({
+            error: "gemini_live_unavailable",
+            message: "Could not open a Gemini Live session. Try again in a moment.",
+          }),
+          { status: 502, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+        );
+      }
+      console.log(
+        `[realtime-session-token] served engine=gemini model=${minted.model} mode=${mode} dialect=${dialect} client_api=${clientApi} chosen=${choice.chosen}`,
+      );
+      return new Response(
+        JSON.stringify({
+          engine: "gemini",
+          value: minted.token,
+          expires_at: minted.expireTime,
+          new_session_expires_at: minted.newSessionExpireTime,
+          ws_url: GEMINI_LIVE_WS_URL,
+          model: minted.model,
+          voice: geminiVoice,
+          reservation_id: reservationId,
+          max_session_seconds: minted.maxSessionSeconds,
+          voice_limit_seconds: voiceLimitSeconds,
+          voice_remaining_seconds: voiceRemainingSeconds,
+        }),
+        { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      );
+    }
+
     const sessionConfig = {
       type: "realtime",
       model: REALTIME_MODEL,
@@ -379,6 +526,7 @@ Deno.serve(async (req) => {
 
     return new Response(
       JSON.stringify({
+        engine: "realtime",
         value: tokenValue,
         client_secret: tokenValue,
         expires_at: data.expires_at ?? data.client_secret?.expires_at,
