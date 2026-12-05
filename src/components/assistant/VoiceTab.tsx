@@ -6,7 +6,7 @@ import { useAiAssistant } from "@/contexts/AiAssistantContext";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useSubscription } from "@/hooks/useSubscription";
-import { defaultVoiceEngine, ENGINE_NAME, useLiveVoice } from "@/hooks/useLiveVoice";
+import { ENGINE_NAME, useLiveVoice } from "@/hooks/useLiveVoice";
 import { supabase } from "@/integrations/supabase/client";
 import { VoiceEnginePicker } from "@/components/assistant/VoiceEnginePicker";
 import type { VoiceEngine } from "../../../supabase/functions/_shared/liveVoiceCore";
@@ -40,9 +40,10 @@ export function VoiceTab() {
       .catch(() => { /* not an admin as far as this UI knows */ });
     return () => { live = false; };
   }, [userId, subscribed]);
-  const [engineChoice, setEngineChoice] = useState<VoiceEngine>(defaultVoiceEngine);
+  // null: no pick, the server default.
+  const [engineChoice, setEngineChoice] = useState<VoiceEngine | null>(null);
   const { status, error, turns, muted, setMuted, start, stop, remainingSeconds, engine } = useLiveVoice({
-    engine: isAdmin ? engineChoice : undefined,
+    engine: isAdmin && engineChoice ? engineChoice : undefined,
   });
 
   // Closing the panel or switching tabs unmounts this component; the call must
@@ -139,7 +140,7 @@ export function VoiceTab() {
 
       <div className="shrink-0 space-y-2 border-t p-3">
         {isAdmin && !live && !connecting && (
-          <VoiceEnginePicker value={engineChoice} onChange={setEngineChoice} />
+          <VoiceEnginePicker value={engineChoice ?? engine} onChange={setEngineChoice} />
         )}
         <div className="flex items-center justify-center gap-3">
           {live || connecting ? (

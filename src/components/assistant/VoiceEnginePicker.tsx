@@ -10,7 +10,7 @@ import { VOICE_ENGINES, type VoiceEngine } from "../../../supabase/functions/_sh
  * label, instead of rendering as nothing. Ported from Hikaya.
  */
 const ENGINE_LABEL: Record<VoiceEngine, { name: string; hint: string }> = {
-  gemini: { name: "Gemini Live", hint: "default" },
+  gemini: { name: "Gemini Live", hint: "Google" },
   realtime: { name: "ChatGPT Realtime", hint: "needs OPENAI_API_KEY" },
 };
 

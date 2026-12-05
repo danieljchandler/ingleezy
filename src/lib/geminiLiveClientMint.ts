@@ -63,8 +63,9 @@ export function parseGeminiMint(payload: unknown): GeminiMint {
 export function describeMintFailure(status: number, bodyText: string): string {
   let parsed: { error?: unknown; message?: unknown; details?: unknown } = {};
   try { parsed = JSON.parse(bodyText); } catch { /* not JSON */ }
-  if (status === 404 && parsed.error === "engine_unavailable") {
-    return "Gemini Live is switched off right now. Pick another voice engine.";
+  // The server answers 503 for an engine it cannot run (Hikaya used 404).
+  if ((status === 503 || status === 404) && parsed.error === "engine_unavailable") {
+    return "That voice engine is switched off right now. Pick another voice engine.";
   }
   const detail = parsed.details ?? parsed.message ?? parsed.error ?? bodyText;
   return `Voice token failed (${status}): ${String(detail).slice(0, 300)}`;

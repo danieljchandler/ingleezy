@@ -248,16 +248,21 @@ export function useGeminiLive(opts: Options = {}) {
           onTurnUpdate: (role, id, text) => upsertTurn(role, id, text, true),
           onTurnFinal: (role, id, text) => finalizeTurn(role, id, text),
           onServerError: (message) => setError(message),
-          onSettle: ({ seconds, reservationId }) => {
+          onSettle: ({ seconds, reservationId, reason }) => {
             const settle = (t: string) =>
               void postVoiceUsageReport({ token: t, mode: modeRef.current, seconds, engine: "gemini", reservationId })
                 .then((remaining) => { if (remaining !== null) setRemainingSeconds(remaining); });
-            // The cached token lets the keepalive fetch leave synchronously,
-            // which is the only kind that survives a closing tab.
             const cached = accessTokenRef.current;
-            if (cached) settle(cached);
-            else void supabase.auth.getSession().then(({ data }) =>
-              settle(data.session?.access_token ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY));
+            // A closing tab: only a keepalive fetch that leaves synchronously
+            // survives, so the cached token is the only option there.
+            if (reason === "pagehide" && cached) { settle(cached); return; }
+            // Otherwise read the session again: a 15-minute call can outlive
+            // the JWT it started with, and a settle sent with an expired one is
+            // refused, leaving the whole hold charged.
+            void supabase.auth.getSession()
+              .then(({ data }) => data.session?.access_token ?? cached ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
+              .catch(() => cached ?? import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
+              .then(settle);
           },
           onEnded: ({ error: message }) => {
             if (sessionRef.current === session) sessionRef.current = null;

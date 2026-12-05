@@ -55,7 +55,8 @@ describe("the mint answer", () => {
 });
 
 describe("messages for the error UI", () => {
-  it("says plainly that the engine is switched off on a 404 engine_unavailable", () => {
+  it("says plainly that the engine is switched off on a 503 or 404 engine_unavailable", () => {
+    expect(describeMintFailure(503, JSON.stringify({ error: "engine_unavailable", message: "x" }))).toMatch(/switched off/i);
     const text = describeMintFailure(404, JSON.stringify({ error: "engine_unavailable", message: "x" }));
     expect(text).toMatch(/switched off/i);
     expect(text).toMatch(/another voice engine/i);

@@ -84,18 +84,40 @@ describe("a metered caller: reserve first, then the token", () => {
     expect(JSON.parse(String(init.body)).uses).toBe(1);
   });
 
-  it("locks the model, instructions, voice, both transcriptions and resumption", async () => {
+  it("locks the model, instructions, voice, both transcriptions and resumption in the wire shape", async () => {
     const h = harness();
     await runGeminiLiveMint(h.args);
     const body = JSON.parse(String(h.requests[0].init.body));
-    const c = body.liveConnectConstraints;
+    // The REST field is bidiGenerateContentSetup; `liveConnectConstraints` is
+    // the SDK's name and Google answers it with 400 (probed 2026-12-05).
+    expect(body).not.toHaveProperty("liveConnectConstraints");
+    // No fieldMask: every field in the setup is locked.
+    expect(body).not.toHaveProperty("fieldMask");
+    const c = body.bidiGenerateContentSetup;
     expect(c.model).toBe(`models/${LIVE_VOICE_MODEL_IDS.GEMINI_LIVE}`);
-    expect(c.config.systemInstruction).toEqual({ parts: [{ text: INSTRUCTIONS }] });
-    expect(c.config.speechConfig).toEqual({ voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } });
-    expect(c.config.responseModalities).toEqual(["AUDIO"]);
-    expect(c.config.inputAudioTranscription).toEqual({});
-    expect(c.config.outputAudioTranscription).toEqual({});
-    expect(c.config.sessionResumption).toEqual({});
+    expect(c.systemInstruction).toEqual({ parts: [{ text: INSTRUCTIONS }] });
+    expect(c.generationConfig.speechConfig).toEqual({ voiceConfig: { prebuiltVoiceConfig: { voiceName: "Kore" } } });
+    expect(c.generationConfig.responseModalities).toEqual(["AUDIO"]);
+    expect(c.inputAudioTranscription).toEqual({});
+    expect(c.outputAudioTranscription).toEqual({});
+    expect(c.sessionResumption).toEqual({});
+  });
+
+  it("mints for an overridden model id, and falls back on a malformed one", async () => {
+    for (const [override, expected] of [
+      ["gemini-4-live", "gemini-4-live"],
+      ["models/gemini-4-live", "gemini-4-live"],
+      [" gemini-4-live ", "gemini-4-live"],
+      ["", LIVE_VOICE_MODEL_IDS.GEMINI_LIVE],
+      [undefined, LIVE_VOICE_MODEL_IDS.GEMINI_LIVE],
+      ["../../evil?x=1", LIVE_VOICE_MODEL_IDS.GEMINI_LIVE],
+    ] as Array<[string | undefined, string]>) {
+      const h = harness();
+      const result = await runGeminiLiveMint({ ...h.args, model: override });
+      const body = JSON.parse(String(h.requests[0].init.body));
+      expect(body.bidiGenerateContentSetup.model, String(override)).toBe(`models/${expected}`);
+      expect(result.kind === "ok" && result.model, String(override)).toBe(expected);
+    }
   });
 
   it("declares no tools: Ingleezy's tutor has none", () => {
@@ -105,7 +127,7 @@ describe("a metered caller: reserve first, then the token", () => {
       now: NOW,
       maxSessionSeconds: 900,
     });
-    expect(body.liveConnectConstraints.config).not.toHaveProperty("tools");
+    expect(body.bidiGenerateContentSetup).not.toHaveProperty("tools");
   });
 
   it("caps the hold at 15 minutes and sets the token to match", async () => {
@@ -186,6 +208,49 @@ describe("a metered caller: reserve first, then the token", () => {
   });
 });
 
+describe("the hold is given back exactly once, whatever fails", () => {
+  it("releases once when reserve throws after its write may have landed, and never asks Google", async () => {
+    const h = harness();
+    const result = await runGeminiLiveMint({
+      ...h.args,
+      reserve: async () => {
+        h.events.push("reserve");
+        throw new Error("getMonthUsedSeconds failed");
+      },
+    });
+    expect(result).toEqual({ kind: "failed", upstreamStatus: null });
+    expect(h.events).toEqual(["reserve", "release"]);
+    expect(h.requests).toHaveLength(0);
+  });
+
+  it("calls a rejecting release once, and still answers failed instead of throwing", async () => {
+    const h = harness(() => new Response("nope", { status: 500 }));
+    const result = await runGeminiLiveMint({
+      ...h.args,
+      release: async () => {
+        h.events.push("release");
+        throw new Error("delete failed");
+      },
+    });
+    expect(result).toEqual({ kind: "failed", upstreamStatus: 500 });
+    expect(h.events).toEqual(["reserve", "fetch", "release"]);
+  });
+
+  it("calls a rejecting release once when reserve throws too", async () => {
+    const h = harness();
+    const result = await runGeminiLiveMint({
+      ...h.args,
+      reserve: async () => { throw new Error("boom"); },
+      release: async () => {
+        h.events.push("release");
+        throw new Error("delete failed");
+      },
+    });
+    expect(result).toEqual({ kind: "failed", upstreamStatus: null });
+    expect(h.events).toEqual(["release"]);
+  });
+});
+
 describe("a metered caller whose hold could not be written", () => {
   it("is refused without Google being asked, and nothing is released that was never held", async () => {
     const h = harness();
@@ -229,6 +294,8 @@ describe("an unmetered caller", () => {
 });
 
 describe("which engine serves a call", () => {
+  const learner = { isAdmin: false, clientApi: 2 };
+
   it("lists the two engines Ingleezy runs", () => {
     expect(VOICE_ENGINES).toEqual(["realtime", "gemini"]);
   });
@@ -236,7 +303,7 @@ describe("which engine serves a call", () => {
   it("defaults to Gemini when no OpenAI key is set, whatever VOICE_ENGINE says", () => {
     for (const raw of [undefined, null, "", "realtime", "gemini", "typo"]) {
       expect(resolveVoiceEngine(raw, false), String(raw)).toBe("gemini");
-      const choice = pickVoiceEngine({ requested: undefined, defaultRaw: raw, hasOpenAiKey: false, clientApi: 2 });
+      const choice = pickVoiceEngine({ ...learner, requested: undefined, defaultRaw: raw, hasOpenAiKey: false });
       expect(choice.ok && choice.engine, String(raw)).toBe("gemini");
     }
   });
@@ -248,25 +315,38 @@ describe("which engine serves a call", () => {
     for (const raw of ["gemini", " GEMINI "]) expect(resolveVoiceEngine(raw, true), raw).toBe("gemini");
   });
 
-  it("serves the engine the client names, flagged as chosen", () => {
-    for (const engine of VOICE_ENGINES) {
-      expect(pickVoiceEngine({ requested: engine, defaultRaw: undefined, hasOpenAiKey: true, clientApi: 2 })).toEqual({
-        ok: true,
-        engine,
-        chosen: true,
-      });
+  it("serves a learner the default, whether or not they name it", () => {
+    for (const requested of [undefined, null, "gemini"]) {
+      expect(pickVoiceEngine({ ...learner, requested, defaultRaw: "gemini", hasOpenAiKey: true }), String(requested))
+        .toEqual({ ok: true, engine: "gemini", chosen: false });
     }
   });
 
-  it("refuses an engine it does not run", () => {
-    for (const requested of ["live", "munsit", 7, "GEMINI"]) {
-      expect(pickVoiceEngine({ requested, defaultRaw: undefined, hasOpenAiKey: true, clientApi: 2 }), String(requested))
-        .toEqual({ ok: false, error: "unknown_engine" });
+  it("refuses a learner the non-default engine instead of serving one their client cannot speak", () => {
+    expect(pickVoiceEngine({ ...learner, requested: "realtime", defaultRaw: "gemini", hasOpenAiKey: true }))
+      .toEqual({ ok: false, error: "engine_not_allowed" });
+    expect(pickVoiceEngine({ ...learner, requested: "gemini", defaultRaw: undefined, hasOpenAiKey: true }))
+      .toEqual({ ok: false, error: "engine_not_allowed" });
+  });
+
+  it("lets an admin name either engine, flagged as chosen when it is not the default", () => {
+    expect(pickVoiceEngine({ isAdmin: true, clientApi: 2, requested: "gemini", defaultRaw: undefined, hasOpenAiKey: true }))
+      .toEqual({ ok: true, engine: "gemini", chosen: true });
+    expect(pickVoiceEngine({ isAdmin: true, clientApi: 2, requested: "realtime", defaultRaw: undefined, hasOpenAiKey: true }))
+      .toEqual({ ok: true, engine: "realtime", chosen: false });
+  });
+
+  it("refuses an engine it does not run, admin or not", () => {
+    for (const isAdmin of [false, true]) {
+      for (const requested of ["live", "munsit", 7, "GEMINI"]) {
+        expect(pickVoiceEngine({ isAdmin, clientApi: 2, requested, defaultRaw: undefined, hasOpenAiKey: true }), String(requested))
+          .toEqual({ ok: false, error: "unknown_engine" });
+      }
     }
   });
 
   it("serves a bundle that predates the Gemini client Realtime, whatever it asked", () => {
-    const choice = pickVoiceEngine({ requested: "gemini", defaultRaw: undefined, hasOpenAiKey: false, clientApi: 1 });
+    const choice = pickVoiceEngine({ isAdmin: true, clientApi: 1, requested: "gemini", defaultRaw: undefined, hasOpenAiKey: false });
     expect(choice).toEqual({ ok: true, engine: "realtime", chosen: false });
   });
 });

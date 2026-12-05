@@ -8,18 +8,17 @@
 // harness. The API key is only ever an argument to one request header; nothing
 // here logs it, returns it, or logs Google's response body.
 //
-// Verified 2026-11-30 against Google's docs (aistudio.google.com/docs/live-api/
-// ephemeral-tokens, /api-reference/live, /live-api/session-management):
+// Request shape, checked live against Google on 2026-12-05 (see PR 55):
 //   POST https://generativelanguage.googleapis.com/v1beta/auth_tokens, header
 //   x-goog-api-key; body { uses, expireTime, newSessionExpireTime,
-//   liveConnectConstraints: { model: "models/<id>", config: {...} } }; the
-//   answer carries the token in `name`. `uses` defaults to 1; `expireTime`
-//   defaults to 30 min and must be under 20 h; `newSessionExpireTime` defaults
-//   to 60 s. UNVERIFIED: the guide's own example locks only `model`,
-//   `sessionResumption` and `responseModalities`. That the other fields below
-//   are locked too (rather than client-settable) is what the API reference's
-//   `bidiGenerateContentSetup` rules imply but do not state for this body
-//   shape; the first live call (plan step 7) must confirm it.
+//   bidiGenerateContentSetup: { model, generationConfig: { responseModalities,
+//   speechConfig }, systemInstruction, ...transcription, sessionResumption } };
+//   the answer carries the token in `name`. This is the REST shape the
+//   @google/genai SDK sends for `liveConnectConstraints` (src/converters/
+//   _tokens_converters.ts). Hikaya's `liveConnectConstraints` body is what the
+//   SDK takes, not what the wire takes: Google answers 400 "Unknown name
+//   liveConnectConstraints". No `fieldMask` is sent: per the SDK (tokens.ts,
+//   convertBidiSetupToTokenSetup) that locks every field in the setup.
 import { LIVE_VOICE_MODEL_IDS } from "./modelRegistry.ts";
 import { GEMINI_LIVE_MAX_SESSION_SECONDS } from "./liveVoiceCore.ts";
 
@@ -40,10 +39,18 @@ export const DEFAULT_GEMINI_VOICE = "Kore";
 
 export interface GeminiTokenRequestArgs {
   instructions: string;
+  /** The Live model id, bare (no `models/`). Defaults to LIVE_VOICE_MODEL_IDS.GEMINI_LIVE; `GEMINI_LIVE_MODEL` overrides it. */
+  model?: string;
   voice: string;
   now: Date;
   /** The most the call may run: the hold, or the engine cap when nothing is held. */
   maxSessionSeconds: number;
+}
+
+/** The model to mint for: an override when it is a plausible bare id, else the registry's. */
+export function geminiLiveModel(override?: string | null): string {
+  const raw = override?.trim().replace(/^models\//, "") ?? "";
+  return /^[a-z0-9][a-z0-9.-]{2,80}$/.test(raw) ? raw : LIVE_VOICE_MODEL_IDS.GEMINI_LIVE;
 }
 
 const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
@@ -54,6 +61,7 @@ const iso = (d: Date) => d.toISOString().replace(/\.\d{3}Z$/, "Z");
  */
 export function buildGeminiTokenRequest(args: GeminiTokenRequestArgs) {
   const { instructions, voice, now, maxSessionSeconds } = args;
+  const model = geminiLiveModel(args.model);
   // Never later than the token itself: a hold shorter than the window ends first.
   const startsBy = new Date(now.getTime() + Math.min(NEW_SESSION_WINDOW_SECONDS, maxSessionSeconds) * 1000);
   // The token dies when the hold does: `expireTime` is the mint plus the
@@ -72,20 +80,21 @@ export function buildGeminiTokenRequest(args: GeminiTokenRequestArgs) {
     uses: 1,
     expireTime: iso(expiresAt),
     newSessionExpireTime: iso(startsBy),
-    liveConnectConstraints: {
-      model: `models/${LIVE_VOICE_MODEL_IDS.GEMINI_LIVE}`,
-      config: {
+    bidiGenerateContentSetup: {
+      model: `models/${model}`,
+      generationConfig: {
         responseModalities: ["AUDIO"],
-        systemInstruction: { parts: [{ text: instructions }] },
         speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
-        inputAudioTranscription: {},
-        outputAudioTranscription: {},
-        sessionResumption: {},
       },
+      systemInstruction: { parts: [{ text: instructions }] },
+      inputAudioTranscription: {},
+      outputAudioTranscription: {},
+      sessionResumption: {},
     },
   };
   return {
     body,
+    model,
     expireTime: body.expireTime,
     newSessionExpireTime: body.newSessionExpireTime,
   };
@@ -128,10 +137,12 @@ export interface RunGeminiMintArgs extends Omit<GeminiTokenRequestArgs, "now" | 
  * Reserve first, then mint. No reservation, no token: the key is
  * checked before anything is held, a hold is written before Google is asked,
  * a metered caller whose hold could not be written is refused (`no_hold`)
- * without Google being asked, and any failure after the hold gives it back.
- * An unmetered caller (`holdSeconds` null) holds nothing and is never refused
- * for it. Never throws: a network error,
- * a timeout, a non-2xx answer and a malformed answer all come back as `failed`.
+ * without Google being asked, and any failure after `reserve` was called gives
+ * the hold back exactly once: a `reserve` that throws part-way (its write may
+ * already have landed), a network error, a timeout, a non-2xx answer and a
+ * malformed answer. A `release` that rejects is swallowed, never retried and
+ * never turned into a throw. An unmetered caller (`holdSeconds` null) holds
+ * nothing and is never refused for it. Never throws.
  */
 export async function runGeminiLiveMint(args: RunGeminiMintArgs): Promise<GeminiMintResult> {
   if (!args.apiKey) return { kind: "no_key" };
@@ -142,11 +153,31 @@ export async function runGeminiLiveMint(args: RunGeminiMintArgs): Promise<Gemini
   const request = buildGeminiTokenRequest({
     instructions: args.instructions,
     voice: args.voice,
+    model: args.model,
     now: args.now ?? new Date(),
     maxSessionSeconds,
   });
 
-  const held = await args.reserve();
+  let released = false;
+  const releaseOnce = async () => {
+    if (released) return;
+    released = true;
+    try {
+      await args.release();
+    } catch {
+      // A failed give-back is the caller's to log; it must not become a
+      // second release or an unhandled throw on the way out.
+    }
+  };
+
+  let held: void | boolean;
+  try {
+    held = await args.reserve();
+  } catch {
+    // The hold may have been written before the throw: give it back.
+    await releaseOnce();
+    return { kind: "failed", upstreamStatus: null };
+  }
   if (held === false && args.holdSeconds !== null) return { kind: "no_hold" };
   try {
     const doFetch = args.fetchImpl ?? fetch;
@@ -159,25 +190,25 @@ export async function runGeminiLiveMint(args: RunGeminiMintArgs): Promise<Gemini
     if (!response.ok) {
       // Status only: the body is Google's text and may echo the request.
       await response.body?.cancel().catch(() => {});
-      await args.release();
+      await releaseOnce();
       return { kind: "failed", upstreamStatus: response.status };
     }
     const data = await response.json().catch(() => null) as { name?: unknown } | null;
     const token = typeof data?.name === "string" ? data.name : "";
     if (!token) {
-      await args.release();
+      await releaseOnce();
       return { kind: "failed", upstreamStatus: response.status };
     }
     return {
       kind: "ok",
       token,
-      model: LIVE_VOICE_MODEL_IDS.GEMINI_LIVE,
+      model: request.model,
       expireTime: request.expireTime,
       newSessionExpireTime: request.newSessionExpireTime,
       maxSessionSeconds,
     };
   } catch {
-    await args.release();
+    await releaseOnce();
     return { kind: "failed", upstreamStatus: null };
   }
 }

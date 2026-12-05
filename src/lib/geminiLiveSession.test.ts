@@ -135,7 +135,7 @@ describe("connecting", () => {
     FakeSocket.last.open();
     FakeSocket.last.drop(1008, "token expired");
     expect(h.ended).toHaveBeenCalledWith({ reason: "failed", error: expect.stringContaining("1008") });
-    expect(h.settle).toHaveBeenCalledWith({ seconds: 0, reservationId: "res-1" }); // releases the hold
+    expect(h.settle).toHaveBeenCalledWith(expect.objectContaining({ seconds: 0, reservationId: "res-1" })); // releases the hold
   });
 });
 
@@ -387,7 +387,7 @@ describe("the hard stop", () => {
 
     expect(h.ended).toHaveBeenCalledWith({ reason: "limit", error: LIMIT_MESSAGE });
     expect(h.settle).toHaveBeenCalledTimes(1);
-    expect(h.settle).toHaveBeenCalledWith({ seconds: 60, reservationId: "res-1" });
+    expect(h.settle).toHaveBeenCalledWith(expect.objectContaining({ seconds: 60, reservationId: "res-1" }));
     expect(socket.closed).not.toBeNull();
   });
 
@@ -429,7 +429,7 @@ describe("settling the call", () => {
       h.session.end("pagehide");
 
       expect(h.settle).toHaveBeenCalledTimes(1);
-      expect(h.settle).toHaveBeenCalledWith({ seconds: 12, reservationId: "res-1" });
+      expect(h.settle).toHaveBeenCalledWith(expect.objectContaining({ seconds: 12, reservationId: "res-1" }));
       expect(h.ended).toHaveBeenCalledTimes(1);
       expect(h.mic.stop).toHaveBeenCalledTimes(1);
       expect(h.player.close).toHaveBeenCalledTimes(1);
@@ -440,7 +440,7 @@ describe("settling the call", () => {
     const h = setup();
     h.session.connect();
     h.session.end("hangup");
-    expect(h.settle).toHaveBeenCalledWith({ seconds: 0, reservationId: "res-1" });
+    expect(h.settle).toHaveBeenCalledWith(expect.objectContaining({ seconds: 0, reservationId: "res-1" }));
   });
 
   it("closes the open turn and the socket", async () => {
@@ -490,7 +490,7 @@ describe("a connection that never says setupComplete", () => {
     expect(h.ended).toHaveBeenCalledTimes(1);
     expect(h.ended).toHaveBeenCalledWith({ reason: "failed", error: SETUP_TIMEOUT_MESSAGE });
     expect(h.settle).toHaveBeenCalledTimes(1);
-    expect(h.settle).toHaveBeenCalledWith({ seconds: 0, reservationId: "res-1" });
+    expect(h.settle).toHaveBeenCalledWith(expect.objectContaining({ seconds: 0, reservationId: "res-1" }));
     expect(h.mic.stop).toHaveBeenCalledTimes(1);
     expect(socket.closed).not.toBeNull();
   });
@@ -510,7 +510,7 @@ describe("a connection that never says setupComplete", () => {
     expect(h.ended).toHaveBeenCalledTimes(1);
     expect(h.ended).toHaveBeenCalledWith({ reason: "dropped", error: DROPPED_MESSAGE });
     expect(h.settle).toHaveBeenCalledTimes(1);
-    expect(h.settle).toHaveBeenCalledWith({ seconds: expect.any(Number), reservationId: "res-1" });
+    expect(h.settle).toHaveBeenCalledWith(expect.objectContaining({ seconds: expect.any(Number), reservationId: "res-1" }));
     expect(second.closed).not.toBeNull();
   });
 
@@ -543,7 +543,7 @@ describe("ending while still connecting", () => {
     h.session.end("hangup");
     h.session.end("hangup");
     expect(h.settle).toHaveBeenCalledTimes(1);
-    expect(h.settle).toHaveBeenCalledWith({ seconds: 0, reservationId: "res-1" });
+    expect(h.settle).toHaveBeenCalledWith(expect.objectContaining({ seconds: 0, reservationId: "res-1" }));
     expect(h.ended).toHaveBeenCalledTimes(1);
     expect(socket.closed).toEqual({ code: 1000, reason: "client ended" });
   });
@@ -569,7 +569,7 @@ describe("ending while still connecting", () => {
     expect(h.ended).toHaveBeenCalledTimes(1);
     expect(h.ended).toHaveBeenCalledWith({ reason: "dropped", error: DROPPED_MESSAGE });
     expect(h.settle).toHaveBeenCalledTimes(1);
-    expect(h.settle).toHaveBeenCalledWith({ seconds: 7, reservationId: "res-1" });
+    expect(h.settle).toHaveBeenCalledWith(expect.objectContaining({ seconds: 7, reservationId: "res-1" }));
   });
 });
 
@@ -637,7 +637,7 @@ describe("the reported seconds", () => {
 
     expect(h.ended).toHaveBeenCalledWith({ reason: "limit", error: LIMIT_MESSAGE });
     expect(h.settle).toHaveBeenCalledTimes(1);
-    expect(h.settle).toHaveBeenCalledWith({ seconds: 60, reservationId: "res-1" });
+    expect(h.settle).toHaveBeenCalledWith(expect.objectContaining({ seconds: 60, reservationId: "res-1" }));
   });
 });
 

@@ -55,6 +55,8 @@ export interface SettleReport {
   /** Seconds from the server's setupComplete to the end; 0 for a call that never went live. */
   seconds: number;
   reservationId: string | null;
+  /** How the call ended: a `pagehide` settle must leave synchronously, so it cannot wait for a fresh token. */
+  reason: EndReason;
 }
 
 export interface SessionCallbacks {
@@ -173,7 +175,7 @@ export class GeminiLiveSession {
       ? 0
       : Math.min(this.config.maxSessionSeconds, Math.max(0, Math.round((this.now() - this.liveSince) / 1000)));
     this.liveSince = null;
-    this.cb.onSettle({ seconds, reservationId: this.config.reservationId });
+    this.cb.onSettle({ seconds, reservationId: this.config.reservationId, reason });
     this.cb.onEnded({ reason, error });
   }
 

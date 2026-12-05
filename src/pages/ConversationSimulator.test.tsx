@@ -33,7 +33,6 @@ vi.mock("@/lib/sseChat", async (importOriginal) => {
 
 vi.mock("@/hooks/useLiveVoice", () => ({
   ENGINE_NAME: { gemini: "Gemini Live", realtime: "ChatGPT Realtime" },
-  defaultVoiceEngine: () => "gemini",
   useLiveVoice: () => ({
     status: "idle",
     error: null,

@@ -870,9 +870,9 @@ Deno.test("realtime-session-token gives the hold back when the upstream refuses"
 });
 
 Deno.test("realtime-session-token settles a report down to the call's real length", async () => {
-  const minted = new Date(Date.now() - 200_000).toISOString();
+  const minted = new Date(Date.now() - 100_000).toISOString();
   const { status, calls, methods, bodies } = await callWithMethods(
-    { action: "report", mode: "practice", seconds: 100, reservation_id: "res-1" },
+    { action: "report", mode: "practice", seconds: 120, reservation_id: "res-1" },
     subscriber({
       "/rest/v1/voice_usage": (request) =>
         request.method === "GET"
@@ -883,7 +883,7 @@ Deno.test("realtime-session-token settles a report down to the call's real lengt
 
   assertEquals(status, 200);
   const patch = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "PATCH");
-  assertStringIncludes(bodies[patch] ?? "", '"seconds":110');
+  assertStringIncludes(bodies[patch] ?? "", '"seconds":120');
   // No second row: the hold *is* the usage row.
   assert(!calls.some((url, i) => url.includes("voice_usage") && methods[i] === "POST"));
 });
@@ -902,7 +902,27 @@ Deno.test("realtime-session-token cannot be settled below the time that has pass
 
   // Fifteen minutes have passed since the mint; "1 second" is not credible.
   const patch = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "PATCH");
-  assertStringIncludes(bodies[patch] ?? "", '"seconds":810');
+  assertStringIncludes(bodies[patch] ?? "", '"seconds":900');
+});
+
+Deno.test("realtime-session-token will not hand back a hold settled moments after the mint", async () => {
+  // The token stays usable until it expires, so a "0 seconds" report a
+  // moment after minting must not delete the hold: it keeps the elapsed time.
+  const minted = new Date(Date.now() - 20_000).toISOString();
+  const { calls, methods, bodies } = await callWithMethods(
+    { action: "report", mode: "practice", seconds: 0, engine: "gemini", reservation_id: "res-1" },
+    subscriber({
+      "/rest/v1/voice_usage": (request) =>
+        request.method === "GET"
+          ? json([{ id: "res-1", seconds: 900, created_at: minted }])
+          : json([]),
+    }),
+  );
+
+  assert(!calls.some((url, i) => url.includes("voice_usage") && methods[i] === "DELETE"), "the hold must not be deleted");
+  const patch = calls.findIndex((url, i) => url.includes("voice_usage") && methods[i] === "PATCH");
+  const charged = Number(JSON.parse(bodies[patch] ?? "{}").seconds);
+  assert(charged >= 20 && charged < 900, `charged ${charged}s for 20s since the mint`);
 });
 
 Deno.test("realtime-session-token releases the hold when OpenAI fetch throws", async () => {
@@ -1043,10 +1063,11 @@ async function callEnv(
   }
 }
 
-Deno.test("realtime-session-token mints a Gemini Live token when the client asks for Gemini", async () => {
+Deno.test("realtime-session-token mints a Gemini Live token when Gemini is the default and the client names it", async () => {
   const { status, body, calls, bodies, headers } = await callEnv(
     { dialect: "Gulf", client_api: 2, engine: "gemini" },
     subscriber({ [AUTH_TOKENS]: geminiToken(), "api.openai.com": openai(), "/rest/v1/voice_usage": heldUsage }),
+    { VOICE_ENGINE: "gemini" },
   );
 
   assertEquals(status, 200);
@@ -1060,6 +1081,7 @@ Deno.test("realtime-session-token mints a Gemini Live token when the client asks
   // The tutor's instructions are locked into the token, and they are the
   // English practice partner's.
   assertStringIncludes(bodies[mint] ?? "", "Speak ONLY English");
+  assertStringIncludes(bodies[mint] ?? "", '"bidiGenerateContentSetup"');
   // The key goes in the header only, never the body or the answer.
   assert(!(bodies[mint] ?? "").includes("fixture-gemini"));
   assert(!JSON.stringify(body).includes("fixture-gemini"));
@@ -1103,7 +1125,7 @@ Deno.test("realtime-session-token says so when the Gemini key is missing", async
   const { status, body, calls } = await callEnv(
     { dialect: "Gulf", client_api: 2, engine: "gemini" },
     subscriber({ [AUTH_TOKENS]: geminiToken() }),
-    { GEMINI_API_KEY: undefined },
+    { GEMINI_API_KEY: undefined, OPENAI_API_KEY: undefined },
   );
 
   assertEquals(status, 500);
@@ -1119,6 +1141,7 @@ Deno.test("realtime-session-token holds Gemini minutes before asking Google, cap
       "/rest/v1/voice_usage": (request) =>
         request.method === "POST" ? json([{ id: "res-g" }], 201) : json([]),
     }),
+    { OPENAI_API_KEY: undefined },
   );
 
   assertEquals(status, 200);
@@ -1137,10 +1160,64 @@ Deno.test("realtime-session-token gives the Gemini hold back when Google refuses
       "/rest/v1/voice_usage": (request) =>
         request.method === "POST" ? json([{ id: "res-g" }], 201) : json([]),
     }),
+    { OPENAI_API_KEY: undefined },
   );
 
   assertEquals(status, 502);
   assertEquals(body.error, "gemini_live_unavailable");
   assert(!text.includes("fixture-gemini"));
   assert(calls.some((url, i) => url.includes("voice_usage") && methods[i] === "DELETE"), "must release the hold");
+});
+
+Deno.test("realtime-session-token tells the browser the default engine, at no cost", async () => {
+  for (const [env, expected] of [
+    [{ OPENAI_API_KEY: undefined }, "gemini"],
+    [{}, "realtime"],
+    [{ VOICE_ENGINE: "gemini" }, "gemini"],
+  ] as Array<[Record<string, string | undefined>, string]>) {
+    const { status, body, calls } = await callEnv({ action: "engine" }, subscriber(), env);
+    assertEquals(status, 200);
+    assertEquals(body.engine, expected, JSON.stringify(env));
+    assert(!calls.some((url) => url.includes("voice_usage") || url.includes("increment_usage_counter")));
+  }
+});
+
+Deno.test("realtime-session-token refuses a learner the non-default engine, before any hold", async () => {
+  const { status, body, calls, methods } = await callEnv(
+    { dialect: "Gulf", client_api: 2, engine: "realtime" },
+    subscriber({ "api.openai.com": openai(), "/rest/v1/voice_usage": heldUsage }),
+    { VOICE_ENGINE: "gemini" },
+  );
+
+  assertEquals(status, 403);
+  assertEquals(body.error, "engine_not_allowed");
+  assertEquals(body.engine, "gemini");
+  assert(!calls.some((url, i) => url.includes("voice_usage") && methods[i] === "POST"));
+  assert(!calls.some((url) => url.includes("api.openai.com")));
+});
+
+Deno.test("realtime-session-token lets an admin choose the non-default engine", async () => {
+  const { status, body } = await callEnv(
+    { dialect: "Gulf", client_api: 2, engine: "gemini" },
+    subscriber({
+      [AUTH_TOKENS]: geminiToken(),
+      "/rest/v1/user_roles": () => json([{ role: "admin" }]),
+    }),
+  );
+
+  assertEquals(status, 200);
+  assertEquals(body.engine, "gemini");
+});
+
+Deno.test("realtime-session-token passes GEMINI_LIVE_MODEL through to the token", async () => {
+  const { status, body, calls, bodies } = await callEnv(
+    { dialect: "Gulf", client_api: 2 },
+    subscriber({ [AUTH_TOKENS]: geminiToken(), "/rest/v1/voice_usage": heldUsage }),
+    { OPENAI_API_KEY: undefined, GEMINI_LIVE_MODEL: "gemini-4-live" },
+  );
+
+  assertEquals(status, 200);
+  assertEquals(body.model, "gemini-4-live");
+  const mint = calls.findIndex((url) => url.includes(AUTH_TOKENS));
+  assertStringIncludes(bodies[mint] ?? "", '"model":"models/gemini-4-live"');
 });

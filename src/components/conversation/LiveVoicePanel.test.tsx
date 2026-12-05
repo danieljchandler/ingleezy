@@ -38,7 +38,6 @@ const live = vi.hoisted(() => ({
 
 vi.mock("@/hooks/useLiveVoice", () => ({
   ENGINE_NAME: { gemini: "Gemini Live", realtime: "ChatGPT Realtime" },
-  defaultVoiceEngine: () => "gemini",
   useLiveVoice: (opts: { onTurnFinalized?: (turn: Turn) => void } = {}) => {
     live.onTurnFinalized = opts.onTurnFinalized;
     return {

@@ -56,23 +56,27 @@ export function resolveVoiceEngine(raw: string | null | undefined, hasOpenAiKey:
 }
 
 export type EngineChoice =
-  | { ok: true; engine: VoiceEngine; /** True when the request named the engine. */ chosen: boolean }
-  | { ok: false; error: "unknown_engine" };
+  | { ok: true; engine: VoiceEngine; /** True when an admin's request decided it. */ chosen: boolean }
+  | { ok: false; error: "unknown_engine" | "engine_not_allowed" };
 
 /**
  * Which engine serves this mint.
  *
- * Unlike Hikaya, where only an admin may choose, any caller may name an engine
- * here: both engines draw on the same minute hold and the same daily cap, so a
- * learner's choice changes nothing they are charged. The browser sends the
- * engine its client speaks (Gemini by default), which keeps the mint and the
- * client in step. A named engine we do not run is refused before any hold.
+ * The server's default (resolveVoiceEngine) decides. The browser asks for it
+ * first (`action: "engine"`), so its client and the mint agree, and a change to
+ * `VOICE_ENGINE` takes effect without a rebuild. An admin may name either
+ * engine; anyone else may name only the default, because the engines differ in
+ * upstream cost per minute even though both draw on the same minute budget. A
+ * learner naming the other engine is refused (`engine_not_allowed`) rather
+ * than silently served the default their client cannot speak. A named engine
+ * we do not run is refused too. Both refusals come before any hold.
  *
  * A bundle from before this change sends no `client_api` and speaks only the
  * Realtime events, so it is served Realtime whatever it asked.
  */
 export function pickVoiceEngine(input: {
   requested: unknown;
+  isAdmin: boolean;
   defaultRaw: string | null | undefined;
   hasOpenAiKey: boolean;
   clientApi: number;
@@ -80,6 +84,8 @@ export function pickVoiceEngine(input: {
   const wanted = input.requested !== undefined && input.requested !== null ? input.requested : undefined;
   if (wanted !== undefined && !isVoiceEngine(wanted)) return { ok: false, error: "unknown_engine" };
   if (input.clientApi < 2) return { ok: true, engine: "realtime", chosen: false };
-  if (wanted !== undefined) return { ok: true, engine: wanted, chosen: true };
-  return { ok: true, engine: resolveVoiceEngine(input.defaultRaw, input.hasOpenAiKey), chosen: false };
+  const fallback = resolveVoiceEngine(input.defaultRaw, input.hasOpenAiKey);
+  if (wanted === undefined || wanted === fallback) return { ok: true, engine: fallback, chosen: false };
+  if (!input.isAdmin) return { ok: false, error: "engine_not_allowed" };
+  return { ok: true, engine: wanted, chosen: true };
 }

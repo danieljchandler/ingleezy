@@ -15,9 +15,11 @@
 //              call's instructions, voice and transcription. GEMINI_API_KEY
 //              stays here. Same prompts, same minute hold, same report.
 //
-// The browser names the engine its client speaks (`engine`, with
-// `client_api: 2`); without one, Gemini is the default when no OpenAI key is
-// set, otherwise `VOICE_ENGINE=gemini` opts in. The response names the engine
+// The default engine is Gemini when no OpenAI key is set, otherwise Realtime
+// unless `VOICE_ENGINE=gemini`. The browser asks for it first (`action:
+// "engine"`) and opens the matching client; only an admin may name the other
+// engine (`engine`, with `client_api: 2`). `GEMINI_LIVE_MODEL` overrides the
+// Live model id, `GEMINI_LIVE_VOICE` the voice. The response names the engine
 // it served.
 import { getDialectIdentity, getDialectLabel, getDialectVocabRules, primeDialectPrompt, type Dialect } from "../_shared/dialectHelpers.ts";
 import {
@@ -46,6 +48,7 @@ import {
 import {
   engineHoldSeconds,
   pickVoiceEngine,
+  resolveVoiceEngine,
   REALTIME_MODEL,
   VOICE_ENGINES,
   type VoiceEngine,
@@ -200,6 +203,19 @@ Deno.serve(async (req) => {
     );
   }
 
+  const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")?.trim() || "";
+  const defaultEngine = resolveVoiceEngine(Deno.env.get("VOICE_ENGINE"), OPENAI_API_KEY !== "");
+
+  // Which engine a call would run on, asked before the call so the browser
+  // opens the matching client. Costs no session and no minutes; says nothing
+  // but the engine's name.
+  if (body.action === "engine") {
+    return new Response(
+      JSON.stringify({ engine: defaultEngine, engines: VOICE_ENGINES }),
+      { headers: { ...corsHeaders, "Content-Type": "application/json" } },
+    );
+  }
+
   const cap = mode === "assistant"
     ? await requireActiveSubscription(req, corsHeaders)
     : await enforceDailyCap(req, "live-session", 30, corsHeaders);
@@ -207,10 +223,11 @@ Deno.serve(async (req) => {
 
   // Which engine serves this call, decided before the balance read and the
   // hold so a refusal here costs nothing.
-  const OPENAI_API_KEY = Deno.env.get("OPENAI_API_KEY")?.trim() || "";
+  const isAdmin = await isAdminUser(cap.userId);
   const clientApi = typeof body.client_api === "number" ? body.client_api : 1;
   const choice = pickVoiceEngine({
     requested: body.engine,
+    isAdmin,
     defaultRaw: Deno.env.get("VOICE_ENGINE"),
     hasOpenAiKey: OPENAI_API_KEY !== "",
     clientApi,
@@ -219,10 +236,13 @@ Deno.serve(async (req) => {
     return new Response(
       JSON.stringify({
         error: choice.error,
-        message: "That voice engine is not one this app runs.",
+        message: choice.error === "engine_not_allowed"
+          ? `Only the default voice engine (${defaultEngine}) is open to learners.`
+          : "That voice engine is not one this app runs.",
+        engine: defaultEngine,
         engines: VOICE_ENGINES,
       }),
-      { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
+      { status: choice.error === "engine_not_allowed" ? 403 : 400, headers: { ...corsHeaders, "Content-Type": "application/json" } },
     );
   }
   const engine: VoiceEngine = choice.engine;
@@ -248,7 +268,7 @@ Deno.serve(async (req) => {
   // what the upstream actually bills. Admins are unmetered.
   let voiceLimitSeconds: number | null = null;
   let voiceRemainingSeconds: number | null = null;
-  if (!(await isAdminUser(cap.userId))) {
+  if (!isAdmin) {
     const tier = await getSubscriptionTier(cap.userId);
     voiceLimitSeconds = VOICE_MONTHLY_SECONDS[tier];
     const used = await getMonthUsedSeconds(cap.userId);
@@ -318,6 +338,8 @@ Deno.serve(async (req) => {
         apiKey: GEMINI_API_KEY,
         instructions,
         voice: geminiVoice,
+        // GEMINI_LIVE_MODEL swaps the Live model without a deploy of code.
+        model: Deno.env.get("GEMINI_LIVE_MODEL"),
         holdSeconds: maxSessionSeconds,
         // The reservation helper returns no id, rather than throwing, when the
         // write fails; for a metered caller that must refuse the token. The

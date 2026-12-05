@@ -103,8 +103,10 @@ describe("reservations", () => {
   });
 
   it("settles to the reported duration when it is plausible", () => {
-    // 200s since mint, reported 110s: within the start-up grace, so 110.
-    expect(settledSeconds(110, 1200, 200)).toBe(110);
+    // Reported at hang-up: 110s since mint, reported 105s of talk, so 110
+    // (the connecting seconds are billed), and an exact report is kept.
+    expect(settledSeconds(105, 1200, 110)).toBe(110);
+    expect(settledSeconds(110, 1200, 110)).toBe(110);
   });
 
   it("never charges more than was reserved", () => {
@@ -116,8 +118,16 @@ describe("reservations", () => {
     expect(settledSeconds(0, 1200, 5000)).toBe(1200);
   });
 
+  it("refunds an early settle only the time not yet passed (a token cannot be revoked)", () => {
+    expect(SETTLE_GRACE_SECONDS).toBe(0);
+    // Settled 2s after the mint claiming 0s: 2s stay charged, never a full refund.
+    expect(settledSeconds(0, 900, 2)).toBe(2);
+    expect(settledSeconds(0, 900, 60)).toBe(60);
+  });
+
   it("treats garbage as a zero claim", () => {
-    expect(settledSeconds("abc", 1200, 10)).toBe(0);
+    // Garbage claims nothing; the 10 seconds since the mint are still charged.
+    expect(settledSeconds("abc", 1200, 10)).toBe(10);
     expect(settledSeconds(-5, 1200, Number.NaN)).toBe(0);
   });
 });
