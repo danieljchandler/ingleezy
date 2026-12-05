@@ -1,7 +1,9 @@
 import { useEffect, lazy, Suspense, type ComponentType } from "react";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { shouldRetryQuery } from "@/lib/queryErrors";
+import { notifyQueryFailure } from "@/lib/queryFailureToast";
 import { BrowserRouter, Navigate, Routes, Route } from "react-router-dom";
 import { toast } from "sonner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
@@ -123,12 +125,18 @@ const ReadingLibrary = lazyPage(() => import("./pages/ReadingLibrary"));
 const ReadingLibraryStory = lazyPage(() => import("./pages/ReadingLibraryStory"));
 
 const queryClient = new QueryClient({
+  // One rate-limited toast when the backend stops answering, so pages that
+  // fold a failed fetch into an empty state still say something; see
+  // lib/queryFailureToast.
+  queryCache: new QueryCache({ onError: (error) => notifyQueryFailure(error) }),
   defaultOptions: {
     queries: {
       staleTime: 30_000, // 30s — avoid redundant refetches on navigation
       gcTime: 5 * 60_000, // 5 min garbage collection
       refetchOnWindowFocus: false,
-      retry: 1,
+      // One more try for network and 5xx failures, none for a 4xx, whose
+      // answer will not change on a second ask.
+      retry: shouldRetryQuery,
     },
   },
 });
@@ -501,7 +509,7 @@ const App = () => {
             <Route path="/reading-library" element={<ErrorBoundary name="ReadingLibraryRoute"><ReadingLibrary /></ErrorBoundary>} />
             <Route path="/reading-library/:id" element={<ErrorBoundary name="ReadingLibraryStoryRoute"><ReadingLibraryStory /></ErrorBoundary>} />
 
-            <Route path="*" element={<NotFound />} />
+            <Route path="*" element={<ErrorBoundary name="NotFoundRoute"><NotFound /></ErrorBoundary>} />
           </Routes>
           </Suspense>
           {/* App-wide chrome, not page chrome. The tour points at the dock,
