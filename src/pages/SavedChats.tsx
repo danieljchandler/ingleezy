@@ -107,7 +107,7 @@ const SavedChats = () => {
                   <button
                     type="button"
                     onClick={() => openConversation(row)}
-                    className="min-w-0 flex-1 text-left"
+                    className="min-w-0 flex-1 text-start"
                   >
                     {renamingId === row.id ? (
                       <Input

@@ -106,7 +106,7 @@ export const SoundSpotlight = ({ entries }: Props) => {
         type="button"
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
-        className="w-full flex items-center justify-between gap-2 px-4 py-3 text-left"
+        className="w-full flex items-center justify-between gap-2 px-4 py-3 text-start"
       >
         <span className="text-xs font-bold text-muted-foreground">
           أصوات هذا الدرس

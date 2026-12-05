@@ -52,10 +52,58 @@ export function startDomTranslation(root: HTMLElement, translator: Translator): 
     el.setAttribute("dir", "ltr");
   };
 
+  // Parents whose text runs were translated as one sentence.
+  const grouped = new Set<Element>();
+
+  const ungroup = (parent: Element) => {
+    grouped.delete(parent);
+    parent.childNodes.forEach((child) => {
+      const known = texts.get(child as Text);
+      if (!known) return;
+      if (child.nodeValue === known.applied) child.nodeValue = known.original;
+      texts.delete(child as Text);
+    });
+  };
+
+  // JSX like `أنجزت {done} من {total}` renders as four text nodes. Translated
+  // one by one they read "Done 3 of 5" at best and word salad at worst, so
+  // first try the parent's runs as one sentence ("أنجزت {0} من {1}" in the
+  // dictionary). The whole English goes in the first node and the rest are
+  // emptied: values change in place, nodes are never added or removed.
+  const translateGroup = (node: Text): boolean => {
+    const parent = node.parentElement;
+    if (!parent || parent === root || skipped(parent)) return false;
+    const runs = [...parent.childNodes];
+    if (runs.length < 2 || runs.some((r) => r.nodeType !== Node.TEXT_NODE)) {
+      if (grouped.has(parent)) ungroup(parent);
+      return false;
+    }
+    const originals = runs.map((r) => {
+      const known = texts.get(r as Text);
+      return known && r.nodeValue === known.applied ? known.original : (r.nodeValue ?? "");
+    });
+    const joined = originals.join("");
+    const en = hasArabic(joined) ? translator.translate(joined) : null;
+    if (en === null) {
+      if (grouped.has(parent)) ungroup(parent);
+      return false;
+    }
+    runs.forEach((r, i) => {
+      const applied = i === 0 ? en : "";
+      texts.set(r as Text, { original: originals[i], applied });
+      if (r.nodeValue !== applied) r.nodeValue = applied;
+    });
+    grouped.add(parent);
+    writes++;
+    fixDirection(parent);
+    return true;
+  };
+
   const translateText = (node: Text) => {
     const current = node.nodeValue ?? "";
     const known = texts.get(node);
     if (known && current === known.applied) return;
+    if (translateGroup(node)) return;
     if (!hasArabic(current) || skipped(node.parentElement)) {
       if (known) texts.delete(node);
       return;
@@ -120,6 +168,7 @@ export function startDomTranslation(root: HTMLElement, translator: Translator): 
     for (const node of texts.keys()) if (!node.isConnected) texts.delete(node);
     for (const el of attrs.keys()) if (!el.isConnected) attrs.delete(el);
     for (const el of dirs.keys()) if (!el.isConnected) dirs.delete(el);
+    for (const el of grouped) if (!el.isConnected) grouped.delete(el);
   };
 
   const observer = new MutationObserver((records) => {
@@ -157,6 +206,7 @@ export function startDomTranslation(root: HTMLElement, translator: Translator): 
         else el.setAttribute("dir", dir);
       }
       texts.clear();
+      grouped.clear();
       attrs.clear();
       dirs.clear();
     },

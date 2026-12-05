@@ -864,7 +864,7 @@ const MyWords = () => {
                 </div>
               </div>
               {hasContext && isExpanded && (
-                <div className="mt-3 ms-1 border-l-2 border-primary/30 ps-3 py-1 bg-muted/30 rounded-r">
+                <div className="mt-3 ms-1 border-s-2 border-primary/30 ps-3 py-1 bg-muted/30 rounded-e">
                   <p className="text-xs text-muted-foreground mb-1">السياق الأصلي</p>
                   <p
                     className="text-sm text-foreground/90 font-arabic leading-relaxed"

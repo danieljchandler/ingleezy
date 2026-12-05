@@ -78,7 +78,7 @@ export const ChatInput = ({ onSend, disabled, isGenerating }: ChatInputProps) =>
     <div className="border-t bg-card p-2 sm:p-3 space-y-2">
       {/* Content type selector — visible chip row */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 -mx-1 px-1 scrollbar-thin">
-        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground shrink-0 mr-1">
+        <span className="text-[10px] font-semibold uppercase tracking-wide text-muted-foreground shrink-0 me-1">
           Make:
         </span>
         {PRIMARY_MODES.map(({ mode, label, icon: Icon, prompt }) => {
@@ -117,7 +117,7 @@ export const ChatInput = ({ onSend, disabled, isGenerating }: ChatInputProps) =>
               onClick={clearMode}
               className="h-6 px-1.5 text-[10px] text-muted-foreground"
             >
-              <X className="h-3 w-3 mr-1" />
+              <X className="h-3 w-3 me-1" />
               clear
             </Button>
           )}

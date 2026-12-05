@@ -274,11 +274,11 @@ const AdminStoryForm = () => {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => setAiDialogOpen(true)} disabled={saving}>
-              <Wand2 className="h-4 w-4 mr-2" />
+              <Wand2 className="h-4 w-4 me-2" />
               Generate with AI
             </Button>
             <Button onClick={handleSave} disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+              {saving ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Save className="h-4 w-4 me-2" />}
               Save Story
             </Button>
           </div>
@@ -346,12 +346,12 @@ const AdminStoryForm = () => {
           <div className="flex items-center justify-between">
             <h2 className="text-lg font-bold font-heading">Scenes ({scenes.length})</h2>
             <Button variant="outline" size="sm" onClick={addScene}>
-              <Plus className="h-4 w-4 mr-1" /> Add Scene
+              <Plus className="h-4 w-4 me-1" /> Add Scene
             </Button>
           </div>
 
           {scenes.map((scene, sIdx) => (
-            <Card key={sIdx} className="border-l-4 border-l-primary/40">
+            <Card key={sIdx} className="border-s-4 border-s-primary/40">
               <CardHeader className="pb-3">
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-2">
@@ -434,7 +434,7 @@ const AdminStoryForm = () => {
                       <div className="flex items-center justify-between mb-2">
                         <Label className="text-sm font-semibold">Choices</Label>
                         <Button variant="ghost" size="sm" onClick={() => addChoice(sIdx)}>
-                          <Plus className="h-3 w-3 mr-1" /> Add Choice
+                          <Plus className="h-3 w-3 me-1" /> Add Choice
                         </Button>
                       </div>
                       {scene.choices.length === 0 && (
@@ -483,12 +483,12 @@ const AdminStoryForm = () => {
                   <div className="flex items-center justify-between mb-2">
                     <Label className="text-sm font-semibold">Key Vocabulary</Label>
                     <Button variant="ghost" size="sm" onClick={() => addVocab(sIdx)}>
-                      <Plus className="h-3 w-3 mr-1" /> Add Word
+                      <Plus className="h-3 w-3 me-1" /> Add Word
                     </Button>
                   </div>
                   <div className="flex flex-wrap gap-2">
                     {scene.vocabulary.map((v, vIdx) => (
-                      <div key={vIdx} className="flex items-center gap-1 bg-primary/10 rounded-full pl-3 pr-1 py-1">
+                      <div key={vIdx} className="flex items-center gap-1 bg-primary/10 rounded-full ps-3 pe-1 py-1">
                         <Input
                           value={v.word_english}
                           onChange={(e) => updateVocab(sIdx, vIdx, { word_english: e.target.value })}
@@ -590,12 +590,12 @@ const AdminStoryForm = () => {
               <Button onClick={handleAiGenerate} disabled={generating || !aiPrompt.trim()}>
                 {generating ? (
                   <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
                     Generating...
                   </>
                 ) : (
                   <>
-                    <Sparkles className="h-4 w-4 mr-2" />
+                    <Sparkles className="h-4 w-4 me-2" />
                     Generate Story
                   </>
                 )}

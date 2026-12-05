@@ -166,11 +166,11 @@ export const PreviewPanel = ({
               }}
               disabled={!dirty}
             >
-              <RotateCcw className="h-3.5 w-3.5 mr-1" />
+              <RotateCcw className="h-3.5 w-3.5 me-1" />
               Reset
             </Button>
             <Button size="sm" onClick={handleSave} disabled={!dirty}>
-              <Save className="h-3.5 w-3.5 mr-1" />
+              <Save className="h-3.5 w-3.5 me-1" />
               Save edits
             </Button>
           </div>

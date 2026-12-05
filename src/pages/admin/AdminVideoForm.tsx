@@ -90,7 +90,7 @@ function GenerateGrammarRow({
         />
       </div>
       <Button onClick={handleClick} disabled={busy} size="sm">
-        {busy ? <Loader2 className="h-3.5 w-3.5 mr-2 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 mr-2" />}
+        {busy ? <Loader2 className="h-3.5 w-3.5 me-2 animate-spin" /> : <Sparkles className="h-3.5 w-3.5 me-2" />}
         Generate
       </Button>
       <p className="text-xs text-muted-foreground basis-full">
@@ -1089,11 +1089,11 @@ const AdminVideoForm = () => {
                     className="flex-1"
                   >
                     {isDownloading ? (
-                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Downloading...</>
+                      <><Loader2 className="h-4 w-4 me-2 animate-spin" />Downloading...</>
                     ) : isProcessing ? (
-                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Processing on server…</>
+                      <><Loader2 className="h-4 w-4 me-2 animate-spin" />Processing on server…</>
                     ) : (
-                      <><Download className="h-4 w-4 mr-2" />{isEditing ? "Download & Re-transcribe" : "Download Audio and Transcribe"}</>
+                      <><Download className="h-4 w-4 me-2" />{isEditing ? "Download & Re-transcribe" : "Download Audio and Transcribe"}</>
                     )}
                   </Button>
                   <Button
@@ -1104,7 +1104,7 @@ const AdminVideoForm = () => {
                     {isDownloading ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
-                      <><Download className="h-4 w-4 mr-2" />Audio Only</>
+                      <><Download className="h-4 w-4 me-2" />Audio Only</>
                     )}
                   </Button>
                   <Button
@@ -1112,7 +1112,7 @@ const AdminVideoForm = () => {
                     onClick={() => document.getElementById("audio-upload")?.click()}
                     disabled={isDownloading || isProcessing}
                   >
-                    <Upload className="h-4 w-4 mr-2" />
+                    <Upload className="h-4 w-4 me-2" />
                     Upload File
                   </Button>
                   <input id="audio-upload" type="file" accept="audio/*,video/*" className="hidden" onChange={handleFileUpload} />
@@ -1136,9 +1136,9 @@ const AdminVideoForm = () => {
                   className="w-full"
                 >
                   {isProcessing ? (
-                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" />Processing on server — you can navigate away</>
+                    <><Loader2 className="h-4 w-4 me-2 animate-spin" />Processing on server — you can navigate away</>
                   ) : (
-                    <><Sparkles className="h-4 w-4 mr-2" />Transcribe & Analyze (server-side)</>
+                    <><Sparkles className="h-4 w-4 me-2" />Transcribe & Analyze (server-side)</>
                   )}
                 </Button>
               </div>
@@ -1218,9 +1218,9 @@ const AdminVideoForm = () => {
                     }}
                   >
                     {isRating ? (
-                      <Loader2 className="w-3 h-3 mr-1 animate-spin" />
+                      <Loader2 className="w-3 h-3 me-1 animate-spin" />
                     ) : (
-                      <Sparkles className="w-3 h-3 mr-1" />
+                      <Sparkles className="w-3 h-3 me-1" />
                     )}
                     Auto-rate
                   </Button>
@@ -1344,7 +1344,7 @@ const AdminVideoForm = () => {
                       </p>
                     )}
                     {issues && issues.length > 0 && (
-                      <ul className="text-muted-foreground list-disc pl-5 space-y-0.5" dir="auto">
+                      <ul className="text-muted-foreground list-disc ps-5 space-y-0.5" dir="auto">
                         {issues.slice(0, 25).map((issue, i) => (
                           <li key={i}>
                             {issue.line != null && <span className="tabular-nums">L{issue.line} </span>}
@@ -1418,9 +1418,9 @@ const AdminVideoForm = () => {
                     disabled={!sourceUrl || isDownloading}
                   >
                     {isDownloading ? (
-                      <><Loader2 className="h-3 w-3 mr-2 animate-spin" />Loading...</>
+                      <><Loader2 className="h-3 w-3 me-2 animate-spin" />Loading...</>
                     ) : (
-                      <><Download className="h-3 w-3 mr-2" />Load Audio</>
+                      <><Download className="h-3 w-3 me-2" />Load Audio</>
                     )}
                   </Button>
                   <Button
@@ -1429,7 +1429,7 @@ const AdminVideoForm = () => {
                     onClick={() => document.getElementById("audio-upload-transcript")?.click()}
                     disabled={isDownloading}
                   >
-                    <Upload className="h-3 w-3 mr-2" />
+                    <Upload className="h-3 w-3 me-2" />
                     Upload
                   </Button>
                   <input id="audio-upload-transcript" type="file" accept="audio/*,video/*" className="hidden" aria-label="Upload audio or video file for transcript playback" onChange={handleFileUpload} />
@@ -1501,7 +1501,7 @@ const AdminVideoForm = () => {
                 size="sm"
                 onClick={() => setVocabulary([...vocabulary, { arabic: "", english: "", root: "" }])}
               >
-                <Plus className="h-3 w-3 mr-1" />
+                <Plus className="h-3 w-3 me-1" />
                 Add Word
               </Button>
             </CardContent>
@@ -1574,7 +1574,7 @@ const AdminVideoForm = () => {
                 size="sm"
                 onClick={() => setGrammarPoints([...grammarPoints, { title: "", explanation: "" }])}
               >
-                <Plus className="h-3 w-3 mr-1" />
+                <Plus className="h-3 w-3 me-1" />
                 Add Grammar Point
               </Button>
             </CardContent>
@@ -1583,7 +1583,7 @@ const AdminVideoForm = () => {
 
         {/* Save button */}
         <Button onClick={handleSave} disabled={isSaving} className="w-full" size="lg">
-          {isSaving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+          {isSaving ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Save className="h-4 w-4 me-2" />}
           {isEditing ? "Update Video" : "Save Video"}
         </Button>
       </main>

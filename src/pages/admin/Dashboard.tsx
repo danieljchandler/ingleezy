@@ -99,11 +99,11 @@ const Dashboard = () => {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => navigate('/')}>
-              <BookOpen className="h-4 w-4 mr-2" />
+              <BookOpen className="h-4 w-4 me-2" />
               View App
             </Button>
             <Button variant="outline" onClick={handleSignOut}>
-              <LogOut className="h-4 w-4 mr-2" />
+              <LogOut className="h-4 w-4 me-2" />
               Sign Out
             </Button>
           </div>
@@ -521,7 +521,7 @@ const Dashboard = () => {
                   <>
                     <p>No lessons yet. Use the Curriculum Builder or import a lesson plan to get started.</p>
                     <Button className="mt-4" onClick={() => navigate('/admin/curriculum-builder')}>
-                      <Plus className="h-4 w-4 mr-2" />
+                      <Plus className="h-4 w-4 me-2" />
                       Create Lesson
                     </Button>
                   </>

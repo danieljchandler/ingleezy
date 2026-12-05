@@ -341,7 +341,7 @@ const AdminReadingLibraryForm = () => {
             {isEditing ? 'Edit Authentic Story' : 'Import Authentic Story'}
           </h1>
           {story && (
-            <Badge variant="secondary" className="ml-auto">{story.status}</Badge>
+            <Badge variant="secondary" className="ms-auto">{story.status}</Badge>
           )}
         </div>
       </header>
@@ -440,7 +440,7 @@ const AdminReadingLibraryForm = () => {
                 />
               </div>
               <Button onClick={handleImport} disabled={importing}>
-                {importing && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
+                {importing && <Loader2 className="h-4 w-4 me-2 animate-spin" />}
                 Import &amp; Process
               </Button>
             </CardContent>
@@ -457,23 +457,23 @@ const AdminReadingLibraryForm = () => {
               <div className="flex flex-wrap gap-3">
                 {story.status === 'draft' && (
                   <Button onClick={handleApprove} variant="default">
-                    <CheckCircle className="h-4 w-4 mr-2" />
+                    <CheckCircle className="h-4 w-4 me-2" />
                     Approve Content
                   </Button>
                 )}
 
                 <Button onClick={handleTranslateDialect} disabled={translating} variant="outline">
-                  {translating ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Globe className="h-4 w-4 mr-2" />}
+                  {translating ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Globe className="h-4 w-4 me-2" />}
                   Translate to Dialect
                 </Button>
 
                 <Button onClick={handleGeneratePreview} disabled={generatingPreview} variant="outline">
-                  {generatingPreview ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Play className="h-4 w-4 mr-2" />}
+                  {generatingPreview ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Play className="h-4 w-4 me-2" />}
                   Generate Preview Audio
                 </Button>
 
                 <Button onClick={handleGenerateFull} disabled={generatingFull} variant="outline">
-                  {generatingFull ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Volume2 className="h-4 w-4 mr-2" />}
+                  {generatingFull ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Volume2 className="h-4 w-4 me-2" />}
                   Generate Full Audio
                 </Button>
 
@@ -485,9 +485,9 @@ const AdminReadingLibraryForm = () => {
                   variant="outline"
                 >
                   {generatingVideo || story.story_video_status === 'generating' ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   ) : (
-                    <ImageIcon className="h-4 w-4 mr-2" />
+                    <ImageIcon className="h-4 w-4 me-2" />
                   )}
                   {story.story_video_status === 'generating'
                     ? 'Generating Preview…'
@@ -498,7 +498,7 @@ const AdminReadingLibraryForm = () => {
 
                 {story.story_video_url && !story.story_video_approved && (
                   <Button onClick={handleApproveVideo} disabled={approvingVideo} variant="default">
-                    {approvingVideo ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <CheckCircle className="h-4 w-4 mr-2" />}
+                    {approvingVideo ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <CheckCircle className="h-4 w-4 me-2" />}
                     Approve Preview
                   </Button>
                 )}
@@ -510,9 +510,9 @@ const AdminReadingLibraryForm = () => {
                     variant="outline"
                   >
                     {generatingFullVideo || story.story_video_full_status === 'generating' ? (
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      <Loader2 className="h-4 w-4 me-2 animate-spin" />
                     ) : (
-                      <ImageIcon className="h-4 w-4 mr-2" />
+                      <ImageIcon className="h-4 w-4 me-2" />
                     )}
                     {story.story_video_full_status === 'generating'
                       ? 'Generating Full Slideshow…'
@@ -524,7 +524,7 @@ const AdminReadingLibraryForm = () => {
 
                 {story.video_status === 'ready' && story.status !== 'published' && (
                   <Button onClick={handlePublish} variant="default">
-                    <CheckCircle className="h-4 w-4 mr-2" />
+                    <CheckCircle className="h-4 w-4 me-2" />
                     Publish
                   </Button>
                 )}
@@ -543,7 +543,7 @@ const AdminReadingLibraryForm = () => {
                     {story.video_preview_url && (
                       <div className="p-3 bg-card border-t flex items-center gap-3">
                         <Button size="sm" variant="default" onClick={togglePreviewAudio}>
-                          <Play className="h-4 w-4 mr-1" /> Play narration
+                          <Play className="h-4 w-4 me-1" /> Play narration
                         </Button>
                         <audio
                           ref={previewAudioRef}
@@ -595,7 +595,7 @@ const AdminReadingLibraryForm = () => {
                               else a.pause();
                             }}
                           >
-                            {fullPlaying ? <Pause className="h-4 w-4 mr-1" /> : <Play className="h-4 w-4 mr-1" />}
+                            {fullPlaying ? <Pause className="h-4 w-4 me-1" /> : <Play className="h-4 w-4 me-1" />}
                             {fullPlaying ? 'Pause' : 'Play'}
                           </Button>
                           <audio
@@ -683,7 +683,7 @@ const AdminReadingLibraryForm = () => {
                             disabled={savingScene || !editPrompt.trim()}
                             onClick={() => regenerateSceneImage(fullVideoIdx, editPrompt)}
                           >
-                            {savingScene ? <Loader2 className="h-3 w-3 mr-1 animate-spin" /> : null}
+                            {savingScene ? <Loader2 className="h-3 w-3 me-1 animate-spin" /> : null}
                             Regenerate with new prompt
                           </Button>
                         </div>

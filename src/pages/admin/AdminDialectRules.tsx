@@ -107,7 +107,7 @@ function BadExamplesHelp({ value, dialect }: { value: string; dialect: string })
           <div className="font-medium flex items-center gap-1">
             <AlertTriangle className="h-3 w-3" /> These lines may produce false positives:
           </div>
-          <ul className="list-disc pl-4 space-y-0.5">
+          <ul className="list-disc ps-4 space-y-0.5">
             {warnings.slice(0, 5).map((w, i) => (
               <li key={i}>
                 <span className="font-arabic" dir="rtl">{w.line}</span> — {w.reason}
@@ -210,9 +210,9 @@ const AdminDialectRules = () => {
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
         <div className="flex items-center justify-between">
           <Button variant="ghost" size="sm" onClick={() => navigate('/admin')}>
-            <ArrowLeft className="h-4 w-4 mr-2" /> Back
+            <ArrowLeft className="h-4 w-4 me-2" /> Back
           </Button>
-          <div className="text-right">
+          <div className="text-end">
             <h1 className="text-2xl font-semibold">Dialect Rulebook</h1>
             <p className="text-sm text-muted-foreground">
               Rules powering every AI generation for{' '}
@@ -256,9 +256,9 @@ const AdminDialectRules = () => {
                   disabled={generating}
                 >
                   {generating ? (
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                    <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   ) : (
-                    <Sparkles className="h-4 w-4 mr-2" />
+                    <Sparkles className="h-4 w-4 me-2" />
                   )}
                   Draft rules
                 </Button>
@@ -282,19 +282,19 @@ const AdminDialectRules = () => {
           <Tabs defaultValue="draft" className="w-full">
             <TabsList>
               <TabsTrigger value="draft">
-                Drafts <Badge variant="outline" className="ml-2">{grouped.draft.length}</Badge>
+                Drafts <Badge variant="outline" className="ms-2">{grouped.draft.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="approved">
-                Approved <Badge variant="outline" className="ml-2">{grouped.approved.length}</Badge>
+                Approved <Badge variant="outline" className="ms-2">{grouped.approved.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="retired">
-                Retired <Badge variant="outline" className="ml-2">{grouped.retired.length}</Badge>
+                Retired <Badge variant="outline" className="ms-2">{grouped.retired.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="violations">
-                <AlertTriangle className="h-3.5 w-3.5 mr-1" /> Violations
+                <AlertTriangle className="h-3.5 w-3.5 me-1" /> Violations
               </TabsTrigger>
               <TabsTrigger value="native_review">
-                <UserCheck className="h-3.5 w-3.5 mr-1" /> Native Review
+                <UserCheck className="h-3.5 w-3.5 me-1" /> Native Review
               </TabsTrigger>
             </TabsList>
 
@@ -422,12 +422,12 @@ const RuleRow = ({ rule, dialect }: RuleRowProps) => {
             <>
               {rule.status !== 'approved' && (
                 <Button size="sm" variant="default" onClick={() => updateStatus.mutate('approved')}>
-                  <Check className="h-4 w-4 mr-1" /> Approve
+                  <Check className="h-4 w-4 me-1" /> Approve
                 </Button>
               )}
               {rule.status !== 'retired' && (
                 <Button size="sm" variant="outline" onClick={() => updateStatus.mutate('retired')}>
-                  <Archive className="h-4 w-4 mr-1" /> Retire
+                  <Archive className="h-4 w-4 me-1" /> Retire
                 </Button>
               )}
               {rule.status === 'retired' && (
@@ -502,10 +502,10 @@ const RuleRow = ({ rule, dialect }: RuleRowProps) => {
             </div>
             <div className="flex justify-end gap-2">
               <Button size="sm" variant="ghost" onClick={() => setEditing(false)}>
-                <X className="h-4 w-4 mr-1" /> Cancel
+                <X className="h-4 w-4 me-1" /> Cancel
               </Button>
               <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
-                {save.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Save className="h-4 w-4 mr-1" />}
+                {save.isPending ? <Loader2 className="h-4 w-4 me-1 animate-spin" /> : <Save className="h-4 w-4 me-1" />}
                 Save
               </Button>
             </div>
@@ -617,7 +617,7 @@ const ViolationsPanel = ({ dialect }: { dialect: string }) => {
           </Button>
           <div className="flex-1" />
           <Button variant="outline" size="sm" onClick={() => refetch()} disabled={isFetching}>
-            {isFetching ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <RefreshCw className="h-4 w-4 mr-2" />}
+            {isFetching ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <RefreshCw className="h-4 w-4 me-2" />}
             Refresh
           </Button>
         </CardContent>
@@ -665,7 +665,7 @@ const ViolationsPanel = ({ dialect }: { dialect: string }) => {
                   <ul className="space-y-1 text-sm">
                     {data.topFunctions.slice(0, 8).map((f) => (
                       <li key={f.fn} className="flex justify-between">
-                        <span className="truncate mr-2">{f.fn}</span>
+                        <span className="truncate me-2">{f.fn}</span>
                         <Badge variant="outline">{f.count}</Badge>
                       </li>
                     ))}
@@ -693,7 +693,7 @@ const ViolationsPanel = ({ dialect }: { dialect: string }) => {
                       <div className="flex-1" />
                       {!s.resolved && (
                         <Button size="sm" variant="ghost" onClick={() => resolve.mutate(s.id)}>
-                          <Check className="h-3.5 w-3.5 mr-1" /> Resolve
+                          <Check className="h-3.5 w-3.5 me-1" /> Resolve
                         </Button>
                       )}
                     </div>
@@ -797,7 +797,7 @@ const NativeReviewPanel = ({ dialect }: { dialect: string }) => {
           >
             All
           </Button>
-          <p className="text-xs text-muted-foreground ml-auto">
+          <p className="text-xs text-muted-foreground ms-auto">
             Approved corrections become draft rules for review.
           </p>
         </CardContent>
@@ -851,14 +851,14 @@ const NativeReviewPanel = ({ dialect }: { dialect: string }) => {
                         variant="ghost"
                         onClick={() => submit.mutate({ id: r.id, status: 'dismissed', notes: d.notes })}
                       >
-                        <X className="h-4 w-4 mr-1" /> Dismiss
+                        <X className="h-4 w-4 me-1" /> Dismiss
                       </Button>
                       <Button
                         size="sm"
                         disabled={!d.corrected.trim() || submit.isPending}
                         onClick={() => submit.mutate({ id: r.id, status: 'corrected', corrected: d.corrected, notes: d.notes, original: r.original_text })}
                       >
-                        <Check className="h-4 w-4 mr-1" /> Save correction
+                        <Check className="h-4 w-4 me-1" /> Save correction
                       </Button>
                     </div>
                   </>

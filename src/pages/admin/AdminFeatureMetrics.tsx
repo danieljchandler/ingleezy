@@ -165,7 +165,7 @@ const AdminFeatureMetrics = () => {
           <Activity className="h-5 w-5" /> Feature Metrics
         </h1>
         <Button variant="outline" size="sm" onClick={() => void load()}>
-          <RefreshCw className="h-4 w-4 mr-1" /> Refresh
+          <RefreshCw className="h-4 w-4 me-1" /> Refresh
         </Button>
       </div>
       <p className="text-sm text-muted-foreground mb-4">
@@ -230,16 +230,16 @@ const AdminFeatureMetrics = () => {
         <table className="w-full text-sm">
           <thead className="bg-muted">
             <tr>
-              <th className="text-left p-2">Feature</th>
-              <th className="text-left p-2">Dialect</th>
-              <th className="text-right p-2">Total</th>
-              <th className="text-right p-2">OK</th>
-              <th className="text-right p-2">Warn</th>
-              <th className="text-right p-2">Errors</th>
-              <th className="text-right p-2">Err %</th>
-              <th className="text-right p-2">Avg ms</th>
-              <th className="text-right p-2">Avg leaks</th>
-              <th className="text-right p-2">Teach</th>
+              <th className="text-start p-2">Feature</th>
+              <th className="text-start p-2">Dialect</th>
+              <th className="text-end p-2">Total</th>
+              <th className="text-end p-2">OK</th>
+              <th className="text-end p-2">Warn</th>
+              <th className="text-end p-2">Errors</th>
+              <th className="text-end p-2">Err %</th>
+              <th className="text-end p-2">Avg ms</th>
+              <th className="text-end p-2">Avg leaks</th>
+              <th className="text-end p-2">Teach</th>
             </tr>
           </thead>
           <tbody>
@@ -268,14 +268,14 @@ const AdminFeatureMetrics = () => {
                   <tr key={`${s.feature}-${s.dialect}`} className="border-t">
                     <td className="p-2 font-medium">{s.feature}</td>
                     <td className="p-2">{s.dialect}</td>
-                    <td className="p-2 text-right">{s.total}</td>
-                    <td className="p-2 text-right text-emerald-700">{s.ok}</td>
-                    <td className="p-2 text-right text-amber-700">{s.warn}</td>
-                    <td className="p-2 text-right text-rose-700">{s.err}</td>
-                    <td className="p-2 text-right">{(s.errorRate * 100).toFixed(0)}%</td>
-                    <td className="p-2 text-right">{s.avgDuration || "—"}</td>
-                    <td className="p-2 text-right">{s.avgLeaks ? s.avgLeaks.toFixed(2) : "—"}</td>
-                    <td className="p-2 text-right">
+                    <td className="p-2 text-end">{s.total}</td>
+                    <td className="p-2 text-end text-emerald-700">{s.ok}</td>
+                    <td className="p-2 text-end text-amber-700">{s.warn}</td>
+                    <td className="p-2 text-end text-rose-700">{s.err}</td>
+                    <td className="p-2 text-end">{(s.errorRate * 100).toFixed(0)}%</td>
+                    <td className="p-2 text-end">{s.avgDuration || "—"}</td>
+                    <td className="p-2 text-end">{s.avgLeaks ? s.avgLeaks.toFixed(2) : "—"}</td>
+                    <td className="p-2 text-end">
                       {canTeach ? (
                         <Button
                           size="sm"
@@ -358,7 +358,7 @@ const AdminFeatureMetrics = () => {
                       score={Number(r.score).toFixed(2)}
                     </span>
                   )}
-                  <span className="ml-auto text-muted-foreground">
+                  <span className="ms-auto text-muted-foreground">
                     {new Date(r.created_at).toLocaleString()}
                   </span>
                   {canTeach && (
@@ -389,7 +389,7 @@ const AdminFeatureMetrics = () => {
                         <Loader2 className="h-3 w-3 animate-spin" />
                       ) : (
                         <>
-                          <Sparkles className="h-3 w-3 mr-1" /> Teach AI
+                          <Sparkles className="h-3 w-3 me-1" /> Teach AI
                         </>
                       )}
                     </Button>

@@ -157,7 +157,7 @@ const AdminSetPhrases = () => {
                 toast.success("Starter occasions added");
               }}
             >
-              <Plus className="h-4 w-4 mr-1" /> Add 12 starter occasions
+              <Plus className="h-4 w-4 me-1" /> Add 12 starter occasions
             </Button>
           </div>
         )}
@@ -169,7 +169,7 @@ const AdminSetPhrases = () => {
           </div>
         )}
         <Button onClick={handleSeedAll} disabled={seeding || !occasions?.length}>
-          {seeding ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Sparkles className="h-4 w-4 mr-2" />}
+          {seeding ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Sparkles className="h-4 w-4 me-2" />}
           Seed 10 phrases per occasion (AI, draft)
         </Button>
       </Card>
@@ -205,8 +205,8 @@ const AdminSetPhrases = () => {
                     <Textarea rows={2} value={draft.cultural_note} onChange={(e) => setDraft({ ...draft, cultural_note: e.target.value })} />
                   </div>
                   <div className="flex gap-2 justify-end">
-                    <Button size="sm" variant="ghost" onClick={cancelEdit}><X className="h-4 w-4 mr-1" />Cancel</Button>
-                    <Button size="sm" onClick={() => saveEdit(p.id)}><Save className="h-4 w-4 mr-1" />Save</Button>
+                    <Button size="sm" variant="ghost" onClick={cancelEdit}><X className="h-4 w-4 me-1" />Cancel</Button>
+                    <Button size="sm" onClick={() => saveEdit(p.id)}><Save className="h-4 w-4 me-1" />Save</Button>
                   </div>
                 </div>
               ) : (
@@ -236,12 +236,12 @@ const AdminSetPhrases = () => {
                     >
                       {p.status === "published" ? (
                         <>
-                          <Check className="h-4 w-4 mr-1" />
+                          <Check className="h-4 w-4 me-1" />
                           Approved
                         </>
                       ) : (
                         <>
-                          <Check className="h-4 w-4 mr-1" />
+                          <Check className="h-4 w-4 me-1" />
                           Approve
                         </>
                       )}

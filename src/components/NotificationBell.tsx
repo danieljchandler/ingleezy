@@ -74,7 +74,7 @@ export function NotificationBell() {
                   onClick={() => handleAction(n)}
                   aria-label={`إشعار: ${n.title}`}
                   className={cn(
-                    "w-full text-left p-3 transition-colors hover:bg-muted/50",
+                    "w-full text-start p-3 transition-colors hover:bg-muted/50",
                     n.priority === "high" && "bg-destructive/5"
                   )}
                 >

@@ -328,9 +328,9 @@ const TrendingVideos = () => {
               disabled={fetchTrending.isPending}
             >
               {fetchTrending.isPending ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
               ) : (
-                <RefreshCw className="h-4 w-4 mr-2" />
+                <RefreshCw className="h-4 w-4 me-2" />
               )}
               Fetch Trending
             </Button>
@@ -459,9 +459,9 @@ const TrendingVideos = () => {
                           disabled={approveMutation.isPending}
                         >
                           {approveMutation.isPending ? (
-                            <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" />
+                            <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" />
                           ) : (
-                            <ThumbsUp className="h-3.5 w-3.5 mr-1" />
+                            <ThumbsUp className="h-3.5 w-3.5 me-1" />
                           )}
                           Approve
                         </Button>
@@ -472,7 +472,7 @@ const TrendingVideos = () => {
                           onClick={() => rejectMutation.mutate(c.id)}
                           disabled={rejectMutation.isPending}
                         >
-                          <ThumbsDown className="h-3.5 w-3.5 mr-1" />
+                          <ThumbsDown className="h-3.5 w-3.5 me-1" />
                           Reject
                         </Button>
                       </>

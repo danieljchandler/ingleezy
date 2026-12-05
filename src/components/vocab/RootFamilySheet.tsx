@@ -62,7 +62,7 @@ export const RootFamilySheet = ({
   return (
     <Sheet open={!!familyKey} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="max-h-[80vh] overflow-y-auto">
-        <SheetHeader className="text-left">
+        <SheetHeader className="text-start">
           <SheetTitle className="font-english text-2xl">
             {display}
           </SheetTitle>
@@ -91,7 +91,7 @@ export const RootFamilySheet = ({
                   </p>
                   <p className="text-xs text-muted-foreground truncate">{word.word_english}</p>
                 </div>
-                <div className="text-right shrink-0">
+                <div className="text-end shrink-0">
                   <p className="text-[11px] text-muted-foreground">{STRENGTH_LABEL[stage]}</p>
                   {dialects.size > 1 && (
                     <p className="text-[10px] text-muted-foreground/70">{word.dialect}</p>

@@ -150,7 +150,7 @@ export const LessonPreviewCard = ({ data, onApprove }: LessonPreviewCardProps) =
             size="sm"
             className="shrink-0"
           >
-            <Check className="h-4 w-4 mr-1.5" />
+            <Check className="h-4 w-4 me-1.5" />
             Approve & Add
           </Button>
         </div>

@@ -80,7 +80,7 @@ export default function DiffPreview({
               dir="rtl"
               className={`flex items-start gap-2 rounded p-2 text-sm ${
                 isNew
-                  ? 'bg-success/15 dark:bg-success/20 border-l-2 border-success'
+                  ? 'bg-success/15 dark:bg-success/20 border-s-2 border-success'
                   : 'bg-gray-50 dark:bg-gray-800/50'
               }`}
             >
@@ -128,7 +128,7 @@ export default function DiffPreview({
             <div
               key={`removed-${index}`}
               dir="rtl"
-              className="flex items-start gap-2 rounded p-2 text-sm bg-destructive/15 dark:bg-destructive/20 border-l-2 border-destructive opacity-60"
+              className="flex items-start gap-2 rounded p-2 text-sm bg-destructive/15 dark:bg-destructive/20 border-s-2 border-destructive opacity-60"
             >
               <div className="flex-1 text-right font-cairo line-through">
                 <span className="text-muted-foreground text-xs font-mono ltr:inline-block" dir="ltr">

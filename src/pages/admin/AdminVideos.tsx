@@ -97,14 +97,14 @@ const AdminVideos = () => {
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => void syncFromHakiya()} disabled={syncing}>
               {syncing ? (
-                <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                <Loader2 className="h-4 w-4 me-2 animate-spin" />
               ) : (
-                <DownloadCloud className="h-4 w-4 mr-2" />
+                <DownloadCloud className="h-4 w-4 me-2" />
               )}
               Sync from Hakiya
             </Button>
             <Button onClick={() => navigate("/admin/videos/new")}>
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Add Video
             </Button>
           </div>
@@ -153,7 +153,7 @@ const AdminVideos = () => {
                         )}
                         {video.transcription_status === 'processing' && (
                           <Badge variant="outline" className="text-xs text-blue-600 border-blue-300">
-                            <Loader2 className="h-3 w-3 mr-1 animate-spin" />
+                            <Loader2 className="h-3 w-3 me-1 animate-spin" />
                             Transcribing
                           </Badge>
                         )}
@@ -213,7 +213,7 @@ const AdminVideos = () => {
             <CardContent className="py-12 text-center">
               <p className="text-muted-foreground mb-4">No videos yet. Add your first video!</p>
               <Button onClick={() => navigate("/admin/videos/new")}>
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 me-2" />
                 Add Video
               </Button>
             </CardContent>

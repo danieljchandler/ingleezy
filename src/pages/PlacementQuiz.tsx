@@ -390,7 +390,7 @@ export default function PlacementQuiz() {
               <div className="bg-card rounded-3xl shadow-soft p-4">
                 <p className="text-sm text-muted-foreground mb-1">درجة الثقة</p>
                 <Progress value={results.confidence} className="h-2 mb-1" />
-                <p className="text-xs text-muted-foreground text-right">{results.confidence}%</p>
+                <p className="text-xs text-muted-foreground text-end">{results.confidence}%</p>
               </div>
 
               {results.strengths.length > 0 && (

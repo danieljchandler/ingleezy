@@ -8,6 +8,8 @@ const translator = createTranslator({
   "ابحث…": "Search…",
   "أغلق": "Close",
   "شمس": null,
+  "أنجزت {0} من {1}": "Done {0} of {1}",
+  "من": "from",
 });
 
 const flush = () => new Promise((resolve) => setTimeout(resolve, 0));
@@ -75,5 +77,25 @@ describe("startDomTranslation", () => {
     running = undefined;
     expect(p.textContent).toBe("حفظ الإعدادات");
     expect(host.querySelector("button")!.getAttribute("aria-label")).toBe("أغلق");
+  });
+
+  it("translates JSX text runs split around values as one sentence", async () => {
+    mount(`<p></p>`);
+    const p = host.querySelector("p")!;
+    // What React renders for <p>أنجزت {done} من {total}</p>
+    const runs = ["أنجزت ", "3", " من ", "5"].map((v) => document.createTextNode(v));
+    runs.forEach((r) => p.appendChild(r));
+    await flush();
+    expect(p.textContent).toBe("Done 3 of 5");
+    expect(running!.originalText(p)).toBe("أنجزت 3 من 5");
+
+    // React updates one value in place.
+    runs[1].nodeValue = "4";
+    await flush();
+    expect(p.textContent).toBe("Done 4 of 5");
+
+    running!.stop();
+    running = undefined;
+    expect(p.textContent).toBe("أنجزت 4 من 5");
   });
 });

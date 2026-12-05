@@ -163,7 +163,7 @@ const FriendCard = ({
           </div>
         </div>
 
-        <div className="text-right shrink-0">
+        <div className="text-end shrink-0">
           <p className="font-bold text-primary">{friend.xp_this_week}</p>
           <p className="text-xs text-muted-foreground">نقاط هذا الأسبوع</p>
         </div>
@@ -636,7 +636,7 @@ const Friends = () => {
 
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
             placeholder="ابحث عن مستخدمين بالاسم..."
             value={searchTerm}

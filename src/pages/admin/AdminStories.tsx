@@ -58,7 +58,7 @@ const AdminStories = () => {
             <h1 className="text-xl font-bold font-heading">Interactive Stories</h1>
           </div>
           <Button onClick={() => navigate('/admin/stories/new')}>
-            <Plus className="h-4 w-4 mr-2" />
+            <Plus className="h-4 w-4 me-2" />
             New Story
           </Button>
         </div>
@@ -91,7 +91,7 @@ const AdminStories = () => {
                   </div>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => navigate(`/admin/stories/${story.id}/edit`)}>
-                      <Pencil className="h-3.5 w-3.5 mr-1" />
+                      <Pencil className="h-3.5 w-3.5 me-1" />
                       Edit
                     </Button>
                     <Button
@@ -115,7 +115,7 @@ const AdminStories = () => {
             <h2 className="text-xl font-bold mb-2">No Stories Yet</h2>
             <p className="text-muted-foreground mb-6">Create your first interactive choose-your-adventure story</p>
             <Button onClick={() => navigate('/admin/stories/new')}>
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Create Story
             </Button>
           </div>

@@ -353,12 +353,12 @@ const BulkWordImport = () => {
             >
               {mutation.isPending || isUploading ? (
                 <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  <Loader2 className="me-2 h-4 w-4 animate-spin" />
                   {isUploading ? 'Uploading...' : 'Saving...'}
                 </>
               ) : (
                 <>
-                  <Check className="mr-2 h-4 w-4" />
+                  <Check className="me-2 h-4 w-4" />
                   Save All ({validCount})
                 </>
               )}
@@ -386,15 +386,15 @@ const BulkWordImport = () => {
               <TabsContent value="manual" className="space-y-3">
                 <div className="flex gap-2 flex-wrap">
                   <Button variant="outline" size="sm" onClick={addEntry}>
-                    <Plus className="mr-2 h-4 w-4" />
+                    <Plus className="me-2 h-4 w-4" />
                     Add 1 Row
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => addMultipleEntries(5)}>
-                    <Plus className="mr-2 h-4 w-4" />
+                    <Plus className="me-2 h-4 w-4" />
                     Add 5 Rows
                   </Button>
                   <Button variant="outline" size="sm" onClick={() => addMultipleEntries(10)}>
-                    <Plus className="mr-2 h-4 w-4" />
+                    <Plus className="me-2 h-4 w-4" />
                     Add 10 Rows
                   </Button>
                 </div>
@@ -415,7 +415,7 @@ const BulkWordImport = () => {
                   dir="auto"
                 />
                 <Button onClick={parsePastedText} disabled={!pasteText.trim()}>
-                  <ClipboardPaste className="mr-2 h-4 w-4" />
+                  <ClipboardPaste className="me-2 h-4 w-4" />
                   Import Pasted Data
                 </Button>
               </TabsContent>
@@ -435,7 +435,7 @@ const BulkWordImport = () => {
                       className="hidden"
                     />
                     <Button variant="outline" onClick={() => fileInputRef.current?.click()}>
-                      <FileSpreadsheet className="mr-2 h-4 w-4" />
+                      <FileSpreadsheet className="me-2 h-4 w-4" />
                       Upload Word List
                     </Button>
                   </div>
@@ -454,7 +454,7 @@ const BulkWordImport = () => {
                       className="hidden"
                     />
                     <Button variant="outline" onClick={() => audioInputRef.current?.click()}>
-                      <Upload className="mr-2 h-4 w-4" />
+                      <Upload className="me-2 h-4 w-4" />
                       Upload Audio Files
                     </Button>
                   </div>
@@ -470,7 +470,7 @@ const BulkWordImport = () => {
             <Card key={entry.id} className="border">
               <CardContent className="pt-4 pb-3">
                 <div className="flex items-start gap-3">
-                  <span className="text-sm text-muted-foreground mt-2 w-6 text-right shrink-0">
+                  <span className="text-sm text-muted-foreground mt-2 w-6 text-end shrink-0">
                     {index + 1}
                   </span>
                   <div className="flex-1 grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -509,7 +509,7 @@ const BulkWordImport = () => {
 
         <div className="mt-4 flex justify-center">
           <Button variant="outline" onClick={addEntry}>
-            <Plus className="mr-2 h-4 w-4" />
+            <Plus className="me-2 h-4 w-4" />
             Add Row
           </Button>
         </div>

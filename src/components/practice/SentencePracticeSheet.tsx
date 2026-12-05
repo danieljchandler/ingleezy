@@ -119,7 +119,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
-        <SheetHeader className="text-left">
+        <SheetHeader className="text-start">
           <SheetTitle className="flex items-center gap-2">
             <Sparkles className="h-4 w-4 text-primary" />
             تمرّن على جملة

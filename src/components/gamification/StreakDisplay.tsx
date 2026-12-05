@@ -82,7 +82,7 @@ export function StreakDisplay({ compact = false, className }: StreakDisplayProps
             <p className="text-sm text-muted-foreground">{AR.streak.consecutive}</p>
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <p className="text-sm text-muted-foreground">{AR.streak.best}</p>
           <p className="text-lg font-semibold text-foreground">{AR.streak.days(streak.longest_streak)}</p>
         </div>

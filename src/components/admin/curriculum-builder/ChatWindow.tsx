@@ -126,7 +126,7 @@ export const ChatWindow = ({
                       <span>{meta.icon}</span>
                       <FileText className="h-3.5 w-3.5" />
                       <span className="text-xs font-medium">{meta.label} ready</span>
-                      <Eye className="h-3.5 w-3.5 ml-1 opacity-70" />
+                      <Eye className="h-3.5 w-3.5 ms-1 opacity-70" />
                     </Button>
                   )}
                 </div>

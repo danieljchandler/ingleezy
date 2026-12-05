@@ -112,11 +112,11 @@ const Words = () => {
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => navigate(`/admin/topics/${topicId}/words/bulk`)}>
-              <Upload className="h-4 w-4 mr-2" />
+              <Upload className="h-4 w-4 me-2" />
               Bulk Import
             </Button>
             <Button onClick={() => navigate(`/admin/topics/${topicId}/words/new`)}>
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Add Word
             </Button>
           </div>
@@ -163,7 +163,7 @@ const Words = () => {
                       className="flex-1"
                       onClick={() => navigate(`/admin/topics/${topicId}/words/${word.id}/edit`)}
                     >
-                      <Edit className="h-4 w-4 mr-1" />
+                      <Edit className="h-4 w-4 me-1" />
                       Edit
                     </Button>
                     {isAdmin && (
@@ -187,7 +187,7 @@ const Words = () => {
               <span className="text-6xl mb-4 block">📝</span>
               <p className="text-muted-foreground mb-4">No vocabulary words yet. Add your first word!</p>
               <Button onClick={() => navigate(`/admin/topics/${topicId}/words/new`)}>
-                <Plus className="h-4 w-4 mr-2" />
+                <Plus className="h-4 w-4 me-2" />
                 Add Word
               </Button>
             </CardContent>

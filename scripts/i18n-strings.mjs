@@ -7,7 +7,9 @@
  *   node scripts/i18n-strings.mjs --add-todo # add missing keys with "TODO" values to fill in
  *
  * Every Arabic string literal, template literal and JSX text run counts.
- * Template literals become keys with {0}, {1}… where the ${…} parts were.
+ * Template literals become keys with {0}, {1}… where the ${…} parts were,
+ * and so do JSX elements that mix Arabic text with {expressions}.
+ * English values can pluralise a count: `{0#day|days}`.
  * Give a key the value null to leave that Arabic as it is in English mode
  * (example words, dialect samples, prompt text).
  */
@@ -34,6 +36,18 @@ export function collectArabicStrings(srcDir = SRC) {
     if (!ARABIC.test(key)) return;
     if (!found.has(key)) found.set(key, path.relative(srcDir, file));
   };
+  // `<p>أنجزت {done} من {total}</p>` renders as separate text runs; the
+  // English layer translates them as one sentence ("أنجزت {0} من {1}"), so
+  // it needs that key as well as the pieces.
+  const addSentence = (node, file) => {
+    const kids = node.children.filter((c) => !(ts.isJsxText(c) && c.containsOnlyTriviaWhiteSpaces));
+    if (kids.length < 2) return;
+    const plain = (c) => ts.isJsxText(c) || (ts.isJsxExpression(c) && c.expression && !ts.isJsxElement(c.expression) && !ts.isJsxSelfClosingElement(c.expression));
+    if (!kids.every(plain) || !kids.some((c) => ts.isJsxText(c) && ARABIC.test(c.text))) return;
+    let i = 0;
+    const literal = (c) => ts.isJsxExpression(c) && c.expression && ts.isStringLiteralLike(c.expression);
+    add(kids.map((c) => (ts.isJsxText(c) ? c.text : literal(c) ? c.expression.text : `{${i++}}`)).join(""), file);
+  };
   const scan = (file) => {
     const source = fs.readFileSync(file, "utf8");
     if (!ARABIC.test(source)) return;
@@ -42,6 +56,7 @@ export function collectArabicStrings(srcDir = SRC) {
     const visit = (node) => {
       if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) add(node.text, file);
       else if (ts.isJsxText(node)) add(node.text, file);
+      else if (ts.isJsxElement(node)) addSentence(node, file);
       else if (ts.isTemplateExpression(node)) {
         let text = node.head.text;
         node.templateSpans.forEach((span, i) => (text += `{${i}}${span.literal.text}`));

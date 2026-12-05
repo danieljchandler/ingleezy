@@ -161,7 +161,7 @@ export const InlineAudioRecorder = ({ onSave, onCancel }: InlineAudioRecorderPro
             onClick={stopRecording}
             className="h-7 px-2"
           >
-            <Square className="h-3 w-3 mr-1" />
+            <Square className="h-3 w-3 me-1" />
             Stop
           </Button>
           <Button
@@ -198,7 +198,7 @@ export const InlineAudioRecorder = ({ onSave, onCancel }: InlineAudioRecorderPro
             }}
             className="h-7 px-2"
           >
-            <Mic className="h-3 w-3 mr-1" />
+            <Mic className="h-3 w-3 me-1" />
             Redo
           </Button>
           <Button
@@ -212,7 +212,7 @@ export const InlineAudioRecorder = ({ onSave, onCancel }: InlineAudioRecorderPro
               <Loader2 className="h-3 w-3 animate-spin" />
             ) : (
               <>
-                <Check className="h-3 w-3 mr-1" />
+                <Check className="h-3 w-3 me-1" />
                 Save
               </>
             )}

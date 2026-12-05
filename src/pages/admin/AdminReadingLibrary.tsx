@@ -145,11 +145,11 @@ const AdminReadingLibrary = () => {
           </div>
           <div className="flex items-center gap-2">
             <Button variant="outline" onClick={() => setSuggestDialogOpen(true)}>
-              <Sparkles className="h-4 w-4 mr-2" />
+              <Sparkles className="h-4 w-4 me-2" />
               Suggest Stories
             </Button>
             <Button onClick={() => navigate('/admin/reading-library/new')}>
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Import Story
             </Button>
           </div>
@@ -186,7 +186,7 @@ const AdminReadingLibrary = () => {
                   </div>
                   <div className="flex gap-2">
                     <Button size="sm" variant="outline" onClick={() => navigate(`/admin/reading-library/${story.id}/edit`)}>
-                      <Pencil className="h-3.5 w-3.5 mr-1" />
+                      <Pencil className="h-3.5 w-3.5 me-1" />
                       Edit
                     </Button>
                     <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(story.id)}>
@@ -203,7 +203,7 @@ const AdminReadingLibrary = () => {
             <h2 className="text-xl font-bold mb-2">No Authentic Stories Yet</h2>
             <p className="text-muted-foreground mb-6">Import public domain Arabic literature for reading practice</p>
             <Button onClick={() => navigate('/admin/reading-library/new')}>
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Import Story
             </Button>
           </div>
@@ -253,12 +253,12 @@ const AdminReadingLibrary = () => {
             <Button onClick={handleSuggest} disabled={suggestMutation.isPending} className="w-full">
               {suggestMutation.isPending ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-2 animate-spin" />
                   Finding stories...
                 </>
               ) : (
                 <>
-                  <Sparkles className="h-4 w-4 mr-2" />
+                  <Sparkles className="h-4 w-4 me-2" />
                   {suggestions.length > 0 ? 'Get New Suggestions' : 'Find Stories'}
                 </>
               )}

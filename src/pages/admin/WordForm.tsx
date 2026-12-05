@@ -306,7 +306,7 @@ const WordForm = () => {
                 <Button type="submit" disabled={mutation.isPending}>
                   {mutation.isPending ? (
                     <>
-                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      <Loader2 className="me-2 h-4 w-4 animate-spin" />
                       Saving...
                     </>
                   ) : (

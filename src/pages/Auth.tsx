@@ -228,7 +228,7 @@ const Auth = () => {
                 <p className="text-destructive text-sm">{errors.password}</p>
               )}
               {isLogin && (
-                <div className="text-right">
+                <div className="text-end">
                   <button
                     type="button"
                     disabled={isSubmitting}

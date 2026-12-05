@@ -141,7 +141,7 @@ const LeaderboardRow = ({
           8,000 lifetime and was displayed with 10 beside Layla's 900, which
           reads as a broken sort. The data was right and only the column was
           wrong, which is why it would never show up in the query. */}
-      <div className="text-right shrink-0">
+      <div className="text-end shrink-0">
         <p className="font-bold text-primary">
           {(tab === "weekly" ? entry.xp_this_week : entry.total_xp).toLocaleString()}
         </p>
@@ -341,7 +341,7 @@ const Leaderboard = () => {
                   </p>
                 </div>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xs text-muted-foreground">
                   {tab === "weekly" ? "هذا الأسبوع" : "كل الأوقات"}
                 </p>

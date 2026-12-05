@@ -184,7 +184,7 @@ export function AskAiPanel() {
           </button>
         </div>
 
-        <SheetHeader className="shrink-0 space-y-2 border-b px-4 pb-3 pt-0 text-left">
+        <SheetHeader className="shrink-0 space-y-2 border-b px-4 pb-3 pt-0 text-start">
           {/* Title and its actions share a row — the context card below is the
               part worth the vertical space at the peek height. */}
           <div className="flex items-center gap-1.5">
