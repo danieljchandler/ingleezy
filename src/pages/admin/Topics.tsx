@@ -76,7 +76,7 @@ const Topics = () => {
           </div>
           {isAdmin && (
             <Button onClick={() => navigate('/admin/topics/new')}>
-              <Plus className="h-4 w-4 mr-2" />
+              <Plus className="h-4 w-4 me-2" />
               Add Topic
             </Button>
           )}
@@ -144,7 +144,7 @@ const Topics = () => {
               </p>
               {isAdmin && (
                 <Button onClick={() => navigate('/admin/topics/new')}>
-                  <Plus className="h-4 w-4 mr-2" />
+                  <Plus className="h-4 w-4 me-2" />
                   Add Topic
                 </Button>
               )}

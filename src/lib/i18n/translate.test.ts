@@ -9,6 +9,8 @@ const t = createTranslator({
   "أنجزت {0} من {1} مهام": "Done {0} of {1} tasks",
   "تابع {0}: {1}": "Continue {0}: {1}",
   "القصة": "Story",
+  "باقٍ {0} يوم": "{0#day|days} left",
+  "{1} من {0} أخطاء": "{0#mistake|mistakes} out of {1}",
   "قمر": null,
 });
 
@@ -25,6 +27,13 @@ describe("createTranslator", () => {
 
   it("translates a captured value that is itself chrome", () => {
     expect(t.translate("تابع القصة: The Fox")).toBe("Continue Story: The Fox");
+  });
+
+  it("picks the singular or plural noun for a count", () => {
+    expect(t.translate("باقٍ 1 يوم")).toBe("1 day left");
+    expect(t.translate("باقٍ ١ يوم")).toBe("١ day left");
+    expect(t.translate("باقٍ 4 يوم")).toBe("4 days left");
+    expect(t.translate("9 من 1 أخطاء")).toBe("1 mistake out of 9");
   });
 
   it("handles a count in front of a dictionary word", () => {

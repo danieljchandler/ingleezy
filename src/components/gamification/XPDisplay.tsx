@@ -41,7 +41,7 @@ export function XPDisplay({ compact = false, className }: XPDisplayProps) {
             <p className="text-xs text-muted-foreground">{userXP.total_xp} total XP</p>
           </div>
         </div>
-        <div className="text-right">
+        <div className="text-end">
           <p className="text-xs text-muted-foreground">المستوى التالي</p>
           <p className="text-sm font-semibold text-primary">{progress.current}/{progress.needed}</p>
         </div>

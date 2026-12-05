@@ -208,7 +208,7 @@ export default function Toolbar({
                 { keys: 'Drag handle', action: 'Adjust start/end time — turns orange when rippling neighbors' },
               ].map(({ keys, action }) => (
                 <tr key={keys} className="text-muted-foreground">
-                  <td className="font-mono pr-3 text-right whitespace-nowrap text-foreground">{keys}</td>
+                  <td className="font-mono pe-3 text-end whitespace-nowrap text-foreground">{keys}</td>
                   <td>{action}</td>
                 </tr>
               ))}

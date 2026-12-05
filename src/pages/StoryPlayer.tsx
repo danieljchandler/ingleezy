@@ -217,7 +217,7 @@ const StoryPlayer = () => {
             {/* Narrative card */}
             <div className="bg-card border-2 border-border rounded-2xl p-6 mb-6 relative overflow-hidden">
               {/* Decorative corner */}
-              <div className="absolute top-0 right-0 w-16 h-16 bg-primary/5 rounded-bl-full" />
+              <div className="absolute top-0 right-0 w-16 h-16 bg-primary/5 rounded-es-full" />
 
               {/* English narrative — the reading task; every word tappable */}
               {lineByLine ? (

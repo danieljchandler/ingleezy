@@ -164,7 +164,7 @@ export const VocabPreviewCard = ({ data, onApprove }: VocabPreviewCardProps) => 
             size="sm"
             className="shrink-0"
           >
-            <Check className="h-4 w-4 mr-1.5" />
+            <Check className="h-4 w-4 me-1.5" />
             Add {selectedIndices.size} Words
           </Button>
         </div>

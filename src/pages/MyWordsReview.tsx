@@ -1302,7 +1302,7 @@ const MyWordsReview = () => {
                     أظهر الجملة الأصلية
                   </Button>
                 ) : (
-                  <div className="text-left bg-muted/40 border-l-2 border-primary/40 rounded-r p-3 animate-in fade-in duration-200">
+                  <div className="text-left bg-muted/40 border-s-2 border-primary/40 rounded-e p-3 animate-in fade-in duration-200">
                     <p className="text-xs text-muted-foreground mb-1">
                       السياق الأصلي
                     </p>

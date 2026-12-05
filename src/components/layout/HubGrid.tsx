@@ -51,7 +51,7 @@ export function HubSection({ title, subtitle, tiles }: HubSectionProps) {
               onClick={() => navigate(t.to)}
               className={cn(
                 "group w-full p-4 rounded-2xl bg-card border border-primary/15",
-                "flex items-center gap-3.5 text-left shadow-card-soft",
+                "flex items-center gap-3.5 text-start shadow-card-soft",
                 "transition-all duration-200",
                 "hover:border-primary/30 hover:shadow-elegant hover:-translate-y-px",
                 "active:scale-[0.99] active:translate-y-0",

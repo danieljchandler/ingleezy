@@ -1157,7 +1157,7 @@ const Transcribe = () => {
                     <div className="space-y-4">
                       <div className="flex items-center justify-center gap-3">
                         <FileAudio className="h-8 w-8 text-primary" />
-                        <div className="text-right">
+                        <div className="text-end">
                           <p className="font-medium text-foreground">{file.name}</p>
                           <p className="text-sm text-muted-foreground">{formatFileSize(file.size)}</p>
                         </div>
@@ -1377,7 +1377,7 @@ const Transcribe = () => {
                   <div key={i} className="p-3 rounded-lg bg-muted/50 border space-y-1">
                     <div className="flex items-start justify-between gap-3">
                       <p
-                        className="text-lg font-semibold text-foreground text-right flex-1"
+                        className="text-lg font-semibold text-foreground text-end flex-1"
                         dir="rtl"
                       >
                         {seg.text}

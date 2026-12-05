@@ -133,7 +133,7 @@ export const QuickActionsMenu = ({ currentMode, onSelect, disabled }: QuickActio
                       onSelect(action);
                       setOpen(false);
                     }}
-                    className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-left hover:bg-muted transition-colors ${
+                    className={`flex items-center gap-2 px-2 py-1.5 rounded-md text-xs text-start hover:bg-muted transition-colors ${
                       isActive(action) ? 'bg-muted ring-1 ring-primary/40' : ''
                     }`}
                   >

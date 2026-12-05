@@ -44,10 +44,10 @@ export const ChatSidebar = ({
   };
 
   return (
-    <div className="w-60 border-r bg-muted/30 flex flex-col h-full">
+    <div className="w-60 border-e bg-muted/30 flex flex-col h-full">
       <div className="p-3 border-b">
         <Button onClick={onNewSession} className="w-full" size="sm">
-          <Plus className="h-4 w-4 mr-2" />
+          <Plus className="h-4 w-4 me-2" />
           New Session
         </Button>
       </div>
@@ -73,7 +73,7 @@ export const ChatSidebar = ({
                     onSelectSession(session.id);
                   }
                 }}
-                className={`w-full text-left p-3 rounded-lg text-sm transition-colors group cursor-pointer ${
+                className={`w-full text-start p-3 rounded-lg text-sm transition-colors group cursor-pointer ${
                   activeSessionId === session.id
                     ? 'bg-primary/10 border border-primary/20'
                     : 'hover:bg-muted/60'

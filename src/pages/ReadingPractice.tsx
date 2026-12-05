@@ -680,13 +680,13 @@ const ReadingPractice = () => {
             {qaMessages.map((msg, msgIdx) => (
               <div key={msgIdx} className={cn("flex", msg.role === "user" ? "justify-end" : "justify-start")}>
                 {msg.role === "user" ? (
-                  <div className="max-w-[85%] rounded-[22px] rounded-br-md bg-primary text-primary-foreground px-4 py-2.5">
+                  <div className="max-w-[85%] rounded-[22px] rounded-ee-md bg-primary text-primary-foreground px-4 py-2.5">
                     <p className="text-sm">{msg.content}</p>
                   </div>
                 ) : (
                   <div className="max-w-[95%] space-y-3">
                     {/* Arabic response lines */}
-                    <div className="bg-card shadow-soft rounded-[22px] rounded-bl-md p-3 space-y-2">
+                    <div className="bg-card shadow-soft rounded-[22px] rounded-es-md p-3 space-y-2">
                       <p className="text-xs text-muted-foreground mb-1">اضغط الكلمة لترى معناها • أيقونة العين للعربية</p>
                       {msg.lines?.map((line, lineIdx) => {
                         const lineKey = `${msgIdx}-${lineIdx}`;
@@ -737,7 +737,7 @@ const ReadingPractice = () => {
 
             {qaLoading && (
               <div className="flex justify-start">
-                <div className="bg-card shadow-soft rounded-[22px] rounded-bl-md px-4 py-3">
+                <div className="bg-card shadow-soft rounded-[22px] rounded-es-md px-4 py-3">
                   <Loader2 className="h-5 w-5 animate-spin text-primary" />
                 </div>
               </div>
@@ -799,7 +799,7 @@ const ReadingPractice = () => {
               maxLength={200}
             />
             {customTopic.length > 0 && (
-              <p className="text-xs text-muted-foreground text-right">{customTopic.length}/200</p>
+              <p className="text-xs text-muted-foreground text-end">{customTopic.length}/200</p>
             )}
           </div>
           <div className="space-y-3">

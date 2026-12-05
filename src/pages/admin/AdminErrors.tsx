@@ -61,10 +61,10 @@ const AdminErrors = () => {
         <h1 className="text-2xl font-bold">Error Log</h1>
         <div className="flex gap-2">
           <Button variant="outline" size="sm" onClick={() => void load()}>
-            <RefreshCw className="h-4 w-4 mr-1" /> Refresh
+            <RefreshCw className="h-4 w-4 me-1" /> Refresh
           </Button>
           <Button variant="outline" size="sm" onClick={() => void clearOlderThan(7)}>
-            <Trash2 className="h-4 w-4 mr-1" /> Clear &gt;7d
+            <Trash2 className="h-4 w-4 me-1" /> Clear &gt;7d
           </Button>
         </div>
       </div>

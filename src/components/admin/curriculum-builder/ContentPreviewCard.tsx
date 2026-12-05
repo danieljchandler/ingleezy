@@ -57,7 +57,7 @@ export const ContentPreviewCard = ({
         <CardContent className="pt-0 space-y-3">
           {children}
           <Button size="sm" onClick={onApprove} disabled={isApproving} className="w-full">
-            <Check className="h-3.5 w-3.5 mr-1.5" />
+            <Check className="h-3.5 w-3.5 me-1.5" />
             {isApproving ? 'Publishing...' : approveLabel}
           </Button>
         </CardContent>

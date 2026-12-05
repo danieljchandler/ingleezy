@@ -176,7 +176,7 @@ export const AdminRequestSituationCard = ({ occasions, onSaved }: Props) => {
       </div>
 
       <Button onClick={generate} disabled={loading} className="w-full">
-        {loading ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Sparkles className="h-4 w-4 mr-1" />}
+        {loading ? <Loader2 className="h-4 w-4 me-1 animate-spin" /> : <Sparkles className="h-4 w-4 me-1" />}
         {loading ? "Generating…" : "Generate phrases"}
       </Button>
 
@@ -187,7 +187,7 @@ export const AdminRequestSituationCard = ({ occasions, onSaved }: Props) => {
               {phrases.length} phrases
             </p>
             <Button size="sm" variant="outline" onClick={saveAll} disabled={saving}>
-              {saving ? <Loader2 className="h-3.5 w-3.5 mr-1 animate-spin" /> : <Plus className="h-3.5 w-3.5 mr-1" />}
+              {saving ? <Loader2 className="h-3.5 w-3.5 me-1 animate-spin" /> : <Plus className="h-3.5 w-3.5 me-1" />}
               Add all to drafts
             </Button>
           </div>
@@ -204,11 +204,11 @@ export const AdminRequestSituationCard = ({ occasions, onSaved }: Props) => {
               <div className="flex justify-end mt-2">
                 {savedIdx.has(i) ? (
                   <Button size="sm" variant="ghost" disabled className="text-emerald-600">
-                    <Check className="h-3.5 w-3.5 mr-1" /> Added
+                    <Check className="h-3.5 w-3.5 me-1" /> Added
                   </Button>
                 ) : (
                   <Button size="sm" variant="outline" onClick={() => saveOne(i)}>
-                    <Plus className="h-3.5 w-3.5 mr-1" /> Add to drafts
+                    <Plus className="h-3.5 w-3.5 me-1" /> Add to drafts
                   </Button>
                 )}
               </div>

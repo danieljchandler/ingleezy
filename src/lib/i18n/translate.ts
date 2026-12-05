@@ -17,6 +17,10 @@
  * `src/test/interfaceDictionary.test.ts` fails when a new Arabic string lands
  * in `src/` without an entry here, so the English interface can't silently
  * fall behind.
+ *
+ * Plurals: in an English value, `{0#day|days}` reads "1 day" or "5 days"
+ * depending on the number captured for {0} (Arabic-Indic digits count too).
+ * Use it wherever a count sits in front of a noun.
  */
 
 export type Dictionary = Record<string, string | null>;
@@ -58,10 +62,18 @@ function compileTemplates(dict: Dictionary): Template[] {
     }
     src += "$";
     // Re-map captures into placeholder order (a key could list {1} before {0}).
-    const mapped = en.replace(/\{(\d+)\}/g, (_, n) => `{${order.indexOf(Number(n))}}`);
+    const mapped = en.replace(/\{(\d+)(#[^}]*)?\}/g, (_, n, plural = "") => `{${order.indexOf(Number(n))}${plural}}`);
     out.push({ re: new RegExp(src, "s"), en: mapped, weight: ar.replace(/\{\d+\}/g, "").length });
   }
   return out.sort((a, b) => b.weight - a.weight);
+}
+
+const DIGITS = "٠١٢٣٤٥٦٧٨٩";
+
+/** "1 day" / "5 days": the count as written, then the noun form that fits it. */
+export function pluralize(count: string, one: string, other: string): string {
+  const n = Number(count.trim().replace(/[٠-٩]/g, (d) => String(DIGITS.indexOf(d))).replace(/,/g, ""));
+  return `${count} ${n === 1 ? one : other}`;
 }
 
 /** Separators the chrome builds compound labels with: "Title — Ingleezy", "Level · B1". */
@@ -82,8 +94,9 @@ export function createTranslator(dict: Dictionary): Translator {
     for (const t of templates) {
       const m = t.re.exec(key);
       if (!m) continue;
-      return t.en.replace(/\{(\d+)\}/g, (_, n) => {
+      return t.en.replace(/\{(\d+)(?:#([^|}]*)\|([^}]*))?\}/g, (_, n, one, other) => {
         const value = m[Number(n) + 1] ?? "";
+        if (one !== undefined) return pluralize(value, one, other);
         return (depth < 3 && lookup(normalizeKey(value), depth + 1)) || value;
       });
     }

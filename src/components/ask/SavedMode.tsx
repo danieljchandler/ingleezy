@@ -105,7 +105,7 @@ const SavedMode = () => {
                       <button
                         type="button"
                         onClick={() => setActive(it)}
-                        className="flex-1 min-w-0 text-left flex items-center gap-3"
+                        className="flex-1 min-w-0 text-start flex items-center gap-3"
                       >
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium truncate" dir="rtl">

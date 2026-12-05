@@ -116,7 +116,7 @@ export default function AdminCoverage() {
           onChange={e => setSearch(e.target.value)}
           className="max-w-xs"
         />
-        <div className="ml-auto text-sm text-muted-foreground self-center">
+        <div className="ms-auto text-sm text-muted-foreground self-center">
           {filtered.length} concepts
         </div>
       </div>

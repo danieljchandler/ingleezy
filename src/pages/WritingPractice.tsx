@@ -118,7 +118,7 @@ const WriteTab = () => {
       ) : prompt ? (
         <div className="rounded-3xl bg-card shadow-card p-4">
           <p className="text-xs text-muted-foreground">{prompt.scenario_arabic}</p>
-          <div className="mt-2 max-w-[85%] rounded-2xl rounded-tl-sm bg-primary/10 px-4 py-3">
+          <div className="mt-2 max-w-[85%] rounded-2xl rounded-ss-sm bg-primary/10 px-4 py-3">
             <p className="font-english text-lg leading-relaxed">{prompt.message_english}</p>
             {showGloss && (
               <p className="mt-2 text-sm text-muted-foreground">{prompt.message_arabic}</p>

@@ -25,7 +25,7 @@ import type { Page } from "@playwright/test";
 
 const STORY = interactiveStoryId(0);
 
-const sceneCards = (page: Page) => page.locator("div.border-l-4");
+const sceneCards = (page: Page) => page.locator("div.border-s-4");
 const titleField = (page: Page) => page.getByPlaceholder("At the Coffee Shop");
 const arabicTitleField = (page: Page) => page.getByPlaceholder("في المقهى");
 const saveButton = (page: Page) => page.getByRole("button", { name: "Save Story" });

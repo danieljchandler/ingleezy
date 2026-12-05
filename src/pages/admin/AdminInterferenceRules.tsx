@@ -277,9 +277,9 @@ const AdminInterferenceRules = () => {
       <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
         <div className="flex items-center justify-between">
           <Button variant="ghost" size="sm" onClick={() => navigate('/admin')}>
-            <ArrowLeft className="h-4 w-4 mr-2" /> Back
+            <ArrowLeft className="h-4 w-4 me-2" /> Back
           </Button>
-          <div className="text-right">
+          <div className="text-end">
             <h1 className="text-2xl font-semibold">Interference Rulebook</h1>
             <p className="text-sm text-muted-foreground">
               How Arabic shapes learners' English — steering every English generation
@@ -292,7 +292,7 @@ const AdminInterferenceRules = () => {
             <CardTitle className="text-lg">New rule</CardTitle>
             {!creating && (
               <Button size="sm" onClick={() => setCreating(true)}>
-                <Plus className="h-4 w-4 mr-1" /> Add rule
+                <Plus className="h-4 w-4 me-1" /> Add rule
               </Button>
             )}
           </CardHeader>
@@ -301,13 +301,13 @@ const AdminInterferenceRules = () => {
               <RuleForm value={form} onChange={setForm} />
               <div className="flex gap-2 justify-end">
                 <Button variant="ghost" size="sm" onClick={() => setCreating(false)}>
-                  <X className="h-4 w-4 mr-1" /> Cancel
+                  <X className="h-4 w-4 me-1" /> Cancel
                 </Button>
                 <Button size="sm" onClick={() => create.mutate()} disabled={create.isPending}>
                   {create.isPending ? (
-                    <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                    <Loader2 className="h-4 w-4 me-1 animate-spin" />
                   ) : (
-                    <Save className="h-4 w-4 mr-1" />
+                    <Save className="h-4 w-4 me-1" />
                   )}
                   Save draft
                 </Button>
@@ -324,13 +324,13 @@ const AdminInterferenceRules = () => {
           <Tabs defaultValue="approved" className="w-full">
             <TabsList>
               <TabsTrigger value="draft">
-                Drafts <Badge variant="outline" className="ml-2">{grouped.draft.length}</Badge>
+                Drafts <Badge variant="outline" className="ms-2">{grouped.draft.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="approved">
-                Approved <Badge variant="outline" className="ml-2">{grouped.approved.length}</Badge>
+                Approved <Badge variant="outline" className="ms-2">{grouped.approved.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="retired">
-                Retired <Badge variant="outline" className="ml-2">{grouped.retired.length}</Badge>
+                Retired <Badge variant="outline" className="ms-2">{grouped.retired.length}</Badge>
               </TabsTrigger>
             </TabsList>
 
@@ -449,12 +449,12 @@ const RuleRow = ({ rule }: { rule: Rule }) => {
             <>
               {rule.status !== 'approved' && (
                 <Button size="sm" variant="default" onClick={() => updateStatus.mutate('approved')}>
-                  <Check className="h-4 w-4 mr-1" /> Approve
+                  <Check className="h-4 w-4 me-1" /> Approve
                 </Button>
               )}
               {rule.status !== 'retired' && (
                 <Button size="sm" variant="outline" onClick={() => updateStatus.mutate('retired')}>
-                  <Archive className="h-4 w-4 mr-1" /> Retire
+                  <Archive className="h-4 w-4 me-1" /> Retire
                 </Button>
               )}
               {rule.status === 'retired' && (
@@ -483,13 +483,13 @@ const RuleRow = ({ rule }: { rule: Rule }) => {
             <RuleForm value={draft} onChange={setDraft} />
             <div className="flex gap-2 justify-end">
               <Button variant="ghost" size="sm" onClick={() => setEditing(false)}>
-                <X className="h-4 w-4 mr-1" /> Cancel
+                <X className="h-4 w-4 me-1" /> Cancel
               </Button>
               <Button size="sm" onClick={() => save.mutate()} disabled={save.isPending}>
                 {save.isPending ? (
-                  <Loader2 className="h-4 w-4 mr-1 animate-spin" />
+                  <Loader2 className="h-4 w-4 me-1 animate-spin" />
                 ) : (
-                  <Save className="h-4 w-4 mr-1" />
+                  <Save className="h-4 w-4 me-1" />
                 )}
                 Save
               </Button>

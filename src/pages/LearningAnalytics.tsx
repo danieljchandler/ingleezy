@@ -206,7 +206,7 @@ const LearningAnalytics = () => {
                     }}
                   />
                 </div>
-                <span className="text-xs font-medium text-foreground w-8 text-right">{stage.count}</span>
+                <span className="text-xs font-medium text-foreground w-8 text-end">{stage.count}</span>
               </div>
             ))}
           </div>
@@ -378,7 +378,7 @@ const LearningAnalytics = () => {
                       style={{ width: `${w.errorRate}%` }}
                     />
                   </div>
-                  <span className="text-xs text-destructive font-medium w-10 text-right">{w.errorRate}%</span>
+                  <span className="text-xs text-destructive font-medium w-10 text-end">{w.errorRate}%</span>
                 </div>
               ))}
             </div>

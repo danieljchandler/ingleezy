@@ -300,8 +300,8 @@ const CultureGuideMode = ({ initialQuery }: CultureGuideModeProps) => {
               className={cn(
                 "max-w-[85%] rounded-[22px] px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap",
                 msg.role === "user"
-                  ? "bg-primary text-primary-foreground rounded-br-md"
-                  : "bg-card shadow-soft text-foreground rounded-bl-md"
+                  ? "bg-primary text-primary-foreground rounded-ee-md"
+                  : "bg-card shadow-soft text-foreground rounded-es-md"
               )}
               dir="auto"
             >
@@ -320,7 +320,7 @@ const CultureGuideMode = ({ initialQuery }: CultureGuideModeProps) => {
             <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center shrink-0">
               <Bot className="h-4 w-4 text-primary" />
             </div>
-            <div className="bg-card shadow-soft rounded-[22px] rounded-bl-md px-4 py-3">
+            <div className="bg-card shadow-soft rounded-[22px] rounded-es-md px-4 py-3">
               <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
             </div>
           </div>

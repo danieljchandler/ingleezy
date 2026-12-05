@@ -99,7 +99,7 @@ export const ContinueCard = () => {
       <button
         onClick={() => navigate(resolved.route)}
         aria-label={`تابع ${label}: ${resolved.title}`}
-        className="flex-1 min-w-0 flex items-center gap-3 p-4 text-left active:scale-[0.99] transition-transform"
+        className="flex-1 min-w-0 flex items-center gap-3 p-4 text-start active:scale-[0.99] transition-transform"
       >
         <div className="h-11 w-11 rounded-[14px] bg-tint-firoza flex items-center justify-center shrink-0">
           <Icon className="h-5 w-5 text-primary" />

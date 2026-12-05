@@ -313,7 +313,7 @@ const CurriculumBuilder = () => {
         </div>
 
         {!isMobile && selectedMessage && (
-          <div className="w-[360px] xl:w-[420px] border-l shrink-0 overflow-hidden">
+          <div className="w-[360px] xl:w-[420px] border-s shrink-0 overflow-hidden">
             {previewPanel}
           </div>
         )}

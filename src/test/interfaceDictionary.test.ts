@@ -17,7 +17,8 @@ describe("English interface dictionary (src/lib/i18n/en.json)", () => {
   });
 
   it("keeps every {placeholder} of a template in its English", () => {
-    const placeholders = (s: string) => (s.match(/\{\d+\}/g) ?? []).sort().join();
+    // `{0#day|days}` (a pluralised count) counts as {0}.
+    const placeholders = (s: string) => (s.match(/\{\d+(?=[}#])/g) ?? []).sort().join();
     const broken = entries.filter(([ar, en]) => en !== null && placeholders(ar) !== placeholders(en));
     expect(broken).toEqual([]);
   });

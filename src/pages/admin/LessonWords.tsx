@@ -238,9 +238,9 @@ const LessonWords = () => {
                 onClick={generateAllImages}
               >
                 {bulkGenerating ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                  <Loader2 className="h-4 w-4 animate-spin me-1" />
                 ) : (
-                  <ImagePlus className="h-4 w-4 mr-1" />
+                  <ImagePlus className="h-4 w-4 me-1" />
                 )}
                 Generate All Images ({missingImageCount})
               </Button>
@@ -253,9 +253,9 @@ const LessonWords = () => {
                 onClick={findRoots}
               >
                 {findingRoots ? (
-                  <Loader2 className="h-4 w-4 animate-spin mr-1" />
+                  <Loader2 className="h-4 w-4 animate-spin me-1" />
                 ) : (
-                  <Sparkles className="h-4 w-4 mr-1" />
+                  <Sparkles className="h-4 w-4 me-1" />
                 )}
                 Find Roots ({missingRootCount})
               </Button>
@@ -286,7 +286,7 @@ const LessonWords = () => {
                               className="opacity-80 hover:opacity-100"
                               onClick={() => generateImage(word, customInstructions[word.id])}
                             >
-                              <RefreshCw className="h-3 w-3 mr-1" />
+                              <RefreshCw className="h-3 w-3 me-1" />
                               Regen
                             </Button>
                           </div>
@@ -301,7 +301,7 @@ const LessonWords = () => {
                             size="sm"
                             onClick={() => generateImage(word, customInstructions[word.id])}
                           >
-                            <ImagePlus className="h-4 w-4 mr-1" />
+                            <ImagePlus className="h-4 w-4 me-1" />
                             Generate Image
                           </Button>
                         )}

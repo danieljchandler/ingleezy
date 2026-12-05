@@ -300,7 +300,7 @@ const EditableLineCard = ({
               ) : (
                 <span className="text-foreground">{line.arabic}</span>
               )}
-              <Pencil className="h-3 w-3 text-muted-foreground/50 inline-block mr-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+              <Pencil className="h-3 w-3 text-muted-foreground/50 inline-block me-2 opacity-0 group-hover:opacity-100 transition-opacity" />
             </div>
           )}
 
@@ -357,7 +357,7 @@ const EditableLineCard = ({
             onClick={() => setEditingTranslation(true)}
           >
             {line.translation || <span className="italic">Click to add translation</span>}
-            <Pencil className="h-3 w-3 inline-block ml-2 opacity-0 group-hover:opacity-100 transition-opacity" />
+            <Pencil className="h-3 w-3 inline-block ms-2 opacity-0 group-hover:opacity-100 transition-opacity" />
           </p>
         )}
       </div>
@@ -510,7 +510,7 @@ export const EditableTranscript = ({
 
       {/* Add line */}
       <Button variant="outline" className="w-full" onClick={handleAddLine}>
-        <Plus className="h-4 w-4 mr-2" />
+        <Plus className="h-4 w-4 me-2" />
         Add Sentence
       </Button>
 

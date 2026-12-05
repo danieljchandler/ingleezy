@@ -72,7 +72,7 @@ const Stages = () => {
           </div>
           {isAdmin && (
             <Button onClick={() => navigate('/admin/lessons/import')}>
-              <Upload className="h-4 w-4 mr-2" />
+              <Upload className="h-4 w-4 me-2" />
               Import Lesson Plan
             </Button>
           )}
@@ -92,7 +92,7 @@ const Stages = () => {
                       {stage.stage_number > 0 ? `Stage ${stage.stage_number}: ` : ''}
                       {stage.name}
                       {stage.name_arabic && (
-                        <span className="text-muted-foreground font-arabic mr-2"> · {stage.name_arabic}</span>
+                        <span className="text-muted-foreground font-arabic me-2"> · {stage.name_arabic}</span>
                       )}
                     </CardTitle>
                     {stage.cefr_level && (
@@ -113,7 +113,7 @@ const Stages = () => {
                     {stageLessons.map(lesson => (
                       <button
                         key={lesson.id}
-                        className="w-full flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors text-left"
+                        className="w-full flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors text-start"
                         onClick={() => navigate(`/admin/lessons/${lesson.id}/words`)}
                       >
                         <div className="flex items-center gap-3">

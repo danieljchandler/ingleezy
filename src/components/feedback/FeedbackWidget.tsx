@@ -197,7 +197,7 @@ export function FeedbackWidget() {
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent data-feedback-ignore="true" side="bottom" className="rounded-t-2xl max-h-[85vh] overflow-y-auto">
 
-          <SheetHeader className="text-left">
+          <SheetHeader className="text-start">
             <SheetTitle>أرسل ملاحظة</SheetTitle>
             <SheetDescription>
               Tell us what's broken, confusing, or great. We'll see your current page and dialect automatically.
@@ -241,7 +241,7 @@ export function FeedbackWidget() {
                 rows={5}
                 autoFocus
               />
-              <div className="mt-1 text-xs text-muted-foreground text-right">{message.length}/4000</div>
+              <div className="mt-1 text-xs text-muted-foreground text-end">{message.length}/4000</div>
             </div>
 
             <div className="rounded-md border bg-muted/30 p-3 space-y-3">
