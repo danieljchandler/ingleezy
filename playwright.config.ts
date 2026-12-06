@@ -2,6 +2,43 @@ import { defineConfig, devices } from "@playwright/test";
 
 const PORT = 5199;
 
+const CHROMIUM_MEDIA_USE = {
+  // The sandbox/CI image ships browsers at PLAYWRIGHT_BROWSERS_PATH
+  // rather than in node_modules, so let Playwright resolve them itself
+  // and only drop the sandbox, which containers don't allow.
+  //
+  // The fake-media flags give Chromium a synthetic capture device. A
+  // container has no microphone, so without them getUserMedia rejects
+  // with NotFoundError and every recording surface — pronunciation,
+  // shadowing, the conversation simulator, the admin audio recorders —
+  // errors on mount. These produce a *real* MediaStream, which matters:
+  // a hand-written stand-in is rejected by RTCPeerConnection.addTrack,
+  // so the live-voice panel could not be tested with one.
+  launchOptions: {
+    args: [
+      "--no-sandbox",
+      "--use-fake-device-for-media-stream",
+      "--use-fake-ui-for-media-stream",
+      "--autoplay-policy=no-user-gesture-required",
+    ],
+  },
+  permissions: ["microphone"],
+};
+
+function phoneProject(name: string, width: number, height: number) {
+  return {
+    name,
+    grep: /@phone/,
+    use: {
+      ...devices["Desktop Chrome"],
+      ...CHROMIUM_MEDIA_USE,
+      viewport: { width, height },
+      isMobile: true,
+      hasTouch: true,
+    },
+  };
+}
+
 /**
  * E2E config. The suite stubs Supabase in the browser, so it needs no
  * credentials and no network — see e2e/support/supabase.ts.
@@ -43,28 +80,12 @@ export default defineConfig({
       name: "chromium",
       use: {
         ...devices["Desktop Chrome"],
-        // The sandbox/CI image ships browsers at PLAYWRIGHT_BROWSERS_PATH
-        // rather than in node_modules, so let Playwright resolve them itself
-        // and only drop the sandbox, which containers don't allow.
-        //
-        // The fake-media flags give Chromium a synthetic capture device. A
-        // container has no microphone, so without them getUserMedia rejects
-        // with NotFoundError and every recording surface — pronunciation,
-        // shadowing, the conversation simulator, the admin audio recorders —
-        // errors on mount. These produce a *real* MediaStream, which matters:
-        // a hand-written stand-in is rejected by RTCPeerConnection.addTrack,
-        // so the live-voice panel could not be tested with one.
-        launchOptions: {
-          args: [
-            "--no-sandbox",
-            "--use-fake-device-for-media-stream",
-            "--use-fake-ui-for-media-stream",
-            "--autoplay-policy=no-user-gesture-required",
-          ],
-        },
-        permissions: ["microphone"],
+        ...CHROMIUM_MEDIA_USE,
       },
     },
+    phoneProject("phone-320", 320, 568),
+    phoneProject("phone-375", 375, 667),
+    phoneProject("phone-430", 430, 932),
   ],
   webServer: {
     command: `npm run dev -- --port ${PORT} --host 127.0.0.1`,

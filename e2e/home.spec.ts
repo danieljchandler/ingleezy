@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "./support/fixtures";
+import { expectPhoneSafe } from "./support/phoneChecks";
 import {
   aDiscoverVideo,
   aProfile,
@@ -107,7 +108,7 @@ test.describe("the plan", () => {
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
   });
 
-  test("is three steps with its progress", async ({ page, db }) => {
+  test("is three steps with its progress @phone", async ({ page, db }) => {
     seedQuietDay(db);
     await page.goto("/today");
 
@@ -116,6 +117,7 @@ test.describe("the plan", () => {
     await expect(step(page, "تحدي اليوم")).toBeVisible();
     await expect(step(page, "قصة اليوم")).toBeVisible();
     await expect(step(page, "اقرأ نصاً قصيراً")).toBeVisible();
+    await expectPhoneSafe(page);
   });
 
   test("keeps the rest of the queue one tap away", async ({ page, db }) => {
@@ -294,7 +296,7 @@ test.describe("the streak", () => {
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
   });
 
-  test("shows the live run from the learner's row", async ({ page, db }) => {
+  test("shows the live run from the learner's row @phone", async ({ page, db }) => {
     const today = new Date();
     const key = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
     db.seed("review_streaks", [aReviewStreak({ current_streak: 4, last_review_date: key })]);
@@ -302,6 +304,7 @@ test.describe("the streak", () => {
 
     await expect(page.getByRole("region", { name: "سلسلة 4 أيام" })).toBeVisible();
     await expect(page.getByRole("list", { name: "آخر سبعة أيام" }).getByLabel("تم")).toHaveCount(4);
+    await expectPhoneSafe(page);
   });
 
   test("invites a learner with no run to start one", async ({ page, db }) => {
@@ -313,12 +316,13 @@ test.describe("the streak", () => {
 });
 
 test.describe("prompts on Today", () => {
-  test("asks an unplaced learner to take the placement quiz", async ({ page, signInAs, db }) => {
+  test("asks an unplaced learner to take the placement quiz @phone", async ({ page, signInAs, db }) => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ placement_level: null, placement_level_gulf: null })]);
 
     await page.goto("/today");
     await expect(page.getByText(/اختبار تحديد المستوى/)).toBeVisible();
+    await expectPhoneSafe(page);
   });
 
   test("stops asking once a level is on file for the active dialect", async ({

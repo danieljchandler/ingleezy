@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fixtures";
+import { expectPhoneSafe } from "./support/phoneChecks";
 import { streaming } from "../src/test/support/server/functions";
 import { TEST_USER_ID } from "../src/test/support/factories";
 import type { MemoryDb } from "../src/test/support/postgrest/store";
@@ -104,7 +105,7 @@ test.describe("starting a conversation", () => {
     backend.stubFunction("free-chat", () => streaming(OPENER));
   });
 
-  test("offers topics rather than a blank box", async ({ page }) => {
+  test("offers topics rather than a blank box @phone", async ({ page }) => {
     await page.goto("/conversation");
     await exitLive(page);
 
@@ -113,9 +114,10 @@ test.describe("starting a conversation", () => {
     for (const topic of ["حديث حر", "قهوة ☕", "العائلة 👨‍👩‍👧", "العمل 💼", "السفر ✈️", "الطعام 🍽️"]) {
       await expect(page.getByRole("button", { name: topic })).toBeVisible();
     }
+    await expectPhoneSafe(page);
   });
 
-  test("has no composer until the tutor has spoken", async ({ page }) => {
+  test("has no composer until the tutor has spoken @phone", async ({ page }) => {
     await page.goto("/conversation");
     await exitLive(page);
 
@@ -127,6 +129,7 @@ test.describe("starting a conversation", () => {
     await startTopic(page);
     await expectSaid(page, OPENER);
     await expect(page.getByPlaceholder("اكتب بالإنجليزية…")).toBeVisible();
+    await expectPhoneSafe(page);
   });
 
   test("opens with an empty history so the tutor speaks first", async ({ page, backend }) => {
@@ -590,7 +593,7 @@ test.describe("live voice", () => {
     });
   });
 
-  test("reports a failed connection instead of hanging on Connecting", async ({
+  test("reports a failed connection instead of hanging on Connecting @phone", async ({
     page,
   }) => {
 
@@ -602,6 +605,7 @@ test.describe("live voice", () => {
     // "Connecting…" and says so.
     await expect(page.getByText("انقطع الاتصال")).toBeVisible({ timeout: 15_000 });
     await expect(page.getByText("اضغط «إنهاء المكالمة» للخروج.")).toBeVisible();
+    await expectPhoneSafe(page);
   });
 
   test("says why the token was refused", async ({ page, backend }) => {

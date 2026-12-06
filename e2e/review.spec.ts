@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fixtures";
+import { expectPhoneSafe } from "./support/phoneChecks";
 import {
   aTopic,
   aUserVocabulary,
@@ -85,7 +86,7 @@ test.describe("revealing before rating", () => {
     seedCurriculum(db, 3);
   });
 
-  test("offers no rating until the answer is showing", async ({ page }) => {
+  test("offers no rating until the answer is showing @phone", async ({ page }) => {
     await page.goto("/review");
     await expect(page.getByRole("button", { name: /أظهر/ })).toBeVisible();
 
@@ -96,6 +97,7 @@ test.describe("revealing before rating", () => {
     for (const label of ["من جديد", "صعب", "جيد", "سهل"]) {
       await expect(page.getByRole("button", { name: new RegExp(`^${label}`) })).toHaveCount(0);
     }
+    await expectPhoneSafe(page);
 
     await page.getByRole("button", { name: /أظهر/ }).click();
 
@@ -104,6 +106,7 @@ test.describe("revealing before rating", () => {
     }
     // And the reveal gives way rather than sitting alongside what it unlocked.
     await expect(page.getByRole("button", { name: /أظهر/ })).toHaveCount(0);
+    await expectPhoneSafe(page);
   });
 });
 
@@ -391,11 +394,12 @@ test.describe("saved-word decks", () => {
     await expect(page.getByText(/من نفس العائلة/)).toHaveCount(0);
   });
 
-  test("reports the deck finished when nothing is due", async ({ page, db }) => {
+  test("reports the deck finished when nothing is due @phone", async ({ page, db }) => {
     db.seed("user_vocabulary", []);
     await page.goto("/review/my-words");
 
     await expect(page.getByRole("heading", { name: /أنجزت كل المراجعات|أنهيت هذه المجموعة/ })).toBeVisible();
+    await expectPhoneSafe(page);
   });
 
   /**

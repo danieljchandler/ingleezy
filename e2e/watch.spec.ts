@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fixtures";
+import { expectPhoneSafe } from "./support/phoneChecks";
 import { aDiscoverVideo, aProfile, videoId } from "../src/test/support/factories";
 import type { MemoryDb } from "../src/test/support/postgrest/store";
 
@@ -69,10 +70,11 @@ test.describe("an English video", () => {
     await page.goto(`/discover/${videoId(0)}`);
   });
 
-  test("shows the English as spoken, with the dialect scaffold under it", async ({ page }) => {
+  test("shows the English as spoken, with the dialect scaffold under it @phone", async ({ page }) => {
     const first = transcript(page).first();
     await expect(first).toContainText("So how was the drive back?");
     await expect(first).toContainText("طيب، شلون كانت الرجعة؟");
+    await expectPhoneSafe(page);
   });
 
   test("hides the scaffold when the translation is switched off", async ({ page }) => {
@@ -82,10 +84,11 @@ test.describe("an English video", () => {
     await expect(page.getByText("طيب، شلون كانت الرجعة؟")).toHaveCount(0);
   });
 
-  test("makes each English word a thing to tap", async ({ page }) => {
+  test("makes each English word a thing to tap @phone", async ({ page }) => {
     await transcript(page).nth(1).getByRole("button", { name: "rough." }).click();
 
     await expect(page.getByRole("button", { name: "احفظ في كلماتي" })).toBeVisible();
+    await expectPhoneSafe(page);
   });
 
   test("saves a tapped word with the English as the word and the line as context", async ({
@@ -110,7 +113,7 @@ test.describe("an English video", () => {
 });
 
 test.describe("an Arabic video", () => {
-  test("shows the Arabic speech first, with its English under it", async ({ db, page }) => {
+  test("shows the Arabic speech first, with its English under it @phone", async ({ db, page }) => {
     seedVideo(db, ARABIC_LINES, { source: "hakiya", title: "Small talk at work" });
     await page.goto(`/discover/${videoId(0)}`);
 
@@ -118,6 +121,7 @@ test.describe("an Arabic video", () => {
     await expect(first).toContainText("شلونك اليوم؟");
     await expect(first).toContainText("How are you today?");
     await expect(page.getByRole("switch", { name: "الترجمة بالإنجليزية" })).toBeVisible();
+    await expectPhoneSafe(page);
   });
 });
 
