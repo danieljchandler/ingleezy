@@ -66,7 +66,7 @@ const config = {
   thresholds: {
     high: 80,
     low: 60,
-    break: null,
+    break: 90,
   },
   concurrency: 4,
   timeoutMS: 60000,

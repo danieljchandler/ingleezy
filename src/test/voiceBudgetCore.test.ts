@@ -31,6 +31,7 @@ describe("clampReportedSeconds", () => {
   it.each([
     ["negative", -5],
     ["zero", 0],
+    ["negative zero", -0],
     ["NaN", Number.NaN],
     ["Infinity", Number.POSITIVE_INFINITY],
     ["not a number", "yesterday"],
@@ -86,6 +87,14 @@ describe("the allowance table", () => {
     // exact numbers — paying more must never buy fewer minutes.
     expect(VOICE_MONTHLY_SECONDS.free).toBeLessThan(VOICE_MONTHLY_SECONDS.standard);
     expect(VOICE_MONTHLY_SECONDS.standard).toBeLessThan(VOICE_MONTHLY_SECONDS.allin);
+  });
+
+  it("gives every tier enough seconds to open at least one call", () => {
+    // Guards a units slip (minutes written where seconds are meant).
+    for (const seconds of Object.values(VOICE_MONTHLY_SECONDS)) {
+      expect(canMint(seconds)).toBe(true);
+      expect(seconds % 60).toBe(0);
+    }
   });
 });
 
