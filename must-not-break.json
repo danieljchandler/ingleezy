@@ -1,0 +1,59 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "fsrs-next-due",
+      "rule": "calculateNextReview never schedules a card less than one day out after a Good or Easy, always puts Easy later than Good, and an 'again' never raises stability.",
+      "covers": ["src/lib/spacedRepetition.ts"],
+      "tests": ["src/test/spacedRepetition.test.ts"],
+      "hash": "",
+      "synced": "",
+      "note": ""
+    },
+    {
+      "id": "fsrs-fit-adopt",
+      "rule": "fitFromLog returns status 'fitted' with weights only when the history holds at least MIN_REVIEWS_TO_FIT rated reviews and the fitted loss beats the stock loss on the held-out newest 20% by at least MIN_IMPROVEMENT; otherwise it returns no weights.",
+      "covers": ["src/lib/fsrsFit.ts"],
+      "tests": ["src/lib/fsrsFit.test.ts"],
+      "hash": "",
+      "synced": "",
+      "note": ""
+    },
+    {
+      "id": "quiz-choice-never-easy",
+      "rule": "gradeQuizAnswer never returns 'easy' for a choice outcome (a correct pick is at most 'good', 'hard' if a hint was used, a wrong pick is 'again'), and 'easy' needs a speech score of at least SPEECH_THRESHOLDS.easy with no hint.",
+      "covers": ["src/lib/quizGrading.ts"],
+      "tests": ["src/lib/quizGrading.test.ts"],
+      "hash": "",
+      "synced": "",
+      "note": ""
+    },
+    {
+      "id": "streak-ends-on-missed-day",
+      "rule": "effectiveStreak returns the stored current_streak only when last_review_date is today or the day before today (or later), and 0 for any earlier date, a missing date, or a count of zero or less.",
+      "covers": ["src/lib/streak.ts"],
+      "tests": ["src/test/streak.test.ts"],
+      "hash": "",
+      "synced": "",
+      "note": ""
+    },
+    {
+      "id": "voice-budget-settle",
+      "rule": "settledSeconds never charges more than heldSeconds and never less than min(heldSeconds, elapsed since mint minus SETTLE_GRACE_SECONDS), and clampReportedSeconds caps any client report at MAX_REPORT_SECONDS and turns non-numbers and values at or below zero into 0.",
+      "covers": ["supabase/functions/_shared/voiceBudgetCore.ts"],
+      "tests": ["src/test/voiceBudgetCore.test.ts"],
+      "hash": "",
+      "synced": "",
+      "note": ""
+    },
+    {
+      "id": "paid-cap-gate",
+      "rule": "enforceDailyCap lets a caller past the free daily limit only if they are an admin, hold the complimentary role, or have a subscribers row with subscribed true and no subscription_end in the past, and a subscribers lookup that throws counts as free.",
+      "covers": ["supabase/functions/_shared/usageCap.ts"],
+      "tests": ["supabase/functions/_test/usageCap_test.ts"],
+      "hash": "",
+      "synced": "",
+      "note": ""
+    }
+  ]
+}
