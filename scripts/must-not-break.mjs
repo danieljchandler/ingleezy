@@ -12,8 +12,8 @@
  *   node scripts/must-not-break.mjs --list [--root <dir>]
  */
 import { createHash } from "node:crypto";
-import { readFileSync, writeFileSync } from "node:fs";
-import { resolve } from "node:path";
+import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { isAbsolute, relative, resolve, sep, win32 } from "node:path";
 
 const LEDGER_FILE = "must-not-break.json";
 
@@ -83,6 +83,109 @@ function parseArgs(argv) {
   return opts;
 }
 
+function resolveContainedPath(root, relPath) {
+  if (typeof relPath !== "string" || relPath.trim().length === 0) {
+    return { ok: false, reason: "must be a non-empty relative path" };
+  }
+  if (isAbsolute(relPath) || win32.isAbsolute(relPath)) {
+    return { ok: false, reason: "must be a relative path, not absolute" };
+  }
+  const absPath = resolve(root, relPath);
+  const rel = relative(root, absPath);
+  if (rel === "") {
+    return { ok: false, reason: "must point to a file inside --root" };
+  }
+  if (rel === ".." || rel.startsWith(`..${sep}`) || isAbsolute(rel)) {
+    return { ok: false, reason: "escapes --root" };
+  }
+  return { ok: true, absPath };
+}
+
+function validateLedger(root, ledger) {
+  if (!ledger || typeof ledger !== "object" || !Array.isArray(ledger.rules)) {
+    console.error(`invalid ${LEDGER_FILE}: expected an object with a "rules" array`);
+    process.exit(1);
+  }
+  if (ledger.rules.length === 0) {
+    console.error(`invalid ${LEDGER_FILE}: "rules" must be a non-empty array`);
+    process.exit(1);
+  }
+
+  const resolvedRoot = resolve(root);
+  const seenIds = new Set();
+  const errors = [];
+
+  for (let i = 0; i < ledger.rules.length; i++) {
+    const rule = ledger.rules[i];
+    if (!rule || typeof rule !== "object") {
+      errors.push(`invalid ${LEDGER_FILE}: rule at index ${i} must be an object`);
+      continue;
+    }
+
+    const hasId = typeof rule.id === "string" && rule.id.trim().length > 0;
+    const ruleLabel = hasId ? `rule "${rule.id}"` : `rule at index ${i}`;
+
+    if (!hasId) {
+      errors.push(`invalid ${LEDGER_FILE}: rule at index ${i} must have a non-empty string "id"`);
+    } else if (seenIds.has(rule.id)) {
+      errors.push(`invalid ${LEDGER_FILE}: duplicate rule id "${rule.id}"`);
+    } else {
+      seenIds.add(rule.id);
+    }
+
+    if (typeof rule.rule !== "string" || rule.rule.trim().length === 0) {
+      errors.push(`invalid ${LEDGER_FILE}: ${ruleLabel} must have a non-empty string "rule"`);
+    }
+
+    if (!Array.isArray(rule.covers)) {
+      errors.push(`invalid ${LEDGER_FILE}: ${ruleLabel} must have a "covers" array`);
+    } else {
+      for (const relPath of rule.covers) {
+        const check = resolveContainedPath(resolvedRoot, relPath);
+        if (!check.ok) {
+          errors.push(
+            `invalid ${LEDGER_FILE}: ${ruleLabel} covers path "${String(relPath)}" ${check.reason}`,
+          );
+        }
+      }
+    }
+
+    if (!Array.isArray(rule.tests)) {
+      errors.push(`invalid ${LEDGER_FILE}: ${ruleLabel} must have a "tests" array`);
+    } else {
+      for (const relPath of rule.tests) {
+        const check = resolveContainedPath(resolvedRoot, relPath);
+        if (!check.ok) {
+          errors.push(
+            `invalid ${LEDGER_FILE}: ${ruleLabel} tests path "${String(relPath)}" ${check.reason}`,
+          );
+          continue;
+        }
+        let stat;
+        try {
+          stat = statSync(check.absPath);
+        } catch (err) {
+          if (err && (err.code === "ENOENT" || err.code === "ENOTDIR")) {
+            errors.push(`invalid ${LEDGER_FILE}: ${ruleLabel} missing test file "${relPath}"`);
+            continue;
+          }
+          throw err;
+        }
+        if (!stat.isFile()) {
+          errors.push(`invalid ${LEDGER_FILE}: ${ruleLabel} test path "${relPath}" is not a file`);
+        }
+      }
+    }
+  }
+
+  if (errors.length > 0) {
+    for (const message of errors) {
+      console.error(message);
+    }
+    process.exit(1);
+  }
+}
+
 function loadLedger(root) {
   const ledgerPath = resolve(root, LEDGER_FILE);
   let raw;
@@ -104,10 +207,7 @@ function loadLedger(root) {
     process.exit(1);
   }
 
-  if (!ledger || !Array.isArray(ledger.rules)) {
-    console.error(`invalid ${LEDGER_FILE}: expected an object with a "rules" array`);
-    process.exit(1);
-  }
+  validateLedger(root, ledger);
 
   return { ledgerPath, ledger };
 }

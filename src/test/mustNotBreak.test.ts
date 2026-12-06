@@ -51,6 +51,8 @@ function defaultFixture(): string {
     {
       "src/lib/alpha.ts": "export const alpha = 1;\nexport const beta = 2;\n",
       "src/lib/gamma.ts": "export const gamma = 3;\n",
+      "src/test/alpha.test.ts": "// alpha test\n",
+      "src/test/gamma.test.ts": "// gamma test\n",
     },
     {
       version: 1,
@@ -201,5 +203,178 @@ describe("scripts/must-not-break.mjs", () => {
     expect(lines[0]).toMatch(/\d{4}-\d{2}-\d{2}/);
     expect(lines[1]).toContain("gamma-rule");
     expect(lines[1]).toContain("gamma stays 3.");
+  });
+
+  it("rejects an empty rules array", () => {
+    const dir = createFixture({}, { version: 1, rules: [] });
+
+    const check = runScript(dir, ["--check"]);
+    expect(check.status).toBe(1);
+    expect(check.stderr).toContain("rules");
+    expect(check.stderr).toContain("non-empty");
+
+    const list = runScript(dir, ["--list"]);
+    expect(list.status).toBe(1);
+    expect(list.stderr).toContain("non-empty");
+  });
+
+  it("rejects a rule with an empty id or rule text", () => {
+    const emptyIdDir = createFixture(
+      {
+        "src/lib/alpha.ts": "export const alpha = 1;\n",
+        "src/test/alpha.test.ts": "// alpha test\n",
+      },
+      {
+        version: 1,
+        rules: [
+          {
+            id: "",
+            rule: "alpha stays 1.",
+            covers: ["src/lib/alpha.ts"],
+            tests: ["src/test/alpha.test.ts"],
+            hash: "",
+            synced: "",
+            note: "",
+          },
+        ],
+      },
+    );
+
+    const emptyIdCheck = runScript(emptyIdDir, ["--check"]);
+    expect(emptyIdCheck.status).toBe(1);
+    expect(emptyIdCheck.stderr).toContain('"id"');
+
+    const emptyRuleDir = createFixture(
+      {
+        "src/lib/alpha.ts": "export const alpha = 1;\n",
+        "src/test/alpha.test.ts": "// alpha test\n",
+      },
+      {
+        version: 1,
+        rules: [
+          {
+            id: "alpha-rule",
+            rule: "   ",
+            covers: ["src/lib/alpha.ts"],
+            tests: ["src/test/alpha.test.ts"],
+            hash: "",
+            synced: "",
+            note: "",
+          },
+        ],
+      },
+    );
+
+    const emptyRuleCheck = runScript(emptyRuleDir, ["--check"]);
+    expect(emptyRuleCheck.status).toBe(1);
+    expect(emptyRuleCheck.stderr).toContain("alpha-rule");
+    expect(emptyRuleCheck.stderr).toContain('"rule"');
+  });
+
+  it("rejects duplicate rule ids and names the duplicate", () => {
+    const dir = createFixture(
+      {
+        "src/lib/alpha.ts": "export const alpha = 1;\n",
+        "src/test/alpha.test.ts": "// alpha test\n",
+      },
+      {
+        version: 1,
+        rules: [
+          {
+            id: "dup-rule",
+            rule: "first rule.",
+            covers: ["src/lib/alpha.ts"],
+            tests: ["src/test/alpha.test.ts"],
+            hash: "",
+            synced: "",
+            note: "",
+          },
+          {
+            id: "dup-rule",
+            rule: "second rule.",
+            covers: ["src/lib/alpha.ts"],
+            tests: ["src/test/alpha.test.ts"],
+            hash: "",
+            synced: "",
+            note: "",
+          },
+        ],
+      },
+    );
+
+    const check = runScript(dir, ["--check"]);
+    expect(check.status).toBe(1);
+    expect(check.stderr).toContain("duplicate");
+    expect(check.stderr).toContain("dup-rule");
+  });
+
+  it("rejects covers paths that escape --root", () => {
+    const dir = createFixture(
+      {
+        "src/test/alpha.test.ts": "// alpha test\n",
+      },
+      {
+        version: 1,
+        rules: [
+          {
+            id: "escape-rule",
+            rule: "covers must stay inside root.",
+            covers: ["../x"],
+            tests: ["src/test/alpha.test.ts"],
+            hash: "",
+            synced: "",
+            note: "",
+          },
+        ],
+      },
+    );
+
+    const check = runScript(dir, ["--check"]);
+    expect(check.status).toBe(1);
+    expect(check.stderr).toContain("escape-rule");
+    expect(check.stderr).toContain("../x");
+    expect(check.stderr).toContain("--root");
+  });
+
+  it("rejects absolute paths in covers", () => {
+    const absPath = resolve(tmpdir(), "mnb-absolute-cover.ts");
+    const dir = createFixture(
+      {
+        "src/test/alpha.test.ts": "// alpha test\n",
+      },
+      {
+        version: 1,
+        rules: [
+          {
+            id: "abs-rule",
+            rule: "covers must be relative.",
+            covers: [absPath],
+            tests: ["src/test/alpha.test.ts"],
+            hash: "",
+            synced: "",
+            note: "",
+          },
+        ],
+      },
+    );
+
+    const check = runScript(dir, ["--check"]);
+    expect(check.status).toBe(1);
+    expect(check.stderr).toContain("abs-rule");
+    expect(check.stderr).toContain(absPath);
+    expect(check.stderr).toContain("relative");
+  });
+
+  it("fails naming a missing tests file", () => {
+    const dir = defaultFixture();
+    expect(runScript(dir, ["--sync", "--all", "--note", "initial"]).status).toBe(0);
+
+    unlinkSync(resolve(dir, "src/test/gamma.test.ts"));
+
+    const check = runScript(dir, ["--check"]);
+    expect(check.status).toBe(1);
+    expect(check.stderr).toContain("gamma-rule");
+    expect(check.stderr).toContain("src/test/gamma.test.ts");
+    expect(check.stderr).toContain("missing test file");
   });
 });
