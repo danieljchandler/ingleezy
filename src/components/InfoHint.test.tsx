@@ -75,15 +75,28 @@ describe("InfoHint — whether it appears at all", () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it("sizes itself small by default", async () => {
+  it("draws a small disc by default", async () => {
     await render();
-    expect(trigger().className).toContain("h-5 w-5");
+    expect(trigger().firstElementChild?.className).toContain("h-5 w-5");
   });
 
-  it("takes the larger size when asked", async () => {
+  it("draws the larger disc when asked", async () => {
     await render({ size: "md" });
-    expect(trigger().className).toContain("h-6 w-6");
+    expect(trigger().firstElementChild?.className).toContain("h-6 w-6");
   });
+
+  it.each([undefined, "md"] as const)(
+    "is a 44px target whichever disc it draws (size %s)",
+    async (size) => {
+      // The disc is 20 or 24px, under what a thumb can hit (Apple asks 44).
+      // The button around it carries the target, and a negative margin keeps
+      // it from pushing the title it sits beside. A mobile audit found these on
+      // every page that has one; jsdom has no layout, so the classes are the pin.
+      await render({ size });
+      expect(trigger().className).toContain("h-11 w-11");
+      expect(trigger().className).toMatch(/-m-(2\.5|3)\b/);
+    },
+  );
 });
 
 describe("InfoHint — the explanation", () => {

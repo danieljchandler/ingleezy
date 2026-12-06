@@ -47,30 +47,33 @@ export const HomeLayoutEditor = () => {
                 visible ? "border-border" : "border-border/40 opacity-60",
               )}
             >
-              <div className="flex flex-col">
+              {/* Stacked 20px arrows for a mouse. On touch they sit side by side at
+                  44px (Apple's minimum): stacked, every row would be 88px tall, and
+                  the text can spare the width. */}
+              <div className="flex shrink-0 flex-col coarse:flex-row">
                 <button
                   onClick={() => moveSection(section.id, -1)}
                   disabled={isFirst}
                   className={cn(
-                    "h-5 w-5 flex items-center justify-center rounded text-muted-foreground",
+                    "h-5 w-5 coarse:h-11 coarse:w-11 flex items-center justify-center rounded coarse:rounded-lg text-muted-foreground",
                     "hover:bg-muted hover:text-foreground transition-colors",
                     "disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground",
                   )}
                   aria-label={`حرّك ${section.label} للأعلى`}
                 >
-                  <ChevronUp className="h-3.5 w-3.5" />
+                  <ChevronUp className="h-3.5 w-3.5 coarse:h-4 coarse:w-4" />
                 </button>
                 <button
                   onClick={() => moveSection(section.id, 1)}
                   disabled={isLast}
                   className={cn(
-                    "h-5 w-5 flex items-center justify-center rounded text-muted-foreground",
+                    "h-5 w-5 coarse:h-11 coarse:w-11 flex items-center justify-center rounded coarse:rounded-lg text-muted-foreground",
                     "hover:bg-muted hover:text-foreground transition-colors",
                     "disabled:opacity-30 disabled:hover:bg-transparent disabled:hover:text-muted-foreground",
                   )}
                   aria-label={`حرّك ${section.label} للأسفل`}
                 >
-                  <ChevronDown className="h-3.5 w-3.5" />
+                  <ChevronDown className="h-3.5 w-3.5 coarse:h-4 coarse:w-4" />
                 </button>
               </div>
 

@@ -345,7 +345,7 @@ const Review = () => {
             <ReviewStyleSwitch />
             <button
               onClick={handleToggleMix}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg border text-sm font-medium transition-colors ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 coarse:min-h-11 rounded-lg border text-sm font-medium transition-colors ${
                 mixAll
                   ? "bg-primary/10 border-primary/30 text-primary"
                   : "bg-card border-border text-muted-foreground hover:text-foreground"

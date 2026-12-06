@@ -308,7 +308,7 @@ const MyWords = () => {
             {AR.today.savedWords(words?.length || 0)}
           </p>
         </div>
-        <div className="mt-2 flex shrink-0 items-center gap-1">
+        <div className="mt-2 flex shrink-0 items-center gap-3">
           <Button
             variant={mixAll ? "default" : "outline"}
             size="sm"

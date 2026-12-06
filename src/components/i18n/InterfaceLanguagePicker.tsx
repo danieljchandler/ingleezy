@@ -30,7 +30,7 @@ export function InterfaceLanguagePicker({ compact = false }: { compact?: boolean
           aria-checked={language === value}
           onClick={() => setLanguage(value)}
           className={cn(
-            "flex-1 rounded-2xl border text-center transition-colors",
+            "coarse:min-h-11 flex-1 rounded-2xl border text-center transition-colors",
             compact ? "px-3 py-1 text-xs" : "px-3 py-2 text-sm",
             language === value
               ? "border-primary bg-primary text-primary-foreground"

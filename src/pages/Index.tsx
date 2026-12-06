@@ -190,7 +190,7 @@ const Index = () => {
         <section aria-labelledby="today-talk" className="pt-1">
           <div className="mb-2.5 flex items-center justify-between px-1">
             <h2 id="today-talk" className="font-sans text-[17px] font-semibold leading-[26px]">{AR.today.talkTitle}</h2>
-            <Link to="/talk" className="text-sm font-semibold text-primary no-underline">{AR.today.talkAll}</Link>
+            <Link to="/talk" className="-my-2.5 inline-flex min-h-11 items-center text-sm font-semibold text-primary no-underline">{AR.today.talkAll}</Link>
           </div>
           <Link
             to="/conversation"

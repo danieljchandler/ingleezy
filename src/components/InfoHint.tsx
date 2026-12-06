@@ -25,7 +25,11 @@ export const InfoHint = ({ title, body, className, size = "sm", cta }: InfoHintP
   if (!enabled) return null;
 
   const iconSize = size === "md" ? "h-4 w-4" : "h-3.5 w-3.5";
+  // The drawn disc. The button around it is a 44px target (Apple's minimum),
+  // pulled back with a negative margin so the hint takes the same room beside a
+  // title that the bare disc did.
   const wrapSize = size === "md" ? "h-6 w-6" : "h-5 w-5";
+  const targetPull = size === "md" ? "-m-2.5" : "-m-3";
 
   return (
     <Popover>
@@ -53,14 +57,22 @@ export const InfoHint = ({ title, body, className, size = "sm", cta }: InfoHintP
             }
           }}
           className={cn(
-            "inline-flex items-center justify-center rounded-full cursor-pointer",
-            "text-muted-foreground/70 hover:text-primary hover:bg-primary/10",
-            "transition-colors shrink-0 align-middle",
-            wrapSize,
+            "group/hint inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer",
+            "shrink-0 align-middle",
+            targetPull,
             className
           )}
         >
-          <Info className={iconSize} />
+          <span
+            className={cn(
+              "inline-flex items-center justify-center rounded-full",
+              "text-muted-foreground/70 transition-colors",
+              "group-hover/hint:text-primary group-hover/hint:bg-primary/10",
+              wrapSize,
+            )}
+          >
+            <Info className={iconSize} />
+          </span>
         </button>
       </PopoverTrigger>
       <PopoverContent
