@@ -1,0 +1,94 @@
+name: Mutation testing
+
+# Mutation runs take minutes, so this runs weekly (Sunday), on manual dispatch,
+# and only on PRs whose diff touches a file listed in must-not-break.json.
+on:
+  schedule:
+    - cron: "0 4 * * 0"
+  workflow_dispatch:
+  pull_request:
+
+concurrency:
+  group: mutation-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  mutate:
+    name: Mutation testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check whether PR touches a covered file
+        id: scope
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT_NAME" != "pull_request" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            echo "Scheduled or manual trigger -- running mutation tests."
+            exit 0
+          fi
+
+          node --input-type=module -e '
+            import { execFileSync } from "node:child_process";
+            import { appendFileSync, readFileSync } from "node:fs";
+
+            const ledger = JSON.parse(readFileSync("must-not-break.json", "utf8"));
+            const covered = new Set(
+              (ledger.rules ?? []).flatMap((rule) => rule.covers ?? []),
+            );
+
+            let diffArgs;
+            try {
+              execFileSync("git", ["rev-parse", "--verify", "--quiet", "HEAD^2"], {
+                stdio: "ignore",
+              });
+              diffArgs = ["-c", "core.quotepath=false", "diff", "--name-only", "--no-renames", "HEAD^1", "HEAD"];
+            } catch {
+              diffArgs = ["-c", "core.quotepath=false", "diff", "--name-only", "--no-renames", `${process.env.BASE_SHA}...HEAD`];
+            }
+
+            const changed = execFileSync("git", diffArgs, { encoding: "utf8" })
+              .split(/\r?\n/)
+              .map((line) => line.trim())
+              .filter(Boolean);
+
+            const hits = changed.filter((file) => covered.has(file));
+            if (hits.length > 0) {
+              console.log(`Covered file(s) changed: ${hits.join(", ")}`);
+              appendFileSync(process.env.GITHUB_OUTPUT, "run=true\n");
+            } else {
+              console.log("No must-not-break.json covered files changed; skipping mutation tests.");
+              appendFileSync(process.env.GITHUB_OUTPUT, "run=false\n");
+            }
+          '
+
+      - uses: actions/setup-node@v4
+        if: steps.scope.outputs.run == 'true'
+        with:
+          node-version: 22
+          cache: npm
+
+      - if: steps.scope.outputs.run == 'true'
+        run: npm ci
+
+      - name: Run mutation tests
+        if: steps.scope.outputs.run == 'true'
+        run: npm run test:mutate
+
+      - name: Upload mutation report
+        if: always() && steps.scope.outputs.run == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: reports/mutation/
+          if-no-files-found: warn
+          retention-days: 14
