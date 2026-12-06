@@ -197,9 +197,30 @@ export default {
   },
   plugins: [
     require("tailwindcss-animate"),
-    // `coarse:` applies only where the main pointer is a finger (phones, tablets).
-    // Tap targets grow to 44px there and stay at their desktop size for a mouse.
-    // Tailwind 4 ships this as `pointer-coarse`; v3 does not.
-    plugin(({ addVariant }) => addVariant("coarse", "@media (pointer: coarse)")),
+    plugin(({ addVariant, addUtilities }) => {
+      // `coarse:` applies only where the main pointer is a finger (phones, tablets).
+      // Tap targets grow to 44px there and stay at their desktop size for a mouse.
+      // Tailwind 4 ships this as `pointer-coarse`; v3 does not.
+      addVariant("coarse", "@media (pointer: coarse)");
+      // `touch-target`: the control keeps its own size and look, but on a touch screen
+      // its tappable area is a 44px square centred on it. For small icons, switches,
+      // checkboxes. The element must be positioned (`relative` or `absolute`). Centred
+      // on the element, so it does not depend on the element's border or size.
+      addUtilities({
+        ".touch-target": {
+          "@media (pointer: coarse)": {
+            "&::after": {
+              content: '""',
+              position: "absolute",
+              left: "50%",
+              top: "50%",
+              width: "2.75rem",
+              height: "2.75rem",
+              transform: "translate(-50%, -50%)",
+            },
+          },
+        },
+      });
+    }),
   ],
 } satisfies Config;

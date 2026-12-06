@@ -57,7 +57,7 @@ export const InfoHint = ({ title, body, className, size = "sm", cta }: InfoHintP
             }
           }}
           className={cn(
-            "group inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer",
+            "group/hint inline-flex h-11 w-11 items-center justify-center rounded-full cursor-pointer",
             "shrink-0 align-middle",
             targetPull,
             className
@@ -67,7 +67,7 @@ export const InfoHint = ({ title, body, className, size = "sm", cta }: InfoHintP
             className={cn(
               "inline-flex items-center justify-center rounded-full",
               "text-muted-foreground/70 transition-colors",
-              "group-hover:text-primary group-hover:bg-primary/10",
+              "group-hover/hint:text-primary group-hover/hint:bg-primary/10",
               wrapSize,
             )}
           >
