@@ -39,7 +39,7 @@ replay, sharded e2e). Three gaps:
 
 ## Steps
 
-### [ ] 1. Name the rules  `model: claude (Sonnet)`
+### [x] 1. Name the rules  `model: claude (Sonnet)`
 
 - Touch: `must-not-break.json` (rules, `hash` left `""`), `AGENTS.md` (new section
   `## Must not break`, after `## Checks`: what the ledger is, the two commands from steps 2
@@ -59,7 +59,7 @@ replay, sharded e2e). Three gaps:
   0, and every path in `covers` and `tests` exists (`node -e` one-liner, printed).
 - Done when: 4 to 6 rules, every path exists.
 
-### [ ] 2. Stale check  `model: antigravity`
+### [x] 2. Stale check  `model: antigravity`
 
 - Touch: `scripts/must-not-break.mjs`, `src/test/mustNotBreak.test.ts`, `package.json`
   (script `"check:mnb": "node scripts/must-not-break.mjs --check"`), `.github/workflows/ci.yml`
