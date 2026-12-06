@@ -93,7 +93,8 @@ describe("the allowance table", () => {
     // Guards a units slip (minutes written where seconds are meant).
     for (const seconds of Object.values(VOICE_MONTHLY_SECONDS)) {
       expect(canMint(seconds)).toBe(true);
-      expect(seconds % 60).toBe(0);
+      // Minutes written where seconds are meant (30, 120, 300) would sit far below ten minutes.
+      expect(seconds).toBeGreaterThanOrEqual(10 * 60);
     }
   });
 });

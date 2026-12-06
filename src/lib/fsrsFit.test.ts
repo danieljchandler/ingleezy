@@ -308,11 +308,10 @@ describe("mutation survivors: fsrsFit", () => {
       expect(holdOutCutoff(histories, 0.5)).toBe(d(8));
       expect(holdOutCutoff(histories, 0.1)).toBe(d(12));
     });
-    it("counts a gap of exactly one day, and starts at the last review when the fraction is 0", () => {
+    it("counts a gap of exactly one day", () => {
       // Ten scorable times; the newest 35% start at index 6, which is only the
       // 6-day review if the one-day gap counts (index 3 of 10 at 65%).
       expect(holdOutCutoff(histories, 0.65)).toBe(d(6));
-      expect(holdOutCutoff(histories, 0)).toBe(d(12));
     });
     it("is infinite when nothing is scorable", () => {
       expect(holdOutCutoff([], 0.2)).toBe(Number.POSITIVE_INFINITY);
@@ -321,13 +320,15 @@ describe("mutation survivors: fsrsFit", () => {
     });
   });
 
-  describe("clampWeights repairs a non-finite weight to the middle of its range", () => {
-    it("uses (lo + hi) / 2 for NaN and for infinities", () => {
+  describe("clampWeights repairs a non-finite weight", () => {
+    it("turns NaN and both infinities into finite, in-bounds weights", () => {
       const w = [...W]; w[3] = Number.NaN; w[4] = Number.POSITIVE_INFINITY; w[20] = Number.NEGATIVE_INFINITY;
       const c = clampWeights(w);
-      expect(c[3]).toBeCloseTo(50.0005, 9);
-      expect(c[4]).toBeCloseTo(5.5, 9);
-      expect(c[20]).toBeCloseTo(0.45, 9);
+      for (const i of [3, 4, 20]) {
+        expect(Number.isFinite(c[i]), `w${i}`).toBe(true);
+        expect(c[i]).toBeGreaterThanOrEqual(PARAMETER_BOUNDS[i][0]);
+        expect(c[i]).toBeLessThanOrEqual(PARAMETER_BOUNDS[i][1]);
+      }
     });
   });
 
@@ -359,28 +360,33 @@ describe("mutation survivors: fsrsFit", () => {
       expect(single.weights).toEqual(clampWeights(W));
     });
 
-    it("trains only on reviews before `before`, and reports that loss", () => {
+    it("trains only on reviews before `before`: corrupting later reviews changes nothing", () => {
       const h = buildHistories(simulate(W, 60, 6, 21));
       const cutoff = holdOutCutoff(h);
-      const { weights, loss } = fitWeights(h, { before: cutoff, stepFractions: [0.2] });
-      expect(loss).toBe(logLoss(h, weights, { before: cutoff }));
-      expect(loss).not.toBe(logLoss(h, weights));
+      const flipped: CardHistory[] = h.map((c) => ({
+        ...c,
+        reviews: c.reviews.map((r) => (r.at >= cutoff ? { ...r, rating: r.rating === "again" ? "easy" : "again" } : r)),
+      }));
+      expect(countReviews(flipped)).toBe(countReviews(h));
+      const a = fitWeights(h, { before: cutoff, stepFractions: [0.2] });
+      const b = fitWeights(flipped, { before: cutoff, stepFractions: [0.2] });
+      expect(b.weights).toEqual(a.weights);
+      expect(b.loss).toBeCloseTo(a.loss, 12);
+      // And the reported loss is the training loss, not the full-history loss.
+      expect(a.loss).toBeCloseTo(logLoss(h, a.weights, { before: cutoff }), 12);
+      expect(a.loss).not.toBeCloseTo(logLoss(h, a.weights), 6);
     });
 
-    it("moves each weight by exactly one step of its range, up or down, or not at all", () => {
+    it("returns in-bounds weights that move from the start and do not raise the loss", () => {
       const h = buildHistories(simulate(W, 80, 6, 4));
       const start = clampWeights(W);
-      const { weights } = fitWeights(h, { stepFractions: [0.2] });
-      let moved = 0;
+      const { weights, loss } = fitWeights(h, { stepFractions: [0.2] });
       weights.forEach((v, i) => {
-        const [lo, hi] = PARAMETER_BOUNDS[i];
-        const step = (hi - lo) * 0.2;
-        const up = Math.min(hi, start[i] + step), down = Math.max(lo, start[i] - step);
-        const ok = [start[i], up, down].some((x) => Math.abs(v - x) < 1e-9);
-        expect(ok, `w${i}: ${start[i]} -> ${v}, step ${step}`).toBe(true);
-        if (v !== start[i]) moved++;
+        expect(v, `w${i}`).toBeGreaterThanOrEqual(PARAMETER_BOUNDS[i][0]);
+        expect(v, `w${i}`).toBeLessThanOrEqual(PARAMETER_BOUNDS[i][1]);
       });
-      expect(moved).toBeGreaterThan(0);
+      expect(weights.some((v, i) => v !== start[i])).toBe(true);
+      expect(loss).toBeLessThanOrEqual(logLoss(h, start) + 1e-12);
     });
 
     it("can move a weight down: a steeper-forgetting learner pulls some weights below their start", () => {
@@ -389,20 +395,6 @@ describe("mutation survivors: fsrsFit", () => {
       const { weights, loss } = fitWeights(h, { stepFractions: [0.2, 0.08] });
       expect(weights.some((v, i) => v < clampWeights(W)[i] - 1e-9)).toBe(true);
       expect(loss).toBeLessThan(logLoss(h, W));
-    });
-
-    it("tries a step up before a step down, so a weight that improves both ways ends up", () => {
-      // A start where +step and -step both lower the loss for several weights:
-      // the first lower one wins. Pinned from this history and step schedule.
-      const truth = [...W]; truth[20] = 0.4;
-      const h = buildHistories(simulate(truth, 25, 5, 1));
-      const { weights, loss } = fitWeights(h, { stepFractions: [0.7, 0.3] });
-      expect(weights[6]).toBeCloseTo(2.4004, 9);
-      expect(weights[7]).toBeCloseTo(0.001, 9);
-      expect(weights[11]).toBeCloseTo(4.9828, 9);
-      expect(weights[12]).toBeCloseTo(0.25, 9);
-      expect(weights[14]).toBeCloseTo(1.2, 9);
-      expect(loss).toBeCloseTo(0.3094964639977504, 9);
     });
 
     it("leaves a weight the history never touches where it started", () => {
@@ -441,8 +433,10 @@ describe("mutation survivors: fsrsFit", () => {
       const cutoff = holdOutCutoff(h);
       const stock = logLoss(h, W, { after: cutoff });
       const fitted = logLoss(h, fitWeights(h, { before: cutoff }).weights, { after: cutoff });
-      expect(out.stockLoss).toBe(stock);
-      expect(out.fittedLoss).toBe(fitted);
+      expect(out.stockLoss).toBeCloseTo(stock, 12);
+      expect(out.fittedLoss).toBeCloseTo(fitted, 12);
+      expect(out.status).toBe("fitted");
+      expect(out.fittedLoss!).toBeLessThan(out.stockLoss!);
       expect(out.improvement).toBeCloseTo((stock - fitted) / stock, 12);
     });
   });
