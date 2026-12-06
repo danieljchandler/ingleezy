@@ -3,7 +3,7 @@
   "rules": [
     {
       "id": "fsrs-next-due",
-      "rule": "calculateNextReview never schedules a card less than one day out after a Good or Easy, always puts Easy later than Good, and an 'again' never raises stability.",
+      "rule": "With FSRS6_DEFAULT_WEIGHTS, calculateNextReview schedules a card at least one day out after a Good or Easy, gives Easy a later interval than Good, and never returns a stability above the card's current stability (at least 0.1) after an 'again'.",
       "covers": [
         "src/lib/spacedRepetition.ts"
       ],
@@ -16,16 +16,17 @@
     },
     {
       "id": "fsrs-fit-adopt",
-      "rule": "fitFromLog returns status 'fitted' with weights only when the history holds at least MIN_REVIEWS_TO_FIT rated reviews and the fitted loss beats the stock loss on the held-out newest 20% by at least MIN_IMPROVEMENT; otherwise it returns no weights.",
+      "rule": "fitFromLog returns status 'fitted' with weights only when the log holds at least minReviews (default MIN_REVIEWS_TO_FIT) rated reviews and (stockLoss - fittedLoss) / stockLoss on the held-out newest 20% of scorable reviews is at least MIN_IMPROVEMENT; every other outcome ('too-few', 'kept-defaults') returns no weights.",
       "covers": [
-        "src/lib/fsrsFit.ts"
+        "src/lib/fsrsFit.ts",
+        "src/lib/spacedRepetition.ts"
       ],
       "tests": [
         "src/lib/fsrsFit.test.ts"
       ],
-      "hash": "ccbe9f0e7d292dc6b28ab02656cf8922a67957ea2035478b01aa877d56647a8d",
+      "hash": "78d5f770a2e095ff3bbb68fad961b9bc10a9b186b1e8454005557f7169b38a07",
       "synced": "2026-12-06",
-      "note": "initial fill: rules written 2026-12-06 from a read of each covered file and its tests"
+      "note": "covers widened after cross-family review 2026-12-06"
     },
     {
       "id": "quiz-choice-never-easy",
@@ -44,18 +45,19 @@
       "id": "streak-ends-on-missed-day",
       "rule": "effectiveStreak returns the stored current_streak only when last_review_date is today or the day before today (or later), and 0 for any earlier date, a missing date, or a count of zero or less.",
       "covers": [
-        "src/lib/streak.ts"
+        "src/lib/streak.ts",
+        "src/lib/localDate.ts"
       ],
       "tests": [
         "src/test/streak.test.ts"
       ],
-      "hash": "823bd0a3db973e8bdf172d1db842d60498e8cdcc8bf516649b598db4daf3d3bc",
+      "hash": "e8a86179a9fb6f4cdfac65e341c29157c9ccf0c009463536c1cebc4255bc3243",
       "synced": "2026-12-06",
-      "note": "initial fill: rules written 2026-12-06 from a read of each covered file and its tests"
+      "note": "covers widened after cross-family review 2026-12-06"
     },
     {
       "id": "voice-budget-settle",
-      "rule": "settledSeconds never charges more than heldSeconds and never less than min(heldSeconds, elapsed since mint minus SETTLE_GRACE_SECONDS), and clampReportedSeconds caps any client report at MAX_REPORT_SECONDS and turns non-numbers and values at or below zero into 0.",
+      "rule": "For a finite heldSeconds, settledSeconds never returns more than max(0, floor(heldSeconds)) and never less than min(that, floor(elapsed since mint) - SETTLE_GRACE_SECONDS), and clampReportedSeconds returns a whole number from 0 to MAX_REPORT_SECONDS, coercing numeric strings and returning 0 for NaN, Infinity and values at or below zero.",
       "covers": [
         "supabase/functions/_shared/voiceBudgetCore.ts"
       ],
@@ -68,7 +70,7 @@
     },
     {
       "id": "paid-cap-gate",
-      "rule": "enforceDailyCap lets a caller past the free daily limit only if they are an admin, hold the complimentary role, or have a subscribers row with subscribed true and no subscription_end in the past, and a subscribers lookup that throws counts as free.",
+      "rule": "enforceDailyCap lets a signed-in caller past the free daily limit only if they are an admin, hold the complimentary role, or have a subscribers row with subscribed true and no subscription_end in the past, or the increment_usage_counter call errors (fail-open by design); a subscribers lookup that throws counts as free, and an anonymous caller gets 401.",
       "covers": [
         "supabase/functions/_shared/usageCap.ts"
       ],
