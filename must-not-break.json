@@ -1,0 +1,85 @@
+{
+  "version": 1,
+  "rules": [
+    {
+      "id": "fsrs-next-due",
+      "rule": "With FSRS6_DEFAULT_WEIGHTS, calculateNextReview schedules a card at least one day out after a Good or Easy, gives Easy a later interval than Good, and never returns a stability above the card's current stability (at least 0.1) after an 'again'.",
+      "covers": [
+        "src/lib/spacedRepetition.ts"
+      ],
+      "tests": [
+        "src/test/spacedRepetition.test.ts"
+      ],
+      "hash": "7e7eba2bb2a61b322c5f2532f69acd799f84c2944cbe236848a3fb1d705deb19",
+      "synced": "2026-12-06",
+      "note": "initial fill: rules written 2026-12-06 from a read of each covered file and its tests"
+    },
+    {
+      "id": "fsrs-fit-adopt",
+      "rule": "fitFromLog returns status 'fitted' with weights only when the log holds at least minReviews (default MIN_REVIEWS_TO_FIT) rated reviews and (stockLoss - fittedLoss) / stockLoss on the held-out newest 20% of scorable reviews is at least MIN_IMPROVEMENT; every other outcome ('too-few', 'kept-defaults') returns no weights.",
+      "covers": [
+        "src/lib/fsrsFit.ts",
+        "src/lib/spacedRepetition.ts"
+      ],
+      "tests": [
+        "src/lib/fsrsFit.test.ts"
+      ],
+      "hash": "78d5f770a2e095ff3bbb68fad961b9bc10a9b186b1e8454005557f7169b38a07",
+      "synced": "2026-12-06",
+      "note": "covers widened after cross-family review 2026-12-06"
+    },
+    {
+      "id": "quiz-choice-never-easy",
+      "rule": "gradeQuizAnswer never returns 'easy' for a choice outcome (a correct pick is at most 'good', 'hard' if a hint was used, a wrong pick is 'again'), and 'easy' needs a speech score of at least SPEECH_THRESHOLDS.easy with no hint.",
+      "covers": [
+        "src/lib/quizGrading.ts"
+      ],
+      "tests": [
+        "src/lib/quizGrading.test.ts"
+      ],
+      "hash": "94ad841ddd974675a7680cc599f41d2102d17426dd5e055543a1f57598d7f808",
+      "synced": "2026-12-06",
+      "note": "initial fill: rules written 2026-12-06 from a read of each covered file and its tests"
+    },
+    {
+      "id": "streak-ends-on-missed-day",
+      "rule": "effectiveStreak returns the stored current_streak only when last_review_date is today or the day before today (or later), and 0 for any earlier date, a missing date, or a count of zero or less.",
+      "covers": [
+        "src/lib/streak.ts",
+        "src/lib/localDate.ts"
+      ],
+      "tests": [
+        "src/test/streak.test.ts"
+      ],
+      "hash": "e8a86179a9fb6f4cdfac65e341c29157c9ccf0c009463536c1cebc4255bc3243",
+      "synced": "2026-12-06",
+      "note": "covers widened after cross-family review 2026-12-06"
+    },
+    {
+      "id": "voice-budget-settle",
+      "rule": "For a finite heldSeconds, settledSeconds never returns more than max(0, floor(heldSeconds)) and never less than min(that, floor(elapsed since mint) - SETTLE_GRACE_SECONDS), and clampReportedSeconds returns a whole number from 0 to MAX_REPORT_SECONDS, coercing numeric strings and returning 0 for NaN, Infinity and values at or below zero.",
+      "covers": [
+        "supabase/functions/_shared/voiceBudgetCore.ts"
+      ],
+      "tests": [
+        "src/test/voiceBudgetCore.test.ts"
+      ],
+      "hash": "63a2a6b04fda883c700ddfc83d51d4f21bd6f10c231f9664a756c5f62fc419d8",
+      "synced": "2026-12-06",
+      "note": "initial fill: rules written 2026-12-06 from a read of each covered file and its tests"
+    },
+    {
+      "id": "paid-cap-gate",
+      "rule": "enforceDailyCap lets a signed-in caller past the free daily limit only if they are an admin, hold the complimentary role, or have a subscribers row with subscribed true and no subscription_end in the past, or the increment_usage_counter call errors (fail-open by design); a subscribers lookup that throws counts as free, and an anonymous caller gets 401.",
+      "covers": [
+        "supabase/functions/_shared/usageCap.ts"
+      ],
+      "tests": [
+        "supabase/functions/_test/usageCap_test.ts"
+      ],
+      "hash": "e77ad9cb9c59836c3d72c1f8fd8f84590ea6485a19c1ab970022fbdfac837241",
+      "synced": "2026-12-06",
+      "note": "initial fill: rules written 2026-12-06 from a read of each covered file and its tests"
+    }
+  ]
+}

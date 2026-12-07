@@ -16,6 +16,21 @@ What CI runs (`.github/workflows/ci.yml`), in order: `npm run typecheck`,
 `npm run lint:ratchet`, `npm run test:coverage`, `npm run build`, and `npm run test:edge`
 for the edge functions. `npm run check:edge` needs `deno`.
 
+## Must not break
+
+`must-not-break.json` at the repo root is a ledger of the few rules where a wrong line
+harms a learner or costs money: one falsifiable sentence each, the files that hold the
+logic (`covers`), the tests that check it (`tests`), and a hash of the covered files as
+last read. When a covered file changes, the hash goes stale and CI fails.
+
+- `npm run check:mnb` fails on any stale rule (arrives in plan step 2).
+- `npm run sync:mnb -- <id> --note "what you read"` records a re-read (step 2).
+- `npm run test:mutate` runs mutation testing over the covered files (step 3).
+
+A PR that changes a covered file re-reads the rule and its tests, fixes either if they no
+longer agree, then syncs. Syncing is a claim that you read them, not a way to turn CI green.
+Plan: `plans/2026-12-06-must-not-break.md`.
+
 ## Interface language
 
 The chrome is written in Arabic in the components. English and hybrid modes

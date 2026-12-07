@@ -48,6 +48,9 @@ jobs:
       - name: Typecheck
         run: npm run typecheck
 
+      - name: Must not break
+        run: npm run check:mnb
+
       # Ratchet, not a clean-lint gate: the repo carries ~596 pre-existing
       # errors, so requiring zero would make every build red and train people
       # to ignore CI. This fails only when the count goes up.

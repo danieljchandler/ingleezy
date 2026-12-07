@@ -11,6 +11,8 @@
     "lint:ratchet": "node scripts/lint-ratchet.mjs",
     "typecheck": "tsc --noEmit -p tsconfig.app.json && tsc --noEmit -p tsconfig.e2e.json && tsc --noEmit -p tsconfig.node.json",
     "check:edge": "deno check supabase/functions/*/index.ts supabase/functions/_shared/*.ts",
+    "check:mnb": "node scripts/must-not-break.mjs --check",
+    "sync:mnb": "node scripts/must-not-break.mjs --sync",
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
