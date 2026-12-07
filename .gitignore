@@ -54,3 +54,7 @@ training-exports/
 
 # Scratch commit-message file used by the agent workflow; never part of the tree.
 .git-commit-msg.txt
+
+# Stryker mutation testing
+reports/mutation/
+.stryker-tmp/

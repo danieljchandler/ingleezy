@@ -81,7 +81,7 @@ replay, sharded e2e). Three gaps:
   `must-not-break: N rules hold`.
 - Done when: both print as above and `npm run typecheck` and `npm run lint:ratchet` pass.
 
-### [ ] 3. Mutation proof  `model: antigravity (config) then claude (Sonnet) for the run`
+### [x] 3. Mutation proof  `model: antigravity (config) then claude (Sonnet) for the run`
 
 Builds on steps 1 and 2 (stacked branch).
 
@@ -96,7 +96,7 @@ Builds on steps 1 and 2 (stacked branch).
 - Check: `npm run test:mutate` completes locally and prints a score per file.
 - Done when: the score table is pasted into the PR body.
 
-### [ ] 4. Read the survivors  `model: claude (Sonnet)`
+### [x] 4. Read the survivors  `model: claude (Sonnet)`
 
 - Touch: test files listed in the ledger, new test files beside them, `stryker.config.mjs`
   (`thresholds.break`), `must-not-break.json` (`tests` lists).

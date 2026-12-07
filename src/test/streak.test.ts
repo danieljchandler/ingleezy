@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { effectiveStreak, lastSevenDays } from "@/lib/streak";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { STREAK_COLUMNS, effectiveStreak, lastSevenDays } from "@/lib/streak";
 
 /**
  * The number on every screen, derived rather than trusted.
@@ -64,6 +64,57 @@ describe("what a streak is worth right now", () => {
   it("does not report a negative or absent count", () => {
     expect(effectiveStreak({ current_streak: 0, last_review_date: TODAY }, TODAY)).toBe(0);
     expect(effectiveStreak({ last_review_date: TODAY }, TODAY)).toBe(0);
+    expect(effectiveStreak({ current_streak: -3, last_review_date: TODAY }, TODAY)).toBe(0);
+    expect(effectiveStreak({ current_streak: null, last_review_date: TODAY }, TODAY)).toBe(0);
+  });
+
+  it("holds across a daylight-saving change, where a 24h subtraction would slip a day", () => {
+    // US spring-forward is Sunday 2026-03-08 and EU spring-forward Sunday
+    // 2026-03-29; each pair is the day AFTER that 23-hour day, where "midnight
+    // minus 24h" lands on the wrong date. Fall-back pairs follow.
+    // Only a runner whose zone observes DST (US or EU) can fail this; elsewhere
+    // it still checks plain calendar arithmetic. It cannot pin a zone at runtime.
+    for (const [yesterday, today, dayBefore] of [
+      ["2026-03-08", "2026-03-09", "2026-03-07"],
+      ["2026-03-29", "2026-03-30", "2026-03-28"],
+      ["2026-10-25", "2026-10-26", "2026-10-24"],
+      ["2026-11-01", "2026-11-02", "2026-10-31"],
+    ]) {
+      expect(effectiveStreak({ current_streak: 4, last_review_date: yesterday }, today)).toBe(4);
+      expect(effectiveStreak({ current_streak: 4, last_review_date: dayBefore }, today)).toBe(0);
+    }
+  });
+
+  it("knows 29 February in a leap year", () => {
+    expect(effectiveStreak({ current_streak: 2, last_review_date: "2028-02-29" }, "2028-03-01")).toBe(2);
+    expect(effectiveStreak({ current_streak: 2, last_review_date: "2028-02-28" }, "2028-03-01")).toBe(0);
+  });
+});
+
+describe("the default 'today' is the device's local day", () => {
+  afterEach(() => vi.useRealTimers());
+
+  it.each([
+    ["00:30", 0, 30],
+    ["23:30", 23, 30],
+  ])("uses local time, so %s local is still that local date", (_label, hour, minute) => {
+    // Built with the local constructor: whatever the zone of the machine, this is
+    // that wall-clock time on the 19th. A UTC-based "today" reports the 18th at
+    // 00:30 in any zone east of UTC and the 20th at 23:30 in any zone west of it,
+    // so across the two times every non-UTC runner catches a UTC slip.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(2026, 8, 19, hour, minute));
+    expect(effectiveStreak({ current_streak: 6, last_review_date: "2026-09-18" })).toBe(6);
+    expect(effectiveStreak({ current_streak: 6, last_review_date: "2026-09-17" })).toBe(0);
+    expect(lastSevenDays(null).at(-1)).toMatchObject({ date: "2026-09-19", isToday: true });
+  });
+});
+
+describe("the columns the streak is derived from", () => {
+  it("include the ones effectiveStreak and lastSevenDays read", () => {
+    const columns = STREAK_COLUMNS.split(",").map((c) => c.trim());
+    expect(columns).toContain("current_streak");
+    expect(columns).toContain("last_review_date");
   });
 });
 

@@ -602,3 +602,282 @@ describe("calibration applied to scheduling", () => {
     );
   });
 });
+
+// ── Mutation survivors (must-not-break step 4) ───────────────────────────────
+// Each block names the survivor group it kills. The FSRS-6 formulas are
+// restated below, not read off the code under test, so a flipped operator in
+// the code cannot also flip the oracle. NOTE: `reference()` mirrors THIS app's
+// implementation, including the same-day short-term floor at `r >= 2` (the
+// published FSRS-6 text uses `r >= 3`; which is intended is an open question)
+// and the app's own `d <= 0 -> 5` and [0.1, 36500] bounds. It is a
+// line-for-line check against operator flips, not an independent spec.
+describe("mutation survivors: spacedRepetition", () => {
+  const W = FSRS6_DEFAULT_WEIGHTS;
+  const RATING_NUM: Record<Rating, number> = { again: 1, hard: 2, good: 3, easy: 4 };
+  const clampD = (d: number) => Math.min(10, Math.max(1, d));
+  const clampS = (s: number) => Math.min(36500, Math.max(0.1, s));
+
+  /** FSRS-6 memory step under weights `w`, from the equations. */
+  function reference(
+    state: { stability: number; difficulty: number } | null,
+    rating: Rating,
+    elapsedIn: number,
+    w: readonly number[] = W,
+  ) {
+    const decay = -w[20];
+    const factor = Math.exp(Math.log(0.9) / decay) - 1;
+    const R = (t: number, s: number) => Math.pow(1 + (factor * t) / s, decay);
+    const D0 = (r: number) => clampD(w[4] - Math.exp(w[5] * (r - 1)) + 1);
+    const r = RATING_NUM[rating];
+    if (!state || !(state.stability > 0)) return { stability: clampS(w[r - 1]), difficulty: D0(r) };
+    const s = clampS(state.stability);
+    const d = state.difficulty > 0 ? state.difficulty : 5;
+    const t = Math.max(elapsedIn, 0);
+    const damped = d + -w[6] * (r - 3) * ((10 - d) / 9);
+    const difficulty = clampD(w[7] * D0(4) + (1 - w[7]) * damped);
+    let stability: number;
+    if (t < 1) {
+      const sinc = Math.exp(w[17] * (r - 3 + w[18])) * Math.pow(s, -w[19]);
+      stability = clampS(s * (r >= 2 ? Math.max(sinc, 1) : sinc));
+    } else if (r === 1) {
+      const forget = w[11] * Math.pow(d, -w[12]) * (Math.pow(s + 1, w[13]) - 1) * Math.exp(w[14] * (1 - R(t, s)));
+      stability = clampS(Math.min(forget, s / Math.exp(w[17] * w[18])));
+    } else {
+      const grow = Math.exp(w[8]) * (11 - d) * Math.pow(s, -w[9]) * (Math.exp(w[10] * (1 - R(t, s))) - 1);
+      stability = clampS(s * (grow * (r === 2 ? w[15] : 1) * (r === 4 ? w[16] : 1) + 1));
+    }
+    return { stability, difficulty };
+  }
+  const near = (a: number, b: number) => Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(b));
+
+  describe("nextMemoryState against the equations (difficulty, recall, forget, short-term, cap)", () => {
+    it("matches the reference on a grid of states, ratings and gaps", () => {
+      const ratings: Rating[] = ["again", "hard", "good", "easy"];
+      for (const s of [0.05, 0.3, 2, 15, 90, 400]) {
+        for (const d of [0, 2, 5, 8.5, 10]) {
+          for (const elapsed of [0, 0.5, 0.999, 1, 2.5, 20, 200, 1000]) {
+            for (const rating of ratings) {
+              const got = nextMemoryState(W, { stability: s, difficulty: d }, rating, elapsed);
+              const want = reference({ stability: s, difficulty: d }, rating, elapsed);
+              const label = `s=${s} d=${d} t=${elapsed} ${rating}`;
+              expect(near(got.stability, want.stability), `stability ${label}: ${got.stability} vs ${want.stability}`).toBe(true);
+              expect(near(got.difficulty, want.difficulty), `difficulty ${label}: ${got.difficulty} vs ${want.difficulty}`).toBe(true);
+            }
+          }
+        }
+      }
+    });
+
+    it("uses the weights it is given, not the stock ones (a heavy mean-reversion weight and a high D0(4))", () => {
+      const own = W.map((v, i) => (i === 4 ? 10 : i === 5 ? 0.1 : i === 7 ? 0.5 : v * 1.1));
+      for (const rating of ["again", "hard", "good", "easy"] as Rating[]) {
+        for (const elapsed of [0.5, 1, 30, 1000]) {
+          for (const st of [{ stability: 3, difficulty: 6 }, { stability: 0.3, difficulty: 3 }]) {
+            const got = nextMemoryState(own, st, rating, elapsed);
+            const want = reference(st, rating, elapsed, own);
+            expect(near(got.stability, want.stability), `stability ${rating} ${elapsed}`).toBe(true);
+            expect(near(got.difficulty, want.difficulty), `difficulty ${rating} ${elapsed}`).toBe(true);
+          }
+        }
+      }
+      // D0(4) = 10 - e^0.3 + 1 = 9.65: the mean-reversion pull is w7 × that, not w7 / it.
+      const d = nextMemoryState(own, { stability: 3, difficulty: 6 }, "good", 10).difficulty;
+      expect(d).toBeCloseTo(0.5 * (10 - Math.exp(0.3) + 1) + 0.5 * 6, 9);
+    });
+
+    it("initialises a first exposure from the weights, for every rating", () => {
+      for (const rating of ["again", "hard", "good", "easy"] as Rating[]) {
+        const got = nextMemoryState(W, null, rating, 0);
+        const want = reference(null, rating, 0);
+        expect(got.stability).toBeCloseTo(want.stability, 9);
+        expect(got.difficulty).toBeCloseTo(want.difficulty, 9);
+      }
+      // Anchors that do not depend on the restated formulas: D0(1) = w4, and
+      // Easy's D0 falls off the bottom of the scale.
+      expect(nextMemoryState(W, null, "again", 0).difficulty).toBeCloseTo(W[4], 9);
+      expect(nextMemoryState(W, null, "easy", 0).difficulty).toBe(1);
+    });
+
+    it("treats a state with no stability as a first exposure, not as a card at the floor", () => {
+      const fresh = nextMemoryState(W, null, "good", 3);
+      expect(nextMemoryState(W, { stability: 0, difficulty: 5 }, "good", 3)).toEqual(fresh);
+      expect(nextMemoryState(W, { stability: -2, difficulty: 5 }, "good", 3)).toEqual(fresh);
+    });
+
+    it("replaces a missing difficulty with 5 and uses a real one as given", () => {
+      const at5 = nextMemoryState(W, { stability: 10, difficulty: 5 }, "good", 10);
+      expect(nextMemoryState(W, { stability: 10, difficulty: 0 }, "good", 10)).toEqual(at5);
+      expect(nextMemoryState(W, { stability: 10, difficulty: -3 }, "good", 10)).toEqual(at5);
+      const at8 = nextMemoryState(W, { stability: 10, difficulty: 8 }, "good", 10);
+      expect(at8.stability).toBeLessThan(at5.stability);
+      expect(at8.difficulty).toBeGreaterThan(at5.difficulty);
+    });
+
+    it("takes the same-day path under one day and the forgetting-curve path from exactly one day", () => {
+      const s = { stability: 15, difficulty: 5 };
+      const under = nextMemoryState(W, s, "easy", 0.999).stability;
+      const at = nextMemoryState(W, s, "easy", 1).stability;
+      expect(near(under, reference(s, "easy", 0.999).stability)).toBe(true);
+      expect(near(at, reference(s, "easy", 1).stability)).toBe(true);
+      expect(under).not.toBeCloseTo(at, 3);
+    });
+
+    it("caps an Again at S / e^(w17*w18) when the raw forget value is larger", () => {
+      // A long-overdue lapse of a fragile card: the raw formula would raise it.
+      const got = nextMemoryState(W, { stability: 0.3, difficulty: 5 }, "again", 1000).stability;
+      expect(got).toBeCloseTo(0.3 / Math.exp(W[17] * W[18]), 9);
+    });
+  });
+
+  describe("resolveWeights", () => {
+    it("ignores a vector that is too long, even when every entry is usable", () => {
+      expect(resolveWeights([...W, 0.5])).toBe(W);
+      expect(resolveWeights([...W, ...W])).toBe(W);
+    });
+  });
+
+  describe("calibrationMultiplier on numbers it cannot use", () => {
+    it("returns 1 for an infinite observed retention, not a clamped correction", () => {
+      expect(calibrationMultiplier(Infinity, 0.9, 1000)).toBe(1);
+      expect(calibrationMultiplier(-Infinity, 0.9, 1000)).toBe(1);
+    });
+
+    it("returns 1 when the ratio underflows to zero, overflows to infinity or is NaN", () => {
+      // A very small w20 makes 1/decay huge: the powers leave the float range.
+      const flat = [...W]; flat[20] = 0.0004;
+      expect(resolveWeights(flat)).toBe(flat);
+      expect(calibrationMultiplier(0.5, 0.9, 1000, flat)).toBe(1);   // finite / Infinity = 0
+      expect(calibrationMultiplier(0.98, 0.7, 1000, flat)).toBe(1);  // Infinity / finite
+      expect(calibrationMultiplier(0.5, 0.7, 1000, flat)).toBe(1);   // Infinity / Infinity = NaN
+    });
+  });
+
+  describe("fuzzInterval", () => {
+    it("is exact for an empty seed, no seed and anything under three days", () => {
+      expect(fuzzInterval(30, "")).toBe(30);
+      expect(fuzzInterval(30, undefined)).toBe(30);
+      expect(fuzzInterval(1, "card")).toBe(1);
+      expect(fuzzInterval(2, "card")).toBe(2);
+    });
+
+    it("moves some seeds down and some up, within ±5%", () => {
+      const out = ["a", "b", "c", "d", "e", "f", "g", "h"].map((s) => fuzzInterval(100, s));
+      expect(out.some((v) => v < 100)).toBe(true);
+      expect(out.some((v) => v > 100)).toBe(true);
+      out.forEach((v) => { expect(v).toBeGreaterThanOrEqual(95); expect(v).toBeLessThanOrEqual(105); });
+    });
+  });
+
+  describe("calibration clamp on the caller's multiplier", () => {
+    it("ignores infinite and non-numeric multipliers rather than clamping them", () => {
+      const base = calculateNextReview("good", 40, 5, 40, 6, 40).intervalDays;
+      for (const bad of [Infinity, -Infinity, NaN, undefined]) {
+        expect(calculateNextReview("good", 40, 5, 40, 6, 40, { stabilityMultiplier: bad }).intervalDays).toBe(base);
+      }
+      // …but a usable one still scales it, and is bounded at 0.7 and 1.5.
+      expect(calculateNextReview("good", 40, 5, 40, 6, 40, { stabilityMultiplier: 1.5 }).intervalDays)
+        .toBeGreaterThan(base);
+      expect(calculateNextReview("good", 40, 5, 40, 6, 40, { stabilityMultiplier: 100 }).intervalDays)
+        .toBe(calculateNextReview("good", 40, 5, 40, 6, 40, { stabilityMultiplier: 1.5 }).intervalDays);
+    });
+  });
+
+  describe("first exposure in calculateNextReview", () => {
+    it("gives Again a one-minute step and Hard a five-minute step, exactly", () => {
+      expect(calculateNextReview("again", 0, 5, 0, 0).intervalDays).toBe(1 / 1440);
+      expect(calculateNextReview("hard", 0, 5, 0, 0).intervalDays).toBe(5 / 1440);
+      expect(calculateNextReview("again", 0, 5, 0, 0).repetitions).toBe(0);
+      expect(calculateNextReview("hard", 0, 5, 0, 0).repetitions).toBe(0);
+    });
+
+    it("graduates Good and Easy to round(S0 × factor) days, at least 1 and 4", () => {
+      expect(calculateNextReview("good", 0, 5, 0, 0)).toMatchObject({ stability: 2.3065, intervalDays: 2, repetitions: 1 });
+      expect(calculateNextReview("easy", 0, 5, 0, 0)).toMatchObject({ stability: 8.2956, intervalDays: 8, repetitions: 1 });
+      // A long-interval target scales up (round(2.3065 × 13.93) = 32), so
+      // multiplying — not dividing, not taking the smaller of the floor and it.
+      const long = { desiredRetention: 0.7, stabilityMultiplier: 1.5 };
+      expect(calculateNextReview("good", 0, 5, 0, 0, undefined, long).intervalDays).toBe(32);
+      expect(calculateNextReview("easy", 0, 5, 0, 0, undefined, long).intervalDays).toBe(116);
+      // A short one rounds below the floors, and each rating gets its own.
+      const short = { desiredRetention: 0.97, stabilityMultiplier: 0.7 };
+      expect(calculateNextReview("good", 0, 5, 0, 0, undefined, short).intervalDays).toBe(1);
+      expect(calculateNextReview("easy", 0, 5, 0, 0, undefined, short).intervalDays).toBe(4);
+    });
+
+    it("does not treat stability 0 as a memory state, whatever else the row says", () => {
+      const fresh = calculateNextReview("good", 0, 5, 0, 0);
+      // Repetitions and a real elapsed time, but no stability: still a first exposure.
+      expect(calculateNextReview("good", 0, 5, 0, 3, 4)).toMatchObject({
+        stability: fresh.stability, difficulty: fresh.difficulty, intervalDays: fresh.intervalDays, repetitions: 1,
+      });
+      // The SM-2 default row: stability 2.5, never reviewed, no elapsed time.
+      expect(calculateNextReview("good", 2.5, 5, 0, 0)).toMatchObject({ stability: fresh.stability, intervalDays: 2 });
+    });
+  });
+
+  describe("difficulty handed to calculateNextReview", () => {
+    it("uses the stored difficulty, not 5, and is the same as nextMemoryState on it", () => {
+      const r = calculateNextReview("good", 10, 8, 10, 4, 10);
+      const m = nextMemoryState(W, { stability: 10, difficulty: 8 }, "good", 10);
+      expect(r.stability).toBeCloseTo(m.stability, 4);
+      expect(r.difficulty).toBeCloseTo(m.difficulty, 4);
+      const at5 = calculateNextReview("good", 10, 5, 10, 4, 10);
+      expect(r.stability).not.toBeCloseTo(at5.stability, 2);
+    });
+  });
+
+  describe("the answers in order, pinned", () => {
+    it("keeps Hard < Good < Easy for every fuzz seed, even when fuzz alone would invert Hard and Good", () => {
+      let inverted = 0;
+      for (let n = 0; n < 400; n++) {
+        const seed = `s${n}`;
+        const day = (rating: Rating) => calculateNextReview(rating, 100, 5, 100, 5, 1, { fuzzSeed: seed }).intervalDays;
+        const fuzzed = (rating: Rating) =>
+          fuzzInterval(Math.max(1, Math.round(nextMemoryState(W, { stability: 100, difficulty: 5 }, rating, 1).stability)), seed);
+        if (fuzzed("hard") >= fuzzed("good")) inverted++;
+        expect(day("hard"), seed).toBeLessThan(day("good"));
+        expect(day("good"), seed).toBeLessThan(day("easy"));
+      }
+      // The scenario is real: some seeds do put fuzzed Hard at or past fuzzed Good.
+      expect(inverted).toBeGreaterThan(0);
+    });
+
+    it("puts Easy two days past Good when Hard and Good tie on a card in review", () => {
+      // Stability 0.3, a day since the last interval, five minutes since the
+      // review: Hard, Good and Easy all round to 1 before ordering.
+      const days = (rating: Rating) => calculateNextReview(rating, 0.3, 7, 1, 2, 5 / 1440).intervalDays;
+      expect([days("hard"), days("good"), days("easy")]).toEqual([1, 2, 3]);
+    });
+  });
+
+  describe("getIntervalDisplay boundaries and units", () => {
+    // Labels for this app's UI language.
+    const L = { lt: "< 1د", m: "د", h: "س", d: "ي", mo: "ش", y: "سنة" };
+
+    it("switches from minutes to hours at exactly one hour", () => {
+      expect(getIntervalDisplay(1 / 24)).toBe(`1${L.h}`);
+      expect(getIntervalDisplay(1 / 24 - 1 / 1440)).toBe(`59${L.m}`);
+    });
+
+    it("shows sub-day intervals in hours", () => {
+      expect(getIntervalDisplay(2 / 24)).toBe(`2${L.h}`);
+      expect(getIntervalDisplay(0.5)).toBe(`12${L.h}`);
+      expect(getIntervalDisplay(23 / 24)).toBe(`23${L.h}`);
+      expect(getIntervalDisplay(1)).toBe(`1${L.d}`);
+    });
+
+    it("switches from days to months at exactly thirty days", () => {
+      expect(getIntervalDisplay(29)).toBe(`29${L.d}`);
+      expect(getIntervalDisplay(30)).toBe(`1${L.mo}`);
+    });
+
+    it("switches from months to years at exactly 365 days, with one decimal", () => {
+      expect(getIntervalDisplay(364)).toBe(`12${L.mo}`);
+      expect(getIntervalDisplay(365)).toBe(`1${L.y}`);
+      expect(getIntervalDisplay(400)).toBe(`1.1${L.y}`);
+      expect(getIntervalDisplay(730)).toBe(`2${L.y}`);
+      expect(getIntervalDisplay(1000)).toBe(`2.7${L.y}`);
+      expect(getIntervalDisplay(0.5 / 1440)).toBe(L.lt);
+    });
+  });
+});

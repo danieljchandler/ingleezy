@@ -19,7 +19,8 @@
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
-    "test:edge": "deno test --allow-env --allow-read --allow-net --no-check --node-modules-dir=none --import-map=supabase/functions/_test/import_map.json supabase/functions/"
+    "test:edge": "deno test --allow-env --allow-read --allow-net --no-check --node-modules-dir=none --import-map=supabase/functions/_test/import_map.json supabase/functions/",
+    "test:mutate": "stryker run"
   },
   "dependencies": {
     "@elevenlabs/react": "^0.14.1",
@@ -84,6 +85,8 @@
   "devDependencies": {
     "@eslint/js": "^9.32.0",
     "@playwright/test": "^1.56.1",
+    "@stryker-mutator/core": "10.1.1",
+    "@stryker-mutator/vitest-runner": "10.1.1",
     "@tailwindcss/typography": "^0.5.16",
     "@testing-library/jest-dom": "^6.6.0",
     "@testing-library/react": "^14.3.0",
