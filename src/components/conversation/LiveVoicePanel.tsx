@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Loader2, Mic, MicOff, PhoneOff, Radio, AlertCircle } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Art } from "@/components/brand/Art";
-import { useOpenAIRealtime } from "@/hooks/useOpenAIRealtime";
+import { ENGINE_NAME, useLiveVoice } from "@/hooks/useLiveVoice";
 import { TappableEnglishText } from "@/components/shared/TappableEnglishText";
 
 interface Props {
@@ -26,7 +26,7 @@ export function LiveVoicePanel({
   onTurnFinalized,
   onExitLive,
 }: Props) {
-  const { status, error, turns, muted, setMuted, start, stop } = useOpenAIRealtime({
+  const { status, error, turns, muted, setMuted, start, stop, engine } = useLiveVoice({
     onTurnFinalized,
   });
 
@@ -160,7 +160,7 @@ export function LiveVoicePanel({
         </div>
 
         <p className="text-center text-xs text-muted-foreground">
-          الصوت عبر ChatGPT Realtime. الأفضل على Chrome أو Edge.
+          <span data-no-translate>{ENGINE_NAME[engine]}</span> · الأفضل على Chrome أو Edge أو Safari.
         </p>
       </div>
     </section>

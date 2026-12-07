@@ -14,7 +14,7 @@ import type { LiveStatus } from "@/hooks/useOpenAIRealtime";
  * and is not has a real privacy problem — and leaving has to actually tear the
  * connection down, not just navigate away from it.
  *
- * The realtime plumbing is `useOpenAIRealtime`'s job and has its own tests, so
+ * The voice plumbing is `useLiveVoice`'s (and its two clients') job and has its own tests, so
  * it stands in here and this file is about what the panel does with it.
  */
 
@@ -36,8 +36,9 @@ const live = vi.hoisted(() => ({
   onTurnFinalized: undefined as ((turn: Turn) => void) | undefined,
 }));
 
-vi.mock("@/hooks/useOpenAIRealtime", () => ({
-  useOpenAIRealtime: (opts: { onTurnFinalized?: (turn: Turn) => void } = {}) => {
+vi.mock("@/hooks/useLiveVoice", () => ({
+  ENGINE_NAME: { gemini: "Gemini Live", realtime: "ChatGPT Realtime" },
+  useLiveVoice: (opts: { onTurnFinalized?: (turn: Turn) => void } = {}) => {
     live.onTurnFinalized = opts.onTurnFinalized;
     return {
       status: live.status,
@@ -47,6 +48,7 @@ vi.mock("@/hooks/useOpenAIRealtime", () => ({
       setMuted: live.setMuted,
       start: live.start,
       stop: live.stop,
+      engine: "gemini",
     };
   },
 }));

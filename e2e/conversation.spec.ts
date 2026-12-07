@@ -23,6 +23,17 @@ import type { Page } from "@playwright/test";
 
 const OPENER = "أهلاً! كيف حالك اليوم؟";
 
+/**
+ * Token mints only. The page also asks the same function which engine the
+ * server runs (`{ action: "engine" }`), once per load; that costs no token and
+ * is not a dial.
+ */
+function mints(backend: SupabaseBackend) {
+  return backend
+    .callsTo("realtime-session-token")
+    .filter((call) => (call.body as { action?: string } | null)?.action !== "engine");
+}
+
 function seedChat(db: MemoryDb) {
   db.seed("user_phrases", []);
   db.seed("user_vocabulary", []);
@@ -43,7 +54,10 @@ function tolerateLiveDial(
   expectConsoleErrors: (patterns: RegExp[]) => void,
   allowExternalHosts: (hosts: string[]) => void,
 ) {
-  expectConsoleErrors([/\[realtime\] start error/, /Failed to fetch/]);
+  // The fixture's server runs Realtime. When the engine lookup itself fails
+  // (a test that fails every call to the token function), the page falls back
+  // to Gemini, whose client logs the refused mint under its own tag.
+  expectConsoleErrors([/\[realtime\] start error/, /\[gemini-live\] start error/, /Failed to fetch/]);
   allowExternalHosts(["api.openai.com"]);
 }
 
@@ -583,8 +597,8 @@ test.describe("live voice", () => {
     // mounts the panel, which auto-starts on mount: the mic is opened and a
     // realtime session token is minted before the learner has clicked
     // anything. Every visit to /conversation costs a token call.
-    await expect.poll(() => backend.callsTo("realtime-session-token").length).toBe(1);
-    expect(backend.lastCallTo("realtime-session-token")?.body).toMatchObject({
+    await expect.poll(() => mints(backend).length).toBe(1);
+    expect(mints(backend).at(-1)?.body).toMatchObject({
       dialect: "Gulf",
       difficulty: "beginner",
     });
@@ -633,7 +647,7 @@ test.describe("live voice", () => {
     backend.stubFunction("free-chat", () => streaming(OPENER));
 
     await page.goto("/conversation");
-    await expect.poll(() => backend.callsTo("realtime-session-token").length).toBe(1);
+    await expect.poll(() => mints(backend).length).toBe(1);
 
     await exitLive(page);
     await startTopic(page);
@@ -641,6 +655,6 @@ test.describe("live voice", () => {
 
     // Unmounting the panel stops the session; nothing re-dials behind a typed
     // conversation.
-    expect(backend.callsTo("realtime-session-token")).toHaveLength(1);
+    expect(mints(backend)).toHaveLength(1);
   });
 });
