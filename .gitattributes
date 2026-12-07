@@ -1,0 +1,25 @@
+# Line endings are decided here, not by the machine (core.autocrlf is false everywhere).
+# Everything text is stored and checked out with LF, Windows included.
+* text=auto eol=lf
+
+# Source is always text.
+*.ts   text eol=lf
+*.tsx  text eol=lf
+
+# Binary: never converted, never diffed as text.
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.webp binary
+*.gif  binary
+*.ico  binary
+*.mp3  binary
+*.mp4  binary
+*.webm binary
+*.wav  binary
+*.woff binary
+*.woff2 binary
+*.ttf  binary
+*.pdf  binary
+*.docx binary
+*.xlsx binary
