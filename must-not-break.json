@@ -3,20 +3,20 @@
   "rules": [
     {
       "id": "fsrs-next-due",
-      "rule": "For any weights inside fsrsFit's PARAMETER_BOUNDS (the defaults and any fitted vector; a stored out-of-range vector that drives a formula to NaN is not covered), calculateNextReview schedules a card at least one day out after a Good or Easy, gives Easy a later interval than Good (on first exposure too, enforced in code rather than left to the S0 weights), and never returns a stability above the card's current stability (at least 0.1) after an 'again', same-day or later.",
+      "rule": "For any finite weights resolveWeights accepts (a review whose formula comes out non-finite leaves stability and difficulty as they were), calculateNextReview schedules a card at least one day out after a Good or Easy, gives Easy a later interval than Good (on first exposure too, where Easy also starts at least as stable as Good, enforced in code rather than left to the S0 weights), and never returns a stability above the card's current stability (at least 0.1) after an 'again', same-day or later.",
       "covers": [
         "src/lib/spacedRepetition.ts"
       ],
       "tests": [
         "src/test/spacedRepetition.test.ts"
       ],
-      "hash": "809a10e09aad2067f10f07aa79df14fdea818fee7defe810018dfe8746dfd65f",
+      "hash": "1a735b977cc1c411185527d5a164ae493b962968ddf01ebcd480f808c6907787",
       "synced": "2026-12-07",
-      "note": "re-read 2026-12-07 with the change: same-day Again capped at x1, later Again at S (equal allowed under fitted w17*w18=0, strictly below under defaults); rule scoped to PARAMETER_BOUNDS since extreme out-of-range finite weights give NaN; tests: 'invariants under any weights'; re-read 2026-12-07: first-exposure Easy now max(own, Good+1) for any weights, stability still S0(Easy); tests: 'invariants under any weights' incl. equal S0 above the 4-day floor"
+      "note": "re-read 2026-12-07 (second pass): NaN/non-finite review now leaves stability and difficulty as they were, so the Again caps hold for any finite weights; tests: 'invariants under any weights', 'first Easy, replay changes and uncomputable reviews'; re-read 2026-12-07 (second pass): first Easy stability is max(S0(Easy), S0(Good)) via initStability, shared by the scheduler and the fit replay; interval still Good+1 at least; tests as above"
     },
     {
       "id": "fsrs-fit-adopt",
-      "rule": "fitFromLog returns status 'fitted' with weights only when the log holds at least minReviews (default MIN_REVIEWS_TO_FIT) rated reviews and (stockLoss - fittedLoss) / stockLoss on the held-out newest 20% of scorable reviews is at least MIN_IMPROVEMENT; every other outcome ('too-few', 'kept-defaults') returns no weights.",
+      "rule": "fitFromLog returns status 'fitted' with weights only when the log holds at least minReviews (default MIN_REVIEWS_TO_FIT) rated reviews and (stockLoss - fittedLoss) / stockLoss on the held-out newest 20% of scorable reviews is at least MIN_IMPROVEMENT; every other outcome ('too-few', 'kept-defaults') returns no weights. A stored fit is read through weightsFromStore, which returns no weights for a bare-array (revision 1) fit whose replay replayChangedByGuards says the 2026-12-07 guards change, so that learner schedules on the defaults until they fit again.",
       "covers": [
         "src/lib/fsrsFit.ts",
         "src/lib/spacedRepetition.ts"
@@ -24,9 +24,9 @@
       "tests": [
         "src/lib/fsrsFit.test.ts"
       ],
-      "hash": "9bd13e118e8a94cd5ec59da9e717eea8877051f00f2d8a4a98efcecf7fe93adb",
+      "hash": "682c43872833168e78b7629a61c57ff8befd3a2b4eaf6fedc0fd59904559b569",
       "synced": "2026-12-07",
-      "note": "re-read 2026-12-07 fitFromLog and fsrsFit.test.ts against the Again caps: training and held-out logLoss both replay nextMemoryState, so a new fit is chosen and compared under the capped model; rule unchanged. Fits stored before this change were not rechecked"
+      "note": "re-read 2026-12-07 (second pass): fitFromLog unchanged; added FIT_MODEL_REVISION 2, storedFit and weightsFromStore (drops revision-1 fits replayChangedByGuards flags); read fsrsFit.test.ts 'stored fits and their model revision' and the hook tests that call them"
     },
     {
       "id": "quiz-choice-never-easy",

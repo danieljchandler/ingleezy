@@ -50,6 +50,24 @@ describe("useFsrsWeights", () => {
     second.cleanup();
   });
 
+  it("reads a fit stored with its model revision", async () => {
+    const { result } = render((b) =>
+      b.db.seed("profiles", [aProfile({ fsrs_weights: { revision: 2, weights: fitted }, fsrs_weights_reviews: 1500 })]),
+    );
+    await waitFor(() => expect(result.current.weights).not.toBeNull());
+    expect(result.current.weights).toEqual(fitted);
+  });
+
+  it("drops a pre-revision fit whose replay the invariant guards change, until the learner fits again", async () => {
+    // w17 at 0: a same-day Again used to raise a small stability, so the
+    // held-out score this fit won on was measured on a replay that no longer runs.
+    const stale = fitted.map((w, i) => (i === 17 ? 0 : w));
+    const { result } = render((b) => b.db.seed("profiles", [aProfile({ fsrs_weights: stale, fsrs_weights_reviews: 1500 })]));
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.weights).toBeNull();
+    expect(result.current.reviews).toBeNull();
+  });
+
   it("is null and not loading for a signed-out learner", async () => {
     const { result } = render(() => {}, "anonymous");
     await waitFor(() => expect(result.current.isLoading).toBe(false));

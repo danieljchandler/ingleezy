@@ -64,7 +64,7 @@ describe("useFsrsFit", () => {
     expect((outcome as { status: string }).status).toBe("fitted");
     expect(decision.calls).toBe(1);
     const profile = backend().db.rows("profiles").find((p) => (p as { user_id: string }).user_id === TEST_USER_ID) as Record<string, unknown>;
-    expect(profile.fsrs_weights).toEqual(new Array(21).fill(0.5));
+    expect(profile.fsrs_weights).toEqual({ revision: 2, weights: new Array(21).fill(0.5) });
     expect(profile.fsrs_weights_reviews).toBe(30);
     expect(typeof profile.fsrs_weights_fitted_at).toBe("string");
   });

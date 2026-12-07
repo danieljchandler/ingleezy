@@ -262,9 +262,15 @@ export function retrievability(elapsed: number, s: number, w: readonly number[] 
   return Math.pow(1 + factorOf(w) * Math.max(elapsed, 0) / s, decayOf(w));
 }
 
-/** Initial stability for a brand-new card. */
+/**
+ * Initial stability for a brand-new card. An Easy starts at least as stable as
+ * a Good: the stock weights put S0(Easy) far above S0(Good) on their own, a
+ * fitted vector need not, and a first Easy is scheduled past Good either way,
+ * so its stability must not say it is the weaker memory.
+ */
 function initStability(w: readonly number[], r: number): number {
-  return clampS(w[r - 1]);
+  const s0 = clampS(w[r - 1]);
+  return r === 4 ? Math.max(s0, clampS(w[2])) : s0;
 }
 
 /** Initial difficulty (1–10) for a brand-new card. */
@@ -382,7 +388,26 @@ export function nextMemoryState(
   } else {
     stability = clampS(nextRecallStability(w, d, s, retrievability(elapsed, s, w), r));
   }
-  return { stability, difficulty };
+  // Extreme weights (finite, but far outside the fitter's range) can overflow
+  // a formula to 0 × ∞ = NaN, which clampS passes through and the card row
+  // would store. A review that cannot be computed leaves the memory as it was.
+  if (!Number.isFinite(stability)) stability = s;
+  return { stability, difficulty: Number.isFinite(difficulty) ? difficulty : d };
+}
+
+/**
+ * Whether the invariant guards (2026-12-07: an Again never raises stability,
+ * a first Easy starts at least as stable as a first Good) change how this
+ * weight set replays a review history. A fit chosen before them was scored on
+ * the old replay, so for such a vector that score no longer stands. Intervals
+ * are not part of a fit's score, so the guards on them do not count here.
+ */
+export function replayChangedByGuards(w: readonly number[]): boolean {
+  const sameDayAgain = (s: number) => Math.exp(w[17] * (w[18] - 2)) * Math.pow(s, -w[19]);
+  return sameDayAgain(MIN_STABILITY) > 1
+    || sameDayAgain(MAX_STABILITY) > 1
+    || w[17] * w[18] < 0
+    || clampS(w[3]) < clampS(w[2]);
 }
 
 // ── Learning steps ────────────────────────────────────────────────────────────

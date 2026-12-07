@@ -11,6 +11,7 @@ import {
   nextMemoryState,
   WEIGHT_COUNT,
   resolveWeights,
+  replayChangedByGuards,
   retrievability,
   decayOf,
 } from "@/lib/spacedRepetition";
@@ -929,5 +930,39 @@ describe("invariants under any weights", () => {
         }
       }
     }
+  });
+});
+
+describe("first Easy, replay changes and uncomputable reviews", () => {
+  const W0 = [...FSRS6_DEFAULT_WEIGHTS];
+  const patched = (i: number, v: number) => W0.map((w, j) => (j === i ? v : w));
+
+  it("starts a first Easy at least as stable as a first Good", () => {
+    const w = [...W0]; w[2] = 20; w[3] = 0.5;
+    expect(nextMemoryState(w, null, "easy", 0).stability).toBe(20);
+    expect(calculateNextReview("easy", 0, 5, 0, 0, undefined, { weights: w }).stability).toBe(20);
+    // Where S0(Easy) is already higher, it is untouched.
+    expect(nextMemoryState(W0, null, "easy", 0).stability).toBe(FSRS6_DEFAULT_WEIGHTS[3]);
+  });
+
+  it("says which weight sets the guards replay differently", () => {
+    expect(replayChangedByGuards(W0)).toBe(false);
+    expect(replayChangedByGuards(patched(17, 0))).toBe(true);   // same-day Again rose at S = 0.1
+    expect(replayChangedByGuards(patched(17, -1))).toBe(true);  // negative w17·w18 lifted the lapse cap
+    expect(replayChangedByGuards(patched(19, -0.5))).toBe(true); // rose at the top of the range instead
+    expect(replayChangedByGuards(patched(3, 1))).toBe(true);    // S0(Easy) under S0(Good)
+    expect(replayChangedByGuards(patched(3, FSRS6_DEFAULT_WEIGHTS[2]))).toBe(false); // equal: no change
+    expect(replayChangedByGuards(patched(18, 0))).toBe(false);  // cap equals S: unchanged by the guards
+  });
+
+  it("leaves the memory as it was when the weights drive a formula to NaN", () => {
+    const w = [...W0]; w[17] = 1000; w[19] = 1100; // finite, so resolveWeights keeps them
+    expect(resolveWeights(w)).toBe(w);
+    const sameDay = nextMemoryState(w, { stability: 0.5, difficulty: 5 }, "again", 0.5);
+    expect(sameDay.stability).toBe(0.5);
+    const w2 = [...W0]; w2[11] = 0; w2[13] = 1000;
+    const later = nextMemoryState(w2, { stability: 10, difficulty: 5 }, "again", 3);
+    expect(later.stability).toBe(10);
+    expect(Number.isFinite(later.difficulty)).toBe(true);
   });
 });
