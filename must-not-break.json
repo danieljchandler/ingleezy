@@ -3,7 +3,7 @@
   "rules": [
     {
       "id": "fsrs-next-due",
-      "rule": "For any finite weights resolveWeights accepts (the defaults, a fitted vector or a stored profile row), calculateNextReview schedules a card at least one day out after a Good or Easy, gives Easy a later interval than Good (on first exposure too, enforced in code rather than left to the S0 weights), and never returns a stability above the card's current stability (at least 0.1) after an 'again', same-day or later.",
+      "rule": "For any weights inside fsrsFit's PARAMETER_BOUNDS (the defaults and any fitted vector; a stored out-of-range vector that drives a formula to NaN is not covered), calculateNextReview schedules a card at least one day out after a Good or Easy, gives Easy a later interval than Good (on first exposure too, enforced in code rather than left to the S0 weights), and never returns a stability above the card's current stability (at least 0.1) after an 'again', same-day or later.",
       "covers": [
         "src/lib/spacedRepetition.ts"
       ],

@@ -886,9 +886,9 @@ describe("mutation survivors: spacedRepetition", () => {
 // promises the ledger makes hold. The weights below are in PARAMETER_BOUNDS
 // (or merely finite, which is all resolveWeights asks), chosen to break them.
 describe("invariants under any weights", () => {
-  const withW = (patch: Record<number, number>) => {
+  const withW = (patch: { [index: number]: number | undefined }) => {
     const w = [...FSRS6_DEFAULT_WEIGHTS];
-    for (const [i, v] of Object.entries(patch)) w[Number(i)] = v;
+    for (const [i, v] of Object.entries(patch)) if (v !== undefined) w[Number(i)] = v;
     return resolveWeights(w);
   };
   const stabilities = [0.1, 0.11, 0.3, 0.5, 0.9, 1, 2.3, 10, 100];
