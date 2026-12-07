@@ -918,7 +918,7 @@ describe("invariants under any weights", () => {
   });
 
   it("schedules a first-exposure Easy at least a day past Good, even when S0(Easy) <= S0(Good)", () => {
-    for (const patch of [{ 3: 2.3065 }, { 2: 20, 3: 0.5 }, { 2: 100, 3: 0.001 }, { 2: 3.5, 3: 3.6 }]) {
+    for (const patch of [{ 2: 10, 3: 10 }, { 2: 20, 3: 0.5 }, { 2: 100, 3: 0.001 }, { 2: 3.5, 3: 3.6 }]) {
       const weights = withW(patch);
       for (const seed of [undefined, "a", "b", "card-7"]) {
         for (const desiredRetention of [undefined, 0.7, 0.97]) {

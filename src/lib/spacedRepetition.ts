@@ -16,8 +16,9 @@
  *     learner whose memories fade steeply and one whose fade slowly get
  *     different curves rather than the same shape rescaled.
  *   - Stability after recall grows from current difficulty + retrievability
- *   - Stability after forgetting uses a separate formula, capped below the
- *     pre-lapse stability (forgetting can only ever lower the estimate)
+ *   - Stability after forgetting uses a separate formula, capped at the
+ *     pre-lapse stability (strictly below it under the stock weights;
+ *     forgetting never raises the estimate)
  *   - A review on the *same day* as the last one uses the dedicated
  *     short-term formula S′ = S · e^(w17 · (G − 3 + w18)) · S^(−w19) — the
  *     S^(−w19) term is FSRS-6's revision, so a small stability grows faster
@@ -309,10 +310,12 @@ function nextRecallStability(w: readonly number[], d: number, s: number, r: numb
 /**
  * Stability after forgetting (Again) on a later day. Lower than before but
  * not zero. FSRS-6 caps it at S / e^(w17·w18) — strictly below the pre-lapse
- * stability — because a lapse is evidence the estimate was too high, never
- * too low. The last `s` holds that for any weights a learner's fit or stored
- * profile hands in: with w17·w18 at 0 the cap is S itself, and a negative
- * product (resolveWeights accepts any finite vector) would lift it above S.
+ * stability under the stock weights — because a lapse is evidence the
+ * estimate was too high, never too low. A fitted vector can make that cap S
+ * itself (w17·w18 at 0), so the guarantee there is "never above", not
+ * "strictly below"; the last `s` keeps it for a stored vector too, where a
+ * negative product (resolveWeights accepts any finite vector) would lift the
+ * cap above S.
  */
 function nextForgetStability(w: readonly number[], d: number, s: number, r: number): number {
   const forget =

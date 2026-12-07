@@ -10,9 +10,9 @@
       "tests": [
         "src/test/spacedRepetition.test.ts"
       ],
-      "hash": "48bb6f43dfde0e5ea32c0e06981eaa07e0343de07edcc524836b7418264ad69d",
+      "hash": "809a10e09aad2067f10f07aa79df14fdea818fee7defe810018dfe8746dfd65f",
       "synced": "2026-12-07",
-      "note": "re-read 2026-12-07: Again capped at x1 same-day and at S later, first-exposure Easy a day past Good, for any weights; tests in 'invariants under any weights'"
+      "note": "re-read 2026-12-07 with the change: same-day Again capped at x1, later Again at S (equal allowed under fitted w17*w18=0, strictly below under defaults); rule scoped to PARAMETER_BOUNDS since extreme out-of-range finite weights give NaN; tests: 'invariants under any weights'; re-read 2026-12-07: first-exposure Easy now max(own, Good+1) for any weights, stability still S0(Easy); tests: 'invariants under any weights' incl. equal S0 above the 4-day floor"
     },
     {
       "id": "fsrs-fit-adopt",
@@ -24,9 +24,9 @@
       "tests": [
         "src/lib/fsrsFit.test.ts"
       ],
-      "hash": "61f9f15bc6b3bcf6a277862da36bfc7bc2df5437a22f6f7014dcf266565e028d",
+      "hash": "9bd13e118e8a94cd5ec59da9e717eea8877051f00f2d8a4a98efcecf7fe93adb",
       "synced": "2026-12-07",
-      "note": "re-read 2026-12-07: Again capped at x1 same-day and at S later, first-exposure Easy a day past Good, for any weights; tests in 'invariants under any weights'"
+      "note": "re-read 2026-12-07 fitFromLog and fsrsFit.test.ts against the Again caps: training and held-out logLoss both replay nextMemoryState, so a new fit is chosen and compared under the capped model; rule unchanged. Fits stored before this change were not rechecked"
     },
     {
       "id": "quiz-choice-never-easy",
