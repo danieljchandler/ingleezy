@@ -16,8 +16,9 @@
  *     learner whose memories fade steeply and one whose fade slowly get
  *     different curves rather than the same shape rescaled.
  *   - Stability after recall grows from current difficulty + retrievability
- *   - Stability after forgetting uses a separate formula, capped below the
- *     pre-lapse stability (forgetting can only ever lower the estimate)
+ *   - Stability after forgetting uses a separate formula, capped at the
+ *     pre-lapse stability (strictly below it under the stock weights;
+ *     forgetting never raises the estimate)
  *   - A review on the *same day* as the last one uses the dedicated
  *     short-term formula S′ = S · e^(w17 · (G − 3 + w18)) · S^(−w19) — the
  *     S^(−w19) term is FSRS-6's revision, so a small stability grows faster
@@ -89,6 +90,11 @@ export function resolveWeights(weights: readonly number[] | null | undefined): r
   if (!weights || weights.length !== WEIGHT_COUNT) return FSRS6_DEFAULT_WEIGHTS;
   for (const w of weights) if (!Number.isFinite(w)) return FSRS6_DEFAULT_WEIGHTS;
   if (!(weights[20] > 0)) return FSRS6_DEFAULT_WEIGHTS;
+  // A decay near 0 overflows the curve's scale (and the retention factor at
+  // the lowest target, 0.7) to Infinity, and every interval to NaN.
+  const factor = Math.exp(Math.log(0.9) / -weights[20]) - 1;
+  if (!(Number.isFinite(factor) && factor > 0)) return FSRS6_DEFAULT_WEIGHTS;
+  if (!Number.isFinite((Math.pow(0.7, 1 / -weights[20]) - 1) / factor)) return FSRS6_DEFAULT_WEIGHTS;
   return weights;
 }
 
@@ -261,9 +267,15 @@ export function retrievability(elapsed: number, s: number, w: readonly number[] 
   return Math.pow(1 + factorOf(w) * Math.max(elapsed, 0) / s, decayOf(w));
 }
 
-/** Initial stability for a brand-new card. */
+/**
+ * Initial stability for a brand-new card. An Easy starts at least as stable as
+ * a Good: the stock weights put S0(Easy) far above S0(Good) on their own, a
+ * fitted vector need not, and a first Easy is scheduled past Good either way,
+ * so its stability must not say it is the weaker memory.
+ */
 function initStability(w: readonly number[], r: number): number {
-  return clampS(w[r - 1]);
+  const s0 = clampS(w[r - 1]);
+  return r === 4 ? Math.max(s0, clampS(w[2])) : s0;
 }
 
 /** Initial difficulty (1–10) for a brand-new card. */
@@ -309,8 +321,12 @@ function nextRecallStability(w: readonly number[], d: number, s: number, r: numb
 /**
  * Stability after forgetting (Again) on a later day. Lower than before but
  * not zero. FSRS-6 caps it at S / e^(w17·w18) — strictly below the pre-lapse
- * stability — because a lapse is evidence the estimate was too high, never
- * too low.
+ * stability under the stock weights — because a lapse is evidence the
+ * estimate was too high, never too low. A fitted vector can make that cap S
+ * itself (w17·w18 at 0), so the guarantee there is "never above", not
+ * "strictly below"; the last `s` keeps it for a stored vector too, where a
+ * negative product (resolveWeights accepts any finite vector) would lift the
+ * cap above S.
  */
 function nextForgetStability(w: readonly number[], d: number, s: number, r: number): number {
   const forget =
@@ -319,7 +335,7 @@ function nextForgetStability(w: readonly number[], d: number, s: number, r: numb
     (Math.pow(s + 1, w[13]) - 1) *
     Math.exp(w[14] * (1 - r));
   const cap = s / Math.exp(w[17] * w[18]);
-  return Math.min(forget, cap);
+  return Math.min(forget, cap, s);
 }
 
 /**
@@ -331,11 +347,15 @@ function nextForgetStability(w: readonly number[], d: number, s: number, r: numb
  * Hard, Good and Easy. This dedicated formula keeps the ratings meaningful.
  * FSRS-6's S^(−w19) term grows a small stability faster than a large one,
  * and a success (Hard/Good/Easy) is floored at ×1 — re-rating Hard minutes
- * after Good is not evidence the memory got weaker.
+ * after Good is not evidence the memory got weaker. An Again is capped at ×1
+ * the same way round: forgetting is never evidence the memory got stronger.
+ * The stock weights keep Again under ×1 on their own; a fitted vector (w17 at
+ * 0, say, with S under 1, where S^(−w19) exceeds 1) need not, so the cap is
+ * code, not a property of the weights. fsrs-rs has no such cap.
  */
 function shortTermStability(w: readonly number[], s: number, rating: number): number {
   const sinc = Math.exp(w[17] * (rating - 3 + w[18])) * Math.pow(s, -w[19]);
-  return s * (rating >= 2 ? Math.max(sinc, 1) : sinc);
+  return s * (rating >= 2 ? Math.max(sinc, 1) : Math.min(sinc, 1));
 }
 
 // ── Pure memory-state step (used by the fitter) ───────────────────────────────
@@ -373,7 +393,26 @@ export function nextMemoryState(
   } else {
     stability = clampS(nextRecallStability(w, d, s, retrievability(elapsed, s, w), r));
   }
-  return { stability, difficulty };
+  // Extreme weights (finite, but far outside the fitter's range) can overflow
+  // a formula to 0 × ∞ = NaN, which clampS passes through and the card row
+  // would store. A review that cannot be computed leaves the memory as it was.
+  if (!Number.isFinite(stability)) stability = s;
+  return { stability, difficulty: Number.isFinite(difficulty) ? difficulty : d };
+}
+
+/**
+ * Whether the invariant guards (2026-12-07: an Again never raises stability,
+ * a first Easy starts at least as stable as a first Good) change how this
+ * weight set replays a review history. A fit chosen before them was scored on
+ * the old replay, so for such a vector that score no longer stands. Intervals
+ * are not part of a fit's score, so the guards on them do not count here.
+ */
+export function replayChangedByGuards(w: readonly number[]): boolean {
+  const sameDayAgain = (s: number) => Math.exp(w[17] * (w[18] - 2)) * Math.pow(s, -w[19]);
+  return sameDayAgain(MIN_STABILITY) > 1
+    || sameDayAgain(MAX_STABILITY) > 1
+    || w[17] * w[18] < 0
+    || clampS(w[3]) < clampS(w[2]);
 }
 
 // ── Learning steps ────────────────────────────────────────────────────────────
@@ -452,11 +491,17 @@ export function calculateNextReview(
       newInterval = rating === 'again' ? LEARNING_STEP_AGAIN : LEARNING_STEP_HARD;
       newRepetitions = 0; // still in learning phase
     } else {
-      // Good/Easy: graduate to review
-      newInterval    = fuzzInterval(
-        Math.max(rating === 'easy' ? 4 : 1, Math.round(newStability * intervalFactor)),
+      // Good/Easy: graduate to review. Easy stays a day past Good, as on a
+      // card with a memory state below: the stock S0 weights put it there on
+      // their own, a fitted vector with S0(Easy) at or under S0(Good) would not.
+      const graduate = (rt: 'good' | 'easy', s0: number) => fuzzInterval(
+        Math.max(rt === 'easy' ? 4 : 1, Math.round(s0 * intervalFactor)),
         options?.fuzzSeed,
       );
+      newInterval = graduate(rating, newStability);
+      if (rating === 'easy') {
+        newInterval = Math.max(newInterval, graduate('good', initStability(w, 3)) + 1);
+      }
       newRepetitions = 1;
     }
   } else {

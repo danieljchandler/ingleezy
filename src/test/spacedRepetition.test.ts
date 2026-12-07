@@ -11,6 +11,7 @@ import {
   nextMemoryState,
   WEIGHT_COUNT,
   resolveWeights,
+  replayChangedByGuards,
   retrievability,
   decayOf,
 } from "@/lib/spacedRepetition";
@@ -742,13 +743,18 @@ describe("mutation survivors: spacedRepetition", () => {
       expect(calibrationMultiplier(-Infinity, 0.9, 1000)).toBe(1);
     });
 
-    it("returns 1 when the ratio underflows to zero, overflows to infinity or is NaN", () => {
-      // A very small w20 makes 1/decay huge: the powers leave the float range.
-      const flat = [...W]; flat[20] = 0.0004;
+    it("returns 1 when the ratio underflows to zero", () => {
+      // A small w20 makes 1/decay huge. resolveWeights rejects a decay whose
+      // power overflows at the lowest retention target (0.7), so the target's
+      // power is always finite; the observed rate's, floored at 0.5, can still
+      // overflow: finite / Infinity = 0.
+      const flat = [...W]; flat[20] = 0.0006;
       expect(resolveWeights(flat)).toBe(flat);
-      expect(calibrationMultiplier(0.5, 0.9, 1000, flat)).toBe(1);   // finite / Infinity = 0
-      expect(calibrationMultiplier(0.98, 0.7, 1000, flat)).toBe(1);  // Infinity / finite
-      expect(calibrationMultiplier(0.5, 0.7, 1000, flat)).toBe(1);   // Infinity / Infinity = NaN
+      expect(calibrationMultiplier(0.5, 0.9, 1000, flat)).toBe(1);
+      expect(calibrationMultiplier(0.5, 0.7, 1000, flat)).toBe(1);
+      // 0.0004 no longer gets this far: it is the stock weights' multiplier.
+      const flatter = [...W]; flatter[20] = 0.0004;
+      expect(resolveWeights(flatter)).toBe(FSRS6_DEFAULT_WEIGHTS);
     });
   });
 
@@ -879,5 +885,110 @@ describe("mutation survivors: spacedRepetition", () => {
       expect(getIntervalDisplay(1000)).toBe(`2.7${L.y}`);
       expect(getIntervalDisplay(0.5 / 1440)).toBe(L.lt);
     });
+  });
+});
+
+// Fitted weights: whatever vector a learner's fit or profile hands in, the two
+// promises the ledger makes hold. The weights below are in PARAMETER_BOUNDS
+// (or merely finite, which is all resolveWeights asks), chosen to break them.
+describe("invariants under any weights", () => {
+  const withW = (patch: { [index: number]: number | undefined }) => {
+    const w = [...FSRS6_DEFAULT_WEIGHTS];
+    for (const [i, v] of Object.entries(patch)) if (v !== undefined) w[Number(i)] = v;
+    return resolveWeights(w);
+  };
+  const stabilities = [0.1, 0.11, 0.3, 0.5, 0.9, 1, 2.3, 10, 100];
+
+  it("never raises stability on a same-day Again", () => {
+    for (const patch of [{ 17: 0 }, { 17: 0, 19: 0.8 }, { 18: 2, 19: 0.8 }, { 17: -1 }]) {
+      const w = withW(patch);
+      for (const s of stabilities) {
+        for (const elapsed of [0, 0.01, 0.5, 0.99]) {
+          const next = nextMemoryState(w, { stability: s, difficulty: 5 }, "again", elapsed);
+          expect(next.stability, `s=${s} w=${JSON.stringify(patch)}`).toBeLessThanOrEqual(s);
+        }
+      }
+    }
+  });
+
+  it("never raises stability on an Again a day or more later", () => {
+    for (const patch of [{ 17: 0 }, { 18: 0 }, { 11: 5, 14: 4, 17: 0 }, { 17: -1, 11: 5 }]) {
+      const w = withW(patch);
+      for (const s of stabilities) {
+        for (const elapsed of [1, 3, 30]) {
+          const next = nextMemoryState(w, { stability: s, difficulty: 1 }, "again", elapsed);
+          expect(next.stability, `s=${s} w=${JSON.stringify(patch)}`).toBeLessThanOrEqual(s);
+        }
+      }
+    }
+  });
+
+  it("schedules a first-exposure Easy at least a day past Good, even when S0(Easy) <= S0(Good)", () => {
+    for (const patch of [{ 2: 10, 3: 10 }, { 2: 20, 3: 0.5 }, { 2: 100, 3: 0.001 }, { 2: 3.5, 3: 3.6 }]) {
+      const weights = withW(patch);
+      for (const seed of [undefined, "a", "b", "card-7"]) {
+        for (const desiredRetention of [undefined, 0.7, 0.97]) {
+          const opts = { weights, fuzzSeed: seed, desiredRetention };
+          const good = calculateNextReview("good", 0, 5, 0, 0, undefined, opts).intervalDays;
+          const easy = calculateNextReview("easy", 0, 5, 0, 0, undefined, opts).intervalDays;
+          expect(easy, `w=${JSON.stringify(patch)} seed=${seed} r=${desiredRetention}`).toBeGreaterThanOrEqual(good + 1);
+        }
+      }
+    }
+  });
+});
+
+describe("first Easy, replay changes and uncomputable reviews", () => {
+  const W0 = [...FSRS6_DEFAULT_WEIGHTS];
+  const patched = (i: number, v: number) => W0.map((w, j) => (j === i ? v : w));
+
+  it("starts a first Easy at least as stable as a first Good", () => {
+    const w = [...W0]; w[2] = 20; w[3] = 0.5;
+    expect(nextMemoryState(w, null, "easy", 0).stability).toBe(20);
+    expect(calculateNextReview("easy", 0, 5, 0, 0, undefined, { weights: w }).stability).toBe(20);
+    // Where S0(Easy) is already higher, it is untouched.
+    expect(nextMemoryState(W0, null, "easy", 0).stability).toBe(FSRS6_DEFAULT_WEIGHTS[3]);
+  });
+
+  it("says which weight sets the guards replay differently", () => {
+    expect(replayChangedByGuards(W0)).toBe(false);
+    expect(replayChangedByGuards(patched(17, 0))).toBe(true);   // same-day Again rose at S = 0.1
+    expect(replayChangedByGuards(patched(17, -1))).toBe(true);  // negative w17·w18 lifted the lapse cap
+    expect(replayChangedByGuards(patched(19, -0.5))).toBe(true); // rose at the top of the range instead
+    expect(replayChangedByGuards(patched(3, 1))).toBe(true);    // S0(Easy) under S0(Good)
+    expect(replayChangedByGuards(patched(3, FSRS6_DEFAULT_WEIGHTS[2]))).toBe(false); // equal: no change
+    expect(replayChangedByGuards(patched(18, 0))).toBe(false);  // cap equals S: unchanged by the guards
+    // Exactly x1 is not a rise; w17 multiplies (w18 - 2); a negative w17*w18 counts on its own.
+    expect(replayChangedByGuards(W0.map((w, j) => (j === 17 || j === 19 ? 0 : w)))).toBe(false);
+    expect(replayChangedByGuards(W0.map((w, j) => (j === 17 ? 1 : j === 18 ? 0 : j === 19 ? 0.5 : w)))).toBe(false);
+    expect(replayChangedByGuards(W0.map((w, j) => (j === 17 ? 1 : j === 18 ? -1 : w)))).toBe(true);
+  });
+
+  it("leaves the memory as it was when the weights drive a formula to NaN", () => {
+    const w = [...W0]; w[17] = 1000; w[19] = 1100; // finite, so resolveWeights keeps them
+    expect(resolveWeights(w)).toBe(w);
+    const sameDay = nextMemoryState(w, { stability: 0.5, difficulty: 5 }, "again", 0.5);
+    expect(sameDay.stability).toBe(0.5);
+    const w2 = [...W0]; w2[11] = 0; w2[13] = 1000;
+    const later = nextMemoryState(w2, { stability: 10, difficulty: 5 }, "again", 3);
+    expect(later.stability).toBe(10);
+    expect(Number.isFinite(later.difficulty)).toBe(true);
+  });
+});
+
+describe("a decay too small to schedule with", () => {
+  it("is rejected whole, so no interval comes out NaN", () => {
+    const w = [...FSRS6_DEFAULT_WEIGHTS]; w[20] = 1e-4;
+    expect(resolveWeights(w)).toBe(FSRS6_DEFAULT_WEIGHTS);
+    for (const rating of ["good", "easy"] as const) {
+      const fresh = calculateNextReview(rating, 0, 5, 0, 0, undefined, { weights: w });
+      expect(Number.isFinite(fresh.intervalDays)).toBe(true);
+      const later = calculateNextReview(rating, 10, 5, 10, 3, 10, { weights: w, desiredRetention: 0.7 });
+      expect(Number.isFinite(later.intervalDays)).toBe(true);
+      expect(Number.isNaN(later.nextReviewAt.getTime())).toBe(false);
+    }
+    // A small decay that still computes is used as given.
+    const ok = [...FSRS6_DEFAULT_WEIGHTS]; ok[20] = 0.1;
+    expect(resolveWeights(ok)).toBe(ok);
   });
 });

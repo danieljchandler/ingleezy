@@ -4,13 +4,25 @@ import { renderHookWithProviders } from "@/test/support/react/harness";
 import { aProfile } from "@/test/support/factories";
 import { FSRS6_DEFAULT_WEIGHTS } from "@/lib/spacedRepetition";
 import { useFsrsWeights } from "./useFsrsWeights";
+import { useAuth } from "@/hooks/useAuth";
 import type { SupabaseBackend } from "@/test/support/server/handler";
 
 let cleanup: (() => void) | undefined;
 afterEach(() => { cleanup?.(); cleanup = undefined; });
 
+/**
+ * The query has run: the user is known and the read is done. isLoading alone
+ * is false before the user has loaded, so a null asserted on it alone passes
+ * whatever the hook would have returned.
+ */
+const settled = (result: { current: { userId: string | null; isLoading: boolean } }) =>
+  waitFor(() => {
+    expect(result.current.userId).not.toBeNull();
+    expect(result.current.isLoading).toBe(false);
+  });
+
 function render(seed: (backend: SupabaseBackend) => void, persona: "free" | "anonymous" = "free") {
-  const rendered = renderHookWithProviders(() => useFsrsWeights(), { persona, seed });
+  const rendered = renderHookWithProviders(() => ({ ...useFsrsWeights(), userId: useAuth().user?.id ?? null }), { persona, seed });
   cleanup = rendered.cleanup;
   return rendered;
 }
@@ -20,7 +32,7 @@ const fitted = [...FSRS6_DEFAULT_WEIGHTS].map((w, i) => (i === 8 ? w + 0.3 : w))
 describe("useFsrsWeights", () => {
   it("returns null when the learner has no fit yet", async () => {
     const { result } = render((b) => b.db.seed("profiles", [aProfile({ fsrs_weights: null })]));
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await settled(result);
     expect(result.current.weights).toBeNull();
     expect(result.current.reviews).toBeNull();
   });
@@ -39,15 +51,33 @@ describe("useFsrsWeights", () => {
     const { result } = render((b) =>
       b.db.seed("profiles", [aProfile({ fsrs_weights: [1, 2, 3], fsrs_weights_reviews: 999 })]),
     );
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await settled(result);
     expect(result.current.weights).toBeNull();
     expect(result.current.reviews).toBeNull();
 
     const corrupt = [...fitted]; (corrupt as unknown[])[4] = "seven";
     const second = render((b) => b.db.seed("profiles", [aProfile({ fsrs_weights: corrupt })]));
-    await waitFor(() => expect(second.result.current.isLoading).toBe(false));
+    await settled(second.result);
     expect(second.result.current.weights).toBeNull();
     second.cleanup();
+  });
+
+  it("reads a fit stored with its model revision", async () => {
+    const { result } = render((b) =>
+      b.db.seed("profiles", [aProfile({ fsrs_weights: { revision: 2, weights: fitted }, fsrs_weights_reviews: 1500 })]),
+    );
+    await waitFor(() => expect(result.current.weights).not.toBeNull());
+    expect(result.current.weights).toEqual(fitted);
+  });
+
+  it("drops a pre-revision fit whose replay the invariant guards change, until the learner fits again", async () => {
+    // w17 at 0: a same-day Again used to raise a small stability, so the
+    // held-out score this fit won on was measured on a replay that no longer runs.
+    const stale = fitted.map((w, i) => (i === 17 ? 0 : w));
+    const { result } = render((b) => b.db.seed("profiles", [aProfile({ fsrs_weights: stale, fsrs_weights_reviews: 1500 })]));
+    await settled(result);
+    expect(result.current.weights).toBeNull();
+    expect(result.current.reviews).toBeNull();
   });
 
   it("is null and not loading for a signed-out learner", async () => {
@@ -62,7 +92,7 @@ describe("useFsrsWeights", () => {
     const { result } = render((b) =>
       b.db.seed("profiles", [aProfile({ fsrs_weights: outOfBounds, fsrs_weights_reviews: 1500 })]),
     );
-    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    await settled(result);
     expect(result.current.weights).toBeNull();
     expect(result.current.reviews).toBeNull();
   });
