@@ -1,7 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { PARAMETER_BOUNDS, weightsFromStore } from "@/lib/fsrsFit";
+import { PARAMETER_BOUNDS } from "@/lib/fsrsFit";
+import { weightsFromStore } from "@/lib/fsrsStore";
 
 export interface FsrsWeightsState {
   weights: readonly number[] | null;

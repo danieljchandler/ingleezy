@@ -90,6 +90,11 @@ export function resolveWeights(weights: readonly number[] | null | undefined): r
   if (!weights || weights.length !== WEIGHT_COUNT) return FSRS6_DEFAULT_WEIGHTS;
   for (const w of weights) if (!Number.isFinite(w)) return FSRS6_DEFAULT_WEIGHTS;
   if (!(weights[20] > 0)) return FSRS6_DEFAULT_WEIGHTS;
+  // A decay near 0 overflows the curve's scale (and the retention factor at
+  // the lowest target, 0.7) to Infinity, and every interval to NaN.
+  const factor = Math.exp(Math.log(0.9) / -weights[20]) - 1;
+  if (!(Number.isFinite(factor) && factor > 0)) return FSRS6_DEFAULT_WEIGHTS;
+  if (!Number.isFinite((Math.pow(0.7, 1 / -weights[20]) - 1) / factor)) return FSRS6_DEFAULT_WEIGHTS;
   return weights;
 }
 

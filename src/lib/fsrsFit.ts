@@ -7,55 +7,11 @@
 import {
   FSRS6_DEFAULT_WEIGHTS,
   nextMemoryState,
-  replayChangedByGuards,
-  resolveWeights,
   retrievability,
   WEIGHT_COUNT,
   type MemoryState,
   type Rating,
 } from "./spacedRepetition";
-
-/**
- * The memory model a fit was chosen and scored under, stored with its weights
- * in profiles.fsrs_weights as { revision, weights }. A bare array is a fit
- * from before revisions were stored: revision 1. Revision 2 (2026-12-07) is
- * the replay with the invariant guards (spacedRepetition.replayChangedByGuards).
- */
-export const FIT_MODEL_REVISION = 2;
-
-export type StoredFit = { revision: number; weights: number[] };
-
-/** What a new fit stores in profiles.fsrs_weights. */
-export function storedFit(weights: readonly number[]): StoredFit {
-  return { revision: FIT_MODEL_REVISION, weights: [...weights] };
-}
-
-/**
- * The weights a stored profiles.fsrs_weights value carries, or null when it
- * holds none the scheduler should use: not a fit at all, a vector
- * resolveWeights would reject, a revision this build does not know, or a
- * revision-1 fit whose replay the guards change, since the held-out score that
- * let it replace the stock weights was measured on a replay that no longer
- * runs. Such a learner schedules on the stock weights until they fit again.
- */
-export function weightsFromStore(raw: unknown): number[] | null {
-  let list: unknown;
-  let revision: number;
-  if (Array.isArray(raw)) {
-    list = raw;
-    revision = 1;
-  } else if (raw !== null && typeof raw === "object" && Array.isArray((raw as StoredFit).weights)) {
-    list = (raw as StoredFit).weights;
-    revision = Number((raw as StoredFit).revision);
-  } else {
-    return null;
-  }
-  if (!(Number.isInteger(revision) && revision >= 1 && revision <= FIT_MODEL_REVISION)) return null;
-  const candidate = (list as unknown[]).map((v) => (typeof v === "number" ? v : Number.NaN));
-  if (resolveWeights(candidate) !== candidate) return null;
-  if (revision < 2 && replayChangedByGuards(candidate)) return null;
-  return candidate;
-}
 
 /** The columns of review_log a fit reads. */
 export interface ReviewLogRow {

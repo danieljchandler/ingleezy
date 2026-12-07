@@ -3,7 +3,8 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { FSRS_WEIGHTS_QUERY_KEY } from "@/hooks/useFsrsWeights";
-import { fitFromLog, MIN_REVIEWS_TO_FIT, storedFit, type FitResult, type ReviewLogRow } from "@/lib/fsrsFit";
+import { fitFromLog, MIN_REVIEWS_TO_FIT, type FitResult, type ReviewLogRow } from "@/lib/fsrsFit";
+import { storedFit } from "@/lib/fsrsStore";
 import { optionalColumns } from "@/lib/reviewOptionalColumns";
 
 export interface FsrsFitState {

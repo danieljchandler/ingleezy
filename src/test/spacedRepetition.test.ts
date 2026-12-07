@@ -743,13 +743,18 @@ describe("mutation survivors: spacedRepetition", () => {
       expect(calibrationMultiplier(-Infinity, 0.9, 1000)).toBe(1);
     });
 
-    it("returns 1 when the ratio underflows to zero, overflows to infinity or is NaN", () => {
-      // A very small w20 makes 1/decay huge: the powers leave the float range.
-      const flat = [...W]; flat[20] = 0.0004;
+    it("returns 1 when the ratio underflows to zero", () => {
+      // A small w20 makes 1/decay huge. resolveWeights rejects a decay whose
+      // power overflows at the lowest retention target (0.7), so the target's
+      // power is always finite; the observed rate's, floored at 0.5, can still
+      // overflow: finite / Infinity = 0.
+      const flat = [...W]; flat[20] = 0.0006;
       expect(resolveWeights(flat)).toBe(flat);
-      expect(calibrationMultiplier(0.5, 0.9, 1000, flat)).toBe(1);   // finite / Infinity = 0
-      expect(calibrationMultiplier(0.98, 0.7, 1000, flat)).toBe(1);  // Infinity / finite
-      expect(calibrationMultiplier(0.5, 0.7, 1000, flat)).toBe(1);   // Infinity / Infinity = NaN
+      expect(calibrationMultiplier(0.5, 0.9, 1000, flat)).toBe(1);
+      expect(calibrationMultiplier(0.5, 0.7, 1000, flat)).toBe(1);
+      // 0.0004 no longer gets this far: it is the stock weights' multiplier.
+      const flatter = [...W]; flatter[20] = 0.0004;
+      expect(resolveWeights(flatter)).toBe(FSRS6_DEFAULT_WEIGHTS);
     });
   });
 
@@ -953,6 +958,10 @@ describe("first Easy, replay changes and uncomputable reviews", () => {
     expect(replayChangedByGuards(patched(3, 1))).toBe(true);    // S0(Easy) under S0(Good)
     expect(replayChangedByGuards(patched(3, FSRS6_DEFAULT_WEIGHTS[2]))).toBe(false); // equal: no change
     expect(replayChangedByGuards(patched(18, 0))).toBe(false);  // cap equals S: unchanged by the guards
+    // Exactly x1 is not a rise; w17 multiplies (w18 - 2); a negative w17*w18 counts on its own.
+    expect(replayChangedByGuards(W0.map((w, j) => (j === 17 || j === 19 ? 0 : w)))).toBe(false);
+    expect(replayChangedByGuards(W0.map((w, j) => (j === 17 ? 1 : j === 18 ? 0 : j === 19 ? 0.5 : w)))).toBe(false);
+    expect(replayChangedByGuards(W0.map((w, j) => (j === 17 ? 1 : j === 18 ? -1 : w)))).toBe(true);
   });
 
   it("leaves the memory as it was when the weights drive a formula to NaN", () => {
@@ -964,5 +973,22 @@ describe("first Easy, replay changes and uncomputable reviews", () => {
     const later = nextMemoryState(w2, { stability: 10, difficulty: 5 }, "again", 3);
     expect(later.stability).toBe(10);
     expect(Number.isFinite(later.difficulty)).toBe(true);
+  });
+});
+
+describe("a decay too small to schedule with", () => {
+  it("is rejected whole, so no interval comes out NaN", () => {
+    const w = [...FSRS6_DEFAULT_WEIGHTS]; w[20] = 1e-4;
+    expect(resolveWeights(w)).toBe(FSRS6_DEFAULT_WEIGHTS);
+    for (const rating of ["good", "easy"] as const) {
+      const fresh = calculateNextReview(rating, 0, 5, 0, 0, undefined, { weights: w });
+      expect(Number.isFinite(fresh.intervalDays)).toBe(true);
+      const later = calculateNextReview(rating, 10, 5, 10, 3, 10, { weights: w, desiredRetention: 0.7 });
+      expect(Number.isFinite(later.intervalDays)).toBe(true);
+      expect(Number.isNaN(later.nextReviewAt.getTime())).toBe(false);
+    }
+    // A small decay that still computes is used as given.
+    const ok = [...FSRS6_DEFAULT_WEIGHTS]; ok[20] = 0.1;
+    expect(resolveWeights(ok)).toBe(ok);
   });
 });
