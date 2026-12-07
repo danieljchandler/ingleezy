@@ -555,7 +555,7 @@ export default function ConversationSimulator() {
                   aria-pressed={slow}
                   onClick={() => setSlow((v) => !v)}
                   className={cn(
-                    "flex h-9 items-center gap-1 rounded-full px-3 text-[13px] font-semibold transition-colors",
+                    "flex h-9 items-center gap-1 rounded-full px-3 coarse:min-h-11 text-[13px] font-semibold transition-colors",
                     slow ? "bg-primary text-primary-foreground" : "bg-muted text-foreground hover:bg-tint-firoza",
                   )}
                 >
@@ -565,7 +565,7 @@ export default function ConversationSimulator() {
                   type="button"
                   onClick={() => setLiveMode(true)}
                   disabled={sending}
-                  className="flex h-9 items-center gap-1.5 rounded-full bg-muted px-3 text-[13px] font-semibold text-foreground transition-colors hover:bg-tint-firoza disabled:opacity-40"
+                  className="flex h-9 items-center gap-1.5 rounded-full bg-muted px-3 coarse:min-h-11 text-[13px] font-semibold text-foreground transition-colors hover:bg-tint-firoza disabled:opacity-40"
                 >
                   <Phone className="h-4 w-4" aria-hidden />
                   مكالمة صوتية

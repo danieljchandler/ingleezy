@@ -81,6 +81,9 @@ export function normalizePhonePath(url: string): string {
     .join("/");
 }
 
+
+/** Longest wait for finite animations to finish before measuring. */
+const ANIMATION_SETTLE_TIMEOUT_MS = 600;
 function baselineKey(entry: {
   path: string;
   kind: PhoneViolation["kind"];
@@ -295,6 +298,25 @@ function isPhoneProject(): boolean {
  */
 export async function expectPhoneSafe(page: Page): Promise<void> {
   if (!isPhoneProject()) return;
+
+  // Let finite arrival animations (a popover's zoom-in, a sheet's slide-in) settle,
+  // so transforms do not produce transient scaled or off-viewport boxes. Infinite
+  // animations (shimmer, pulse) are skipped.
+  await page.evaluate(async (timeoutMs: number) => {
+    const running = document.getAnimations().filter((anim) => {
+      const timing = anim.effect?.getTiming();
+      return anim.playState === "running" && timing !== undefined && timing.iterations !== Infinity;
+    });
+    if (running.length > 0) {
+      await Promise.race([
+        Promise.allSettled(running.map((anim) => anim.finished)),
+        new Promise<void>((resolve) => setTimeout(resolve, timeoutMs)),
+      ]);
+    }
+    await new Promise<void>((resolve) =>
+      requestAnimationFrame(() => requestAnimationFrame(() => resolve())),
+    );
+  }, ANIMATION_SETTLE_TIMEOUT_MS);
 
   const result: PhoneAuditResult = await page.evaluate(
     async ({ minTapPx, tapTolerancePx, edgeTolerancePx }) => {

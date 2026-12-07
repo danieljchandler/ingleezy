@@ -96,7 +96,7 @@ const Feed = () => {
         </div>
         <div className="pointer-events-auto flex items-center gap-4 text-sm">
           <span className="border-b-2 border-white pb-0.5 font-semibold">لك</span>
-          <Link to="/discover" className="text-white/60">تتابع</Link>
+          <Link to="/discover" className="inline-flex items-center justify-center text-white/60 coarse:min-h-11 coarse:min-w-11">تتابع</Link>
         </div>
         {/* The streak opens your day, not your account. Tapping a number to
             find out where that number came from is the only thing this chip
@@ -104,7 +104,7 @@ const Feed = () => {
         <Link
           to="/today"
           aria-label={`سلسلتك: ${streakDays}`}
-          className="pointer-events-auto flex items-center gap-1 font-display text-sm not-italic text-accent"
+          className="pointer-events-auto flex items-center justify-center gap-1 font-display coarse:min-h-11 coarse:min-w-11 text-sm not-italic text-accent"
         >
           <Zap className="h-4 w-4 fill-current" />
           <span className="tabular-nums">{streakDays}</span>
@@ -205,7 +205,7 @@ function RailButton({
   to: string;
 }) {
   return (
-    <Link to={to} aria-label={label} className="grid justify-items-center gap-1">
+    <Link to={to} aria-label={label} className="grid justify-items-center gap-1 coarse:min-w-11">
       <span className="grid h-10 w-10 place-items-center rounded-full bg-black/45 backdrop-blur">
         <Icon className="h-5 w-5" />
       </span>
@@ -232,14 +232,14 @@ function EmptyFeed() {
       <div className="flex gap-2.5">
         <Link
           to="/tutor-upload"
-          className="rounded-xl bg-periwinkle px-4 py-2.5 text-sm font-semibold text-[#0E131C]"
+          className="inline-flex items-center justify-center rounded-xl bg-periwinkle px-4 py-2.5 text-sm font-semibold text-[#0E131C] coarse:min-h-11"
         >
           ارفع مقطعاً
         </Link>
         <Link
           to="/library"
           className={cn(
-            "rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold",
+            "inline-flex items-center justify-center rounded-xl border border-white/20 px-4 py-2.5 text-sm font-semibold coarse:min-h-11",
             "transition-colors active:bg-white/10",
           )}
         >

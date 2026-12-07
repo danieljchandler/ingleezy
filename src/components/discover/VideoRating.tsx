@@ -81,7 +81,7 @@ export const VideoRating = ({ videoId, userId }: VideoRatingProps) => {
             onClick={() => submitRating(star)}
             onMouseEnter={() => setHoveredStar(star)}
             className={cn(
-              "p-1 transition-transform hover:scale-110 focus:outline-none",
+              "inline-flex items-center justify-center p-1 transition-transform hover:scale-110 focus:outline-none coarse:min-h-11 coarse:min-w-11",
               saving && "opacity-50 pointer-events-none"
             )}
             aria-label={`قيّم ${star} من ٥`}
