@@ -16,20 +16,24 @@
  *
  *   node scripts/lint-ratchet.mjs
  */
-import { execFileSync } from "node:child_process";
+import { execSync } from "node:child_process";
 
 /**
  * Maximum tolerated ESLint errors. Only ever goes down.
- * Last lowered: 520 → 519, when Watch stopped reading the dialect through `as any`.
+ * Last lowered: 512 → 510, measured when the ratchet first ran on Windows
+ * (2026-12-07); earlier, 520 → 519, when Watch stopped reading the dialect through `as any`.
  */
-const BASELINE = 512;
+const BASELINE = 510;
 
 function runEslint() {
   try {
     // --format json puts machine-readable results on stdout. ESLint exits
     // non-zero when there are errors, which is the normal case here, so the
     // throw path is expected rather than exceptional.
-    return execFileSync("npx", ["eslint", ".", "--format", "json"], {
+    // A command string, not execFileSync("npx", [...]): on Windows npx is
+    // npx.cmd, which execFile cannot start (ENOENT), so the ratchet could not
+    // run there at all. The command is fixed text, so the shell adds no risk.
+    return execSync("npx eslint . --format json", {
       encoding: "utf8",
       maxBuffer: 64 * 1024 * 1024,
     });
