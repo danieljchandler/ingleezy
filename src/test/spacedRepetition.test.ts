@@ -881,3 +881,53 @@ describe("mutation survivors: spacedRepetition", () => {
     });
   });
 });
+
+// Fitted weights: whatever vector a learner's fit or profile hands in, the two
+// promises the ledger makes hold. The weights below are in PARAMETER_BOUNDS
+// (or merely finite, which is all resolveWeights asks), chosen to break them.
+describe("invariants under any weights", () => {
+  const withW = (patch: Record<number, number>) => {
+    const w = [...FSRS6_DEFAULT_WEIGHTS];
+    for (const [i, v] of Object.entries(patch)) w[Number(i)] = v;
+    return resolveWeights(w);
+  };
+  const stabilities = [0.1, 0.11, 0.3, 0.5, 0.9, 1, 2.3, 10, 100];
+
+  it("never raises stability on a same-day Again", () => {
+    for (const patch of [{ 17: 0 }, { 17: 0, 19: 0.8 }, { 18: 2, 19: 0.8 }, { 17: -1 }]) {
+      const w = withW(patch);
+      for (const s of stabilities) {
+        for (const elapsed of [0, 0.01, 0.5, 0.99]) {
+          const next = nextMemoryState(w, { stability: s, difficulty: 5 }, "again", elapsed);
+          expect(next.stability, `s=${s} w=${JSON.stringify(patch)}`).toBeLessThanOrEqual(s);
+        }
+      }
+    }
+  });
+
+  it("never raises stability on an Again a day or more later", () => {
+    for (const patch of [{ 17: 0 }, { 18: 0 }, { 11: 5, 14: 4, 17: 0 }, { 17: -1, 11: 5 }]) {
+      const w = withW(patch);
+      for (const s of stabilities) {
+        for (const elapsed of [1, 3, 30]) {
+          const next = nextMemoryState(w, { stability: s, difficulty: 1 }, "again", elapsed);
+          expect(next.stability, `s=${s} w=${JSON.stringify(patch)}`).toBeLessThanOrEqual(s);
+        }
+      }
+    }
+  });
+
+  it("schedules a first-exposure Easy at least a day past Good, even when S0(Easy) <= S0(Good)", () => {
+    for (const patch of [{ 3: 2.3065 }, { 2: 20, 3: 0.5 }, { 2: 100, 3: 0.001 }, { 2: 3.5, 3: 3.6 }]) {
+      const weights = withW(patch);
+      for (const seed of [undefined, "a", "b", "card-7"]) {
+        for (const desiredRetention of [undefined, 0.7, 0.97]) {
+          const opts = { weights, fuzzSeed: seed, desiredRetention };
+          const good = calculateNextReview("good", 0, 5, 0, 0, undefined, opts).intervalDays;
+          const easy = calculateNextReview("easy", 0, 5, 0, 0, undefined, opts).intervalDays;
+          expect(easy, `w=${JSON.stringify(patch)} seed=${seed} r=${desiredRetention}`).toBeGreaterThanOrEqual(good + 1);
+        }
+      }
+    }
+  });
+});

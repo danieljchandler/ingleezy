@@ -3,16 +3,16 @@
   "rules": [
     {
       "id": "fsrs-next-due",
-      "rule": "With FSRS6_DEFAULT_WEIGHTS, calculateNextReview schedules a card at least one day out after a Good or Easy, gives Easy a later interval than Good, and never returns a stability above the card's current stability (at least 0.1) after an 'again'.",
+      "rule": "For any finite weights resolveWeights accepts (the defaults, a fitted vector or a stored profile row), calculateNextReview schedules a card at least one day out after a Good or Easy, gives Easy a later interval than Good (on first exposure too, enforced in code rather than left to the S0 weights), and never returns a stability above the card's current stability (at least 0.1) after an 'again', same-day or later.",
       "covers": [
         "src/lib/spacedRepetition.ts"
       ],
       "tests": [
         "src/test/spacedRepetition.test.ts"
       ],
-      "hash": "7e7eba2bb2a61b322c5f2532f69acd799f84c2944cbe236848a3fb1d705deb19",
-      "synced": "2026-12-06",
-      "note": "initial fill: rules written 2026-12-06 from a read of each covered file and its tests"
+      "hash": "48bb6f43dfde0e5ea32c0e06981eaa07e0343de07edcc524836b7418264ad69d",
+      "synced": "2026-12-07",
+      "note": "re-read 2026-12-07: Again capped at x1 same-day and at S later, first-exposure Easy a day past Good, for any weights; tests in 'invariants under any weights'"
     },
     {
       "id": "fsrs-fit-adopt",
@@ -24,9 +24,9 @@
       "tests": [
         "src/lib/fsrsFit.test.ts"
       ],
-      "hash": "78d5f770a2e095ff3bbb68fad961b9bc10a9b186b1e8454005557f7169b38a07",
-      "synced": "2026-12-06",
-      "note": "covers widened after cross-family review 2026-12-06"
+      "hash": "61f9f15bc6b3bcf6a277862da36bfc7bc2df5437a22f6f7014dcf266565e028d",
+      "synced": "2026-12-07",
+      "note": "re-read 2026-12-07: Again capped at x1 same-day and at S later, first-exposure Easy a day past Good, for any weights; tests in 'invariants under any weights'"
     },
     {
       "id": "quiz-choice-never-easy",

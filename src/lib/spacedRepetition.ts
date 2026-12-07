@@ -310,7 +310,9 @@ function nextRecallStability(w: readonly number[], d: number, s: number, r: numb
  * Stability after forgetting (Again) on a later day. Lower than before but
  * not zero. FSRS-6 caps it at S / e^(w17·w18) — strictly below the pre-lapse
  * stability — because a lapse is evidence the estimate was too high, never
- * too low.
+ * too low. The last `s` holds that for any weights a learner's fit or stored
+ * profile hands in: with w17·w18 at 0 the cap is S itself, and a negative
+ * product (resolveWeights accepts any finite vector) would lift it above S.
  */
 function nextForgetStability(w: readonly number[], d: number, s: number, r: number): number {
   const forget =
@@ -319,7 +321,7 @@ function nextForgetStability(w: readonly number[], d: number, s: number, r: numb
     (Math.pow(s + 1, w[13]) - 1) *
     Math.exp(w[14] * (1 - r));
   const cap = s / Math.exp(w[17] * w[18]);
-  return Math.min(forget, cap);
+  return Math.min(forget, cap, s);
 }
 
 /**
@@ -331,11 +333,15 @@ function nextForgetStability(w: readonly number[], d: number, s: number, r: numb
  * Hard, Good and Easy. This dedicated formula keeps the ratings meaningful.
  * FSRS-6's S^(−w19) term grows a small stability faster than a large one,
  * and a success (Hard/Good/Easy) is floored at ×1 — re-rating Hard minutes
- * after Good is not evidence the memory got weaker.
+ * after Good is not evidence the memory got weaker. An Again is capped at ×1
+ * the same way round: forgetting is never evidence the memory got stronger.
+ * The stock weights keep Again under ×1 on their own; a fitted vector (w17 at
+ * 0, say, with S under 1, where S^(−w19) exceeds 1) need not, so the cap is
+ * code, not a property of the weights. fsrs-rs has no such cap.
  */
 function shortTermStability(w: readonly number[], s: number, rating: number): number {
   const sinc = Math.exp(w[17] * (rating - 3 + w[18])) * Math.pow(s, -w[19]);
-  return s * (rating >= 2 ? Math.max(sinc, 1) : sinc);
+  return s * (rating >= 2 ? Math.max(sinc, 1) : Math.min(sinc, 1));
 }
 
 // ── Pure memory-state step (used by the fitter) ───────────────────────────────
@@ -452,11 +458,17 @@ export function calculateNextReview(
       newInterval = rating === 'again' ? LEARNING_STEP_AGAIN : LEARNING_STEP_HARD;
       newRepetitions = 0; // still in learning phase
     } else {
-      // Good/Easy: graduate to review
-      newInterval    = fuzzInterval(
-        Math.max(rating === 'easy' ? 4 : 1, Math.round(newStability * intervalFactor)),
+      // Good/Easy: graduate to review. Easy stays a day past Good, as on a
+      // card with a memory state below: the stock S0 weights put it there on
+      // their own, a fitted vector with S0(Easy) at or under S0(Good) would not.
+      const graduate = (rt: 'good' | 'easy', s0: number) => fuzzInterval(
+        Math.max(rt === 'easy' ? 4 : 1, Math.round(s0 * intervalFactor)),
         options?.fuzzSeed,
       );
+      newInterval = graduate(rating, newStability);
+      if (rating === 'easy') {
+        newInterval = Math.max(newInterval, graduate('good', initStability(w, 3)) + 1);
+      }
       newRepetitions = 1;
     }
   } else {
