@@ -135,7 +135,7 @@ export function TappableEnglishText({
                   type="button"
                   onClick={() => void say(word)}
                   aria-label="استمع إلى الكلمة"
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-colors hover:bg-tint-firoza"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-full coarse:h-11 coarse:w-11 bg-muted text-foreground transition-colors hover:bg-tint-firoza"
                 >
                   <Volume2 className="h-[18px] w-[18px]" aria-hidden />
                 </button>

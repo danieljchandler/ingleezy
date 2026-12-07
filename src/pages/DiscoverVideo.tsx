@@ -306,7 +306,7 @@ const TranscriptRow = ({
             type="button"
             onClick={onPlay}
             aria-label={`شغّل من ${formatClock(line.startMs!)}`}
-            className="mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 font-english text-xs tabular-nums leading-5 text-muted-foreground hover:bg-muted"
+            className="relative touch-target mt-0.5 shrink-0 rounded-full px-1.5 py-0.5 font-english text-xs tabular-nums leading-5 text-muted-foreground hover:bg-muted"
           >
             {formatClock(line.startMs!)}
           </button>
@@ -1923,7 +1923,7 @@ const DiscoverVideo = () => {
                           <button
                             type="button"
                             onClick={() => setChunkLineId(line.id)}
-                            className="flex h-8 items-center rounded-full bg-card px-3 text-sm text-primary shadow-card"
+                            className="flex h-8 items-center rounded-full bg-card px-3 text-sm text-primary shadow-card coarse:min-h-11"
                           >
                             احفظ عبارة
                           </button>
