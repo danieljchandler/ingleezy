@@ -1,0 +1,152 @@
+{
+  "version": 1,
+  "known": [
+    {
+      "path": "/",
+      "kind": "tap-target",
+      "selector": "div.dark.relative > header.pointer-events-none.absolute > div.pointer-events-auto.flex > a",
+      "text": "تتابع",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/",
+      "kind": "tap-target",
+      "selector": "div#root > div.dark.relative > header.pointer-events-none.absolute > a[aria-label=\"سلسلتك: 0\"]",
+      "text": "0",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/",
+      "kind": "tap-target",
+      "selector": "ul.snap-y.snap-mandatory > li.relative.snap-start > div.absolute.bottom-40 > a[aria-label=\"احفظ\"]",
+      "text": "احفظ",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/",
+      "kind": "tap-target",
+      "selector": "ul.snap-y.snap-mandatory > li.relative.snap-start > div.absolute.bottom-40 > a[aria-label=\"اسأل\"]",
+      "text": "اسأل",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/",
+      "kind": "tap-target",
+      "selector": "ul.snap-y.snap-mandatory > li.relative.snap-start > div.absolute.bottom-40 > a[aria-label=\"النص\"]",
+      "text": "النص",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/",
+      "kind": "tap-target",
+      "selector": "ul.snap-y.snap-mandatory > li.relative.snap-start > div.absolute.bottom-40 > a[aria-label=\"أعد\"]",
+      "text": "أعد",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/",
+      "kind": "tap-target",
+      "selector": "div.dark.relative > div.flex.flex-col > div.flex > a.rounded-xl.bg-periwinkle",
+      "text": "ارفع مقطعاً",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/",
+      "kind": "tap-target",
+      "selector": "div.dark.relative > div.flex.flex-col > div.flex > a.rounded-xl.border",
+      "text": "اختر مهارة",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/conversation",
+      "kind": "tap-target",
+      "selector": "div.mx-auto.max-w-2xl > div.mb-2.flex > div.flex.shrink-0 > button.flex.h-9",
+      "text": "أبطأ",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/conversation",
+      "kind": "tap-target",
+      "selector": "div.mx-auto.max-w-2xl > div.mb-2.flex > div.flex.shrink-0 > button.flex.h-9",
+      "text": "مكالمة صوتية",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "ol.flex.flex-col > li.flex.cursor-pointer > div.flex.items-start > button[aria-label=\"شغّل من 0:01\"]",
+      "text": "0:01",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "ol.flex.flex-col > li.flex.cursor-pointer > div.mt-1.flex > button.flex.h-8",
+      "text": "احفظ عبارة",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "ol.flex.flex-col > li.flex.cursor-pointer > div.flex.items-start > button[aria-label=\"شغّل من 0:04\"]",
+      "text": "0:04",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "section[aria-label=\"عن المقطع\"] > div.flex.flex-col > div.flex.gap-1 > button[aria-label=\"قيّم 1 من ٥\"]",
+      "text": "قيّم 1 من ٥",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "section[aria-label=\"عن المقطع\"] > div.flex.flex-col > div.flex.gap-1 > button[aria-label=\"قيّم 2 من ٥\"]",
+      "text": "قيّم 2 من ٥",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "section[aria-label=\"عن المقطع\"] > div.flex.flex-col > div.flex.gap-1 > button[aria-label=\"قيّم 3 من ٥\"]",
+      "text": "قيّم 3 من ٥",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "section[aria-label=\"عن المقطع\"] > div.flex.flex-col > div.flex.gap-1 > button[aria-label=\"قيّم 4 من ٥\"]",
+      "text": "قيّم 4 من ٥",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "section[aria-label=\"عن المقطع\"] > div.flex.flex-col > div.flex.gap-1 > button[aria-label=\"قيّم 5 من ٥\"]",
+      "text": "قيّم 5 من ٥",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "div#radix-:ra: > div.flex.items-center > button[aria-label=\"استمع إلى الكلمة\"]",
+      "text": "استمع إلى الكلمة",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "div#radix-:ra: > button.inline-flex.items-center",
+      "text": "احفظ في كلماتي",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    },
+    {
+      "path": "/discover/:id",
+      "kind": "tap-target",
+      "selector": "ol.flex.flex-col > li.flex.cursor-pointer > div.flex.items-start > button[aria-label=\"شغّل من 0:00\"]",
+      "text": "0:00",
+      "reason": "pre-existing on main 2026-12-06; fix tracked separately"
+    }
+  ]
+}

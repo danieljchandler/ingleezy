@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fixtures";
+import { expectPhoneSafe } from "./support/phoneChecks";
 import { anInviteCode, aProfile, daysAgo, TEST_USER_ID } from "../src/test/support/factories";
 
 /**
@@ -28,7 +29,7 @@ test.describe("the form validates before it hits the network", () => {
     await page.goto("/auth");
   });
 
-  test("rejects an address the browser accepts but the app does not", async ({ page, backend }) => {
+  test("rejects an address the browser accepts but the app does not @phone", async ({ page, backend }) => {
     // "a@b" is deliberate. The input is type="email", so anything without an @
     // is stopped by the browser and the app's own validator never runs. A
     // domain with no dot is the gap between the two — native validation allows
@@ -39,6 +40,7 @@ test.describe("the form validates before it hits the network", () => {
     await expect(page.getByText(/بريداً إلكترونياً صحيحاً/)).toBeVisible();
     // Nothing should have been sent.
     expect(backend.db.reads).toHaveLength(0);
+    await expectPhoneSafe(page);
   });
 
   test("the browser stops a value with no @ before the app sees it", async ({ page, backend }) => {
@@ -276,14 +278,17 @@ test.describe("password reset", () => {
 });
 
 test.describe("switching between modes", () => {
-  test("the invite field appears only when signing up", async ({ page, signInAs }) => {
+  test("the invite field appears only when signing up @phone", async ({ page, signInAs }) => {
     await signInAs("anonymous");
     await page.goto("/auth");
 
+    await expect(page.getByRole("heading", { name: /أهلاً بعودتك/ })).toBeVisible();
     await expect(page.getByLabel(/رمز الدعوة/)).toHaveCount(0);
+    await expectPhoneSafe(page);
 
     await page.getByRole("button", { name: /أنشئ حساباً/ }).click();
     await expect(page.getByLabel(/رمز الدعوة/)).toBeVisible();
     await expect(page.getByRole("heading", { name: /انضم إلى إنجليزي/ })).toBeVisible();
+    await expectPhoneSafe(page);
   });
 });

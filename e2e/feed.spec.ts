@@ -1,4 +1,5 @@
 import { expect, test } from "./support/fixtures";
+import { expectPhoneSafe } from "./support/phoneChecks";
 import { aDiscoverVideo, videoId } from "../src/test/support/factories";
 import type { MemoryDb } from "../src/test/support/postgrest/store";
 import type { SupabaseBackend } from "../src/test/support/server/handler";
@@ -43,7 +44,7 @@ test.describe("the feed", () => {
     await signInAs("free");
   });
 
-  test("opens on the English, with the dialect underneath", async ({ page, db, backend }) => {
+  test("opens on the English, with the dialect underneath @phone", async ({ page, db, backend }) => {
     seedFeed(db, backend);
 
     await page.goto("/");
@@ -52,6 +53,7 @@ test.describe("the feed", () => {
     // contract every other surface in the app uses.
     await expect(page.getByText("I'm not gonna lie — that was rough.")).toBeVisible();
     await expect(page.getByText("ما راح أكذب عليك — كانت صعبة.")).toBeVisible();
+    await expectPhoneSafe(page);
   });
 
   test("puts the tools on the clip rather than in a menu", async ({ page, db, backend }) => {
@@ -67,7 +69,7 @@ test.describe("the feed", () => {
     await expect(page.getByRole("link", { name: "احفظ" }).first()).toBeVisible();
   });
 
-  test("offers a way out when there is nothing to watch", async ({ page }) => {
+  test("offers a way out when there is nothing to watch @phone", async ({ page }) => {
     await page.goto("/");
 
     // The real risk of betting the home screen on a feed: a video app with no
@@ -76,6 +78,7 @@ test.describe("the feed", () => {
     await expect(page.getByText("لا توجد مقاطع جديدة الآن")).toBeVisible();
     await expect(page.getByRole("link", { name: "ارفع مقطعاً" })).toBeVisible();
     await expect(page.getByRole("link", { name: "اختر مهارة" })).toBeVisible();
+    await expectPhoneSafe(page);
   });
 
   test("reaches the profile from the emblem, not a nav tab", async ({ page, db, backend }) => {
@@ -105,11 +108,12 @@ test.describe("the feed", () => {
     await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
   });
 
-  test("shows the landing page on / when signed out", async ({ page, signInAs }) => {
+  test("shows the landing page on / when signed out @phone", async ({ page, signInAs }) => {
     await signInAs("anonymous");
 
     await page.goto("/");
     await expect(page.getByRole("button", { name: /انضم للتجربة/ })).toBeVisible();
+    await expectPhoneSafe(page);
   });
 });
 
