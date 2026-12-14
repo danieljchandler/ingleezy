@@ -2,7 +2,7 @@
 //
 // The Add page's "Paste a link" row sends a TikTok (or YouTube / Instagram)
 // link here, and this turns that single tap into the whole Discover pipeline:
-//   1. resolve short links (vt./vm.tiktok.com) to the canonical video URL
+//   1. resolve short links (vt./vm.tiktok.com, tiktok.com/t/) to the canonical video URL
 //   2. fetch oEmbed metadata (title, thumbnail) when the platform offers it
 //   3. keep our own copy of the thumbnail (TikTok's is signed and expires)
 //   4. create the discover_videos row (unpublished, pending)
@@ -122,15 +122,22 @@ function parseVideoUrl(url: string): ParsedVideo | null {
   return null;
 }
 
+/**
+ * A TikTok short link: vt./vm.tiktok.com/<code>, or the newer
+ * www.tiktok.com/t/<code> form the app's "copy link" now hands out.
+ */
 function isShortTikTokUrl(url: string): boolean {
   try {
-    return /^(?:vt|vm)\.tiktok\.com$/i.test(new URL(url).hostname);
+    const u = new URL(url);
+    const host = u.hostname.toLowerCase();
+    if (/^(?:vt|vm)\.tiktok\.com$/.test(host)) return true;
+    return /^(?:www\.|m\.)?tiktok\.com$/.test(host) && /^\/t\/[A-Za-z0-9_-]+\/?$/.test(u.pathname);
   } catch {
     return false;
   }
 }
 
-/** Follow a vt./vm.tiktok.com short link to the canonical video URL. */
+/** Follow a TikTok short link to the canonical video URL. */
 async function resolveShortLink(url: string): Promise<string> {
   for (const method of ["HEAD", "GET"]) {
     try {
