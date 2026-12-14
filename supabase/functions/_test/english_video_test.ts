@@ -210,6 +210,60 @@ Deno.test("process-english-video treats a silent video as a failure, not an empt
   assertStringIncludes(String(failed[0].transcription_error), "no speech");
 });
 
+const SILENT: Record<string, UpstreamHandler> = {
+  "api.deepgram.com": () => json({ results: { utterances: [] }, metadata: { duration: 0 } }),
+};
+
+const geminiSegments = (segments: Array<{ text: string; start: number; end: number }>): UpstreamHandler => () =>
+  json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ segments }) }] } }] });
+
+Deno.test("process-english-video reads the English on screen when a clip has no speech", async () => {
+  // A TikTok of captions over music: the sound has no words, the picture does.
+  const result = await call(
+    { videoId: VIDEO },
+    upstreams({
+      ...SILENT,
+      // Sound only, unless the pipeline asks for the picture.
+      "functions/v1/download-media": async (request) => {
+        const body = await request.clone().json().catch(() => ({})) as { prefer?: string };
+        return json(
+          body.prefer === "video"
+            ? { audioBase64: btoa("fixture-video"), contentType: "video/mp4" }
+            : { audioBase64: btoa("fixture-audio"), contentType: "audio/mp4" },
+        );
+      },
+      "generativelanguage.googleapis.com": geminiSegments([
+        { text: "POV: your first day in London", start: 0, end: 3 },
+        { text: "Nobody tells you about the rain", start: 3.5, end: 6 },
+      ]),
+    }),
+    { env: { GEMINI_API_KEY: "fixture-gemini" } },
+  );
+
+  assertEquals(result.status, 200);
+  const done = patches(result.calls).find((p) => p.transcription_status === "completed");
+  const lines = (done?.transcript_lines ?? []) as Array<Record<string, unknown>>;
+  assertEquals(lines.map((l) => l.english), ["POV: your first day in London", "Nobody tells you about the rain"]);
+  assertEquals([lines[1].startMs, lines[1].endMs], [3500, 6000]);
+  assertEquals(lines[0].arabic, "عربي 1");
+});
+
+Deno.test("process-english-video says why when a clip has neither speech nor on-screen English", async () => {
+  const result = await call(
+    { videoId: VIDEO },
+    upstreams({
+      ...SILENT,
+      "functions/v1/download-media": () => json({ audioBase64: btoa("fixture-video"), contentType: "video/mp4" }),
+      "generativelanguage.googleapis.com": geminiSegments([]),
+    }),
+    { env: { GEMINI_API_KEY: "fixture-gemini" } },
+  );
+
+  assertEquals(result.status, 500);
+  const failed = patches(result.calls).filter((p) => p.transcription_status === "failed");
+  assertStringIncludes(String(failed[0].transcription_error), "no English text on screen");
+});
+
 Deno.test("process-english-video uses download-media when storage has nothing", async () => {
   const result = await call({ videoId: VIDEO }, upstreams());
   assert(result.calls.some((c) => c.url.includes("download-media")));

@@ -676,6 +676,7 @@ async function downloadAsBase64(
 // is what saves us when TikTok's own CDN rejects the signed playAddr (403).
 async function downloadTikTokViaMirror(
   videoId: string,
+  preferVideo = false,
 ): Promise<{ base64: string; contentType: string; size: number; filename: string } | null> {
   const endpoints = [
     `https://tikwm.com/api/?url=https://www.tiktok.com/video/${videoId}&hd=0`,
@@ -694,7 +695,10 @@ async function downloadTikTokViaMirror(
       }
       const json = await resp.json();
       const d = json?.data ?? {};
-      const candidates = [d.music, d.play, d.wmplay, d.hdplay]
+      // Audio first for transcription; the picture first (and no music-only
+      // track) when the caller needs to read text off the screen.
+      const ordered = preferVideo ? [d.play, d.hdplay, d.wmplay] : [d.music, d.play, d.wmplay, d.hdplay];
+      const candidates = ordered
         .filter((u: unknown): u is string => typeof u === 'string' && u.length > 0)
         .map((u: string) => (u.startsWith('http') ? u : `https://tikwm.com${u}`));
 
@@ -713,7 +717,7 @@ async function downloadTikTokViaMirror(
   return null;
 }
 
-async function downloadTikTok(url: string): Promise<{ base64: string; contentType: string; size: number; filename: string } | null> {
+async function downloadTikTok(url: string, preferVideo = false): Promise<{ base64: string; contentType: string; size: number; filename: string } | null> {
 
   console.log('Trying TikTok-specific download...');
 
@@ -725,7 +729,12 @@ async function downloadTikTok(url: string): Promise<{ base64: string; contentTyp
       signal: AbortSignal.timeout(15000),
     });
 
-    resolveResp.body?.cancel().catch(() => {});
+    // Read the page once, now: it holds the playAddr candidates below. (An
+    // earlier version cancelled the body here and called .text() later, which
+    // threw "Body already consumed" on every TikTok link before the mirrors
+    // were ever tried.)
+    const html = resolveResp.ok ? await resolveResp.text().catch(() => '') : '';
+    if (!resolveResp.ok) resolveResp.body?.cancel().catch(() => {});
     console.log(`Resolved to: ${finalUrl}`);
 
     const videoIdMatch = finalUrl.match(/\/video\/(\d+)/);
@@ -746,8 +755,6 @@ async function downloadTikTok(url: string): Promise<{ base64: string; contentTyp
       const oembedData = await oembedResp.json();
       console.log(`oEmbed title: ${oembedData.title?.substring(0, 50)}`);
     }
-
-    const html = await resolveResp.text();
 
     const videoUrls: string[] = [];
 
@@ -800,7 +807,7 @@ async function downloadTikTok(url: string): Promise<{ base64: string; contentTyp
     }
 
     console.log('All TikTok CDN URLs failed, trying resolver mirrors...');
-    const mirror = await downloadTikTokViaMirror(videoId);
+    const mirror = await downloadTikTokViaMirror(videoId, preferVideo);
     if (mirror) return mirror;
 
     console.log('All TikTok video URLs failed to download');
@@ -849,7 +856,12 @@ serve(async (req) => {
     }
 
 
-    const { url, bypassCache } = await req.json();
+    const { url, bypassCache: bypassCacheRaw, prefer } = await req.json();
+    // `prefer: "video"` asks for the picture, not just the sound (the English
+    // pipeline reads on-screen text from it). The transcript cache holds no
+    // pictures, so that request always downloads.
+    const preferVideo = prefer === 'video';
+    const bypassCache = bypassCacheRaw || preferVideo;
 
     if (!url || typeof url !== 'string') {
       return new Response(
@@ -976,7 +988,7 @@ serve(async (req) => {
 
     // Strategy 2: TikTok-specific download
     if (isTikTokUrl(normalizedUrl)) {
-      const tiktokResult = await downloadTikTok(normalizedUrl);
+      const tiktokResult = await downloadTikTok(normalizedUrl, preferVideo);
       if (tiktokResult) return makeSuccessResponse(tiktokResult);
     }
 

@@ -64,6 +64,22 @@ export function normalizeMimeType(contentType: string | null | undefined): strin
   return base;
 }
 
+/**
+ * What to pull out of the media: the spoken words (default), or the English
+ * text shown on screen, for a clip whose sound is only music.
+ */
+export type GeminiTask = 'speech' | 'screen_text';
+
+function screenTextPrompt(): string {
+  return [
+    'This is a short social-media video. Read the English text shown ON SCREEN: captions, text overlays, titles and subtitles.',
+    'Give one segment per caption or text block, in the order they appear, with `start` and `end` as the seconds (numbers, e.g. 3.5) during which it is visible.',
+    'When the same caption stays on screen across many frames, give it once. When a caption builds up word by word, give only its finished form.',
+    'Copy the text exactly as written, keeping its punctuation and emoji out. Ignore watermarks, usernames, handles, the app\'s own buttons and logos, and text in other languages.',
+    'Do not transcribe speech, describe the scene, or translate. If no English text appears on screen, return an empty `segments` list.',
+  ].join('\n');
+}
+
 function prompt(language: TranscribeLanguage): string {
   const lang = language === 'en'
     ? 'English'
@@ -189,13 +205,15 @@ function parseSegments(raw: string): GeminiSegment[] {
 }
 
 /**
- * Transcribe audio or video bytes with Gemini.
+ * Transcribe audio or video bytes with Gemini, or with task 'screen_text'
+ * read the English text shown on screen in a video.
  * Throws with a readable message on any upstream failure.
  */
 export async function geminiTranscribe(
   audio: ArrayBuffer | Uint8Array,
   contentType: string | null | undefined,
   language: TranscribeLanguage,
+  task: GeminiTask = 'speech',
 ): Promise<GeminiTranscript> {
   const apiKey = Deno.env.get('GEMINI_API_KEY')?.trim();
   if (!apiKey) throw new Error('No speech-to-text key configured: set DEEPGRAM_API_KEY or GEMINI_API_KEY');
@@ -219,7 +237,7 @@ export async function geminiTranscribe(
       method: 'POST',
       headers: { 'x-goog-api-key': apiKey, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        contents: [{ role: 'user', parts: [mediaPart, { text: prompt(language) }] }],
+        contents: [{ role: 'user', parts: [mediaPart, { text: task === 'screen_text' ? screenTextPrompt() : prompt(language) }] }],
         generationConfig: {
           temperature: 0,
           responseMimeType: 'application/json',

@@ -420,3 +420,42 @@ Deno.test("download-media's TikTok short-link resolution refuses a hop into inte
 
   assertEquals(calls.some((u) => u.includes("169.254.169.254")), false);
 });
+
+const TIKTOK = "https://www.tiktok.com/@someone/video/7301234567890123456";
+
+function tiktokPageWithNoPlayAddr(mirror: Record<string, unknown>): Record<string, UpstreamHandler> {
+  return caller({
+    // TikTok's page from a datacenter IP: HTML, but no playAddr in it.
+    "www.tiktok.com/@someone": () => new Response("<html>login wall</html>", { status: 200, headers: { "content-type": "text/html" } }),
+    "www.tiktok.com/oembed": () => json({ title: "fixture" }),
+    "tikwm.com/api": () => json({ code: 0, data: mirror }),
+    "cdn.test/audio.mp3": mediaBytes(),
+    "cdn.test/video.mp4": () => {
+      const bytes = new Uint8Array(MEDIA_SIZE);
+      return new Response(bytes, { status: 200, headers: { "content-type": "video/mp4", "content-length": String(MEDIA_SIZE) } });
+    },
+  });
+}
+
+Deno.test("download-media reaches the TikTok mirror when the page has no playable URL", async () => {
+  // The page body used to be cancelled and then read again, which threw
+  // "Body already consumed" on every TikTok link before the mirror was asked.
+  const { status, body, calls } = await call(
+    { url: TIKTOK },
+    tiktokPageWithNoPlayAddr({ music: "https://cdn.test/audio.mp3", play: "https://cdn.test/video.mp4" }),
+  );
+
+  assertEquals(status, 200);
+  assert(calls.some((u) => u.includes("tikwm.com")));
+  assertEquals(body.contentType, "audio/mpeg");
+});
+
+Deno.test("download-media hands back the TikTok video, not the music, when asked for the picture", async () => {
+  const { status, body } = await call(
+    { url: TIKTOK, prefer: "video" },
+    tiktokPageWithNoPlayAddr({ music: "https://cdn.test/audio.mp3", play: "https://cdn.test/video.mp4" }),
+  );
+
+  assertEquals(status, 200);
+  assertEquals(body.contentType, "video/mp4");
+});
