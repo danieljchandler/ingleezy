@@ -168,6 +168,13 @@ const AdminVideos = () => {
                           </Badge>
                         )}
                       </div>
+                      {/* The reason, not just the word: "Failed" alone left an
+                          admin guessing whether to retry or pick another clip. */}
+                      {video.transcription_status === 'failed' && video.transcription_error && (
+                        <p className="mt-1 text-xs text-destructive/80 line-clamp-2" title={video.transcription_error}>
+                          {video.transcription_error}
+                        </p>
+                      )}
                     </div>
                   </div>
                   <div className="flex gap-2">

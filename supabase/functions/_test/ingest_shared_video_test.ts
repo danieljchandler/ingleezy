@@ -135,3 +135,19 @@ Deno.test("ingest-shared-video follows a vt.tiktok.com short link to the canonic
   const row = JSON.parse(inserts(requests)[0]?.body ?? "{}") as Record<string, unknown>;
   assertEquals(row.source_url, TIKTOK_URL);
 });
+
+Deno.test("ingest-shared-video follows a tiktok.com/t/ short link to the canonical video", async () => {
+  // TikTok's "copy link" now gives www.tiktok.com/t/<code>, not vt.tiktok.com.
+  // Without following it the link matched no video and the admin was refused.
+  const { status, requests } = await call(
+    { url: "https://www.tiktok.com/t/ZTabc123/" },
+    upstreams({}, {
+      "www.tiktok.com/t/": () => new Response(null, { status: 301, headers: { location: `${TIKTOK_URL}?_r=1` } }),
+      "www.tiktok.com/@someone/video": () => new Response("", { status: 200 }),
+    }),
+  );
+
+  assertEquals(status, 200);
+  const row = JSON.parse(inserts(requests)[0]?.body ?? "{}") as Record<string, unknown>;
+  assertEquals(row.source_url, TIKTOK_URL);
+});

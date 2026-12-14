@@ -10,7 +10,8 @@
 //   1. Acquire audio — same ladder as the Arabic pipeline: staged
 //      `video-audio` storage → cached `audio_files` row → download-media.
 //   2. Deepgram (nova-3, en, utterances) → one transcript line per utterance
-//      with startMs/endMs.
+//      with startMs/endMs. No speech at all (captions over music) → fetch the
+//      video and have Gemini read the English text on screen instead.
 //   3. One Brain call per batch of lines generates the Arabic scaffold:
 //      dialect translation + Fusha + a literal word-order gloss. The call is
 //      Arabic-target, so the full dialect machinery (rulebook prompt,
@@ -142,6 +143,50 @@ async function deepgramUtterances(audio: ArrayBuffer, contentType: string, apiKe
   const transcript = data?.results?.channels?.[0]?.alternatives?.[0]?.transcript ?? "";
   const duration = Number(data?.metadata?.duration ?? 0);
   return transcript.trim() ? [{ transcript, start: 0, end: duration }] : [];
+}
+
+/** Shown on the admin video page when a clip has nothing to teach from. */
+const NO_ENGLISH_MESSAGE =
+  "Found no speech and no English text on screen: this clip's sound is only music or silence, so there is nothing to transcribe. Try a clip where someone speaks English or English captions appear.";
+
+interface EnglishSource {
+  text: string;
+  startMs: number;
+  endMs: number;
+}
+
+/**
+ * The English captions shown in the video, via Gemini. Best effort: a missing
+ * Gemini key, a download that fails or returns sound only, or a Gemini error
+ * all come back as no lines, and the caller reports the clip as empty.
+ */
+async function readOnScreenText(sourceUrl: string, auth: string): Promise<EnglishSource[]> {
+  if (!geminiAsrAvailable() || !sourceUrl) return [];
+  try {
+    const resp = await fetch(`${SUPABASE_URL}/functions/v1/download-media`, {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/json" },
+      body: JSON.stringify({ url: sourceUrl, prefer: "video" }),
+    });
+    if (!resp.ok) {
+      console.warn(`[english-pipeline] video download for on-screen text failed (${resp.status})`);
+      resp.body?.cancel().catch(() => {});
+      return [];
+    }
+    const data = await resp.json();
+    const contentType = String(data?.contentType ?? "");
+    if (!data?.audioBase64 || !contentType.startsWith("video/")) return [];
+    const bin = atob(data.audioBase64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    const { segments } = await geminiTranscribe(bytes, contentType, "en", "screen_text");
+    return segments
+      .map((s) => ({ text: s.text.trim(), startMs: Math.round(s.start * 1000), endMs: Math.round(s.end * 1000) }))
+      .filter((l) => l.text);
+  } catch (e) {
+    console.warn("[english-pipeline] on-screen text read failed:", e instanceof Error ? e.message : String(e));
+    return [];
+  }
 }
 
 /** Generate the Arabic scaffold for one batch of English lines. */
@@ -282,14 +327,22 @@ Deno.serve(async (req) => {
       ? await deepgramUtterances(audioBytes, audioContentType, deepgramKey)
       : (await geminiTranscribe(audioBytes, audioContentType, "en")).segments
         .map((s) => ({ transcript: s.text, start: s.start, end: s.end }));
-    const english = utterances
+    let english = utterances
       .map((u) => ({
         text: (u.transcript ?? "").trim(),
         startMs: Math.round((u.start ?? 0) * 1000),
         endMs: Math.round((u.end ?? 0) * 1000),
       }))
       .filter((u) => u.text);
-    if (english.length === 0) throw new Error("Transcription produced no speech");
+
+    // ── Step 2b: No speech → read the English on screen ────────────────────
+    // Plenty of TikToks are captions over music. Their sound has no words,
+    // but the lesson is right there in the picture, so Gemini reads it.
+    if (english.length === 0) {
+      english = await readOnScreenText(video.source_url, auth);
+      if (english.length === 0) throw new Error(NO_ENGLISH_MESSAGE);
+      console.log(`[english-pipeline] ${videoId}: no speech, ${english.length} on-screen lines`);
+    }
 
     // ── Step 3: Arabic scaffold, in batches ─────────────────────────────────
     const dialect = toDialect(video.dialect);
