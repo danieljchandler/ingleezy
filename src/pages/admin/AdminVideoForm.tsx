@@ -556,7 +556,7 @@ const AdminVideoForm = () => {
         //
         // Non-meme uploads are ENGLISH videos and go through the English
         // pipeline (Deepgram EN + Arabic scaffold generation). The meme path
-        // above still queues the Arabic-era pipeline via visual analysis.
+        // above queues the same pipeline via visual analysis.
         const { data, error: invokeErr } = await supabase.functions.invoke(
           "process-english-video",
           { body: { videoId: targetVideoId } }
@@ -582,7 +582,7 @@ const AdminVideoForm = () => {
         invokeData = data;
       }
 
-      console.log("process-approved-video kicked off successfully", invokeData);
+      console.log("Video pipeline kicked off successfully", invokeData);
 
 
       toast.success("Processing started on server!", {
@@ -598,6 +598,21 @@ const AdminVideoForm = () => {
       queryClient.invalidateQueries({ queryKey: ["admin-discover-videos"] });
     } catch (err) {
       console.error("Pipeline kickoff error:", err);
+      // The row was marked "pending" above. Left that way, the edit page's
+      // status polling turns the spinner back on and the clip reads as
+      // "Processing on server" forever, though nothing is running. Record the
+      // failure, unless the server already moved the row on.
+      if (targetVideoId) {
+        const message = err instanceof Error ? err.message : "Unknown error";
+        await supabase
+          .from("discover_videos")
+          .update({
+            transcription_status: "failed",
+            transcription_error: `Processing did not start: ${message}`.slice(0, 500),
+          })
+          .eq("id", targetVideoId)
+          .eq("transcription_status", "pending");
+      }
       setIsProcessing(false);
       toast.error("Failed to start processing", {
         description: err instanceof Error ? err.message : "Unknown error",
@@ -622,9 +637,14 @@ const AdminVideoForm = () => {
     return message;
   };
 
-  const downloadMediaAudio = async () => {
+  /**
+   * `prefer: "video"` asks download-media for the picture as well as the sound.
+   * Memes need it: their text is on screen, and without it TikTok comes back as
+   * the sound track alone, which the meme path cannot read.
+   */
+  const downloadMediaAudio = async (prefer?: "video") => {
     const { data, error } = await supabase.functions.invoke("download-media", {
-      body: { url: sourceUrl },
+      body: prefer ? { url: sourceUrl, prefer } : { url: sourceUrl },
     });
 
     if (error) {
@@ -717,8 +737,8 @@ const AdminVideoForm = () => {
       return;
     }
 
-    toast.info("Downloading audio...");
-    const { data, errorMessage } = await downloadMediaAudio();
+    toast.info(isMeme ? "Downloading video..." : "Downloading audio...");
+    const { data, errorMessage } = await downloadMediaAudio(isMeme ? "video" : undefined);
 
     if (!data) {
       setIsDownloading(false);

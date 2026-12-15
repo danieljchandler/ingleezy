@@ -315,9 +315,14 @@ serve(async (req) => {
         .eq('id', videoId);
 
       if (kickoffProcessing) {
+        // Ingleezy's videos are English, so memes go through the English
+        // pipeline. It used to kick process-approved-video, the Arabic
+        // six-engine pipeline, which has no business with an English clip and
+        // whose keys this project does not hold. process-english-video reads
+        // the <videoId>.visual.json stored above when the clip has no speech.
         const kickoff = async () => {
           try {
-            const response = await fetch(`${supabaseUrl}/functions/v1/process-approved-video`, {
+            const response = await fetch(`${supabaseUrl}/functions/v1/process-english-video`, {
               method: 'POST',
               headers: {
                 Authorization: `Bearer ${serviceRoleKey}`,
