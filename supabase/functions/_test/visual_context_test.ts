@@ -27,7 +27,7 @@ function caller(extra: Record<string, UpstreamHandler> = {}): Record<string, Ups
     "/rest/v1/rpc/is_admin": () => json(false),
     "/rest/v1/discover_videos": () => json({}, 204),
     "/storage/v1/object/video-audio": () => json({ Key: "video-audio/x" }),
-    "/functions/v1/process-approved-video": () => json({ ok: true }),
+    "/functions/v1/process-english-video": () => json({ ok: true }),
     ...extra,
   };
 }
@@ -434,7 +434,7 @@ Deno.test("extract-visual-context does not kick off processing unless asked", as
   );
 
   assertEquals(body.processingQueued, false);
-  assert(!calls.some((url) => url.includes("process-approved-video")));
+  assert(!calls.some((url) => url.includes("process-english-video")));
 });
 
 Deno.test("extract-visual-context kicks off processing when asked", async () => {

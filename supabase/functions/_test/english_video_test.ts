@@ -246,6 +246,64 @@ Deno.test("process-english-video reads the English on screen when a clip has no 
   assertEquals(lines.map((l) => l.english), ["POV: your first day in London", "Nobody tells you about the rain"]);
   assertEquals([lines[1].startMs, lines[1].endMs], [3500, 6000]);
   assertEquals(lines[0].arabic, "عربي 1");
+  assertEquals(lines[0].source, "on_screen");
+});
+
+Deno.test("process-english-video uses a meme's stored on-screen text before downloading the video", async () => {
+  // The admin form read the frames of the uploaded meme already; the clip's
+  // link may give back the sound only, so the stored reading comes first.
+  const visual = {
+    onScreenTextSegments: [
+      { text: "When the boss says 'quick call'", translation: "", startSeconds: 0, endSeconds: 2.5, confidence: "high" },
+      { text: "مرحبا", translation: "Hello", startSeconds: 1, endSeconds: 2, confidence: "high" },
+      { text: "It's never quick", translation: "", startSeconds: 3, endSeconds: 5, confidence: "medium" },
+    ],
+  };
+  const result = await call(
+    { videoId: VIDEO },
+    upstreams({
+      ...SILENT,
+      [`/storage/v1/object/video-audio/${VIDEO}.visual.json`]: () => json(visual),
+    }),
+    { env: { GEMINI_API_KEY: "fixture-gemini" } },
+  );
+
+  assertEquals(result.status, 200);
+  const done = patches(result.calls).find((p) => p.transcription_status === "completed");
+  const lines = (done?.transcript_lines ?? []) as Array<Record<string, unknown>>;
+  assertEquals(lines.map((l) => l.english), ["When the boss says 'quick call'", "It's never quick"]);
+  assertEquals([lines[1].startMs, lines[1].endMs], [3000, 5000]);
+  // Tagged, so learner pages show it as meme text rather than dialogue.
+  assertEquals([lines[0].source, lines[0].segmentType], ["on_screen", "text_overlay"]);
+  // Only the audio fetch: no second download for the picture.
+  assertEquals(result.calls.filter((c) => c.url.includes("download-media")).length, 1);
+});
+
+Deno.test("process-english-video keeps a meme's on-screen text beside its speech, tagged", async () => {
+  const visual = {
+    onScreenTextSegments: [
+      { text: "Me on Monday", startSeconds: 0, endSeconds: 1.5, confidence: "high" },
+      { text: "Let's get started.", startSeconds: 2.4, endSeconds: 4, confidence: "high" },
+    ],
+  };
+  const result = await call(
+    { videoId: VIDEO },
+    upstreams({
+      "/rest/v1/discover_videos": (request) =>
+        request.method === "GET"
+          ? json({ id: VIDEO, source_url: "https://youtube.com/watch?v=abc", dialect: "Gulf", is_meme: true })
+          : json({}),
+      [`/storage/v1/object/video-audio/${VIDEO}.visual.json`]: () => json(visual),
+      ...emittingRoutes(scaffold(3)),
+    }),
+  );
+
+  assertEquals(result.status, 200);
+  const done = patches(result.calls).find((p) => p.transcription_status === "completed");
+  const lines = (done?.transcript_lines ?? []) as Array<Record<string, unknown>>;
+  // The caption that repeats a spoken line is not added twice.
+  assertEquals(lines.map((l) => l.english), ["Me on Monday", "Good morning, everyone.", "Let's get started."]);
+  assertEquals(lines.map((l) => l.source ?? null), ["on_screen", null, null]);
 });
 
 Deno.test("process-english-video says why when a clip has neither speech nor on-screen English", async () => {

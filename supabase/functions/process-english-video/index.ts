@@ -10,8 +10,10 @@
 //   1. Acquire audio — same ladder as the Arabic pipeline: staged
 //      `video-audio` storage → cached `audio_files` row → download-media.
 //   2. Deepgram (nova-3, en, utterances) → one transcript line per utterance
-//      with startMs/endMs. No speech at all (captions over music) → fetch the
-//      video and have Gemini read the English text on screen instead.
+//      with startMs/endMs. No speech at all (captions over music) → use the
+//      on-screen text a meme upload already had read from its frames
+//      (`<id>.visual.json`), else fetch the video and have Gemini read the
+//      English text on screen instead.
 //   3. One Brain call per batch of lines generates the Arabic scaffold:
 //      dialect translation + Fusha + a literal word-order gloss. The call is
 //      Arabic-target, so the full dialect machinery (rulebook prompt,
@@ -65,6 +67,9 @@ interface EnglishLine {
   literal: string;
   startMs: number;
   endMs: number;
+  /** Set on text shown on screen rather than spoken (see src/lib/onScreenText.ts). */
+  source?: "on_screen";
+  segmentType?: "text_overlay";
 }
 
 interface ScaffoldLine {
@@ -153,6 +158,42 @@ interface EnglishSource {
   text: string;
   startMs: number;
   endMs: number;
+  /** Read off the picture, not heard: stored tagged so it isn't played as speech. */
+  onScreen?: boolean;
+}
+
+/**
+ * The on-screen text a meme upload already had read from its frames.
+ *
+ * The admin form samples a meme's frames in the browser and extract-visual-
+ * context stores what it read as `<videoId>.visual.json` before kicking this
+ * pipeline. When that file exists it is the better source: the frames were
+ * cut from the exact file the admin uploaded, where `source_url` may be absent
+ * or only give back the sound. Arabic-only overlays are left out, since the
+ * lesson is the English. Missing or unreadable file: no lines.
+ */
+async function storedOnScreenText(
+  sb: ReturnType<typeof admin>,
+  videoId: string,
+): Promise<EnglishSource[]> {
+  try {
+    const { data, error } = await sb.storage.from("video-audio").download(`${videoId}.visual.json`);
+    if (error || !data) return [];
+    const parsed = JSON.parse(await data.text()) as { onScreenTextSegments?: unknown };
+    const segments = Array.isArray(parsed?.onScreenTextSegments) ? parsed.onScreenTextSegments : [];
+    return segments
+      .map((raw) => {
+        const s = (raw ?? {}) as { text?: unknown; startSeconds?: unknown; endSeconds?: unknown };
+        const startMs = Math.max(0, Math.round(Number(s.startSeconds ?? 0) * 1000) || 0);
+        const endMs = Math.max(startMs + 500, Math.round(Number(s.endSeconds ?? 0) * 1000) || 0);
+        return { text: String(s.text ?? "").trim(), startMs, endMs, onScreen: true };
+      })
+      .filter((l) => /[A-Za-z]/.test(l.text))
+      .sort((a, b) => a.startMs - b.startMs);
+  } catch (e) {
+    console.warn("[english-pipeline] stored on-screen text unreadable:", e instanceof Error ? e.message : String(e));
+    return [];
+  }
 }
 
 /**
@@ -181,7 +222,12 @@ async function readOnScreenText(sourceUrl: string, auth: string): Promise<Englis
     for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const { segments } = await geminiTranscribe(bytes, contentType, "en", "screen_text");
     return segments
-      .map((s) => ({ text: s.text.trim(), startMs: Math.round(s.start * 1000), endMs: Math.round(s.end * 1000) }))
+      .map((s) => ({
+        text: s.text.trim(),
+        startMs: Math.round(s.start * 1000),
+        endMs: Math.round(s.end * 1000),
+        onScreen: true,
+      }))
       .filter((l) => l.text);
   } catch (e) {
     console.warn("[english-pipeline] on-screen text read failed:", e instanceof Error ? e.message : String(e));
@@ -263,7 +309,7 @@ Deno.serve(async (req) => {
 
     const { data: video, error: videoErr } = await sb
       .from("discover_videos")
-      .select("id, source_url, dialect")
+      .select("id, source_url, dialect, is_meme")
       .eq("id", videoId)
       .maybeSingle();
     if (videoErr || !video) return json({ error: "video_not_found" }, 404, cors);
@@ -327,7 +373,7 @@ Deno.serve(async (req) => {
       ? await deepgramUtterances(audioBytes, audioContentType, deepgramKey)
       : (await geminiTranscribe(audioBytes, audioContentType, "en")).segments
         .map((s) => ({ transcript: s.text, start: s.start, end: s.end }));
-    let english = utterances
+    let english: EnglishSource[] = utterances
       .map((u) => ({
         text: (u.transcript ?? "").trim(),
         startMs: Math.round((u.start ?? 0) * 1000),
@@ -339,9 +385,21 @@ Deno.serve(async (req) => {
     // Plenty of TikToks are captions over music. Their sound has no words,
     // but the lesson is right there in the picture, so Gemini reads it.
     if (english.length === 0) {
+      english = await storedOnScreenText(sb, videoId);
+    }
+    if (english.length === 0) {
       english = await readOnScreenText(video.source_url, auth);
       if (english.length === 0) throw new Error(NO_ENGLISH_MESSAGE);
       console.log(`[english-pipeline] ${videoId}: no speech, ${english.length} on-screen lines`);
+    } else if (video.is_meme) {
+      // A meme with speech: the caption is often the joke, so keep it too,
+      // tagged as on-screen so it is shown apart from the dialogue.
+      const spoken = new Set(english.map((l) => l.text.toLowerCase()));
+      const overlay = (await storedOnScreenText(sb, videoId)).filter((l) => !spoken.has(l.text.toLowerCase()));
+      if (overlay.length > 0) {
+        english = [...english, ...overlay].sort((a, b) => a.startMs - b.startMs);
+        console.log(`[english-pipeline] ${videoId}: meme, added ${overlay.length} on-screen lines`);
+      }
     }
 
     // ── Step 3: Arabic scaffold, in batches ─────────────────────────────────
@@ -360,6 +418,7 @@ Deno.serve(async (req) => {
       literal: scaffold[i]?.literal ?? "",
       startMs: l.startMs,
       endMs: l.endMs,
+      ...(l.onScreen ? { source: "on_screen" as const, segmentType: "text_overlay" as const } : {}),
     }));
 
     // ── Step 4: Persist ─────────────────────────────────────────────────────
