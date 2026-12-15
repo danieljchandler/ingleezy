@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { avg, splitSegment, mergeSegments, splitSegmentAtCursor } from './transcriptOps';
+import { avg, splitSegment, mergeSegments, splitSegmentAtCursor, withText } from './transcriptOps';
 import type { Segment } from '@/types/transcript';
 
 function makeSegment(overrides: Partial<Segment> = {}): Segment {
@@ -175,5 +175,28 @@ describe('splitSegmentAtCursor', () => {
     const [a, b] = splitSegmentAtCursor(seg, 5, seg.text);
     expect(a.id).toBe(seg.id);
     expect(b.id).not.toBe(seg.id);
+  });
+});
+
+describe('withText', () => {
+  it('keeps the words when the text is unchanged in substance', () => {
+    const seg = makeSegment();
+    expect(withText(seg, 'مرحبا كيف حالك').words).toBe(seg.words);
+  });
+
+  it('respells words in place when the count is the same', () => {
+    const next = withText(makeSegment(), 'أهلا كيف حالك');
+    expect(next.words.map(w => w.word)).toEqual(['أهلا', 'كيف', 'حالك']);
+    expect(next.words[0]).toMatchObject({ start: 0, end: 1, confidence: 0.95 });
+  });
+
+  it('spreads new words evenly over the segment when the count changes', () => {
+    // Without this an edited line kept drawing (and saving) its old words.
+    const next = withText(makeSegment(), 'one two');
+    expect(next.text).toBe('one two');
+    expect(next.words).toEqual([
+      { word: 'one', start: 0, end: 1.5, confidence: 1 },
+      { word: 'two', start: 1.5, end: 3, confidence: 1 },
+    ]);
   });
 });

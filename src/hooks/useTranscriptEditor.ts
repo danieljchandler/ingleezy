@@ -1,9 +1,22 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Segment } from '@/types/transcript';
-import { splitSegment, mergeSegments, splitSegmentAtCursor } from '@/lib/transcriptOps';
+import type { Segment, UndoOperation } from '@/types/transcript';
+import { splitSegment, mergeSegments, splitSegmentAtCursor, withText } from '@/lib/transcriptOps';
 import { useUndoStack } from './useUndoStack';
 
 const DEFAULT_DEBOUNCE_MS = 800;
+
+/**
+ * Removing a whole line. Holds the line and where it sat, so undo can put it
+ * back in the same place. Kept local to the editor rather than in the shared
+ * `UndoOperation` union, which nothing else needs to know about.
+ */
+export interface DeleteOp {
+  type: 'DeleteOp';
+  segment: Segment;
+  index: number;
+}
+
+export type EditorOperation = UndoOperation | DeleteOp;
 
 /**
  * Core state management for the transcript editor.
@@ -17,7 +30,7 @@ export function useTranscriptEditor(
 ) {
   const [segments, setSegments] = useState<Segment[]>(initialSegments);
   const [staleTranslations, setStaleTranslations] = useState<Set<string>>(new Set());
-  const { push, undo, redo, canUndo, canRedo } = useUndoStack();
+  const { push, undo, redo, canUndo, canRedo } = useUndoStack<EditorOperation>();
   const saveTimer = useRef<ReturnType<typeof setTimeout>>();
 
   // Sync with prop changes
@@ -91,7 +104,7 @@ export function useTranscriptEditor(
         const old = prev[idx];
         push({ type: 'EditTextOp', segmentId, previousText: old.text, newText });
 
-        const updated = { ...old, text: newText };
+        const updated = withText(old, newText);
         const next = [...prev.slice(0, idx), updated, ...prev.slice(idx + 1)];
 
         setStaleTranslations(s => new Set(s).add(segmentId));
@@ -230,10 +243,30 @@ export function useTranscriptEditor(
         const old = prev[idx];
         push({ type: 'AIReplaceOp', segmentId, previousText: old.text, newText });
 
-        const updated = { ...old, text: newText };
+        const updated = withText(old, newText);
         const next = [...prev.slice(0, idx), updated, ...prev.slice(idx + 1)];
 
         setStaleTranslations(s => new Set(s).add(segmentId));
+        debounceSave(next);
+        return next;
+      });
+    },
+    [push, debounceSave],
+  );
+
+  /**
+   * Remove a line entirely (a misheard line, or on-screen text that is not
+   * dialogue). Undoable: undo puts the line back at the same position.
+   */
+  const remove = useCallback(
+    (segmentId: string) => {
+      setSegments(prev => {
+        const idx = prev.findIndex(s => s.id === segmentId);
+        if (idx === -1) return prev;
+
+        push({ type: 'DeleteOp', segment: prev[idx], index: idx });
+
+        const next = [...prev.slice(0, idx), ...prev.slice(idx + 1)];
         debounceSave(next);
         return next;
       });
@@ -280,7 +313,7 @@ export function useTranscriptEditor(
         case 'AIReplaceOp': {
           const idx = prev.findIndex(s => s.id === op.segmentId);
           if (idx === -1) return prev;
-          return [...prev.slice(0, idx), { ...prev[idx], text: op.previousText }, ...prev.slice(idx + 1)];
+          return [...prev.slice(0, idx), withText(prev[idx], op.previousText), ...prev.slice(idx + 1)];
         }
         case 'ShiftTimestampOp': {
           const idx = prev.findIndex(s => s.id === op.segmentId);
@@ -293,11 +326,21 @@ export function useTranscriptEditor(
             return change ? { ...seg, [change.field]: change.previousValue } : seg;
           });
         }
+        case 'DeleteOp': {
+          if (prev.some(s => s.id === op.segment.id)) return prev;
+          const at = Math.min(Math.max(op.index, 0), prev.length);
+          const next = [...prev.slice(0, at), op.segment, ...prev.slice(at)];
+          // Unlike the other undos, this one saves: a deleted line is gone from
+          // the saved transcript, and an undo the page never hears about would
+          // leave it gone there while it is back on screen.
+          debounceSave(next);
+          return next;
+        }
         default:
           return prev;
       }
     });
-  }, [undo]);
+  }, [undo, debounceSave]);
 
   /** Apply redo — reapply the last undone operation. */
   const handleRedo = useCallback(() => {
@@ -320,7 +363,7 @@ export function useTranscriptEditor(
         case 'AIReplaceOp': {
           const idx = prev.findIndex(s => s.id === op.segmentId);
           if (idx === -1) return prev;
-          return [...prev.slice(0, idx), { ...prev[idx], text: op.newText }, ...prev.slice(idx + 1)];
+          return [...prev.slice(0, idx), withText(prev[idx], op.newText), ...prev.slice(idx + 1)];
         }
         case 'ShiftTimestampOp': {
           const idx = prev.findIndex(s => s.id === op.segmentId);
@@ -333,11 +376,18 @@ export function useTranscriptEditor(
             return change ? { ...seg, [change.field]: change.newValue } : seg;
           });
         }
+        case 'DeleteOp': {
+          const idx = prev.findIndex(s => s.id === op.segment.id);
+          if (idx === -1) return prev;
+          const next = [...prev.slice(0, idx), ...prev.slice(idx + 1)];
+          debounceSave(next);
+          return next;
+        }
         default:
           return prev;
       }
     });
-  }, [redo]);
+  }, [redo, debounceSave]);
 
   return {
     segments,
@@ -350,6 +400,7 @@ export function useTranscriptEditor(
     shiftTimestampRipple,
     splitAtCursor,
     aiReplace,
+    remove,
     replaceAll,
     markTranslationFresh,
     handleUndo,

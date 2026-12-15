@@ -618,3 +618,76 @@ describe("AdminTranscriptEditor — AI re-segmentation", () => {
     );
   });
 });
+
+describe("AdminTranscriptEditor — English clips and on-screen text", () => {
+  const englishLine = (over: Partial<TranscriptLine> = {}): TranscriptLine => ({
+    id: "en-1",
+    english: "When the meme hits",
+    arabic: "لمّا الميم يضرب",
+    fusha: "عندما تصيب الميم",
+    literal: "when the meme hits",
+    translation: "",
+    tokens: [],
+    startMs: 0,
+    endMs: 2000,
+    needs_review: true,
+    ...over,
+  });
+
+  it("edits an English line's English, with its Arabic as the second row", () => {
+    render([englishLine()]);
+    const seg = props().initialSegments[0];
+    expect(seg).toMatchObject({ text: "When the meme hits", translation: "لمّا الميم يضرب" });
+    // Something to draw: English lines carry no tokens.
+    expect(seg.words.map((w) => w.word)).toEqual(["When", "the", "meme", "hits"]);
+  });
+
+  it("saves an English line without losing its English or its other fields", () => {
+    // Rebuilding lines from segments alone used to drop `english`, so one save
+    // wiped the sentence the learner reads.
+    const { onChange } = render([englishLine()]);
+    const seg = props().initialSegments[0];
+    act(() => props().onSave?.([seg]));
+    expect(onChange.mock.calls[0][0][0]).toMatchObject({
+      id: "en-1",
+      english: "When the meme hits",
+      arabic: "لمّا الميم يضرب",
+      fusha: "عندما تصيب الميم",
+      needs_review: true,
+      tokens: [],
+    });
+  });
+
+  it("drops the Fusha and word-order lines once the English changes", () => {
+    const { onChange } = render([englishLine()]);
+    const seg = props().initialSegments[0];
+    act(() => props().onSave?.([{ ...seg, text: "When the joke lands" }]));
+    const saved = onChange.mock.calls[0][0][0];
+    expect(saved.english).toBe("When the joke lands");
+    expect(saved).not.toHaveProperty("fusha");
+    expect(saved).not.toHaveProperty("literal");
+  });
+
+  it("hands a moved line to the page tagged as on-screen text", () => {
+    const onMove = vi.fn();
+    const harness = renderWithProviders(
+      <AdminTranscriptEditor lines={[englishLine()]} onChange={vi.fn()} onMoveToScreenText={onMove} />,
+    );
+    cleanup = harness.cleanup;
+    const p = editorProps.current as unknown as { onMoveToScreenText?: (s: Segment) => void };
+    act(() => p.onMoveToScreenText?.(props().initialSegments[0]));
+    expect(onMove).toHaveBeenCalledWith(
+      expect.objectContaining({
+        id: "en-1",
+        english: "When the meme hits",
+        source: "on_screen",
+        segmentType: "text_overlay",
+      }),
+    );
+  });
+
+  it("offers no move button when the page has nowhere to put the line", () => {
+    render([englishLine()]);
+    expect((editorProps.current as { onMoveToScreenText?: unknown }).onMoveToScreenText).toBeUndefined();
+  });
+});

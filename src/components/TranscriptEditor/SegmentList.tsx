@@ -18,6 +18,8 @@ interface SegmentListProps {
   onFixArabic?: (segmentId: string) => void;
   onRetranslate?: (segmentId: string) => void;
   onSeek?: (segmentId: string) => void;
+  onDelete?: (segmentId: string) => void;
+  onMoveToScreenText?: (segmentId: string) => void;
 }
 
 /**
@@ -39,6 +41,8 @@ export default function SegmentList({
   onFixArabic,
   onRetranslate,
   onSeek,
+  onDelete,
+  onMoveToScreenText,
 }: SegmentListProps) {
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -70,6 +74,8 @@ export default function SegmentList({
             onFixArabic={onFixArabic}
             onRetranslate={onRetranslate}
             onSeek={onSeek}
+            onDelete={onDelete}
+            onMoveToScreenText={onMoveToScreenText}
           />
 
           {/* Between-segment divider: gap indicator + merge button */}

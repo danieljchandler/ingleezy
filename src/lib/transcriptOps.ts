@@ -148,3 +148,31 @@ export function mergeSegments(segA: Segment, segB: Segment): Segment {
     confidence: avg(allWords.map(w => w.confidence)),
   };
 }
+
+/**
+ * The segment with new text, and words that match it.
+ *
+ * The card draws a line from its `words`, and the admin adapter saves tokens
+ * from them, so setting `text` alone left an edited line showing (and saving)
+ * the words it had before the edit. Words whose spelling survived keep their
+ * timing and confidence; the rest are spread evenly over the segment.
+ */
+export function withText(segment: Segment, text: string): Segment {
+  const surfaces = text.split(/\s+/).filter(Boolean);
+  const current = segment.words.map(w => w.word);
+  if (surfaces.length === current.length && surfaces.every((s, i) => s === current[i])) {
+    return { ...segment, text };
+  }
+  if (surfaces.length === current.length) {
+    return { ...segment, text, words: segment.words.map((w, i) => ({ ...w, word: surfaces[i] })) };
+  }
+  const span = Math.max(segment.end - segment.start, 0);
+  const step = surfaces.length > 0 ? span / surfaces.length : 0;
+  const words: Word[] = surfaces.map((word, i) => ({
+    word,
+    start: segment.start + step * i,
+    end: segment.start + step * (i + 1),
+    confidence: 1,
+  }));
+  return { ...segment, text, words };
+}

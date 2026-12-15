@@ -958,6 +958,10 @@ const DiscoverVideo = () => {
   // Overlays are shown above the transcript, never played as speech.
   const lines = useMemo(() => splitTranscriptLines(allLines).spoken, [allLines]);
   const screenText = useMemo(() => screenTextFor(video), [video]);
+  // Shown under the on-screen text instead of at the foot of the page when
+  // there is a caption for it to explain, or the clip is a meme.
+  const contextBesideScreenText =
+    !!video?.cultural_context?.trim() && (screenText.length > 0 || !!video?.is_meme);
 
   // Most of the Discover library was analysed before the Fusha pass existed,
   // so the row is filled in on demand the first time a learner asks for it.
@@ -1878,8 +1882,26 @@ const DiscoverVideo = () => {
             className="mx-1 mb-2"
           />
 
+          {/* A meme's explanation belongs with its caption: the learner reads
+              the text on screen, then why it's funny, before the dialogue. */}
+          {contextBesideScreenText && (
+            <section
+              aria-label={video.is_meme ? "تحليل الميم" : "السياق الثقافي"}
+              className="mx-1 mb-2 rounded-[20px] bg-muted/50 px-3 py-2.5"
+            >
+              <h3 className="mb-1 text-xs font-semibold text-muted-foreground">
+                {video.is_meme ? "تحليل الميم" : "السياق الثقافي"}
+              </h3>
+              <p dir="auto" className="whitespace-pre-wrap text-sm leading-relaxed text-foreground">
+                {video.cultural_context}
+              </p>
+            </section>
+          )}
+
           {lines.length === 0 ? (
-            <p className="px-2 py-8 text-center text-sm text-muted-foreground">لا يتوفر نص للفيديو</p>
+            screenText.length > 0 ? null : (
+              <p className="px-2 py-8 text-center text-sm text-muted-foreground">لا يتوفر نص للفيديو</p>
+            )
           ) : (
             <ol ref={transcriptContainerRef} className="flex flex-col gap-1 pb-3">
               {lines.map((line, index) => {
@@ -2001,7 +2023,7 @@ const DiscoverVideo = () => {
             videoDifficulty={video.difficulty}
           />
 
-          {video.cultural_context && (
+          {video.cultural_context && !contextBesideScreenText && (
             <details className="group" open={!!video.is_meme}>
               <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
                 <ChevronDown className="h-4 w-4 transition-transform group-open:rotate-180 text-muted-foreground" />

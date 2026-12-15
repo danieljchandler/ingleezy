@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
@@ -14,6 +14,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Switch } from "@/components/ui/switch";
 import { Loader2, ArrowLeft, Sparkles, Save, Upload, Download, Plus, Trash2 } from "lucide-react";
 import { AdminTranscriptEditor } from "@/components/admin/AdminTranscriptEditor";
+import { OnScreenTextEditor } from "@/components/admin/OnScreenTextEditor";
+import { splitTranscriptLines } from "@/lib/onScreenText";
 import { toast } from "sonner";
 import { safeEmbedUrl } from "@/lib/safeEmbedUrl";
 import { useQueryClient } from "@tanstack/react-query";
@@ -134,6 +136,15 @@ const AdminVideoForm = () => {
   }, [videoId, memeQueryFlag]);
   const [culturalContext, setCulturalContext] = useState("");
   const [transcriptLines, setTranscriptLines] = useState<TranscriptLine[]>([]);
+  // Text on screen (a meme's caption) and speech live in the same column but
+  // are edited apart: the transcript editor sees only what was said.
+  const { spoken: spokenLines, onScreen: onScreenLines } = useMemo(
+    () => splitTranscriptLines(transcriptLines),
+    [transcriptLines],
+  );
+  // Ingleezy's own clips are English; only bridged Arabic rows lack `english`.
+  const englishClip =
+    transcriptLines.length === 0 || transcriptLines.some((line) => typeof line.english === "string");
   const [vocabulary, setVocabulary] = useState<any[]>([]);
   const [grammarPoints, setGrammarPoints] = useState<any[]>([]);
 
@@ -1261,15 +1272,6 @@ const AdminVideoForm = () => {
                 onChange={(e) => setDurationSeconds(e.target.value ? parseInt(e.target.value) : null)}
               />
             </div>
-            <div className="space-y-2">
-              <Label>Cultural Context</Label>
-              <Textarea
-                value={culturalContext}
-                onChange={(e) => setCulturalContext(e.target.value)}
-                placeholder="Optional cultural notes for viewers..."
-                rows={3}
-              />
-            </div>
             <div className="flex items-center gap-3">
               <Switch checked={published} onCheckedChange={setPublished} />
               <Label>Published (visible to all users)</Label>
@@ -1287,8 +1289,26 @@ const AdminVideoForm = () => {
           </CardContent>
         </Card>
 
+        {/* Meme text (what the video shows) and the note that explains it */}
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-lg">Meme text and cultural context</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <OnScreenTextEditor
+              lines={onScreenLines}
+              onChange={(next) =>
+                setTranscriptLines((prev) => [...next, ...splitTranscriptLines(prev).spoken])
+              }
+              englishClip={englishClip}
+              culturalContext={culturalContext}
+              onCulturalContextChange={setCulturalContext}
+            />
+          </CardContent>
+        </Card>
+
         {/* Editable Transcript */}
-        {transcriptLines.length > 0 && (
+        {spokenLines.length > 0 && (
           <Card>
             <CardHeader>
               <CardTitle className="text-lg">Transcript</CardTitle>
@@ -1441,8 +1461,16 @@ const AdminVideoForm = () => {
                 </div>
               )}
               <AdminTranscriptEditor
-                lines={transcriptLines}
-                onChange={setTranscriptLines}
+                lines={spokenLines}
+                onChange={(spoken) =>
+                  setTranscriptLines((prev) => [...splitTranscriptLines(prev).onScreen, ...spoken])
+                }
+                onMoveToScreenText={(moved) =>
+                  setTranscriptLines((prev) => {
+                    const { spoken, onScreen } = splitTranscriptLines(prev);
+                    return [...onScreen, moved, ...spoken.filter((line) => line.id !== moved.id)];
+                  })
+                }
                 audioUrl={stableAudioUrl}
                 dialect={dialect}
               />

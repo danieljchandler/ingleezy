@@ -1,4 +1,5 @@
 import { useCallback, useState } from 'react';
+import { MonitorPlay, Trash2 } from 'lucide-react';
 import type { Segment } from '@/types/transcript';
 import { cn } from '@/lib/utils';
 import WordConfidence from './WordConfidence';
@@ -22,6 +23,10 @@ interface SegmentCardProps {
   onFixArabic?: (segmentId: string) => void;
   onRetranslate?: (segmentId: string) => void;
   onSeek?: (segmentId: string) => void;
+  /** Remove this line from the transcript (undoable from the toolbar). */
+  onDelete?: (segmentId: string) => void;
+  /** Move this line out of the transcript into the video's on-screen text. Hidden when absent. */
+  onMoveToScreenText?: (segmentId: string) => void;
 }
 
 function confidenceBadgeColor(confidence: number): string {
@@ -57,6 +62,8 @@ export default function SegmentCard({
   onFixArabic,
   onRetranslate,
   onSeek,
+  onDelete,
+  onMoveToScreenText,
 }: SegmentCardProps) {
   const [editing, setEditing] = useState(false);
   const [editValue, setEditValue] = useState(segment.text);
@@ -179,6 +186,28 @@ export default function SegmentCard({
           >
             ▶
           </button>
+          {onMoveToScreenText && (
+            <button
+              type="button"
+              className="text-[10px] px-1.5 py-0.5 rounded bg-gray-100 hover:bg-gray-200 dark:bg-gray-800 dark:hover:bg-gray-700 transition-colors"
+              onClick={() => onMoveToScreenText(segment.id)}
+              title="Move to on-screen text"
+              aria-label="Move to on-screen text"
+            >
+              <MonitorPlay className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+          {onDelete && (
+            <button
+              type="button"
+              className="text-[10px] px-1.5 py-0.5 rounded bg-destructive/10 hover:bg-destructive/20 text-destructive transition-colors"
+              onClick={() => onDelete(segment.id)}
+              title="Delete line"
+              aria-label="Delete line"
+            >
+              <Trash2 className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
         </div>
       </div>
 
@@ -186,8 +215,8 @@ export default function SegmentCard({
       {editing ? (
         <div>
           <textarea
-            dir="rtl"
-            className="w-full text-right font-cairo text-base rounded border border-blue-400 p-1.5 bg-white dark:bg-gray-900 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
+            dir={/[\u0600-\u06FF]/.test(editValue) ? "rtl" : "ltr"}
+            className="w-full text-start font-cairo text-base rounded border border-blue-400 p-1.5 bg-white dark:bg-gray-900 resize-none focus:outline-none focus:ring-2 focus:ring-blue-500"
             value={editValue}
             onChange={e => setEditValue(e.target.value)}
             onBlur={handleEditDone}

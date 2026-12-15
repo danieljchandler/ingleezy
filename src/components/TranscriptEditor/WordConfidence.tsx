@@ -39,8 +39,14 @@ export default function WordConfidence({
   onWordBoundaryHover,
   hoveredBoundary,
 }: WordConfidenceProps) {
+  const rtl = words.length === 0 || words.some(w => /[\u0600-\u06FF]/.test(w.word));
   return (
-    <span dir="rtl" className="inline text-right font-cairo leading-relaxed">
+    // English lines (native English clips) read left to right in the UI font;
+    // a hard-coded rtl put their full stops at the wrong end.
+    <span
+      dir={rtl ? "rtl" : "ltr"}
+      className={rtl ? "inline text-right font-cairo leading-relaxed" : "inline text-left font-english leading-relaxed"}
+    >
       {words.map((w, i) => (
         <span key={`${w.start}-${i}`} className="relative inline">
           <span
