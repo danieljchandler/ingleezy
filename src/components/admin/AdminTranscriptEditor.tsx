@@ -40,6 +40,32 @@ interface AdminTranscriptEditorProps {
    * an Egyptian clip came back glossed in Khaleeji.
    */
   dialect?: string;
+  /**
+   * Take a line out of the dialogue and hand it to the page as on-screen text
+   * (a meme caption the pipeline read as speech). Called with the line as it
+   * was, already tagged as on-screen; the editor has removed it from its list.
+   */
+  onMoveToScreenText?: (line: TranscriptLine) => void;
+}
+
+/**
+ * A native English clip's line: `english` is what was said, `arabic` the
+ * learner's scaffold. The editor's main text is then the English, and its
+ * "translation" row the Arabic. Arabic (bridged) clips keep `arabic` as the
+ * main text and `translation` as the English.
+ */
+const isEnglishLine = (line: TranscriptLine | undefined) => typeof line?.english === "string";
+
+/** Words for a line with no tokens, so the editor has something to draw. */
+function wordsFromText(text: string, startSec: number, endSec: number): Word[] {
+  const surfaces = text.split(/\s+/).filter(Boolean);
+  const step = surfaces.length ? Math.max(endSec - startSec, 0) / surfaces.length : 0;
+  return surfaces.map((word, i) => ({
+    word,
+    start: startSec + step * i,
+    end: startSec + step * (i + 1),
+    confidence: 1,
+  }));
 }
 
 /**
@@ -48,7 +74,23 @@ interface AdminTranscriptEditorProps {
  *
  * Token glosses are preserved via a ref map so round-tripping doesn't lose data.
  */
-export function AdminTranscriptEditor({ lines, onChange, audioUrl, dialect }: AdminTranscriptEditorProps) {
+export function AdminTranscriptEditor({
+  lines,
+  onChange,
+  audioUrl,
+  dialect,
+  onMoveToScreenText,
+}: AdminTranscriptEditorProps) {
+  /**
+   * Every line as it came in, by id. The editor only knows text, translation
+   * and timing, so everything else on a line (an English clip's `english`,
+   * `fusha` and `literal`, review flags, the on-screen tag) is put back from
+   * here on save. Rebuilding lines from segments alone used to drop all of it:
+   * one edit to an English clip wiped the English the learner reads.
+   */
+  const originalsRef = useRef<Map<string, TranscriptLine>>(new Map());
+  const englishClipRef = useRef(false);
+
   /**
    * The glosses that came in, kept per line and in order, so they survive the
    * round-trip through the editor.
@@ -75,8 +117,44 @@ export function AdminTranscriptEditor({ lines, onChange, audioUrl, dialect }: Ad
   useMemo(() => {
     for (const line of lines) {
       glossPoolRef.current.set(line.id, [...(line.tokens ?? [])]);
+      originalsRef.current.set(line.id, line);
     }
+    if (lines.length > 0) englishClipRef.current = lines.some(isEnglishLine);
   }, [lines]);
+
+  /** A segment back into a line, keeping what the editor does not carry. */
+  const toLine = useCallback((seg: Segment, tokens: WordToken[]): TranscriptLine => {
+    const base = originalsRef.current.get(seg.id);
+    const english = base ? isEnglishLine(base) : englishClipRef.current;
+    const timing = { startMs: Math.round(seg.start * 1000), endMs: Math.round(seg.end * 1000) };
+    if (english) {
+      const line: TranscriptLine = {
+        ...base,
+        id: seg.id,
+        english: seg.text,
+        arabic: seg.translation,
+        translation: base?.translation ?? "",
+        tokens: base?.tokens ?? [],
+        ...timing,
+      };
+      // The Fusha and word-order lines were written for the old sentence.
+      if (base?.english !== seg.text) {
+        delete line.fusha;
+        delete line.literal;
+      }
+      return line;
+    }
+    const line: TranscriptLine = {
+      ...base,
+      id: seg.id,
+      arabic: seg.text,
+      translation: seg.translation,
+      tokens,
+      ...timing,
+    };
+    if (base && base.arabic !== seg.text) delete line.fusha;
+    return line;
+  }, []);
 
   const initialSegments: Segment[] = useMemo(
     () =>
@@ -87,23 +165,28 @@ export function AdminTranscriptEditor({ lines, onChange, audioUrl, dialect }: Ad
         const n = Math.max(tokens.length, 1);
         const dur = Math.max(endSec - startSec, 0);
         const step = dur / n;
+        const english = isEnglishLine(line);
+        const text = english ? line.english ?? "" : line.arabic;
         return {
           id: line.id,
           video_id: "",
           start: startSec,
           end: endSec,
-          text: line.arabic,
-          translation: line.translation,
+          text,
+          translation: (english ? line.arabic : line.translation) ?? "",
           confidence: 1,
           // Distribute word timings evenly across the line so AI re-segmentation
           // (which rebuilds segment.start/end from word timings) preserves real
           // timestamps instead of collapsing to 0.
-          words: tokens.map<Word>((t, i) => ({
-            word: t.surface,
-            start: startSec + step * i,
-            end: startSec + step * (i + 1),
-            confidence: 1,
-          })),
+          words:
+            english && tokens.length === 0
+              ? wordsFromText(text, startSec, endSec)
+              : tokens.map<Word>((t, i) => ({
+                  word: t.surface,
+                  start: startSec + step * i,
+                  end: startSec + step * (i + 1),
+                  confidence: 1,
+                })),
         };
       }),
     [lines],
@@ -144,13 +227,10 @@ export function AdminTranscriptEditor({ lines, onChange, audioUrl, dialect }: Ad
         return undefined;
       };
 
-      const updated: TranscriptLine[] = segments.map((seg) => ({
-        id: seg.id,
-        arabic: seg.text,
-        translation: seg.translation,
-        startMs: Math.round(seg.start * 1000),
-        endMs: Math.round(seg.end * 1000),
-        tokens: seg.words.map<WordToken>((w) => {
+      const updated: TranscriptLine[] = segments.map((seg) =>
+        toLine(
+          seg,
+          seg.words.map<WordToken>((w) => {
           const cached = take(perLine.get(seg.id), w.word) ?? take(anywhere, w.word);
           if (cached) claimed.add(cached);
           return {
@@ -160,11 +240,25 @@ export function AdminTranscriptEditor({ lines, onChange, audioUrl, dialect }: Ad
             gloss: cached?.gloss,
             compoundRef: cached?.compoundRef,
           };
-        }),
-      }));
+          }),
+        ),
+      );
       onChange(updated);
     },
-    [onChange],
+    [onChange, toLine],
+  );
+
+  const handleMoveToScreenText = useCallback(
+    (seg: Segment) => {
+      if (!onMoveToScreenText) return;
+      const base = originalsRef.current.get(seg.id);
+      onMoveToScreenText({
+        ...toLine(seg, base?.tokens ?? []),
+        source: "on_screen",
+        segmentType: "text_overlay",
+      });
+    },
+    [onMoveToScreenText, toLine],
   );
 
   const handleAIResegment = useCallback(
@@ -206,6 +300,7 @@ export function AdminTranscriptEditor({ lines, onChange, audioUrl, dialect }: Ad
       videoUrl={audioUrl}
       onSave={handleSave}
       onAIResegment={handleAIResegment}
+      onMoveToScreenText={onMoveToScreenText ? handleMoveToScreenText : undefined}
     />
   );
 }

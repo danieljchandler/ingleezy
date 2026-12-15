@@ -23,6 +23,13 @@ interface TranscriptEditorProps {
    * or null if cancelled / failed.
    */
   onAIResegment?: (segments: Segment[]) => Promise<Segment[] | null>;
+  /**
+   * Optional: take a line out of the transcript and hand it to the page as
+   * on-screen text (a caption burned into the video rather than dialogue).
+   * The line is removed from the editor (undoable, saved through onSave) and
+   * then passed here. The per-line button is hidden when this is absent.
+   */
+  onMoveToScreenText?: (segment: Segment) => void;
 }
 
 /**
@@ -37,6 +44,7 @@ export default function TranscriptEditor({
   onSave,
   aiApiCall,
   onAIResegment,
+  onMoveToScreenText,
 }: TranscriptEditorProps) {
   const videoRef = useRef<HTMLVideoElement | null>(null);
 
@@ -51,6 +59,7 @@ export default function TranscriptEditor({
     shiftTimestampRipple,
     splitAtCursor,
     aiReplace,
+    remove,
     replaceAll,
     handleUndo,
     handleRedo,
@@ -138,6 +147,17 @@ export default function TranscriptEditor({
       if (result) aiReplace(segmentId, result);
     },
     [aiApiCall, segments, fixArabic, aiReplace],
+  );
+
+  const handleMoveToScreenText = useCallback(
+    (segmentId: string) => {
+      if (!onMoveToScreenText) return;
+      const segment = segments.find(s => s.id === segmentId);
+      if (!segment) return;
+      remove(segmentId);
+      onMoveToScreenText(segment);
+    },
+    [onMoveToScreenText, segments, remove],
   );
 
   return (
@@ -234,6 +254,8 @@ export default function TranscriptEditor({
             onEndChange={(id, v) => shiftTimestampRipple(id, 'end', v)}
             onFixArabic={handleFixArabic}
             onSeek={seekToSegment}
+            onDelete={remove}
+            onMoveToScreenText={onMoveToScreenText ? handleMoveToScreenText : undefined}
           />
         </div>
       </div>

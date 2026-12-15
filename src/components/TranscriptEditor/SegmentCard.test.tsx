@@ -111,6 +111,34 @@ describe("reading the line", () => {
   });
 });
 
+describe("removing the line", () => {
+  it("deletes it without asking first", () => {
+    const onDelete = vi.fn();
+    render({ onDelete });
+
+    fireEvent.click(screen.getByRole("button", { name: "Delete line" }));
+
+    // No confirm dialog: undo brings it back, and a prompt on every stray
+    // caption would slow down the hour-long pass this editor is built for.
+    expect(onDelete).toHaveBeenCalledWith("seg-1");
+  });
+
+  it("offers to move it to on-screen text only when the page can take it", () => {
+    render();
+
+    expect(screen.queryByRole("button", { name: "Move to on-screen text" })).toBeNull();
+  });
+
+  it("moves it to on-screen text", () => {
+    const onMoveToScreenText = vi.fn();
+    render({ onMoveToScreenText });
+
+    fireEvent.click(screen.getByRole("button", { name: "Move to on-screen text" }));
+
+    expect(onMoveToScreenText).toHaveBeenCalledWith("seg-1");
+  });
+});
+
 describe("offering the AI nudges", () => {
   it("offers to fix a line the recogniser was unsure of", () => {
     render({ segment: aSegment({ confidence: 0.5 }), onFixArabic: vi.fn() });

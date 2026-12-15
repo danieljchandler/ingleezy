@@ -528,6 +528,67 @@ describe("undo and redo", () => {
   });
 });
 
+describe("deleting a line", () => {
+  it("removes the line and saves the transcript without it", () => {
+    const onSave = vi.fn();
+    const { result } = renderHook(() => useTranscriptEditor(THREE, onSave));
+
+    act(() => {
+      result.current.remove("b");
+    });
+    settle();
+
+    expect(result.current.segments.map((segment) => segment.id)).toEqual(["a", "c"]);
+    expect(onSave.mock.calls.at(-1)![0].map((segment: Segment) => segment.id)).toEqual(["a", "c"]);
+  });
+
+  it("puts the line back where it was on undo, and saves that", () => {
+    const onSave = vi.fn();
+    const { result } = renderHook(() => useTranscriptEditor(THREE, onSave));
+    act(() => {
+      result.current.remove("b");
+    });
+    settle();
+
+    act(() => {
+      result.current.handleUndo();
+    });
+    settle();
+
+    // A delete is the one edit an admin is most likely to regret, and the saved
+    // transcript must follow the undo or the line stays gone for learners.
+    expect(result.current.segments.map((segment) => segment.id)).toEqual(["a", "b", "c"]);
+    expect(onSave.mock.calls.at(-1)![0].map((segment: Segment) => segment.id)).toEqual(["a", "b", "c"]);
+  });
+
+  it("deletes it again on redo", () => {
+    const { result } = renderHook(() => useTranscriptEditor(THREE));
+    act(() => {
+      result.current.remove("a");
+    });
+    act(() => {
+      result.current.handleUndo();
+    });
+
+    act(() => {
+      result.current.handleRedo();
+    });
+
+    expect(result.current.segments.map((segment) => segment.id)).toEqual(["b", "c"]);
+  });
+
+  it("ignores a line that is not there", () => {
+    const { result } = renderHook(() => useTranscriptEditor(THREE));
+
+    act(() => {
+      result.current.remove("gone");
+    });
+
+    expect(result.current.segments).toHaveLength(3);
+    expect(result.current.canUndo).toBe(false);
+  });
+});
+
 describe("applying an AI restructure", () => {
   it("replaces the whole transcript and saves it", () => {
     const onSave = vi.fn();

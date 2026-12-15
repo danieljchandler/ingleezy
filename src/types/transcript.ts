@@ -30,6 +30,11 @@
    startMs?: number;        // for future audio sync
    endMs?: number;
   segmentType?: 'audio' | 'text_overlay';
+  /**
+   * `on_screen` for text shown in the video (a meme caption) rather than
+   * spoken. Such lines are shown apart from the dialogue; see onScreenText.ts.
+   */
+  source?: 'on_screen' | 'speech';
   /** Set by the translation ensemble when the line couldn't be settled confidently. */
   needs_review?: boolean;
   /**

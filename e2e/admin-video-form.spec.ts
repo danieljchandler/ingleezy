@@ -127,7 +127,7 @@ test.describe("saving a new video", () => {
     await urlField(page).fill(YOUTUBE_URL);
     await titleField(page).fill("Coffee shop chat");
     await page.getByPlaceholder("يُولَّد تلقائياً من النص").fill("حديث في المقهى");
-    await page.getByPlaceholder("Optional cultural notes for viewers...").fill("Gulf coffee etiquette");
+    await page.getByLabel("Cultural context").fill("Gulf coffee etiquette");
     await saveButton(page).click();
 
     expect((await writtenTo(db, "discover_videos"))[0]).toMatchObject({

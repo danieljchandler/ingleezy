@@ -6,21 +6,24 @@ const MAX_UNDO = 50;
 /**
  * Client-side undo/redo stack.
  * Keeps up to 50 operations and supports Cmd+Z / Cmd+Shift+Z.
+ *
+ * Generic over the operation type so a caller can carry operations of its own
+ * (the transcript editor adds a line delete) alongside the shared ones.
  */
-export function useUndoStack() {
-  const [undoStack, setUndoStack] = useState<UndoOperation[]>([]);
-  const [redoStack, setRedoStack] = useState<UndoOperation[]>([]);
+export function useUndoStack<Op = UndoOperation>() {
+  const [undoStack, setUndoStack] = useState<Op[]>([]);
+  const [redoStack, setRedoStack] = useState<Op[]>([]);
   const undoRef = useRef(undoStack);
   const redoRef = useRef(redoStack);
   undoRef.current = undoStack;
   redoRef.current = redoStack;
 
-  const push = useCallback((op: UndoOperation) => {
+  const push = useCallback((op: Op) => {
     setUndoStack(prev => [...prev.slice(-(MAX_UNDO - 1)), op]);
     setRedoStack([]);
   }, []);
 
-  const undo = useCallback((): UndoOperation | null => {
+  const undo = useCallback((): Op | null => {
     const stack = undoRef.current;
     if (stack.length === 0) return null;
     const op = stack[stack.length - 1];
@@ -29,7 +32,7 @@ export function useUndoStack() {
     return op;
   }, []);
 
-  const redo = useCallback((): UndoOperation | null => {
+  const redo = useCallback((): Op | null => {
     const stack = redoRef.current;
     if (stack.length === 0) return null;
     const op = stack[stack.length - 1];

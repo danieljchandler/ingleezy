@@ -112,9 +112,16 @@ interface Options {
   videoUrl?: string;
   aiApiCall?: (prompt: string, signal: AbortSignal) => Promise<string>;
   onAIResegment?: (segments: Segment[]) => Promise<Segment[] | null>;
+  onMoveToScreenText?: (segment: Segment) => void;
 }
 
-function render({ segments = SEGMENTS, videoUrl, aiApiCall, onAIResegment }: Options = {}) {
+function render({
+  segments = SEGMENTS,
+  videoUrl,
+  aiApiCall,
+  onAIResegment,
+  onMoveToScreenText,
+}: Options = {}) {
   const onSave = vi.fn();
   const harness = renderWithProviders(
     <TranscriptEditor
@@ -123,6 +130,7 @@ function render({ segments = SEGMENTS, videoUrl, aiApiCall, onAIResegment }: Opt
       onSave={onSave}
       aiApiCall={aiApiCall}
       onAIResegment={onAIResegment}
+      onMoveToScreenText={onMoveToScreenText}
     />,
     { persona: "admin" },
   );
@@ -261,17 +269,16 @@ describe("keyboard shortcuts", () => {
     expect(savedText(onSave)).toBe("شلونكم");
   });
 
-  it("leaves the line on screen showing the words it had before the edit", async () => {
+  it("shows the edited words on the line once the edit closes", async () => {
     const { container, onSave } = render();
 
     editFirstLine(container, "شلونكم");
 
-    // Pinned: the card renders from `words`, and editing the line's `text` does
-    // not re-derive them. The saved transcript has the correction; the closed
-    // card still shows the old spelling, so an admin who fixes a word sees
-    // nothing change and is likely to fix it again.
+    // The card renders from `words`. It used to keep the pre-edit words after
+    // an edit to `text`, so an admin who fixed a word saw nothing change and
+    // was likely to fix it again; editing now re-derives them.
     await waitFor(() => expect(savedText(onSave)).toBe("شلونكم"));
-    expect(lines(container)[0]).toBe("شلونك");
+    expect(lines(container)[0]).toBe("شلونكم");
   });
 
   it("nudges the active segment's start earlier and later", () => {
@@ -734,6 +741,54 @@ describe("when both AI actions have produced something", () => {
     // `showDiff` is false — but a later re-open would surface a suggestion the
     // admin already moved past.
     expect(diff()).toBeNull();
+  });
+});
+
+describe("removing a line", () => {
+  const ids = (container: HTMLElement) =>
+    Array.from(container.querySelectorAll("[data-segment-id]")).map((el) =>
+      el.getAttribute("data-segment-id"),
+    );
+  const savedIds = (onSave: ReturnType<typeof vi.fn>) =>
+    (onSave.mock.calls.at(-1)?.[0] as Segment[] | undefined)?.map((s) => s.id);
+
+  it("deletes a line and saves the transcript without it", async () => {
+    const { container, onSave } = render();
+
+    fireEvent.click(within(card("seg-1")).getByRole("button", { name: "Delete line" }));
+
+    expect(ids(container)).toEqual(["seg-2"]);
+    await waitFor(() => expect(savedIds(onSave)).toEqual(["seg-2"]));
+  });
+
+  it("brings a deleted line back in the same place on undo", async () => {
+    const { container, onSave } = render();
+    fireEvent.click(within(card("seg-1")).getByRole("button", { name: "Delete line" }));
+    await waitFor(() => expect(savedIds(onSave)).toEqual(["seg-2"]));
+
+    fireEvent.keyDown(window, { key: "z", metaKey: true });
+
+    expect(ids(container)).toEqual(["seg-1", "seg-2"]);
+    await waitFor(() => expect(savedIds(onSave)).toEqual(["seg-1", "seg-2"]));
+  });
+
+  it("offers on-screen text only when the page handles it", () => {
+    render();
+
+    expect(screen.queryByRole("button", { name: "Move to on-screen text" })).toBeNull();
+  });
+
+  it("hands the line to the page as on-screen text and takes it out of the transcript", async () => {
+    const onMoveToScreenText = vi.fn();
+    const { container, onSave } = render({ onMoveToScreenText });
+
+    fireEvent.click(
+      within(card("seg-2")).getByRole("button", { name: "Move to on-screen text" }),
+    );
+
+    expect(onMoveToScreenText).toHaveBeenCalledWith(SEGMENTS[1]);
+    expect(ids(container)).toEqual(["seg-1"]);
+    await waitFor(() => expect(savedIds(onSave)).toEqual(["seg-1"]));
   });
 });
 
