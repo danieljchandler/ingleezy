@@ -1,5 +1,10 @@
 # Ingleezy — agent brief
 
+**Start here.** Daniel's shared skills and memory live outside this repo. Open the `foundation` skill first:
+your skill list, else the command-center connector (`skill`, name `foundation`), else `add_repo`
+`danieljchandler/agent-config` and read `.claude/skills/foundation/SKILL.md`. Do this before
+saying a skill or memory is missing. Global brief: agent-config `AGENTS.md`.
+
 Read by every coding agent that opens this repo (Claude Code via `CLAUDE.md`'s
 `@AGENTS.md`; Codex, Antigravity and Hermes directly). The global brief in
 `agent-config/AGENTS.md` still applies. What the app is and how to run it: `README.md`.
