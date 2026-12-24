@@ -17,7 +17,7 @@ import { type LearnerTool, ToolError } from "./types.ts";
 import { cameraWords } from "./tools/cameraWords.ts";
 import { chunkCoach } from "./tools/chunkCoach.ts";
 import { extractErrors } from "./tools/extractErrors.ts";
-import { mistakeDrill } from "./tools/mistakeDrill.ts";
+import { mistakeDrill, recordMistakeDrill } from "./tools/mistakeDrill.ts";
 import { mnemonicImage } from "./tools/mnemonicImage.ts";
 import { monologuePrompts, scoreMonologue } from "./tools/monologue.ts";
 
@@ -28,6 +28,7 @@ const TOOLS: Record<string, LearnerTool> = {
   mistake_drill: mistakeDrill,
   mnemonic_image: mnemonicImage,
   monologue_prompts: monologuePrompts,
+  record_mistake_drill: recordMistakeDrill,
   score_monologue: scoreMonologue,
 };
 

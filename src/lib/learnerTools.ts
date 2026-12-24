@@ -9,6 +9,7 @@ export type LearnerToolAction =
   | "mistake_drill"
   | "mnemonic_image"
   | "monologue_prompts"
+  | "record_mistake_drill"
   | "score_monologue";
 
 export class LearnerToolError extends Error {
