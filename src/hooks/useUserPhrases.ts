@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { useAuth } from "./useAuth";
 import { useDialect } from "@/contexts/DialectContext";
 
@@ -26,7 +27,13 @@ export interface UserPhrase {
   jingle_audio_url?: string | null;
   jingle_lyrics?: string | null;
   phrase_audio_url?: string | null;
+  moment_video_id?: string | null;
+  moment_start_ms?: number | null;
+  moment_title?: string | null;
 }
+
+/** What a learner reads when the phrase they typed is one they already saved. */
+export const DUPLICATE_PHRASE_MESSAGE = "هذه العبارة موجودة بالفعل في قائمتك";
 
 export const useUserPhrases = (mixAll = false) => {
   const { user } = useAuth();
@@ -37,17 +44,18 @@ export const useUserPhrases = (mixAll = false) => {
     queryFn: async () => {
       if (!user) return [];
 
-      let q: any = (supabase as any)
-        .from("user_phrases")
-        .select("*")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
-      if (!mixAll) q = q.eq("dialect", activeDialect);
-
-      const { data, error } = await q;
-
-      if (error) throw error;
-      return (data ?? []) as UserPhrase[];
+      // Paged like the saved words: an unbounded select stops at 1000 rows.
+      return fetchAllRows<UserPhrase>((from, to) => {
+        let query = supabase
+          .from("user_phrases")
+          .select("*")
+          .eq("user_id", user.id)
+          .order("created_at", { ascending: false })
+          .order("id")
+          .range(from, to);
+        if (!mixAll) query = query.eq("dialect", activeDialect);
+        return query;
+      });
     },
     enabled: !!user,
   });
@@ -188,7 +196,7 @@ export const useAddUserPhrase = () => {
 
       if (error) {
         if (error.code === "23505") {
-          throw new Error("هذه العبارة موجودة بالفعل في قائمتك");
+          throw new Error(DUPLICATE_PHRASE_MESSAGE);
         }
         throw error;
       }
@@ -212,6 +220,45 @@ export const useDeleteUserPhrase = () => {
         .delete()
         .eq("id", phraseId);
 
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-phrases"] });
+      queryClient.invalidateQueries({ queryKey: ["user-phrases-due-count"] });
+    },
+  });
+};
+
+/** The parts of a saved phrase a learner can put right. */
+export type PhraseEdit = Pick<UserPhrase, "phrase_english" | "phrase_arabic" | "notes">;
+
+/** Correct a saved phrase. The schedule stays; a recording of the old wording goes. */
+export const useUpdateUserPhrase = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ phrase, edit }: { phrase: UserPhrase; edit: PhraseEdit }) => {
+      const reworded = edit.phrase_english !== phrase.phrase_english;
+      const { error } = await supabase
+        .from("user_phrases")
+        .update({ ...edit, ...(reworded && { phrase_audio_url: null, phonetic_ar: null }) })
+        .eq("id", phrase.id);
+      if (error) throw error.code === "23505" ? new Error(DUPLICATE_PHRASE_MESSAGE) : error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-phrases"] });
+      queryClient.invalidateQueries({ queryKey: ["user-phrases-due-count"] });
+    },
+  });
+};
+
+/** Put a deleted phrase back as it was, schedule included: the undo of a delete. */
+export const useRestoreUserPhrase = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (phrase: UserPhrase) => {
+      const { error } = await supabase.from("user_phrases").insert(phrase);
       if (error) throw error;
     },
     onSuccess: () => {

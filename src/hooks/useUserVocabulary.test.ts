@@ -1,8 +1,15 @@
 import { describe, expect, it, afterEach } from "vitest";
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { renderHookWithProviders } from "@/test/support/react/harness";
-import { aUserVocabulary, daysAgo, vocabId, TEST_USER_ID } from "@/test/support/factories";
-import { useUserVocabulary } from "./useUserVocabulary";
+import { aUserVocabulary, daysAgo, many, vocabId, TEST_USER_ID } from "@/test/support/factories";
+import {
+  DUPLICATE_WORD_MESSAGE,
+  useDeleteUserVocabulary,
+  useRestoreUserVocabulary,
+  useUpdateUserVocabulary,
+  useUserVocabulary,
+  type WordEdit,
+} from "./useUserVocabulary";
 
 /**
  * The saved-vocabulary query.
@@ -133,5 +140,114 @@ describe("useUserVocabulary", () => {
 
     await waitFor(() => expect(rendered.result.current.isSuccess).toBe(true));
     expect(rendered.result.current.data).toEqual([]);
+  });
+});
+
+describe("a list longer than one page", () => {
+  it("reads past the thousand rows an unbounded select stops at", async () => {
+    // An import writes hundreds of rows with one created_at, so every row here
+    // ties and only the id keeps the pages from overlapping.
+    const created_at = daysAgo(1);
+    const rendered = renderHookWithProviders(() => useUserVocabulary(), {
+      persona: "free",
+      seed: (backend) =>
+        backend.db.seed(
+          "user_vocabulary",
+          many(aUserVocabulary, 1005, (index) => ({ id: vocabId(index), word_english: `word ${index}`, created_at })),
+        ),
+    });
+    cleanup = rendered.cleanup;
+
+    await waitFor(() => expect(rendered.result.current.isSuccess).toBe(true));
+    expect(new Set(rendered.result.current.data?.map((word) => word.id)).size).toBe(1005);
+    expect(rendered.backend.db.readsOf("user_vocabulary")).toHaveLength(2);
+  });
+});
+
+describe("changing a saved word", () => {
+  const saved = aUserVocabulary({
+    id: vocabId(0),
+    word_english: "recieve",
+    word_arabic: "يستلم",
+    sentence_english: "I recieve it.",
+    sentence_text: "أستلمه.",
+    tags: ["work"],
+    word_family: "receive",
+    word_audio_url: "https://e2e.supabase.co/old.mp3",
+    sentence_audio_url: "https://e2e.supabase.co/old-sentence.mp3",
+    repetitions: 7,
+    interval_days: 30,
+  });
+  const edit: WordEdit = {
+    word_english: "recieve",
+    word_arabic: "يستلم",
+    sentence_english: "I recieve it.",
+    sentence_text: "أستلمه.",
+    tags: ["work"],
+  };
+
+  const render = async () => {
+    const rendered = renderHookWithProviders(
+      () => ({
+        list: useUserVocabulary(),
+        update: useUpdateUserVocabulary(),
+        remove: useDeleteUserVocabulary(),
+        restore: useRestoreUserVocabulary(),
+      }),
+      { persona: "free", seed: (backend) => backend.db.seed("user_vocabulary", [saved, aUserVocabulary({ id: vocabId(1) })]) },
+    );
+    cleanup = rendered.cleanup;
+    await waitFor(() => expect(rendered.result.current.list.isSuccess).toBe(true));
+    const word = rendered.result.current.list.data!.find((row) => row.id === vocabId(0))!;
+    const row = () => rendered.backend.db.rows("user_vocabulary").find((r) => r.id === vocabId(0));
+    return { ...rendered, word, row };
+  };
+
+  it("keeps the schedule and drops what was made from the old spelling", async () => {
+    const { result, word, row } = await render();
+    await act(() => result.current.update.mutateAsync({ word, edit: { ...edit, word_english: "receive" } }));
+
+    expect(row()).toMatchObject({
+      word_english: "receive",
+      repetitions: 7,
+      interval_days: 30,
+      // A recording of the typo would go on teaching it.
+      word_audio_url: null,
+      word_family: null,
+      sentence_audio_url: "https://e2e.supabase.co/old-sentence.mp3",
+    });
+  });
+
+  it("keeps the recording when only the meaning or the tags changed", async () => {
+    const { result, word, row } = await render();
+    await act(() => result.current.update.mutateAsync({ word, edit: { ...edit, word_arabic: "يتلقى", tags: null } }));
+
+    expect(row()).toMatchObject({
+      word_arabic: "يتلقى",
+      tags: null,
+      word_audio_url: "https://e2e.supabase.co/old.mp3",
+      word_family: "receive",
+    });
+  });
+
+  it("names a clash with another saved word", async () => {
+    const { result, word, backend } = await render();
+    backend.db.failWrites("user_vocabulary", 409, { code: "23505", message: "duplicate key value", details: null, hint: null });
+
+    await act(async () => {
+      await expect(
+        result.current.update.mutateAsync({ word, edit: { ...edit, word_english: "receive" } }),
+      ).rejects.toThrow(DUPLICATE_WORD_MESSAGE);
+    });
+  });
+
+  it("puts a deleted word back whole, schedule and all", async () => {
+    const { result, word, row } = await render();
+    const before = { ...row() };
+    await act(() => result.current.remove.mutateAsync(word.id));
+    expect(row()).toBeUndefined();
+
+    await act(() => result.current.restore.mutateAsync([word]));
+    expect(row()).toMatchObject(before);
   });
 });
