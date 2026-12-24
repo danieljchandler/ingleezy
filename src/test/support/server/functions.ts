@@ -318,8 +318,13 @@ export const defaultFunctions: Record<string, FunctionHandler> = {
   // key under both `value` and `client_secret` as flat strings; the nested form
   // is only one of three fallbacks the client tolerates for older payloads, so
   // a fixture using it exercised the fallback and never the real shape.
-  "realtime-session-token": () =>
-    ok({
+  // `{ action: "engine" }` is the page asking which engine the server runs
+  // before it mints; the fixture runs Realtime, so the rest of this shape is
+  // what the mint that follows gets.
+  "realtime-session-token": ({ body }) =>
+    (body as { action?: string } | null)?.action === "engine"
+      ? ok({ engine: "realtime", engines: ["realtime", "gemini"] })
+      : ok({
       value: "fixture-token",
       client_secret: "fixture-token",
       expires_at: Math.floor(Date.now() / 1000) + 60,
