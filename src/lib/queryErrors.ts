@@ -5,11 +5,10 @@
  * rendered as an empty state ("No videos", "No lessons yet") with nothing to
  * retry — the 2026-09-04 audit's M3. These helpers give React Query a retry
  * policy that never re-asks a 4xx and give the query-failure toast
- * (`queryFailureToast.ts`) one vocabulary for the three things that can
+ * (`queryFailureToast.ts`) and `QueryErrorState` one vocabulary for the three things that can
  * actually be wrong: the network, the session, or the server.
  *
- * Ported from Hikaya (H9). Hikaya's English `QUERY_ERROR_COPY` and its
- * `QueryErrorState` component were left behind: no page here renders them yet.
+ * Ported from Hikaya (H9).
  *
  * Error shapes seen in this app:
  *   - `TypeError("Failed to fetch")` and friends — the request never got an
@@ -91,4 +90,39 @@ export function shouldRetryQuery(failureCount: number, error: unknown): boolean 
   if (failureCount >= 1) return false;
   const kind = classifyQueryError(error);
   return kind === "network" || kind === "server";
+}
+
+export interface QueryErrorCopy {
+  title: string;
+  description: string;
+  action: string;
+}
+
+/** What `QueryErrorState` says for each kind. */
+export const QUERY_ERROR_COPY: Record<QueryErrorKind, QueryErrorCopy> = {
+  network: {
+    title: "تعذّر الاتصال",
+    description: "تعذّر الوصول إلى الخادم. تأكد من الاتصال بالإنترنت وحاول مرة أخرى.",
+    action: "حاول مرة أخرى",
+  },
+  auth: {
+    title: "انتهت الجلسة",
+    description: "سجّل دخولك مرة أخرى للمتابعة.",
+    action: "سجّل الدخول",
+  },
+  server: {
+    title: "حدث خطأ",
+    description: "حدثت مشكلة في الخادم، وغالباً لا تطول. حاول بعد لحظات.",
+    action: "حاول مرة أخرى",
+  },
+  client: {
+    title: "حدث خطأ",
+    description: "رُفض هذا الطلب. إعادة تحميل الصفحة تحلّ المشكلة عادةً.",
+    action: "حاول مرة أخرى",
+  },
+};
+
+export function describeQueryError(error: unknown): QueryErrorCopy & { kind: QueryErrorKind } {
+  const kind = classifyQueryError(error);
+  return { kind, ...QUERY_ERROR_COPY[kind] };
 }

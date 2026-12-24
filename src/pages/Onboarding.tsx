@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { DIALECT_OPTIONS, type Dialect } from '@/config';
 import { getTopicCategories } from '@/data/listenTopics';
+import { clearPendingInvite, readPendingInvite } from '@/lib/pendingInvite';
 import { LEARNING_REASONS, reasonLabel } from '@/data/learningReasons';
 import { ChevronBack, ChevronOpen } from '@/components/shared/DirectionalIcon';
 import { IngleezyLogo } from '@/components/brand/IngleezyLogo';
@@ -68,6 +69,18 @@ const Onboarding = () => {
       navigate('/auth');
     }
   }, [loading, isAuthenticated, navigate]);
+
+  // A code given at sign-up, before the address was confirmed (pendingInvite.ts).
+  // Best effort: the account exists either way.
+  const email = user?.email;
+  useEffect(() => {
+    const code = readPendingInvite(email);
+    if (!code) return;
+    clearPendingInvite();
+    void supabase.rpc('redeem_invite_code', { _code: code }).then(({ error }) => {
+      if (error) console.warn('[onboarding] invite code not redeemed', error.message);
+    });
+  }, [email]);
 
   const currentStepIndex = STEPS.indexOf(step);
   const progress = ((currentStepIndex + 1) / STEPS.length) * 100;

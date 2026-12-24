@@ -61,7 +61,7 @@ const ResetPassword = () => {
       if (updateError) {
         toast({
           title: "تعذّر تغيير كلمة المرور",
-          description: updateError.message,
+          description: "حاول من جديد، أو اطلب رابطاً آخر.",
           variant: "destructive",
         });
         return;
