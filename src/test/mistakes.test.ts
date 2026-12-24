@@ -1,9 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
+  canDrill,
   describeMistake,
   groupMistakes,
   labelForKind,
   labelForSource,
+  sectionMistakes,
   type LearnerErrorRow,
 } from "@/lib/mistakes";
 
@@ -122,5 +124,40 @@ describe("labels", () => {
     // an unrecognised value must still render as something.
     expect(labelForKind("some_new_taxonomy")).toBe("some_new_taxonomy");
     expect(labelForSource("brand_new_surface")).toBe("brand_new_surface");
+  });
+});
+
+describe("sectionMistakes", () => {
+  it("puts each target under one kind, the costliest kind first", () => {
+    const groups = groupMistakes([
+      row({ target_text: "She has a car", source: "writing", error_kind: "article", created_at: daysAgo(4) }),
+      row({ target_text: "I went home", source: "writing", error_kind: "verb_tense", created_at: daysAgo(1) }),
+      row({ target_text: "I went home", source: "writing", error_kind: "article", created_at: daysAgo(3) }),
+    ]);
+    const sections = sectionMistakes(groups);
+    // "I went home" failed twice, most recently on its tense.
+    expect(sections.map((s) => [s.kind, s.groups.map((g) => g.target)])).toEqual([
+      ["verb_tense", ["I went home"]],
+      ["article", ["She has a car"]],
+    ]);
+  });
+});
+
+describe("the reason beside a mistake", () => {
+  it("is the newest one a correction gave", () => {
+    const [group] = groupMistakes([
+      row({ created_at: daysAgo(1), detail: { errorType: "x" } }),
+      row({ created_at: daysAgo(2), detail: { explanation: "نضع the هنا." } }),
+    ]);
+    expect(group.why).toBe("نضع the هنا.");
+  });
+});
+
+describe("canDrill", () => {
+  it("leaves spoken errors to pronunciation practice", () => {
+    const [spoken] = groupMistakes([row({ target_text: "three" })]);
+    const [written] = groupMistakes([row({ target_text: "She has a car", source: "conversation", error_kind: "article" })]);
+    expect(canDrill(spoken)).toBe(false);
+    expect(canDrill(written)).toBe(true);
   });
 });

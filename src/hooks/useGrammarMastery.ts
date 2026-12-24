@@ -13,7 +13,7 @@ import type { ConceptMastery, MasteryStrength } from "../../supabase/functions/_
  * asymmetry is the point, and it's why there's no upsert here.
  */
 
-const KEY = "grammar-mastery";
+export const GRAMMAR_MASTERY_KEY = "grammar-mastery";
 
 interface MasteryRow {
   exposures: number | null;
@@ -34,7 +34,7 @@ export const useGrammarMastery = (dialect: string) => {
   const { user } = useAuth();
 
   return useQuery({
-    queryKey: [KEY, user?.id, dialect],
+    queryKey: [GRAMMAR_MASTERY_KEY, user?.id, dialect],
     queryFn: async (): Promise<Map<string, ConceptMastery>> => {
       if (!user) return new Map();
 
@@ -100,7 +100,7 @@ export const useRecordGrammarOutcome = () => {
       return data as { recorded: number; conceptId?: string };
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [KEY] });
+      void queryClient.invalidateQueries({ queryKey: [GRAMMAR_MASTERY_KEY] });
     },
     onError: (err) => {
       console.warn("Couldn't record grammar mastery:", err);
