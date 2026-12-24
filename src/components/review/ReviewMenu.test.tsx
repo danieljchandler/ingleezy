@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Undo2 } from "lucide-react";
-import { OPEN_FEEDBACK_EVENT, useFeedbackIsInMenu } from "@/components/feedback/openFeedback";
+import { OPEN_FEEDBACK_EVENT, feedbackInMenuFlag } from "@/components/feedback/openFeedback";
 import { renderWithProviders } from "@/test/support/react/harness";
 import { MenuAction, NewCardCapPicker, ReviewMenu } from "./ReviewMenu";
 
@@ -57,7 +57,7 @@ describe("ReviewMenu", () => {
   });
 
   it("carries the beta tester's feedback row, so the floating button can stand down", async () => {
-    const Probe = () => <p>{useFeedbackIsInMenu() ? "in menu" : "floating"}</p>;
+    const Probe = () => <p>{feedbackInMenuFlag.useIsRaised() ? "in menu" : "floating"}</p>;
     const asked = vi.fn();
     window.addEventListener(OPEN_FEEDBACK_EVENT, asked);
     mount(

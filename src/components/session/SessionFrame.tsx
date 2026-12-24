@@ -1,5 +1,6 @@
 import { ReactNode } from "react";
 import { X } from "lucide-react";
+import { bottomBarFlag } from "@/lib/mountFlag";
 import { cn } from "@/lib/utils";
 
 interface SessionFrameProps {
@@ -72,6 +73,7 @@ export function SessionFrame({
   fill = false,
   className,
 }: SessionFrameProps) {
+  bottomBarFlag.useRaise(fill);
   const length = total + Math.max(0, retrying);
   const percent = total > 0 ? Math.min(100, Math.max(0, (position / length) * 100)) : 0;
 

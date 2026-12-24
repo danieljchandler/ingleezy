@@ -16,7 +16,7 @@ interface QuizRungBadgeProps {
 export const QuizRungBadge = ({ step, label, combo = 0, className }: QuizRungBadgeProps) => (
   <div className={cn("flex items-center justify-between gap-3 text-[13px] text-muted-foreground", className)}>
     <div
-      className="flex items-center gap-1"
+      className="flex items-center gap-1 max-[359px]:hidden"
       role="img"
       aria-label={`الخطوة ${step} من ${QUIZ_STEP_COUNT}: ${label}`}
     >

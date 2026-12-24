@@ -1128,7 +1128,12 @@ const MyWordsReview = () => {
             revealed={showAnswer}
             onAnswered={() => setShowAnswer(true)}
             tools={tools}
-            details={details}
+            details={
+              <>
+                {details}
+                {showAnswer && pictureUrl && <CardPicture src={pictureUrl} />}
+              </>
+            }
             action={action}
           />
         ) : (

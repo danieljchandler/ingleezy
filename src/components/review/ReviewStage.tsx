@@ -29,20 +29,21 @@ export function ReviewStage({ card, tools, details, action, className }: ReviewS
     <div
       className={cn(
         "flex flex-1 flex-col gap-3",
-        "lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[auto_minmax(0,1fr)_auto] lg:gap-x-6 lg:gap-y-4",
+        "lg:grid lg:min-h-0 lg:grid-cols-[minmax(0,1fr)_23rem] lg:grid-rows-[minmax(0,1fr)_auto] lg:gap-x-6 lg:gap-y-4",
         className,
       )}
     >
       {/* Basis, not min-height: content taller than it still pushes the card open. */}
-      <div className="flex flex-[1_0_14rem] flex-col lg:col-start-1 lg:row-span-3 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto">
+      <div className="flex flex-[1_0_14rem] flex-col lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto">
         {card}
       </div>
-      {tools && <div className="lg:col-start-2 lg:row-start-1">{tools}</div>}
-      {details && (
-        <div className="space-y-3 empty:hidden lg:col-start-2 lg:row-start-2 lg:min-h-0 lg:overflow-y-auto">{details}</div>
-      )}
+      {/* One pane from lg: an opened "more" scrolls here instead of pushing the ratings off the window. */}
+      <div className="flex flex-col gap-3 lg:col-start-2 lg:row-start-1 lg:min-h-0 lg:overflow-y-auto">
+        {tools && <div>{tools}</div>}
+        {details && <div className="space-y-3 empty:hidden">{details}</div>}
+      </div>
       {action && (
-        <div className="sticky bottom-0 z-10 -mx-1 bg-background px-1 pb-1 pt-1 lg:static lg:col-start-2 lg:row-start-3">
+        <div className="sticky bottom-0 z-10 -mx-1 bg-background px-1 pb-1 pt-1 lg:static lg:col-start-2 lg:row-start-2">
           {action}
         </div>
       )}

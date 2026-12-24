@@ -166,6 +166,8 @@ export const QuizChoiceCard = ({
                 disabled={answered}
                 className={cn(
                   "flex min-h-16 items-center justify-center gap-2 px-3 py-2 text-lg font-semibold leading-7",
+                  // A short phone needs the row for the verdict and "continue".
+                  answered && !isAnswer && !isPicked && "[@media(max-height:620px)]:hidden",
                   quizOptionClass({ answered, isAnswer, isPicked }),
                 )}
               >

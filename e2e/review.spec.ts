@@ -266,6 +266,18 @@ test.describe("the offline queue", () => {
       .toBe(true);
   });
 
+  test("shows the answers it is holding while offline", async ({ page, context }) => {
+    await page.goto("/review/my-words");
+    await page.goto("/review");
+    await page.getByRole("button", { name: /أظهر/ }).click();
+    await context.setOffline(true);
+    await page.getByRole("button", { name: /^جيد/ }).click();
+
+    await expect(page.getByText(/إجابة واحدة محفوظة على جهازك/)).toBeVisible();
+    await context.setOffline(false);
+    await expect(page.getByText(/محفوظة على جهازك/)).toHaveCount(0, { timeout: 20_000 });
+  });
+
   test("tells the learner when a rating is rejected outright, rather than losing it silently", async ({
     page,
     db,
@@ -326,6 +338,72 @@ test.describe("saved-word decks", () => {
           .some((write) => "next_review_at" in (write.payload[0] ?? {})),
       )
       .toBe(true);
+  });
+
+  test("undoes the last answer from the menu, and the summary forgets it too @phone", async ({ page, db }) => {
+    // Already scheduled the other way round, so a Good does not add a card.
+    const later = new Date(Date.now() + 10 * 86_400_000).toISOString();
+    db.seed("user_vocabulary", [
+      aUserVocabulary({ id: vocabId(0), word_arabic: "محفوظ1", word_english: "saved 1", next_review_at: daysAgo(2), production_next_review_at: later }),
+      aUserVocabulary({ id: vocabId(1), word_arabic: "محفوظ2", word_english: "saved 2", next_review_at: daysAgo(1), production_next_review_at: later }),
+    ]);
+    await page.goto("/review/my-words");
+    await rate(page, "good");
+    await expect(page.getByText("saved 2")).toBeVisible();
+
+    await page.getByRole("button", { name: "خيارات المراجعة" }).click();
+    await expect(page.getByText("أجبت عن بطاقة واحدة في هذه الجلسة")).toBeVisible();
+    await page.getByRole("button", { name: "تراجع عن آخر تقييم" }).click();
+    await expect(page.getByText("saved 1")).toBeVisible();
+
+    await rate(page, "good");
+    await expect(page.getByText("saved 2")).toBeVisible();
+    await rate(page, "good");
+
+    // Two cards, not three: the undone answer never happened.
+    const summary = page.getByRole("region", { name: "ملخص الجلسة" });
+    await expect(summary).toContainText("100%");
+    await expect(summary.getByText("2", { exact: true })).toBeVisible();
+    await expectPhoneSafe(page);
+  });
+
+  test("links a saved word back to the moment it was heard, once it is turned", async ({ page, db }) => {
+    db.seed("user_vocabulary", [
+      aUserVocabulary({
+        id: vocabId(0),
+        word_english: "saved 1",
+        moment_video_id: "video-1",
+        moment_start_ms: 42_900,
+        moment_title: "Study with me",
+      }),
+    ]);
+    await page.goto("/review/my-words");
+    await expect(page.getByText("saved 1")).toBeVisible();
+    // The clip says the word, so it waits for the answer.
+    await expect(page.getByTestId("saved-moment")).toHaveCount(0);
+
+    await page.getByRole("button", { name: /أظهر/ }).click();
+    await expect(page.getByTestId("saved-moment")).toHaveAttribute("href", "/discover/video-1?t=42");
+    await expect(page.getByTestId("saved-moment")).toContainText("Study with me");
+  });
+
+  test("draws a picture for a word and shows it on the card", async ({ page, db, backend }) => {
+    const picture = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+    backend.stubFunction("learner-tools", { image_url: picture, idea: "a saved seat" });
+    db.seed("user_vocabulary", [aUserVocabulary({ id: vocabId(0), word_english: "saved 1" })]);
+
+    await page.goto("/review/my-words");
+    await page.getByRole("button", { name: /أظهر/ }).click();
+    await page.getByRole("button", { name: "المزيد" }).click();
+    await page.getByRole("button", { name: "ارسم الصورة" }).click();
+
+    await expect(page.getByRole("img", { name: "صورة لتذكّر saved 1" })).toBeVisible();
+    await expect(page.getByRole("region", { name: "بطاقة الكلمة" }).locator("img")).toHaveAttribute("src", picture);
+    expect(backend.lastCallTo("learner-tools")?.body).toMatchObject({
+      action: "mnemonic_image",
+      deck: "user_vocabulary",
+      id: vocabId(0),
+    });
   });
 
   /**
@@ -466,5 +544,24 @@ test.describe("when the deck cannot load", () => {
     // A failed query that renders as "nothing due" tells the learner they are
     // finished when they are not.
     await expect(page.getByText(/أنجزت كل المراجعات|أنهيت هذه المجموعة/)).toHaveCount(0);
+
+    // And the way back is on the page.
+    await expect(page.getByRole("alert")).toContainText("لم تتحمّل مراجعاتك");
+    db.clearFailure("word_reviews");
+    await page.getByRole("button", { name: "أعد المحاولة" }).click();
+    await expect(page.getByText("word 1")).toBeVisible();
+  });
+
+  test("does not call the session done when another deck's count failed", async ({ page, signInAs, db }) => {
+    await signInAs("free");
+    db.seed("user_vocabulary", []);
+    db.failAlways("user_phrases", 500);
+
+    await page.goto("/review/my-words");
+
+    await expect(page.getByText("تعذّر التحقق من المجموعات الأخرى، وقد تكون فيها بطاقات مستحقة.")).toBeVisible({
+      timeout: 20_000,
+    });
+    await expect(page.getByText("أنجزت كل المراجعات!")).toHaveCount(0);
   });
 });

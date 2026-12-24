@@ -34,7 +34,8 @@ export const SessionMeta = ({ deckId, session, position, total, retrying = 0, ch
     <>
       {deckLabel} · {position} / {total} مستحقة
       {retrying > 0 && ` · ${retrying} للإعادة`}
-      {elsewhere > 0 && ` · ${elsewhere} أخرى في مجموعات أخرى`}
+      {/* No room for it on a phone, where it only cut the line short; the end of the deck says it again. */}
+      {elsewhere > 0 && <span className="max-sm:hidden">{` · ${elsewhere} أخرى في مجموعات أخرى`}</span>}
       {children}
     </>
   );

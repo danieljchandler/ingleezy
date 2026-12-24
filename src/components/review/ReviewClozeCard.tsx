@@ -223,7 +223,7 @@ export const ReviewClozeCard = ({
       }
       tools={
         <>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-1">
+          <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-1">
             {options.map((opt) => {
               const isPicked = selected === opt;
               const isTarget = opt === wordEnglish;
@@ -235,7 +235,10 @@ export const ReviewClozeCard = ({
                   onClick={() => handleSelect(opt)}
                   disabled={done}
                   className={cn(
-                    "flex min-h-16 items-center justify-center gap-2 px-3 py-2 font-english text-xl font-bold",
+                    "flex min-h-16 items-center justify-center gap-2 px-3 py-2 font-english text-xl font-bold max-[359px]:px-2 max-[359px]:text-base",
+                    // On a phone the answered question gives its room to the ratings.
+                    done && !isTarget && !isPicked && "max-lg:hidden",
+                    done && (isTarget || isPicked) && (selected === wordEnglish || selected === null) && "max-lg:col-span-2",
                     quizOptionClass({ answered: done, isAnswer: isTarget, isPicked }),
                   )}
                 >

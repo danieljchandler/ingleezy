@@ -12,7 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBetaTester } from "@/hooks/useBetaTester";
 import { useDialect } from "@/contexts/DialectContext";
 import { cn } from "@/lib/utils";
-import { OPEN_FEEDBACK_EVENT, useFeedbackIsInMenu } from "./openFeedback";
+import { OPEN_FEEDBACK_EVENT, feedbackInMenuFlag } from "./openFeedback";
 
 type FeedbackType = "bug" | "idea" | "confusing" | "praise" | "other";
 
@@ -114,7 +114,7 @@ export function FeedbackWidget() {
 
   // The review session has no free corner: the button covered a rating there,
   // so its menu carries the row instead and asks for the sheet by event.
-  const inMenu = useFeedbackIsInMenu();
+  const inMenu = feedbackInMenuFlag.useIsRaised();
   const openRef = useRef(openWithCapture);
   openRef.current = openWithCapture;
   useEffect(() => {

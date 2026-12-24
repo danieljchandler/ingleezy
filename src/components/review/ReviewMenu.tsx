@@ -1,6 +1,6 @@
 import { useState, type ButtonHTMLAttributes, type ReactNode } from "react";
 import { MessageSquarePlus, SlidersHorizontal, type LucideIcon } from "lucide-react";
-import { openFeedback, useFeedbackInMenu } from "@/components/feedback/openFeedback";
+import { feedbackInMenuFlag, openFeedback } from "@/components/feedback/openFeedback";
 import { ReviewStyleSwitch } from "@/components/review/ReviewStyleSwitch";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useBetaTester } from "@/hooks/useBetaTester";
@@ -69,7 +69,7 @@ export function ReviewMenu({
 }) {
   const [open, setOpen] = useState(false);
   const { isBetaTester } = useBetaTester();
-  useFeedbackInMenu();
+  feedbackInMenuFlag.useRaise();
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
