@@ -14,9 +14,9 @@ import { useAddUserVocabulary } from "@/hooks/useUserVocabulary";
 import type { MemeAnalysisResult } from "@/types/meme";
 import type { VocabItem } from "@/types/transcript";
 import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { extractFramesWithTimestamps } from "@/lib/videoFrameExtractor";
 import { decodeAudioFile, clipToWav } from "@/lib/audioClipper";
-import { InfoHint } from "@/components/InfoHint";
 import { PAGE_HINTS } from "@/lib/pageHints";
 
 /**
@@ -272,26 +272,23 @@ const MemeAnalyzer = () => {
   ];
 
   return (
-    <AppShell>
+    <AppShell wide>
       <PageCorner />
 
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <Laugh className="h-7 w-7 text-primary" />
-          محلّل الميمز
-          <InfoHint {...PAGE_HINTS["meme"]} size="md" />
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          ارفع ميماً إنجليزياً وسنفكّكه لك كلمة كلمة
-        </p>
-      </div>
+      <PageHeader
+        section="مقاطع"
+        title="محلّل الميمز"
+        word="Memes"
+        hint={PAGE_HINTS["meme"]}
+        subtitle="ارفع ميماً إنجليزياً وسنفكّكه لك كلمة كلمة"
+      />
 
       {/* Upload area */}
       {!file && (
         <div
           onDrop={handleDrop}
           onDragOver={(e) => e.preventDefault()}
-          className="border-2 border-dashed border-border rounded-xl p-10 text-center hover:border-primary/40 transition-colors cursor-pointer"
+          className="mx-auto max-w-2xl cursor-pointer rounded-[28px] border-2 border-dashed border-border p-10 text-center transition-colors hover:border-foreground/40"
           onClick={() => fileInputRef.current?.click()}
         >
           <input
@@ -317,9 +314,9 @@ const MemeAnalyzer = () => {
 
       {/* File selected - show preview and analyze button */}
       {file && !result && (
-        <div className="space-y-4">
+        <div className="mx-auto max-w-2xl space-y-4">
           {/* Media preview */}
-          <div className="relative rounded-3xl overflow-hidden bg-card shadow-card">
+          <div className="relative rounded-3xl overflow-hidden bg-card">
             {isVideo ? (
               <video
                 src={mediaPreviewUrl!}
@@ -334,8 +331,10 @@ const MemeAnalyzer = () => {
               />
             )}
             <button
+              type="button"
               onClick={clearFile}
-              className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 transition-colors"
+              aria-label="أزل الميم"
+              className="absolute end-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
             >
               <X className="h-4 w-4" />
             </button>
@@ -369,9 +368,10 @@ const MemeAnalyzer = () => {
 
       {/* Results */}
       {result && (
-        <div className="space-y-6">
+        // On a wide screen the meme stays in view beside what is said about it.
+        <div className="space-y-6 lg:grid lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:items-start lg:gap-8 lg:space-y-0">
           {/* Media display */}
-          <div className="relative rounded-3xl overflow-hidden bg-card shadow-card">
+          <div className="relative lg:sticky lg:top-6 rounded-3xl overflow-hidden bg-card">
             {isVideo ? (
               <video
                 src={mediaPreviewUrl!}
@@ -386,16 +386,19 @@ const MemeAnalyzer = () => {
               />
             )}
             <button
+              type="button"
               onClick={clearFile}
-              className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-black/80 transition-colors"
+              aria-label="أزل الميم"
+              className="absolute end-2 top-2 grid h-11 w-11 place-items-center rounded-full bg-black/60 text-white transition-colors hover:bg-black/80"
             >
               <X className="h-4 w-4" />
             </button>
           </div>
 
+          <div className="min-w-0 space-y-6">
           {/* What's Funny explanation */}
           {(result.memeExplanation?.casual || result.memeExplanation?.cultural) && (
-            <Card className="border-primary/20 bg-primary/5">
+            <Card>
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Laugh className="h-5 w-5 text-primary" />
@@ -545,6 +548,7 @@ const MemeAnalyzer = () => {
             <Upload className="h-4 w-4" />
             حلّل ميماً آخر
           </Button>
+          </div>
         </div>
       )}
     </AppShell>

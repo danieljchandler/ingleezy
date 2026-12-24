@@ -64,9 +64,44 @@ test.describe("the feed", () => {
     // This rail is the whole reason three hub screens could go away: "ask" and
     // "transcript" stopped being destinations you navigate to and then have to
     // feed with content, and became buttons on the content itself.
-    await expect(page.getByRole("link", { name: "اسأل" }).first()).toBeVisible();
     await expect(page.getByRole("link", { name: "النص" }).first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "احفظ" }).first()).toBeVisible();
+    const like = page.getByRole("button", { name: "أعجبني" }).first();
+    await like.click();
+    await expect(like).toHaveAttribute("aria-pressed", "true");
+    // Asking opens the assistant over the clip instead of leaving it.
+    await page.getByRole("button", { name: "اسأل" }).first().click();
+    await expect(page).toHaveURL(/127\.0\.0\.1:\d+\/$/);
+    await expect(page.getByRole("dialog").or(page.getByRole("complementary")).first()).toBeVisible();
+  });
+
+  test("comes back to the clip it left, not to the top", async ({ page, db, backend }) => {
+    seedFeed(db, backend, 3);
+    db.seed("video_likes", []);
+    db.seed("video_ratings", []);
+    await page.goto("/");
+
+    const third = page.getByRole("link", { name: "شغّل Clip 2" });
+    await third.scrollIntoViewIfNeeded();
+    await expect(third).toBeInViewport({ ratio: 0.9 });
+    await third.click();
+    await expect(page).toHaveURL(new RegExp(`/discover/${videoId(2)}`));
+
+    await page.goBack();
+    await expect(third).toBeInViewport({ ratio: 0.9 });
+  });
+
+  test("a failed load says so and offers another try", async ({ page, db, backend, expectConsoleErrors }) => {
+    expectConsoleErrors([/.*/]);
+    seedFeed(db, backend, 1);
+    db.failAlways("discover_videos", 400);
+    await page.goto("/");
+
+    await expect(page.getByText("تعذّر تحميل المقاطع")).toBeVisible();
+    await expect(page.getByText("لا توجد مقاطع جديدة الآن")).toHaveCount(0);
+
+    db.clearFailure("discover_videos");
+    await page.getByRole("button", { name: "حاول مرة أخرى" }).click();
+    await expect(page.getByText("I'm not gonna lie — that was rough.")).toBeVisible();
   });
 
   test("offers a way out when there is nothing to watch @phone", async ({ page }) => {
@@ -79,17 +114,6 @@ test.describe("the feed", () => {
     await expect(page.getByRole("link", { name: "ارفع مقطعاً" })).toBeVisible();
     await expect(page.getByRole("link", { name: "اختر مهارة" })).toBeVisible();
     await expectPhoneSafe(page);
-  });
-
-  test("reaches the profile from the emblem, not a nav tab", async ({ page, db, backend }) => {
-    seedFeed(db, backend, 1);
-
-    await page.goto("/");
-    await page.getByRole("link", { name: /حسابك/ }).click();
-
-    // The emblem sits top-start on every surface and never moves, which is what
-    // makes it reachable without looking — a tab competes with four neighbours.
-    await expect(page).toHaveURL(/\/me$/);
   });
 
   test("opens Today when tapping the streak chip", async ({ page, db, backend }) => {
@@ -122,14 +146,16 @@ test.describe("the dock", () => {
     await signInAs("free");
   });
 
-  test("carries four tabs and the plus, and profile is not one of them", async ({ page }) => {
+  test("carries four tabs, with adding a clip in the feed's own header", async ({ page, db, backend }) => {
+    seedFeed(db, backend, 1);
     await page.goto("/");
 
     const dock = page.getByRole("navigation", { name: "التنقل الرئيسي" });
-    // المقاطع · المكتبة · أضِف · تكلّم · كلماتي. Profile lives in the emblem,
-    // which never moves.
-    await expect(dock.getByRole("link")).toHaveCount(5);
-    await expect(dock.getByRole("link", { name: "أنا" })).toHaveCount(0);
+    await expect(dock.getByRole("link")).toHaveCount(4);
+    for (const name of ["المقاطع", "تعلّم", /^مراجعة/, "أنا"]) {
+      await expect(dock.getByRole("link", { name })).toBeVisible();
+    }
+    await expect(page.getByRole("link", { name: "أضِف مقطعك" })).toHaveAttribute("href", "/add");
   });
 
   test("lights المقاطع on the front door", async ({ page }) => {
@@ -143,7 +169,7 @@ test.describe("the dock", () => {
   test("navigates to the library from the dock", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("navigation", { name: "التنقل الرئيسي" })
-      .getByRole("link", { name: "المكتبة" }).click();
+      .getByRole("link", { name: "تعلّم" }).click();
 
     await expect(page).toHaveURL(/\/library$/);
   });

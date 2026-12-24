@@ -1,11 +1,12 @@
 import { useState } from "react";
-import { Send, Sparkles, Video, User, MessageSquare } from "lucide-react";
+import { Send, Video, User, MessageSquare } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { WordRow } from "@/components/caption";
 
 const REQUEST_TYPES = [
   { value: "video", label: "فيديو / رابط", icon: Video },
@@ -60,33 +61,31 @@ export const ContentRequestBar = () => {
 
   if (!open) {
     return (
-      <button
+      <WordRow
+        title="اطلب محتوى"
+        subtitle="اقترح فيديو أو صانع محتوى أو موضوعاً"
+        word="Request"
         onClick={() => setOpen(true)}
-        className="w-full rounded-xl border border-dashed border-primary/30 bg-primary/5 p-3 text-sm text-primary hover:bg-primary/10 transition-colors flex items-center justify-center gap-2"
-      >
-        <Sparkles className="h-4 w-4" />
-        اطلب محتوى — اقترح فيديو أو صانع محتوى أو موضوعاً
-      </button>
+      />
     );
   }
 
   return (
     <div className="rounded-3xl bg-card shadow-card p-4 space-y-3 animate-in fade-in slide-in-from-top-2 duration-200">
-      <div className="flex items-center gap-2">
-        <Sparkles className="h-4 w-4 text-primary shrink-0" />
-        <p className="text-sm font-medium text-foreground">ماذا تريد أن تشاهد؟</p>
-      </div>
+      <p className="text-[15px] font-semibold text-foreground">ماذا تريد أن تشاهد؟</p>
 
       {/* Type selector */}
-      <div className="flex gap-2">
+      <div className="flex flex-wrap gap-2">
         {REQUEST_TYPES.map((rt) => {
           const Icon = rt.icon;
           return (
             <button
               key={rt.value}
+              type="button"
+              aria-pressed={type === rt.value}
               onClick={() => setType(rt.value)}
               className={cn(
-                "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors border",
+                "flex min-h-11 items-center gap-1.5 rounded-full border px-4 text-sm font-medium transition-colors",
                 type === rt.value
                   ? "bg-primary text-primary-foreground border-primary"
                   : "bg-muted/50 text-muted-foreground border-transparent hover:bg-muted"
@@ -111,6 +110,7 @@ export const ContentRequestBar = () => {
         />
         <Button
           size="icon"
+          aria-label="أرسل الطلب"
           onClick={handleSubmit}
           disabled={!body.trim() || sending}
         >
@@ -120,7 +120,7 @@ export const ContentRequestBar = () => {
 
       <button
         onClick={() => { setOpen(false); setBody(""); }}
-        className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+        className="min-h-11 text-sm text-muted-foreground transition-colors hover:text-foreground"
       >
         إلغاء
       </button>

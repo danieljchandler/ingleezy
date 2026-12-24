@@ -1,343 +1,365 @@
-import { useMemo, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useMemo, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { Loader2, Search, Shuffle, SlidersHorizontal, X, type LucideIcon } from "lucide-react";
 import { useDiscoverVideos } from "@/hooks/useDiscoverVideos";
-import { useDiscoverFeed, type FeedItem } from "@/hooks/useDiscoverFeed";
-import type { DiscoverVideo } from "@/hooks/useDiscoverVideos";
+import { useDiscoverFeed } from "@/hooks/useDiscoverFeed";
+import { useComprehensionMap } from "@/hooks/useComprehensionMap";
+import { useAuth } from "@/hooks/useAuth";
+import { usePageAiContext } from "@/contexts/AiAssistantContext";
+import { useDialect } from "@/contexts/DialectContext";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/layout/EmptyState";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageCorner } from "@/components/shell/PageCorner";
-import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Loader2, Search, Play, Shuffle, Sparkles } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { formatDuration } from "@/lib/videoEmbed";
 import { ContentRequestBar } from "@/components/discover/ContentRequestBar";
-import { InfoHint } from "@/components/InfoHint";
+import { DiscoverFilterSheet, videoCount, type DiscoverFilters } from "@/components/discover/DiscoverFilterSheet";
+import { LoadError } from "@/components/discover/LoadError";
+import { LeadVideo, VideoRow, type ShelfVideo } from "@/components/discover/VideoCards";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { useInterfaceLanguage } from "@/hooks/useInterfaceLanguage";
+import { isEnglishChrome } from "@/lib/interfaceLanguage";
 import { PAGE_HINTS } from "@/lib/pageHints";
-import { useDialect } from "@/contexts/DialectContext";
-import { useAuth } from "@/hooks/useAuth";
-import { useUserLevel } from "@/hooks/useUserLevel";
-import { useComprehensionMap } from "@/hooks/useComprehensionMap";
-import {
-  comprehensionBarClass,
-  comprehensionLabel,
-  type Comprehension,
-} from "@/lib/comprehension";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
-// Values are matched against DB columns — only the display labels are Arabic.
-const DIALECTS = ["All", "Gulf", "Egyptian", "Yemeni", "MSA", "Levantine", "Maghrebi"];
-const DIALECT_LABELS: Record<string, string> = {
-  All: "الكل", Gulf: "خليجي", Egyptian: "مصري", Yemeni: "يمني",
-  MSA: "فصحى", Levantine: "شامي", Maghrebi: "مغاربي",
-};
-const DIFFICULTIES = ["All", "Beginner", "Intermediate", "Advanced", "Expert"];
-const DIFFICULTY_LABELS: Record<string, string> = {
-  All: "الكل", Beginner: "مبتدئ", Intermediate: "متوسط", Advanced: "متقدم", Expert: "خبير",
-};
+// Values are matched against DB columns; only the labels are Arabic.
+const DIALECTS = [
+  { value: "All", label: "الكل" },
+  { value: "Gulf", label: "خليجي" },
+  { value: "Egyptian", label: "مصري" },
+  { value: "Yemeni", label: "يمني" },
+  { value: "MSA", label: "فصحى" },
+  { value: "Levantine", label: "شامي" },
+  { value: "Maghrebi", label: "مغاربي" },
+];
+const DIFFICULTIES = [
+  { value: "All", label: "الكل" },
+  { value: "Beginner", label: "مبتدئ" },
+  { value: "Intermediate", label: "متوسط" },
+  { value: "Advanced", label: "متقدم" },
+  { value: "Expert", label: "خبير" },
+];
+const labelIn = (options: typeof DIALECTS, value: string) => options.find((o) => o.value === value)?.label ?? value;
 
-function difficultyColor(d: string) {
-  switch (d) {
-    case "Beginner": return "bg-primary/10 text-primary border-primary/20";
-    case "Intermediate": return "bg-accent/10 text-accent-ink border-accent/20";
-    case "Advanced": return "bg-secondary/10 text-secondary border-secondary/20";
-    case "Expert": return "bg-destructive/10 text-destructive border-destructive/20";
-    default: return "bg-muted text-muted-foreground";
-  }
-}
+type Tab = "feed" | "browse";
 
-function comprehensionTone(c: number) {
-  if (c >= 0.8) return "bg-success";
-  if (c >= 0.5) return "bg-accent";
-  return "bg-destructive";
-}
-
-interface CardProps {
-  video: DiscoverVideo;
-  onClick: () => void;
-  feed?: FeedItem;
-  /** Transcript-level coverage for the signed-in learner (browse tab). */
-  comprehension?: Comprehension;
-}
-
-function VideoCard({ video, onClick, feed, comprehension }: CardProps) {
+/** An icon on the tabs' line, with a count on it when it has something to count. */
+function IconButton({
+  icon: Icon,
+  label,
+  count = 0,
+  spin = false,
+  ...props
+}: { icon: LucideIcon; label: string; count?: number; spin?: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
-      onClick={onClick}
-      aria-label={`فيديو: ${video.title} — ${video.dialect}, ${video.difficulty}`}
-      className={cn(
-        "rounded-3xl overflow-hidden bg-card shadow-card",
-        "text-left transition-all duration-200",
-        "hover:shadow-elegant active:scale-[0.98]",
-      )}
+      type="button"
+      aria-label={label}
+      className="relative grid h-11 w-11 place-items-center rounded-full text-foreground hover:bg-muted disabled:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      {...props}
     >
-      <div className="relative aspect-video bg-muted">
-        {video.thumbnail_url ? (
-          <img
-            src={video.thumbnail_url}
-            alt={video.title}
-            className="w-full h-full object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center">
-            <Play className="h-10 w-10 text-muted-foreground/30" />
-          </div>
-        )}
-        {video.duration_seconds && (
-          <span className="absolute bottom-2 right-2 bg-foreground/80 text-background text-xs px-1.5 py-0.5 rounded">
-            {formatDuration(video.duration_seconds)}
-          </span>
-        )}
-        {feed && (
-          <div className="absolute top-2 left-2 bg-background/90 backdrop-blur text-foreground text-[11px] font-medium px-2 py-0.5 rounded-full border border-border flex items-center gap-1">
-            <Sparkles className="h-3 w-3 text-primary" />
-            {feed.reason}
-          </div>
-        )}
-      </div>
-      <div className="p-3">
-        <h3 className="font-semibold text-sm text-foreground line-clamp-2 mb-2">
-          {video.title}
-        </h3>
-        {feed && (
-          <div className="mb-2" title={`الفهم ~ ${Math.round(feed.comprehension * 100)}%`}>
-            <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
-              <div
-                className={cn("h-full transition-all", comprehensionTone(feed.comprehension))}
-                style={{ width: `${Math.max(6, Math.round(feed.comprehension * 100))}%` }}
-              />
-            </div>
-          </div>
-        )}
-        {/* Browse-tab coverage: measured over the WHOLE transcript against the
-            learner's real decks, unlike the feed bar's curated-vocab sample. */}
-        {comprehension && (
-          <div className="mb-2">
-            <div className="mb-0.5 flex items-center justify-between text-[10px] text-muted-foreground">
-              <span>{comprehensionLabel(comprehension.band)}</span>
-              <span>تعرف {Math.round(comprehension.coverage * 100)}% من الكلمات</span>
-            </div>
-            <div className="h-1 w-full bg-muted rounded-full overflow-hidden">
-              <div
-                className={cn("h-full transition-all", comprehensionBarClass(comprehension.band))}
-                style={{ width: `${Math.max(6, Math.round(comprehension.coverage * 100))}%` }}
-              />
-            </div>
-          </div>
-        )}
-        <div className="flex gap-1.5 flex-wrap">
-          {video.source === "hakiya" && (
-            <Badge variant="outline" className="text-xs bg-accent/10 text-accent-foreground border-accent/40">
-              عربي · انغماس
-            </Badge>
-          )}
-          <Badge variant="outline" className="text-xs">{DIALECT_LABELS[video.dialect] ?? video.dialect}</Badge>
-          <Badge variant="outline" className={cn("text-xs", difficultyColor(video.difficulty))}>
-            {DIFFICULTY_LABELS[video.difficulty] ?? video.difficulty}
-          </Badge>
-          <Badge variant="outline" className="text-xs capitalize">{video.platform}</Badge>
-        </div>
-      </div>
+      <Icon className={cn("h-[22px] w-[22px]", spin && "animate-spin motion-reduce:animate-none")} aria-hidden />
+      {count > 0 && (
+        <span
+          aria-hidden
+          className="absolute end-0 top-0 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-primary px-1 text-[11px] font-bold leading-none tabular-nums text-primary-foreground"
+        >
+          {count}
+        </span>
+      )}
     </button>
   );
 }
 
+/**
+ * Discover: the page opens on a video.
+ *
+ * Search, the filters and the request box used to stand between the title and
+ * the first picture. Search and filters are two buttons on the tabs' line now,
+ * and the request is the last row.
+ */
 const Discover = () => {
   const navigate = useNavigate();
   const { activeDialect } = useDialect();
-  const { user } = useAuth();
-  const [tab, setTab] = useState<string>(user ? "feed" : "browse");
+  const { user, loading: authLoading } = useAuth();
   const [seed, setSeed] = useState(() => Math.floor(Date.now() / (15 * 60 * 1000)));
-  const { difficulty: levelDifficulty, hasTakenPlacement } = useUserLevel();
-
-  // Browse state
   const [search, setSearch] = useState("");
-  const [dialect, setDialect] = useState<string>(activeDialect);
-  // Default the difficulty filter to the learner's placement level (still a
-  // plain dropdown they can override) instead of always showing everything.
-  const [difficulty, setDifficulty] = useState(() =>
-    hasTakenPlacement
-      ? levelDifficulty.charAt(0).toUpperCase() + levelDifficulty.slice(1)
-      : "All"
-  );
+  const [searching, setSearching] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [chosen, setFilters] = useState<DiscoverFilters | null>(null);
+  const filters = chosen ?? { dialect: activeDialect, difficulty: "All", justRight: false };
+  const searchButton = useRef<HTMLSpanElement>(null);
 
-  const { data: browseVideos, isLoading: isBrowseLoading } = useDiscoverVideos({
-    dialect: dialect === "All" ? undefined : dialect,
-    difficulty: difficulty === "All" ? undefined : difficulty,
-    search: search || undefined,
+  const feed = useDiscoverFeed(seed);
+  const feedItems = feed.data?.items;
+
+  // Until the learner picks a tab, it is their own picks if they have any. Not
+  // a stored first value: the session is still unknown on the first render.
+  const [picked, setPicked] = useState<Tab | null>(null);
+  const feedIsEmpty = feedItems?.length === 0;
+  const tab: Tab = picked ?? (user && !feedIsEmpty ? "feed" : "browse");
+
+  const browse = useDiscoverVideos({
+    dialect: filters.dialect === "All" ? undefined : filters.dialect,
+    difficulty: filters.difficulty === "All" ? undefined : filters.difficulty,
+    search: search.trim() || undefined,
   });
 
-  // Transcript-level coverage per video, from the decks already in cache.
-  // Empty until the learner has saved enough words for it to mean anything.
-  const comprehensionMap = useComprehensionMap(browseVideos);
-  const [justRightOnly, setJustRightOnly] = useState(false);
-  const shelfVideos = useMemo(() => {
-    if (!browseVideos) return browseVideos;
-    if (!justRightOnly || comprehensionMap.size === 0) return browseVideos;
-    // "Just right" = the comprehensible-input sweet spot and above: ≥70% of
-    // the transcript's words already known. Unmeasured videos (no transcript
-    // yet) are excluded rather than guessed at.
-    return browseVideos.filter((v) => {
-      const c = comprehensionMap.get(v.id);
-      return c !== undefined && c.band !== "challenge";
+  // How much of each transcript the learner knows, from the decks already in
+  // cache. Empty until enough words are saved for it to mean anything.
+  const comprehension = useComprehensionMap(browse.data);
+  const canJudge = comprehension.size > 0;
+
+  const browseShelf = useMemo<ShelfVideo[] | undefined>(() => {
+    const items = browse.data?.map((video) => {
+      const c = comprehension.get(video.id);
+      return { video, known: c && { share: c.coverage, band: c.band } };
     });
-  }, [browseVideos, justRightOnly, comprehensionMap]);
+    // "Just right" is most of the words known. A clip nobody has measured is
+    // left out rather than guessed at.
+    return filters.justRight && canJudge ? items?.filter((i) => i.known && i.known.band !== "challenge") : items;
+  }, [browse.data, comprehension, canJudge, filters.justRight]);
 
-  const { data: feed, isLoading: isFeedLoading, isFetching: isFeedFetching } = useDiscoverFeed(seed);
+  const feedShelf = useMemo<ShelfVideo[] | undefined>(
+    () => feedItems?.map((item) => ({ video: item.video, known: { share: item.comprehension }, reason: item.reason })),
+    [feedItems],
+  );
 
-  const feedItems = useMemo(() => feed?.items ?? [], [feed]);
+  const videos = tab === "feed" ? feedShelf : browseShelf;
+  const query = tab === "feed" ? feed : browse;
+  const failed = query.isError && !videos;
+  const loading = !failed && (authLoading || !videos);
 
-  return (
-    <AppShell>
-      <PageCorner />
+  // Left alone, the tabs set their own left-to-right on everything inside them.
+  const { language } = useInterfaceLanguage();
+  const dir = isEnglishChrome(language) ? "ltr" : "rtl";
 
-      <PageHeader
-        title="اكتشف"
-        icon={<InfoHint {...PAGE_HINTS["discover"]} size="md" />}
-        subtitle="شاهد فيديوهات بالإنجليزية مع ترجمة عربية متزامنة"
+  usePageAiContext(
+    useMemo(
+      () => ({
+        kind: "page" as const,
+        title: "Discover",
+        summary: "The library of real English videos, with tap-to-translate subtitles. The learner is choosing one.",
+        content: (videos ?? [])
+          .slice(0, 12)
+          .map(({ video }) => `- ${video.title}${video.cefr_level ? ` (${video.cefr_level})` : ""}`)
+          .join("\n"),
+      }),
+      [videos],
+    ),
+  );
+
+  const narrowed =
+    Number(filters.dialect !== activeDialect) + Number(filters.difficulty !== "All") + Number(filters.justRight);
+  // The learner's own picks are ranked, not filtered.
+  const applied = tab === "browse" ? narrowed : 0;
+
+  const open = (id: string) => navigate(`/discover/${id}`);
+  const openSearch = () => {
+    setSearching(true);
+    setPicked("browse");
+  };
+  const closeSearch = () => {
+    setSearching(false);
+    setSearch("");
+    // The field that had the focus is gone: give it back to what opened it.
+    requestAnimationFrame(() => searchButton.current?.querySelector("button")?.focus());
+  };
+
+  const filterButton = (
+    <IconButton
+      icon={SlidersHorizontal}
+      label={applied > 0 ? `تصفية، ${applied} مفعّلة` : "تصفية"}
+      aria-haspopup="dialog"
+      count={applied}
+      onClick={() => setFiltersOpen(true)}
+    />
+  );
+
+  const tally = !loading && !failed && videos && videos.length > 0 && (
+    <p role="status" className="py-2 text-[13px] text-muted-foreground">
+      {[
+        videoCount(videos.length),
+        filters.dialect === "All" ? "كل اللهجات" : labelIn(DIALECTS, filters.dialect),
+        filters.difficulty !== "All" && labelIn(DIFFICULTIES, filters.difficulty),
+        filters.justRight && "مناسب لي تماماً",
+      ]
+        .filter(Boolean)
+        .join(" · ")}
+    </p>
+  );
+
+  let shelf: ReactNode;
+  if (failed) {
+    shelf = (
+      <LoadError
+        title={tab === "feed" ? "تعذّر تحميل اختياراتك" : "تعذّر تحميل الفيديوهات"}
+        onRetry={() => void query.refetch()}
+        retrying={query.isFetching}
       />
-
-      <div className="mb-6">
-        <ContentRequestBar />
+    );
+  } else if (loading) {
+    shelf = (
+      <div role="status" aria-label="جارٍ التحميل" className="flex justify-center py-20">
+        <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden />
       </div>
-
-      <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="mb-4">
-          <TabsTrigger value="feed" disabled={!user}>
-            <Sparkles className="h-4 w-4 me-1.5" />
-            لك
-          </TabsTrigger>
-          <TabsTrigger value="browse">تصفح</TabsTrigger>
-        </TabsList>
-
-        <TabsContent value="feed" className="mt-0">
-          <div className="flex items-center justify-between mb-4">
-            <p className="text-xs text-muted-foreground">
-              {feed?.coldStart
-                ? "اختيارات رائجة — أكمل اختبار تحديد المستوى لتخصيصها لك."
-                : "مرتبة حسب ما تعرفه وطريقة مشاهدتك."}
-            </p>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setSeed((s) => s + 1)}
-              disabled={isFeedFetching}
-            >
-              <Shuffle className={cn("h-4 w-4 me-1.5", isFeedFetching && "animate-spin")} />
-              خلط
-            </Button>
-          </div>
-
-          {isFeedLoading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+    );
+  } else if (!videos || videos.length === 0) {
+    shelf =
+      tab === "feed" ? (
+        <EmptyState
+          title="لا توجد اختيارات مخصصة بعد"
+          body="شاهد بعض الفيديوهات واحفظ مفردات لتشغيل صفحتك المخصصة."
+        />
+      ) : filters.justRight ? (
+        <EmptyState
+          title="لا شيء في نطاقك المريح بعد"
+          body="احفظ مزيداً من الكلمات، أو أوقف الفلتر لتتصفح كل شيء."
+        />
+      ) : (
+        <EmptyState
+          title="لم يتم العثور على فيديوهات"
+          body={narrowed > 0 || search ? "جرّب كلمة أخرى أو فلاتر أقل." : "عد لاحقاً لمحتوى جديد"}
+        />
+      );
+  } else {
+    const card = { onOpen: open, showDialect: tab === "browse" && filters.dialect === "All" };
+    // A search is a list of answers: no video leads it.
+    const lead = searching ? undefined : videos[0];
+    const beside = lead ? videos.slice(1, 4) : [];
+    const rest = videos.slice(lead ? 4 : 0);
+    shelf = (
+      <>
+        {lead && (
+          <div className={cn(beside.length > 0 && "lg:grid lg:grid-cols-[1.5fr_1fr] lg:gap-8")}>
+            <div className={cn(beside.length === 0 && "lg:max-w-3xl")}>
+              <LeadVideo item={lead} {...card} />
             </div>
-          ) : feedItems.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {feedItems.map((item) => (
-                <VideoCard
-                  key={item.video_id}
-                  video={item.video}
-                  feed={item}
-                  onClick={() => navigate(`/discover/${item.video_id}`)}
-                />
-              ))}
-            </div>
-          ) : (
-            <EmptyState
-              icon={Sparkles}
-              title="لا توجد اختيارات مخصصة بعد"
-              body="شاهد بعض الفيديوهات واحفظ مفردات لتشغيل صفحتك المخصصة."
-            />
-          )}
-        </TabsContent>
-
-        <TabsContent value="browse" className="mt-0">
-          <div className="space-y-3 mb-6">
-            <div className="relative">
-              <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="ابحث عن فيديوهات..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                className="ps-9"
-                aria-label="ابحث عن فيديوهات"
-              />
-            </div>
-            <div className="flex gap-2">
-              <Select value={dialect} onValueChange={setDialect}>
-                <SelectTrigger className="flex-1 min-w-0">
-                  <SelectValue placeholder="اللهجة" />
-                </SelectTrigger>
-                <SelectContent>
-                  {DIALECTS.map((d) => (
-                    <SelectItem key={d} value={d}>{DIALECT_LABELS[d] ?? d}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Select value={difficulty} onValueChange={setDifficulty}>
-                <SelectTrigger className="flex-1 min-w-0">
-                  <SelectValue placeholder="المستوى" />
-                </SelectTrigger>
-                <SelectContent>
-                  {DIFFICULTIES.map((d) => (
-                    <SelectItem key={d} value={d}>{DIFFICULTY_LABELS[d] ?? d}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-            {comprehensionMap.size > 0 && (
-              <Button
-                variant={justRightOnly ? "default" : "outline"}
-                size="sm"
-                onClick={() => setJustRightOnly((v) => !v)}
-                aria-pressed={justRightOnly}
-                className="gap-1.5"
-              >
-                <Sparkles className="h-3.5 w-3.5" />
-                مناسب لي تماماً
-              </Button>
+            {beside.length > 0 && (
+              <div className="mt-2 lg:mt-0 lg:flex lg:flex-col">
+                {beside.map((item) => (
+                  <VideoRow key={item.video.id} item={item} beside {...card} />
+                ))}
+              </div>
             )}
           </div>
+        )}
+        {rest.length > 0 && (
+          <div
+            className={cn(
+              "lg:grid lg:grid-cols-3 lg:gap-x-6 lg:gap-y-8 xl:grid-cols-4",
+              lead ? "lg:mt-8 lg:border-t lg:border-border lg:pt-8" : "lg:pt-4",
+            )}
+          >
+            {rest.map((item) => (
+              <VideoRow key={item.video.id} item={item} {...card} />
+            ))}
+          </div>
+        )}
+        {tab === "feed" && feed.data?.coldStart && (
+          <p className="mt-5 text-sm leading-6 text-muted-foreground">
+            هذه اختيارات رائجة.{" "}
+            <Link to="/placement" className="font-semibold text-foreground underline underline-offset-4">
+              أكمل اختبار تحديد المستوى لتناسبك
+            </Link>
+          </p>
+        )}
+      </>
+    );
+  }
 
-          {isBrowseLoading ? (
-            <div className="flex justify-center py-16">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
+  return (
+    <AppShell wide="full">
+      <PageCorner />
+      <Tabs dir={dir} value={tab} onValueChange={(value) => setPicked(value as Tab)} className="w-full">
+        {searching ? (
+          <>
+            <h1 className="sr-only">اكتشف</h1>
+            <div className="mt-2 flex items-center gap-1 rounded-2xl bg-card pe-1 ps-4 focus-within:ring-2 focus-within:ring-ring lg:max-w-2xl">
+              <Search className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+              <input
+                autoFocus
+                type="text"
+                enterKeyHint="search"
+                aria-label="ابحث عن فيديوهات"
+                placeholder="ابحث عن فيديوهات..."
+                dir="auto"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                onKeyDown={(e) => e.key === "Escape" && closeSearch()}
+                className="h-14 min-w-0 flex-1 bg-transparent px-2 text-base text-foreground placeholder:text-muted-foreground focus:outline-none"
+              />
+              <IconButton icon={X} label="أغلق البحث" onClick={closeSearch} />
             </div>
-          ) : shelfVideos && shelfVideos.length > 0 ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {shelfVideos.map((video) => (
-                <VideoCard
-                  key={video.id}
-                  video={video}
-                  onClick={() => navigate(`/discover/${video.id}`)}
-                  comprehension={comprehensionMap.get(video.id)}
-                />
-              ))}
+            <div className="mt-1 flex min-h-11 items-center justify-between border-b border-border">
+              <div>{tally}</div>
+              {filterButton}
             </div>
-          ) : (
-            <EmptyState
-              icon={Play}
-              title={justRightOnly ? "لا شيء في نطاقك المريح بعد" : "لم يتم العثور على فيديوهات"}
-              body={
-                justRightOnly
-                  ? "احفظ مزيداً من الكلمات، أو أوقف الفلتر لتتصفح كل شيء."
-                  : "عد لاحقاً لمحتوى جديد"
-              }
+          </>
+        ) : (
+          <>
+            <PageHeader
+              title="اكتشف"
+              word="Watch"
+              section="مقاطع"
+              meta={labelIn(DIALECTS, activeDialect)}
+              hint={PAGE_HINTS["discover"]}
+              className="mb-4"
             />
-          )}
+            <div className="flex items-center justify-between gap-2">
+              <TabsList>
+                <TabsTrigger value="feed" disabled={!user}>
+                  لك
+                </TabsTrigger>
+                <TabsTrigger value="browse">تصفح</TabsTrigger>
+              </TabsList>
+              <div className="-me-2 flex">
+                {tab === "feed" && (
+                  <IconButton
+                    icon={Shuffle}
+                    label="خلط"
+                    spin={feed.isFetching}
+                    disabled={feed.isFetching}
+                    onClick={() => setSeed((s) => s + 1)}
+                  />
+                )}
+                <span ref={searchButton}>
+                  <IconButton icon={Search} label="ابحث" onClick={openSearch} />
+                </span>
+                {filterButton}
+              </div>
+            </div>
+            {applied > 0 && tally}
+          </>
+        )}
+        <TabsContent value={tab} className="mt-4 focus-visible:ring-0">
+          {shelf}
         </TabsContent>
       </Tabs>
+
+      {!loading && (
+        <div className="mt-8 max-w-2xl border-t border-border">
+          <ContentRequestBar />
+        </div>
+      )}
+
+      <DiscoverFilterSheet
+        open={filtersOpen}
+        onOpenChange={setFiltersOpen}
+        filters={filters}
+        onFilters={(next) => {
+          setFilters(next);
+          setPicked("browse");
+        }}
+        homeDialect={activeDialect}
+        dialects={DIALECTS}
+        difficulties={DIFFICULTIES}
+        canJudge={canJudge || filters.justRight}
+        matching={browseShelf?.length}
+        onShow={() => {
+          setPicked("browse");
+          setFiltersOpen(false);
+        }}
+      />
     </AppShell>
   );
 };

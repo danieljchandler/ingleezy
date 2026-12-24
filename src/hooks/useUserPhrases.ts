@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { fetchAllRows } from "@/lib/fetchAllRows";
 import { useAuth } from "./useAuth";
 import { useDialect } from "@/contexts/DialectContext";
+import type { MomentFields } from "@/lib/clipMoment";
 
 export interface UserPhrase {
   id: string;
@@ -179,7 +180,7 @@ export const useAddUserPhrase = () => {
       notes?: string;
       source?: string;
       dialect?: string;
-    }) => {
+    } & MomentFields) => {
       if (!user) throw new Error("Must be logged in");
 
       const { data, error } = await (supabase as any)
@@ -192,6 +193,12 @@ export const useAddUserPhrase = () => {
           notes: phrase.notes || null,
           source: phrase.source || "how-do-i-say",
           dialect: phrase.dialect || activeDialect,
+          ...(phrase.moment_video_id && {
+            moment_video_id: phrase.moment_video_id,
+            moment_start_ms: phrase.moment_start_ms ?? null,
+            moment_end_ms: phrase.moment_end_ms ?? null,
+            moment_title: phrase.moment_title ?? null,
+          }),
         })
         .select()
         .single();

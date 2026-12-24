@@ -86,6 +86,40 @@ export function getYouTubeThumbnail(videoId: string): string {
   return `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`;
 }
 
+/** The stills YouTube may have, sharpest first. Only `hqdefault` always exists, letterboxed into 4:3. */
+const YOUTUBE_STILLS = ["maxresdefault", "sddefault", "hqdefault"] as const;
+
+/** YouTube sometimes answers a missing still with a 120px-wide grey card and a 200. */
+export const YOUTUBE_PLACEHOLDER_WIDTH = 120;
+
+/** The video id in a YouTube watch, embed, shorts, short-link or still URL. */
+function youTubeIdOf(url: string | null | undefined): string | null {
+  if (!url) return null;
+  const match = url.match(
+    /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:[^#]*&)?v=|embed\/|shorts\/|live\/|vi\/)|youtu\.be\/|ytimg\.com\/vi(?:_webp)?\/)([a-zA-Z0-9_-]{11})(?![a-zA-Z0-9_-])/,
+  );
+  return match?.[1] ?? null;
+}
+
+/**
+ * The stills to try for a video, best first.
+ *
+ * A stored picture that is not YouTube's own comes first. After it, a YouTube
+ * still is a pure function of the video id, so a row whose `thumbnail_url` is
+ * empty, small or dead still has a picture. TikTok and Instagram stills are
+ * signed addresses that expire and cannot be guessed: for them it is the
+ * stored one or nothing.
+ */
+export function getThumbnailCandidates(
+  url: string | null | undefined,
+  sources?: { source_url?: string | null; embed_url?: string | null } | null,
+): string[] {
+  const storedId = youTubeIdOf(url);
+  const id = storedId ?? youTubeIdOf(sources?.source_url) ?? youTubeIdOf(sources?.embed_url);
+  const ladder = id ? YOUTUBE_STILLS.map((size) => `https://i.ytimg.com/vi/${id}/${size}.jpg`) : [];
+  return url && !storedId ? [url, ...ladder] : ladder;
+}
+
 /**
  * Format seconds to mm:ss
  */
