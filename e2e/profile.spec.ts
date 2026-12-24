@@ -1,5 +1,6 @@
 import { expect, test } from "./support/fixtures";
 import { aProfile, aUserVocabulary, aUserXp, TEST_USER_ID } from "../src/test/support/factories";
+import type { Page } from "@playwright/test";
 import type { MemoryDb } from "../src/test/support/postgrest/store";
 
 /**
@@ -36,6 +37,13 @@ const aWord = (id: string, dialect: string | null, intervalDays: number) =>
     dialect,
     interval_days: intervalDays,
   });
+
+/** The value of one of the page's figures, found by what it is called. */
+const figure = (page: Page, name: string) =>
+  page
+    .locator("dl > div")
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .locator("dd");
 
 test.describe("getting in", () => {
   test("sends a signed-out visitor to sign in", async ({ page, signInAs }) => {
@@ -94,8 +102,7 @@ test.describe("the passport", () => {
 
     // The level is computed, not stored — nothing writes a level column, so a
     // change to the curve moves every learner at once.
-    await expect(page.getByText(/^LV \d+$/)).toBeVisible();
-    await expect(page.getByText(/XP$/)).toBeVisible();
+    await expect(page.getByText("بقي 50 نقطة إلى المستوى 2")).toBeVisible();
   });
 
   test("shows level 1 for a learner with no XP row at all", async ({ page, db }) => {
@@ -104,7 +111,7 @@ test.describe("the passport", () => {
     await page.goto("/profile");
 
     // A learner who has never earned XP has no row, not a zero row.
-    await expect(page.getByText("LV 1")).toBeVisible();
+    await expect(page.getByText("بقي 500 نقطة إلى المستوى 2")).toBeVisible();
   });
 
   test("falls back to an initial when there is no avatar", async ({ page, db }) => {
@@ -134,9 +141,8 @@ test.describe("the headline stats", () => {
 
     // Mature is `interval_days >= 7` — the boundary is inclusive, so the
     // seven-day word counts.
-    await expect(page.getByText("الكلمات")).toBeVisible();
-    await expect(page.getByText("4", { exact: true }).first()).toBeVisible();
-    await expect(page.getByText("2 متقنة")).toBeVisible();
+    await expect(figure(page, "الكلمات")).toHaveText("4");
+    await expect(page.getByText("2 ثابتة من 4")).toBeVisible();
   });
 
   test("shows the current streak and the best one", async ({ page, db }) => {
@@ -147,7 +153,7 @@ test.describe("the headline stats", () => {
     await page.goto("/profile");
 
     await expect(page.getByText("السلسلة")).toBeVisible();
-    await expect(page.getByText("الأفضل 21")).toBeVisible();
+    await expect(figure(page, "أطول سلسلة بالأيام")).toHaveText("21");
   });
 
   test("shows zeros rather than blanks for a learner with no streak row", async ({
@@ -158,17 +164,18 @@ test.describe("the headline stats", () => {
 
     await page.goto("/profile");
 
-    await expect(page.getByText("الأفضل 0")).toBeVisible();
+    await expect(figure(page, "أطول سلسلة بالأيام")).toHaveText("0");
+    await expect(figure(page, "السلسلة")).toHaveText("0");
   });
 });
 
-test.describe("dialect stamps", () => {
+test.describe("words by dialect", () => {
   test.beforeEach(async ({ signInAs, db }) => {
     await signInAs("free");
     seedProfile(db);
   });
 
-  test("earns one stamp per dialect studied", async ({ page, db }) => {
+  test("gives each dialect studied a row", async ({ page, db }) => {
     db.seed("user_vocabulary", [
       aWord("a", "Gulf", 10),
       aWord("b", "Egyptian", 2),
@@ -177,21 +184,13 @@ test.describe("dialect stamps", () => {
 
     await page.goto("/profile");
 
-    await expect(page.getByText("3 طوابع")).toBeVisible();
+    await expect(page.getByText(/ثابتة من/)).toHaveCount(3);
     await expect(page.getByText("خليجي")).toBeVisible();
     await expect(page.getByText("مصري")).toBeVisible();
     await expect(page.getByText("يمني")).toBeVisible();
   });
 
-  test("says stamp rather than stamps for a single dialect", async ({ page, db }) => {
-    db.seed("user_vocabulary", [aWord("a", "Gulf", 10)]);
-
-    await page.goto("/profile");
-
-    await expect(page.getByText("طابع واحد", { exact: true })).toBeVisible();
-  });
-
-  test("orders the stamps by how much was studied", async ({ page, db }) => {
+  test("orders the rows by how much was studied", async ({ page, db }) => {
     db.seed("user_vocabulary", [
       aWord("a", "Egyptian", 1),
       aWord("b", "Gulf", 1),
@@ -203,10 +202,10 @@ test.describe("dialect stamps", () => {
 
     // Most-studied first, so the dialect the learner actually works in leads
     // rather than whichever word happened to be saved first. Read via the
-    // Arabic label, which appears exactly once per stamp.
+    // Arabic label, which appears exactly once per row.
     await expect(page.getByText("خليجي")).toBeVisible();
-    const stamps = await page.getByText(/^(خليجي|مصري|يمني)$/).allTextContents();
-    expect(stamps).toEqual(["خليجي", "مصري"]);
+    const names = await page.getByText(/^(خليجي|مصري|يمني)$/).allTextContents();
+    expect(names).toEqual(["خليجي", "مصري"]);
   });
 
   test("shows mature over total per dialect", async ({ page, db }) => {
@@ -218,7 +217,7 @@ test.describe("dialect stamps", () => {
 
     await page.goto("/profile");
 
-    await expect(page.getByText("1/3")).toBeVisible();
+    await expect(page.getByText("1 ثابتة من 3")).toBeVisible();
   });
 
   test("files a word with no dialect under Gulf", async ({ page, db }) => {
@@ -228,12 +227,12 @@ test.describe("dialect stamps", () => {
 
     // `dialect` is nullable on `user_vocabulary`, and words saved before the
     // column existed have none. Without the default they would bucket under
-    // "null" and render a stamp with no name.
+    // "null" and render a row with no name.
     await expect(page.getByText("خليجي", { exact: true })).toBeVisible();
-    await expect(page.getByText("طابع واحد", { exact: true })).toBeVisible();
+    await expect(page.getByText("0 ثابتة من 1")).toBeVisible();
   });
 
-  test("keeps a stamp for a dialect the app no longer offers", async ({ page, db }) => {
+  test("keeps a row for a dialect the app no longer offers", async ({ page, db }) => {
     db.seed("user_vocabulary", [aWord("a", "Levantine", 1)]);
 
     await page.goto("/profile");
@@ -247,8 +246,8 @@ test.describe("dialect stamps", () => {
   test("points an empty passport at saving a word", async ({ page }) => {
     await page.goto("/profile");
 
-    await expect(page.getByText("لا طوابع بعد")).toBeVisible();
-    await expect(page.getByText(/احفظ كلمة لتكسب أول طابع/)).toBeVisible();
+    await expect(page.getByText("لا كلمات بعد.")).toBeVisible();
+    await expect(page.getByRole("link", { name: "شاهد مقطعاً واحفظ أول كلمة" })).toHaveAttribute("href", "/discover");
   });
 });
 
@@ -258,10 +257,10 @@ test.describe("badges", () => {
     seedProfile(db);
   });
 
-  test("points an empty case at the daily challenge", async ({ page }) => {
+  test("points an empty case at a review", async ({ page }) => {
     await page.goto("/profile");
 
-    await expect(page.getByText(/اكسب أول وسام/)).toBeVisible();
+    await expect(page.getByText(/واكسب أول وسام/)).toBeVisible();
   });
 
   test("shows earned badges with their icons", async ({ page, db }) => {
@@ -283,7 +282,7 @@ test.describe("badges", () => {
     await expect(page.getByText("🌱")).toBeVisible();
   });
 
-  test("shows at most six and offers the rest elsewhere", async ({ page, db }) => {
+  test("shows the newest six and opens the rest in place", async ({ page, db }) => {
     db.seed(
       "achievements",
       Array.from({ length: 8 }, (_, i) => ({
@@ -311,9 +310,12 @@ test.describe("badges", () => {
     await page.goto("/profile");
     await expect(page.getByText("Badge 0")).toBeVisible();
 
-    // Six is the grid; the overflow link only appears when there is overflow.
-    await expect(page.getByText(/^Badge \d$/)).toHaveCount(6);
-    await expect(page.getByRole("button", { name: "عرض الكل" })).toBeVisible();
+    // No other page lists them, so the link opens them here.
+    const shown = page.getByRole("list", { name: "أوسمتك" }).getByRole("listitem");
+    await expect(shown).toHaveCount(6);
+    await expect(page.getByText("Badge 7")).toBeHidden();
+    await page.getByText("عرض الكل").click();
+    await expect(page.getByText("Badge 7")).toBeVisible();
   });
 
   test("offers no view-all link for six or fewer", async ({ page, db }) => {
@@ -327,12 +329,12 @@ test.describe("badges", () => {
     await page.goto("/profile");
     await expect(page.getByText("Only Badge")).toBeVisible();
 
-    await expect(page.getByRole("button", { name: "عرض الكل" })).toHaveCount(0);
+    await expect(page.getByText("عرض الكل")).toHaveCount(0);
   });
 });
 
 test.describe("when the profile will not load", () => {
-  test("shows an empty passport instead of saying anything went wrong", async ({
+  test("says so and recovers on retry, instead of showing an empty account", async ({
     page,
     signInAs,
     db,
@@ -341,23 +343,22 @@ test.describe("when the profile will not load", () => {
     expectConsoleErrors([/.*/]);
     await signInAs("free");
     seedProfile(db, { display_name: "Layla" });
-    db.failAlways("profiles", 500);
-    db.failAlways("user_vocabulary", 500);
-    db.failAlways("review_streaks", 500);
+    const failed = (url: URL) => /\/rest\/v1\/(user_vocabulary|review_streaks)/.test(url.pathname);
+    await page.route(failed, (route) =>
+      route.fulfill({ status: 500, contentType: "application/json", body: '{"message":"down","code":"XX000"}' }),
+    );
 
     await page.goto("/profile");
 
-    // Pinned, not endorsed. The load is wrapped in a try/catch that sets an
-    // error banner and offers a retry — but a PostgREST failure resolves as
-    // `{ data: null, error }` rather than throwing, so nothing is caught and
-    // neither the banner nor the "Try again" button can ever appear. The
-    // learner sees a fully-rendered passport belonging to "Traveler" with zero
-    // words, zero streak and no stamps, which is indistinguishable from a
-    // brand-new account.
-    await expect(page.getByRole("heading", { name: "مسافر" })).toBeVisible();
-    await expect(page.getByText("لا طوابع بعد")).toBeVisible();
-    await expect(page.getByText(/تعذّر تحميل بيانات الملف الشخصي/)).toHaveCount(0);
-    await expect(page.getByRole("button", { name: "أعد المحاولة" })).toHaveCount(0);
+    // A read that failed is not zero words and no streak: that is what a new
+    // account looks like, and it is what this page used to show.
+    await expect(page.getByText("تعذّر تحميل بيانات الملف الشخصي")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "مسافر" })).toHaveCount(0);
+    await expect(page.getByText("لا كلمات بعد.")).toHaveCount(0);
+
+    await page.unroute(failed);
+    await page.getByRole("button", { name: "حاول مرة أخرى" }).click();
+    await expect(page.getByRole("heading", { name: "Layla" })).toBeVisible();
   });
 });
 

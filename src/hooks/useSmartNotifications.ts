@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { parseLocalDate } from "@/lib/localDate";
+import { parseLocalDate, utcWeekStart } from "@/lib/localDate";
 import { arCount } from "@/lib/strings";
 
 export interface SmartNotification {
@@ -136,19 +136,26 @@ export function useSmartNotifications() {
 
       // 5. Weekly summary (if it's Monday and no review today)
       if (now.getDay() === 1) {
-        const { data: xpData } = await supabase
-          .from("user_xp")
-          .select("xp_this_week")
-          .eq("user_id", user.id)
-          .maybeSingle();
+        // user_xp starts again each week, so last week's figure is in its goal row.
+        const lastWeek = utcWeekStart(new Date(now.getTime() - 7 * 86_400_000));
+        const [{ data: xpData }, { data: goal }] = await Promise.all([
+          supabase.from("user_xp").select("user_id").eq("user_id", user.id).maybeSingle(),
+          supabase
+            .from("weekly_goals")
+            .select("earned_xp")
+            .eq("user_id", user.id)
+            .eq("week_start_date", lastWeek)
+            .maybeSingle(),
+        ]);
+        const earned = goal?.earned_xp ?? 0;
 
         if (xpData) {
           notifications.push({
             id: "weekly-summary",
             type: "weekly_summary",
             title: "أسبوع جديد، أهداف جديدة!",
-            body: xpData.xp_this_week > 0
-              ? `جمعت ${xpData.xp_this_week} نقطة الأسبوع الماضي. لنتفوّق على هذا الرقم!`
+            body: earned > 0
+              ? `جمعت ${earned} نقطة الأسبوع الماضي. لنتفوّق على هذا الرقم!`
               : "ابدأ الأسبوع بقوة — حدّد هدفاً!",
             icon: "📊",
             actionUrl: "/analytics",

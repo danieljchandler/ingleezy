@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Loader2, RotateCcw } from "lucide-react";
+import { Loader2, RotateCcw } from "lucide-react";
+import { IconBack } from "@/components/shared/DirectionalIcon";
 import { Button } from "@/components/ui/button";
 import { RequireSubscription } from "@/components/subscription/RequireSubscription";
 import { DebriefShadowCard } from "@/components/debrief/DebriefShadowCard";
@@ -54,7 +55,7 @@ function SessionSummary({ plan, items }: { plan: RecapPlan; items: RecapItem[] }
   const review = wordsToReview(plan.quiz, quiz?.outcomes);
   const rescheduled = plan.quiz.some((q) => q.vocabularyId) && Boolean(quiz?.outcomes);
   return (
-    <div className="rounded-3xl border-2 border-primary/30 bg-card p-4" data-testid="recap-summary">
+    <div className="rounded-3xl bg-card p-5" data-testid="recap-summary">
       <p className="font-semibold text-foreground">انتهت المراجعة</p>
       {review.length > 0 ? (
         <p className="mt-1 text-sm text-muted-foreground">
@@ -180,7 +181,7 @@ function RecapSession() {
   if (plan.isLoading) {
     return (
       <div className="flex flex-col items-center gap-3 px-4 py-16 text-center" data-testid="recap-preparing">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         <p className="text-sm text-muted-foreground">نقرأ ملاحظاتك…</p>
         <p className="max-w-xs text-xs text-muted-foreground">
           يراجع المعلّم ما شاهدته وحفظته وتدرّبت عليه. المقطع الذي لم يُراجَع من قبل يحتاج لحظة أطول.
@@ -262,9 +263,9 @@ const Recap = () => {
   return (
     <div className="flex min-h-screen flex-col bg-background">
       <header className="flex items-center gap-2 border-b border-border px-2 py-2">
-        <Button asChild variant="ghost" size="icon" aria-label="عُد إلى اليوم">
+        <Button asChild variant="ghost" size="icon" className="h-11 w-11" aria-label="عُد إلى اليوم">
           <Link to="/today">
-            <ArrowRight className="h-5 w-5" />
+            <IconBack className="h-5 w-5" />
           </Link>
         </Button>
         <div className="min-w-0">

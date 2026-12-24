@@ -85,7 +85,7 @@ test.describe("who can see the board", () => {
 
     await page.goto("/leaderboard");
 
-    await expect(page.getByRole("button", { name: "سجّل الدخول للانضمام إلى لوحة الصدارة" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "سجّل الدخول للانضمام إلى لوحة الصدارة" })).toBeVisible();
     await expect(page.getByText("ترتيبك")).toHaveCount(0);
   });
 
@@ -96,7 +96,7 @@ test.describe("who can see the board", () => {
     await page.goto("/leaderboard");
     await expect(page.getByText("Test Learner")).toBeVisible();
 
-    await expect(page.getByRole("button", { name: "سجّل الدخول للانضمام إلى لوحة الصدارة" })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: "سجّل الدخول للانضمام إلى لوحة الصدارة" })).toHaveCount(0);
   });
 });
 
@@ -210,6 +210,21 @@ test.describe("the all-time board", () => {
 
     const names = await page.locator("p.font-semibold.truncate").allTextContents();
     expect(names).toEqual(["Layla", "Omar"]);
+  });
+});
+
+test.describe("when the board cannot be read", () => {
+  test("says so and offers another try, instead of an empty board", async ({ page, signInAs, db, expectConsoleErrors }) => {
+    expectConsoleErrors([/.*/]);
+    await signInAs("free");
+    seedBoard(db, [{ user_id: RIVAL, display_name: "Layla", xp_this_week: 500 }]);
+    db.failAlways("leaderboard_profiles", 500);
+
+    await page.goto("/leaderboard");
+
+    await expect(page.getByText("تعذّر تحميل لوحة الصدارة")).toBeVisible();
+    await expect(page.getByRole("button", { name: "حاول مرة أخرى" })).toBeVisible();
+    await expect(page.getByText("لا ترتيب بعد")).toHaveCount(0);
   });
 });
 
@@ -339,7 +354,7 @@ test.describe("editing the public profile", () => {
     await page.goto("/leaderboard");
     await expect(page.getByText("Test Learner")).toBeVisible();
 
-    await page.locator("button:has(svg.lucide-settings)").click();
+    await page.getByRole("button", { name: "كيف تظهر" }).click();
     await page.getByLabel("الاسم الظاهر").fill("Layla al-Kuwaiti");
     await page.getByRole("button", { name: /احفظ/ }).click();
 
@@ -352,7 +367,7 @@ test.describe("editing the public profile", () => {
     await page.goto("/leaderboard");
     await expect(page.getByText("Test Learner")).toBeVisible();
 
-    await page.locator("button:has(svg.lucide-settings)").click();
+    await page.getByRole("button", { name: "كيف تظهر" }).click();
     await page.getByRole("switch", { name: /لوحة الصدارة/ }).click();
     await page.getByRole("button", { name: /احفظ/ }).click();
 
@@ -377,7 +392,7 @@ test.describe("editing the public profile", () => {
     db.delay("profiles", 2500);
 
     await page.goto("/leaderboard");
-    await page.locator("button:has(svg.lucide-settings)").click();
+    await page.getByRole("button", { name: "كيف تظهر" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
 
     // Seeding used to happen inline in `handleOpen`, guarded by
@@ -407,9 +422,9 @@ test.describe("editing the public profile", () => {
     await page.goto("/leaderboard");
     await expect(page.getByText("Test Learner")).toBeVisible();
 
-    await page.locator("button:has(svg.lucide-settings)").click();
+    await page.getByRole("button", { name: "كيف تظهر" }).click();
     await page.getByRole("combobox").click();
-    await page.getByRole("option", { name: /Other/ }).click();
+    await page.getByRole("option", { name: /أخرى/ }).click();
     await page.getByLabel("اسم المؤسسة").fill("Evening class");
     await page.getByRole("button", { name: /احفظ/ }).click();
 

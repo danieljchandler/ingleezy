@@ -58,12 +58,12 @@ describe("the offer copy", () => {
     invoke.mockResolvedValue({ data: info({ rewards_enabled: false }), error: null });
     await open();
     expect(screen.getByText("ادعُ أصدقاءك")).toBeInTheDocument();
-    expect(screen.queryByText(/first month free/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/شهره الأول مجاناً/)).not.toBeInTheDocument();
   });
 
   it("shows the tallies a referrer actually cares about", async () => {
     await open();
-    expect(screen.getByText(/2 joined · 1 subscribed/)).toBeInTheDocument();
+    expect(screen.getByText("انضم 2، واشترك 1")).toBeInTheDocument();
   });
 });
 
@@ -116,7 +116,7 @@ describe("redeeming", () => {
     fireEvent.change(screen.getByLabelText("رمز الدعوة"), { target: { value: "ABCD2345" } });
     invoke.mockResolvedValueOnce({ data: { ok: true }, error: null });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Redeem" }));
+      fireEvent.click(screen.getByRole("button", { name: "فعّل" }));
     });
 
     expect(invoke).toHaveBeenLastCalledWith("referral", {
@@ -142,7 +142,7 @@ describe("redeeming", () => {
       error: null,
     });
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: "Redeem" }));
+      fireEvent.click(screen.getByRole("button", { name: "فعّل" }));
     });
 
     // The input stays — the learner may have another (valid) code.

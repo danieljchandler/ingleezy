@@ -41,6 +41,17 @@ afterEach(() => {
   cleanup = undefined;
 });
 
+/** A row of the view that holds only learners who opted in: names for others come from nowhere else. */
+const aPublicProfile = (over: Record<string, unknown>) => ({
+  user_id: FRIEND,
+  display_name: null,
+  avatar_url: null,
+  institution_id: null,
+  custom_institution: null,
+  show_institution: true,
+  ...over,
+});
+
 const follow = (follower: string, following: string, id = `${follower}-${following}`) => ({
   id,
   follower_id: follower,
@@ -120,7 +131,7 @@ describe("who a learner follows", () => {
 describe("the friends list", () => {
   const seedFriend = (backend: SupabaseBackend, over: Record<string, unknown> = {}) => {
     backend.db.seed("user_follows", [follow(TEST_USER_ID, FRIEND)]);
-    backend.db.add("profiles", aProfile({ user_id: FRIEND, display_name: "Layla" }));
+    backend.db.add("leaderboard_profiles", aPublicProfile({ user_id: FRIEND, display_name: "Layla" }));
     backend.db.add(
       "user_xp",
       aUserXp({ user_id: FRIEND, xp_this_week: 120, total_xp: 900, level: 4 }),
@@ -182,8 +193,8 @@ describe("the friends list", () => {
         follow(TEST_USER_ID, FRIEND),
         follow(TEST_USER_ID, OTHER),
       ]);
-      backend.db.add("profiles", aProfile({ user_id: FRIEND, display_name: "Layla" }));
-      backend.db.add("profiles", aProfile({ user_id: OTHER, display_name: "Sami" }));
+      backend.db.add("leaderboard_profiles", aPublicProfile({ user_id: FRIEND, display_name: "Layla" }));
+      backend.db.add("leaderboard_profiles", aPublicProfile({ user_id: OTHER, display_name: "Sami" }));
       // Sami has more lifetime XP but has done less this week.
       backend.db.add("user_xp", aUserXp({ user_id: FRIEND, xp_this_week: 300, total_xp: 400 }));
       backend.db.add("user_xp", aUserXp({ user_id: OTHER, xp_this_week: 50, total_xp: 9000 }));
@@ -199,7 +210,7 @@ describe("the friends list", () => {
   it("keeps a friend with no XP row, at zero", async () => {
     const { result } = render(() => useFriendsActivity(), (backend) => {
       backend.db.seed("user_follows", [follow(TEST_USER_ID, FRIEND)]);
-      backend.db.add("profiles", aProfile({ user_id: FRIEND, display_name: "Layla" }));
+      backend.db.add("leaderboard_profiles", aPublicProfile({ user_id: FRIEND, display_name: "Layla" }));
       backend.db.seed("user_xp", []);
       backend.db.seed("review_streaks", []);
     });
@@ -218,7 +229,7 @@ describe("the friends list", () => {
   it("keeps a friend with no profile row", async () => {
     const { result } = render(() => useFriendsActivity(), (backend) => {
       backend.db.seed("user_follows", [follow(TEST_USER_ID, FRIEND)]);
-      backend.db.seed("profiles", []);
+      backend.db.seed("leaderboard_profiles", []);
       backend.db.seed("user_xp", []);
       backend.db.seed("review_streaks", []);
     });
@@ -227,35 +238,38 @@ describe("the friends list", () => {
     expect(result.current.data?.[0].display_name).toBeNull();
   });
 
-  it("loses the whole list when the streaks table is unavailable", async () => {
+  it("keeps the list when the streaks cannot be read", async () => {
     const { result } = render(() => useFriendsActivity(), (backend) => {
-      backend.db.seed("user_follows", [follow(TEST_USER_ID, FRIEND)]);
-      backend.db.add("profiles", aProfile({ user_id: FRIEND, display_name: "Layla" }));
-      backend.db.add("user_xp", aUserXp({ user_id: FRIEND }));
+      seedFriend(backend);
       backend.db.failAlways("review_streaks", 500);
     });
 
-    // Recording current behaviour. The streak query throws rather than
-    // degrading, so a missing `review_streaks` — the one table of the four that
-    // no migration in this repo creates — takes the entire friends list with
-    // it, name, XP and all. The other three joins already tolerate a missing
-    // row and fall back to a default.
-    //
-    // This test fails once the streak lookup is made best-effort like its
-    // neighbours.
-    await waitFor(() => expect(result.current.isError).toBe(true));
+    // The streak is decoration; the friend is not.
+    await waitFor(() => expect(result.current.data).toHaveLength(1));
+    expect(result.current.data?.[0]).toMatchObject({ display_name: "Layla", current_streak: 0 });
+  });
+
+  it("does not count last week's points as this week's", async () => {
+    const { result } = render(() => useFriendsActivity(), (backend) => {
+      seedFriend(backend);
+      backend.db.seed("user_xp", [
+        aUserXp({ user_id: FRIEND, xp_this_week: 800, week_start_date: "2026-01-05" }),
+      ]);
+    });
+
+    await waitFor(() => expect(result.current.data?.[0].xp_this_week).toBe(0));
   });
 });
 
 describe("finding someone to follow", () => {
   const seedSearchable = (backend: SupabaseBackend) => {
     backend.db.add(
-      "profiles",
-      aProfile({ user_id: FRIEND, display_name: "Layla", show_on_leaderboard: true }),
+      "leaderboard_profiles",
+      aPublicProfile({ user_id: FRIEND, display_name: "Layla" }),
     );
     backend.db.add(
-      "profiles",
-      aProfile({ user_id: OTHER, display_name: "Sami", show_on_leaderboard: true }),
+      "leaderboard_profiles",
+      aPublicProfile({ user_id: OTHER, display_name: "Sami" }),
     );
     backend.db.seed("user_follows", []);
     backend.db.seed("user_xp", []);
@@ -277,17 +291,25 @@ describe("finding someone to follow", () => {
     // reasons of their own.
     await waitFor(() => expect(result.current.fetchStatus).toBe("idle"));
     expect(result.current.data).toBeUndefined();
-    expect(backend.db.readsOf("profiles").some((read) => read.search.includes("ilike"))).toBe(
+    expect(backend.db.readsOf("leaderboard_profiles").some((read) => read.search.includes("ilike"))).toBe(
       false,
     );
+  });
+
+  it("treats a wildcard as something nobody typed", async () => {
+    const { result } = render(() => useSearchUsers("__"), seedSearchable);
+
+    // "__" is LIKE for "any two letters", which would list everyone.
+    await waitFor(() => expect(result.current.fetchStatus).toBe("idle"));
+    expect(result.current.data).toBeUndefined();
   });
 
   it("excludes the learner from their own results", async () => {
     const { result } = render(() => useSearchUsers("test"), (backend) => {
       seedSearchable(backend);
       backend.db.add(
-        "profiles",
-        aProfile({ user_id: TEST_USER_ID, display_name: "Tester", show_on_leaderboard: true }),
+        "leaderboard_profiles",
+        aPublicProfile({ user_id: TEST_USER_ID, display_name: "Tester" }),
       );
     });
 
@@ -298,9 +320,9 @@ describe("finding someone to follow", () => {
   it("excludes anyone who opted out of the leaderboard", async () => {
     const { result } = render(() => useSearchUsers("sam"), (backend) => {
       seedSearchable(backend);
-      backend.db.seed("profiles", [
-        aProfile({ user_id: OTHER, display_name: "Sami", show_on_leaderboard: false }),
-      ]);
+      // Opted out: their profile exists, and the view leaves them out.
+      backend.db.seed("leaderboard_profiles", []);
+      backend.db.add("profiles", aProfile({ user_id: OTHER, display_name: "Sami", show_on_leaderboard: false }));
     });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));

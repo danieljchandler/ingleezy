@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { effectiveStreak, STREAK_COLUMNS } from "@/lib/streak";
+import { weeklyXp } from "@/lib/weeklyXp";
 
 export interface UserFollow {
   id: string;
@@ -95,9 +96,11 @@ export const useFriendsActivity = () => {
       const followingIds = (follows || []).map((f: any) => f.following_id);
       if (followingIds.length === 0) return [];
 
-      // Get profiles
+      // Names come from the leaderboard view: profiles itself is readable only
+      // by its owner, and the view holds the learners who opted in. A friend
+      // who opted out shows unnamed.
       const { data: profiles, error: profilesError } = await supabase
-        .from("profiles")
+        .from("leaderboard_profiles")
         .select("user_id, display_name, avatar_url")
         .in("user_id", followingIds);
       if (profilesError) throw profilesError;
@@ -105,16 +108,15 @@ export const useFriendsActivity = () => {
       // Get XP data
       const { data: xpData, error: xpError } = await supabase
         .from("user_xp")
-        .select("user_id, xp_this_week, total_xp, level")
+        .select("user_id, xp_this_week, week_start_date, total_xp, level")
         .in("user_id", followingIds);
       if (xpError) throw xpError;
 
-      // Get streaks
-      const { data: streakData, error: streakError } = await supabase
+      // Streaks are decoration: a list without them beats no list.
+      const { data: streakData } = await supabase
         .from("review_streaks")
         .select(`user_id, ${STREAK_COLUMNS}`)
         .in("user_id", followingIds);
-      if (streakError) throw streakError;
 
       // Combine data
       return followingIds.map((userId) => {
@@ -125,7 +127,7 @@ export const useFriendsActivity = () => {
           user_id: userId,
           display_name: (profile as any).display_name || null,
           avatar_url: (profile as any).avatar_url || null,
-          xp_this_week: (xp as any).xp_this_week || 0,
+          xp_this_week: weeklyXp(xp),
           total_xp: (xp as any).total_xp || 0,
           level: (xp as any).level || 1,
           current_streak: effectiveStreak(streak as never),
@@ -141,30 +143,34 @@ export const useFriendsActivity = () => {
 export const useSearchUsers = (searchTerm: string) => {
   const { user } = useAuth();
   const { data: following } = useFollowing();
+  // Wildcards are taken out, not escaped: "__" would match every name, and
+  // PostgREST reads * as one too. Names rarely hold them.
+  const term = searchTerm.replace(/[%_*\\]/g, "").trim();
 
   const query = useQuery({
-    queryKey: ["search-users", searchTerm, user?.id],
+    queryKey: ["search-users", term, user?.id],
     queryFn: async (): Promise<FriendWithProfile[]> => {
-      if (!user || searchTerm.length < 2) return [];
+      if (!user || term.length < 2) return [];
 
-      // Search profiles by display name
+      // The view, not profiles: that one answers an ordinary learner about
+      // themselves alone, so a search there finds nobody. Opted-in learners only.
       const { data: profiles, error } = await supabase
-        .from("profiles")
+        .from("leaderboard_profiles")
         .select("user_id, display_name, avatar_url")
-        .ilike("display_name", `%${searchTerm}%`)
+        .ilike("display_name", `%${term}%`)
         .neq("user_id", user.id)
-        .eq("show_on_leaderboard", true)
         .limit(20);
       if (error) throw error;
 
       const userIds = (profiles || []).map((p: any) => p.user_id);
       if (userIds.length === 0) return [];
 
-      // Get XP data
-      const { data: xpData } = await supabase
+      // A failed read is an error, not a page of beginners.
+      const { data: xpData, error: xpError } = await supabase
         .from("user_xp")
-        .select("user_id, xp_this_week, total_xp, level")
+        .select("user_id, xp_this_week, week_start_date, total_xp, level")
         .in("user_id", userIds);
+      if (xpError) throw xpError;
 
       return (profiles || []).map((profile: any) => {
         const xp = (xpData || []).find((x: any) => x.user_id === profile.user_id) || {};
@@ -172,7 +178,7 @@ export const useSearchUsers = (searchTerm: string) => {
           user_id: profile.user_id,
           display_name: profile.display_name,
           avatar_url: profile.avatar_url,
-          xp_this_week: (xp as any).xp_this_week || 0,
+          xp_this_week: weeklyXp(xp),
           total_xp: (xp as any).total_xp || 0,
           level: (xp as any).level || 1,
           current_streak: 0,
@@ -181,7 +187,7 @@ export const useSearchUsers = (searchTerm: string) => {
         };
       });
     },
-    enabled: !!user && searchTerm.length >= 2,
+    enabled: !!user && term.length >= 2,
   });
 
   /**

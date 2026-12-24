@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MemoryRouter } from "react-router-dom";
 import { LevelJourneyCard, RECHECK_AFTER_DAYS } from "./LevelJourneyCard";
@@ -45,16 +45,17 @@ describe("LevelJourneyCard", () => {
   it("invites a never-placed learner to find their level", async () => {
     invoke.mockResolvedValue({ data: { history: [] }, error: null });
     mount();
-    expect(await screen.findByRole("button", { name: "حدّد مستواي" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "حدّد مستواي" })).toBeInTheDocument();
   });
 
   it("shows the latest level and stays quiet while fresh", async () => {
     invoke.mockResolvedValue({ data: { history: [row()] }, error: null });
     mount();
-    // Twice: the headline and the bar's label.
-    expect(await screen.findAllByText("B1")).toHaveLength(2);
-    expect(screen.queryByRole("button", { name: /Re-check/ })).not.toBeInTheDocument();
-    expect(screen.getByText(/10 days ago/)).toBeInTheDocument();
+    // Once: a chart needs a second assessment to say anything.
+    expect(await screen.findAllByText("B1")).toHaveLength(1);
+    expect(screen.queryByRole("list")).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "أعد تحديد مستواي" })).not.toBeInTheDocument();
+    expect(screen.getByText(/قبل 10 أيام/)).toBeInTheDocument();
   });
 
   it("nudges a re-check once the assessment is stale", async () => {
@@ -63,7 +64,7 @@ describe("LevelJourneyCard", () => {
       error: null,
     });
     mount();
-    expect(await screen.findByRole("button", { name: "أعد تحديد مستواي" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "أعد تحديد مستواي" })).toBeInTheDocument();
   });
 
   it("celebrates a measured move up", async () => {
@@ -77,7 +78,8 @@ describe("LevelJourneyCard", () => {
       error: null,
     });
     mount();
-    expect(await screen.findByText(/Up from A2/)).toBeInTheDocument();
+    expect(await screen.findByText("كنت في A2، وصرت في B1.")).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "سجل المستويات" }).children).toHaveLength(2);
   });
 
   it("charts only the active dialect", async () => {
@@ -100,5 +102,15 @@ describe("LevelJourneyCard", () => {
     invoke.mockReturnValue(new Promise(() => {}));
     const { container } = mount();
     expect(container).toBeEmptyDOMElement();
+  });
+
+  it("says so when the history cannot be read, and asks again on retry", async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error("boom") });
+    mount();
+    expect(await screen.findByText("تعذّر تحميل سجل مستواك")).toBeInTheDocument();
+
+    invoke.mockResolvedValue({ data: { history: [row()] }, error: null });
+    fireEvent.click(screen.getByRole("button", { name: "حاول مرة أخرى" }));
+    expect(await screen.findByText("B1")).toBeInTheDocument();
   });
 });

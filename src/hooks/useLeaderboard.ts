@@ -1,6 +1,8 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { utcWeekStart } from "@/lib/localDate";
+import { weeklyXp } from "@/lib/weeklyXp";
 
 export interface LeaderboardEntry {
   user_id: string;
@@ -47,11 +49,11 @@ function buildEntries(
       : null;
     return {
       user_id: xp.user_id,
-      display_name: profile?.display_name || "مجهول",
+      display_name: profile?.display_name?.trim() || "مجهول",
       avatar_url: profile?.avatar_url || null,
       total_xp: xp.total_xp,
       level: xp.level,
-      xp_this_week: xp.xp_this_week,
+      xp_this_week: weeklyXp(xp),
       rank: index + 1,
       institution_name: inst?.name || profile?.custom_institution || null,
       institution_verified: inst?.verified || false,
@@ -76,7 +78,7 @@ export function useWeeklyLeaderboard(limit = 20) {
 
       const { data: xpData, error: xpError } = await supabase
         .from("user_xp")
-        .select("user_id, total_xp, level, xp_this_week")
+        .select("user_id, total_xp, level, xp_this_week, week_start_date")
         .in("user_id", userIds)
         .order("xp_this_week", { ascending: false })
         .limit(limit);
@@ -87,7 +89,12 @@ export function useWeeklyLeaderboard(limit = 20) {
         .from("institutions" as any)
         .select("id, name, verified");
 
-      return buildEntries(xpData || [], (profiles as any[]) || [], institutions || []);
+      // The rows arrive sorted by the stored figure, which can still be last
+      // week's. Nobody with nothing this week has a place in this week's order.
+      const thisWeek = (xpData || [])
+        .filter((row) => weeklyXp(row) > 0)
+        .sort((a, b) => weeklyXp(b) - weeklyXp(a));
+      return buildEntries(thisWeek, (profiles as any[]) || [], institutions || []);
     },
     staleTime: 30 * 1000,
   });
@@ -108,7 +115,7 @@ export function useAllTimeLeaderboard(limit = 20) {
 
       const { data: xpData, error: xpError } = await supabase
         .from("user_xp")
-        .select("user_id, total_xp, level, xp_this_week")
+        .select("user_id, total_xp, level, xp_this_week, week_start_date")
         .in("user_id", userIds)
         .order("total_xp", { ascending: false })
         .limit(limit);
@@ -212,25 +219,30 @@ export function useMyRank() {
 
       const { data: myXP, error: myXPError } = await supabase
         .from("user_xp")
-        .select("total_xp, xp_this_week")
+        .select("total_xp, xp_this_week, week_start_date")
         .eq("user_id", user.id)
-        .single();
+        .maybeSingle();
 
-      if (myXPError || !myXP) return { weeklyRank: null, allTimeRank: null };
+      if (myXPError) throw myXPError;
+      if (!myXP) return { weeklyRank: null, allTimeRank: null };
 
-      const { count: higherXPCount } = await supabase
+      const { count: higherXPCount, error: totalError } = await supabase
         .from("user_xp")
         .select("*", { count: "exact", head: true })
         .gt("total_xp", myXP.total_xp);
 
-      const { count: higherWeeklyCount } = await supabase
+      const mine = weeklyXp(myXP);
+      const { count: higherWeeklyCount, error: weeklyError } = await supabase
         .from("user_xp")
         .select("*", { count: "exact", head: true })
-        .gt("xp_this_week", myXP.xp_this_week);
+        .gt("xp_this_week", mine)
+        .gte("week_start_date", utcWeekStart());
+      if (totalError || weeklyError) throw totalError ?? weeklyError;
 
       return {
-        weeklyRank: (higherWeeklyCount || 0) + 1,
-        allTimeRank: (higherXPCount || 0) + 1,
+        // No points yet is no place yet, not last or first.
+        weeklyRank: mine > 0 ? (higherWeeklyCount || 0) + 1 : null,
+        allTimeRank: myXP.total_xp > 0 ? (higherXPCount || 0) + 1 : null,
       };
     },
     enabled: !!user,

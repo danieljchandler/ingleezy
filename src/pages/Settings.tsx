@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from 'react-router-dom';
 import { Camera, Loader2 } from 'lucide-react';
 import { toast } from 'sonner';
@@ -325,6 +326,8 @@ const Settings = () => {
     }
   };
 
+  const queryClient = useQueryClient();
+
   const save = async () => {
     if (!user) return;
     setSaving(true);
@@ -362,6 +365,10 @@ const Settings = () => {
         if (goalError) throw goalError;
       }
 
+      // Me and the profile show the name and picture; the leaderboard shows both.
+      for (const key of ["profile", "me-display-name", "leaderboard", "weekly-goal"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
       setSaved(current);
       // The rest of the app reads the dialect from context, not from the profile.
       applyDialect(normalizeDialectChoice(dialect));

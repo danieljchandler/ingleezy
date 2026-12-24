@@ -6,6 +6,7 @@ import {
   aWordReview,
   TEST_USER_ID,
 } from "../src/test/support/factories";
+import type { Page } from "@playwright/test";
 import type { MemoryDb } from "../src/test/support/postgrest/store";
 
 /**
@@ -20,8 +21,8 @@ import type { MemoryDb } from "../src/test/support/postgrest/store";
  * The stage breakdown is the part worth guarding hardest. It used to read a
  * persisted `stage` column that only the Anki importer ever wrote, so for words
  * added in-app it never moved no matter how much they were reviewed. It now
- * derives from live SRS state using the same helper as the Card Health chart on
- * the same page, and the two agreeing is the property that matters.
+ * derives from live SRS state using the same helper as useSRSStats, so every
+ * screen puts a word in the same band.
  */
 
 function seedAnalytics(db: MemoryDb) {
@@ -31,7 +32,7 @@ function seedAnalytics(db: MemoryDb) {
   db.seed("review_streaks", []);
   db.seed("user_xp", [aUserXp({ total_xp: 0, level: 1 })]);
   db.seed("daily_challenge_completions", []);
-  db.seed("user_difficulty", []);
+  db.seed("review_log", []);
 }
 
 /**
@@ -57,17 +58,19 @@ const aReviewed = (
     last_reviewed_at: reviews > 0 ? new Date().toISOString() : null,
   });
 
+/** The value of one of the page's figures, found by what it is called. */
+const figure = (page: Page, name: string) =>
+  page
+    .locator("dl > div")
+    .filter({ has: page.getByText(name, { exact: true }) })
+    .locator("dd");
+
 test.describe("getting in", () => {
   test("sends a signed-out visitor to sign in", async ({ page, signInAs }) => {
     await signInAs("anonymous");
 
     await page.goto("/analytics");
 
-    // Pinned as-is. The route is wrapped in `ProtectedRoute`, which redirects,
-    // so the page's own `if (!isAuthenticated)` branch — a panel reading "Sign
-    // in to see your learning analytics" with a Sign In button — is
-    // unreachable. Harmless duplication, but it is the third place in the app
-    // where an in-page gate sits behind a route guard that already fired.
     await expect(page).toHaveURL(/\/auth/);
   });
 });
@@ -89,8 +92,7 @@ test.describe("the headline figures", () => {
 
     // Two decks, one total. A learner does not think of them separately, and
     // splitting the figure would make both look smaller than their effort.
-    await expect(page.getByText("إجمالي الكلمات")).toBeVisible();
-    await expect(page.getByText("2", { exact: true }).first()).toBeVisible();
+    await expect(figure(page, "إجمالي الكلمات")).toHaveText("2");
   });
 
   test("computes accuracy across every review", async ({ page, db }) => {
@@ -103,17 +105,18 @@ test.describe("the headline figures", () => {
 
     // 15 of 20. Weighted by reviews rather than averaged per word, so a word
     // reviewed once does not count as much as one reviewed fifty times.
-    await expect(page.getByText("75%").first()).toBeVisible();
-    await expect(page.getByText("20 مراجعة")).toBeVisible();
+    await expect(figure(page, "الدقة")).toHaveText("75%");
+    await expect(figure(page, "مراجعة")).toHaveText("20");
   });
 
-  test("shows zero accuracy rather than NaN for an unreviewed deck", async ({ page, db }) => {
+  test("shows a dash rather than 0% or NaN for an unreviewed deck", async ({ page, db }) => {
     db.seed("user_vocabulary", [aReviewed("a")]);
 
     await page.goto("/analytics");
 
     // 0/0 is the state of every new account, so the guard is the common path.
-    await expect(page.getByText("0%").first()).toBeVisible();
+    // Nothing answered is not everything answered wrongly.
+    await expect(figure(page, "الدقة")).toHaveText("—");
     await expect(page.getByText(/NaN/)).toHaveCount(0);
   });
 
@@ -124,8 +127,7 @@ test.describe("the headline figures", () => {
 
     // Half a minute per review, labelled "تقديري" — nothing times a session,
     // so the number is presented as the guess it is.
-    await expect(page.getByText("20m")).toBeVisible();
-    await expect(page.getByText("تقديري")).toBeVisible();
+    await expect(figure(page, "دقيقة دراسة (تقديري)")).toHaveText("≈ 20");
   });
 
   test("shows XP and level from the gamification row", async ({ page, db }) => {
@@ -136,7 +138,7 @@ test.describe("the headline figures", () => {
     // Formatted with separators: five figures of XP is normal by the time a
     // learner looks at this page.
     await expect(page.getByText("12,500")).toBeVisible();
-    await expect(page.getByText("المستوى 7")).toBeVisible();
+    await expect(page.getByText("نقطة، المستوى 7")).toBeVisible();
   });
 
   test("shows the streak and the best one", async ({ page, db }) => {
@@ -146,7 +148,7 @@ test.describe("the headline figures", () => {
 
     await page.goto("/analytics");
 
-    await expect(page.getByText("الأفضل: 30")).toBeVisible();
+    await expect(figure(page, "أطول سلسلة بالأيام")).toHaveText("30");
   });
 });
 
@@ -172,23 +174,9 @@ test.describe("word mastery", () => {
     // column. The persisted `stage` this replaced was only ever written by the
     // Anki importer, so for words added in-app this chart never moved.
     await expect(page.getByText("إتقان الكلمات")).toBeVisible();
-    await expect(page.getByText("33%").first()).toBeVisible();
-  });
-
-  test("agrees with the Card Health chart on the same page", async ({ page, db }) => {
-    db.seed("user_vocabulary", [
-      aReviewed("a", { reps: 12, stability: 400 }),
-      aReviewed("b", { reps: 0, stability: 0 }),
-    ]);
-
-    await page.goto("/analytics");
-
-    // Two charts, one helper. They are computed independently from the same
-    // rows, so a change to one bucketing rule and not the other shows up as
-    // two different answers on one screen.
-    await expect(page.getByText("إتقان الكلمات")).toBeVisible();
-    await expect(page.getByText("Card Health")).toBeVisible();
-    await expect(page.getByText("50%").first()).toBeVisible();
+    await expect(figure(page, "أتقنتها")).toHaveText("33%");
+    await expect(figure(page, "جديدة")).toHaveText("1");
+    await expect(figure(page, "متقنة")).toHaveText("1");
   });
 
   test("shows every stage band even when empty", async ({ page, db }) => {
@@ -199,8 +187,9 @@ test.describe("word mastery", () => {
 
     // Six fixed bands. Hiding the empty ones would make progress look like it
     // had nowhere left to go.
-    const counts = await page.locator("text=/^\\d+$/").count();
-    expect(counts).toBeGreaterThan(0);
+    for (const band of ["جديدة", "بدأت بها", "مألوفة", "متمرّن عليها", "قوية", "متقنة"]) {
+      await expect(figure(page, band)).toHaveText(band === "جديدة" ? "1" : "0");
+    }
   });
 
   test("reports zero mastery rather than dividing by zero", async ({ page }) => {
@@ -230,8 +219,7 @@ test.describe("this week", () => {
     await page.goto("/analytics");
 
     await expect(page.getByText("هذا الأسبوع")).toBeVisible();
-    await expect(page.getByText("new words")).toBeVisible();
-    await expect(page.getByText("2", { exact: true }).first()).toBeVisible();
+    await expect(figure(page, "كلمات جديدة")).toHaveText("2");
   });
 
   test("ignores a word with no created_at at all", async ({ page, db }) => {
@@ -243,7 +231,7 @@ test.describe("this week", () => {
     // false — but relying on that would be an accident. The explicit guard is
     // what makes it deliberate.
     await expect(page.getByText("هذا الأسبوع")).toBeVisible();
-    await expect(page.getByText("new words")).toBeVisible();
+    await expect(figure(page, "كلمات جديدة")).toHaveText("0");
   });
 
   test("counts completed daily challenges", async ({ page, db }) => {
@@ -259,48 +247,31 @@ test.describe("this week", () => {
 
     await page.goto("/analytics");
 
-    await expect(page.getByText("تحديات")).toBeVisible();
+    await expect(figure(page, "تحديات أكملتها منذ البداية")).toHaveText("3");
   });
 });
 
-test.describe("the skill radar", () => {
-  test.beforeEach(async ({ signInAs, db }) => {
+test.describe("the review history", () => {
+  test("draws a bar a day and an accuracy a week from the review log", async ({ page, signInAs, db }) => {
     await signInAs("free");
     seedAnalytics(db);
-  });
-
-  test("plots the four measured skills plus culture", async ({ page, db }) => {
-    db.seed("user_difficulty", [
-      {
-        user_id: TEST_USER_ID,
-        vocab_difficulty: 0.8,
-        listening_difficulty: 0.4,
-        reading_difficulty: 0.6,
-        speaking_difficulty: 0.2,
-      },
+    const today = new Date().toISOString();
+    db.seed("review_log", [
+      { id: "l1", user_id: TEST_USER_ID, deck: "saved_word", card_id: "a", rating: "good", reviewed_at: today },
+      { id: "l2", user_id: TEST_USER_ID, deck: "saved_word", card_id: "a", rating: "again", reviewed_at: today },
     ]);
 
     await page.goto("/analytics");
 
-    await expect(page.getByText("تفصيل المهارات")).toBeVisible();
-    for (const skill of ["Vocabulary", "Listening", "Reading", "Speaking", "Culture"]) {
-      await expect(page.getByText(skill, { exact: true })).toBeVisible();
-    }
-  });
+    // The bar's name carries the whole reading, so it needs neither a hover nor an axis.
+    const days = page.getByRole("list", { name: "المراجعات في كل يوم" }).getByRole("listitem");
+    await expect(days).toHaveCount(14);
+    await expect(days.last()).toHaveAccessibleName(/مراجعتان$/);
+    await expect(days.first()).toHaveAccessibleName(/لا مراجعات$/);
 
-  test("falls back to the midpoint for a learner with no difficulty row", async ({
-    page,
-    db,
-  }) => {
-    db.seed("user_difficulty", []);
-
-    await page.goto("/analytics");
-
-    // 0.5 across the board rather than an empty chart — a new learner has no
-    // measurements, and a radar collapsed to a point reads as "you are bad at
-    // everything".
-    await expect(page.getByText("تفصيل المهارات")).toBeVisible();
-    await expect(page.getByText("Vocabulary")).toBeVisible();
+    const weeks = page.getByRole("list", { name: "الدقة في كل أسبوع" }).getByRole("listitem");
+    await expect(weeks).toHaveCount(4);
+    await expect(weeks.last()).toHaveAccessibleName(/50%، مراجعتان$/);
   });
 });
 
@@ -317,7 +288,7 @@ test.describe("the review forecast", () => {
 
     await page.goto("/analytics");
 
-    await expect(page.getByText("Review Forecast (7 days)")).toBeVisible();
+    await expect(page.getByRole("list", { name: "البطاقات المستحقة في كل يوم" }).getByRole("listitem")).toHaveCount(7);
     // Named as combined, because the two decks have separate review pages and
     // a learner otherwise has to add the two numbers themselves.
     await expect(page.getByText(/مجموع المنهج مع كلماتك المحفوظة/)).toBeVisible();
@@ -327,13 +298,12 @@ test.describe("the review forecast", () => {
   test("shows zero due rather than a blank on a clear day", async ({ page }) => {
     await page.goto("/analytics");
 
-    await expect(page.getByText("مستحقة اليوم")).toBeVisible();
-    await expect(page.getByText("0").first()).toBeVisible();
+    await expect(figure(page, "مستحقة اليوم")).toHaveText("0");
   });
 });
 
 test.describe("when the data will not load", () => {
-  test("spins forever rather than reporting the failure", async ({
+  test("says so and offers another try", async ({
     page,
     signInAs,
     db,
@@ -347,16 +317,11 @@ test.describe("when the data will not load", () => {
 
     await page.goto("/analytics");
 
-    // Pinned, not endorsed, and the two halves disagree. The hook deliberately
-    // rethrows the two core query failures — its comment says it wants React
-    // Query to "show the error/retry state" rather than render a dashboard full
-    // of zeros. But the page's only guard is `if (isLoading || !analytics)`,
-    // which renders a spinner; there is no error branch for React Query to
-    // reach. So the intended behaviour never happens: the learner gets an
-    // indefinite spinner with no message and no retry.
-    await expect(page.locator("svg.lucide-loader-circle")).toBeVisible();
+    // The two word sources drive nearly every figure, so losing them is an
+    // error to retry: not a spinner that never ends, and not a page of zeros.
+    await expect(page.getByText("تعذّر تحميل إحصاءاتك")).toBeVisible();
+    await expect(page.getByRole("button", { name: "حاول مرة أخرى" })).toBeVisible();
     await expect(page.getByText("إجمالي الكلمات")).toHaveCount(0);
-    await expect(page.getByText(/failed|error|try again/i)).toHaveCount(0);
   });
 
   test("still renders when only the optional queries fail", async ({
@@ -371,14 +336,14 @@ test.describe("when the data will not load", () => {
     db.seed("user_vocabulary", [aReviewed("a", { reviews: 2, correct: 2 })]);
     db.failAlways("review_streaks", 500);
     db.failAlways("user_xp", 500);
-    db.failAlways("user_difficulty", 500);
+    db.failAlways("review_log", 500);
 
     await page.goto("/analytics");
 
-    // Only the two word sources are rethrown; streaks, XP and difficulty are
-    // read with `?? default`, so losing them degrades individual tiles rather
-    // than the page.
+    // Only the two word sources are rethrown; losing the rest costs its own
+    // figures and not the page.
     await expect(page.getByText("إجمالي الكلمات")).toBeVisible();
-    await expect(page.getByText("الأفضل: 0")).toBeVisible();
+    await expect(figure(page, "أطول سلسلة بالأيام")).toHaveText("0");
+    await expect(page.getByText("تعذّر تحميل سجل المراجعات")).toBeVisible();
   });
 });
