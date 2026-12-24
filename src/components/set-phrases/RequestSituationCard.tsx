@@ -1,11 +1,13 @@
 import { useState } from "react";
-import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Sparkles, Plus, Check, Wand2 } from "lucide-react";
+import { Check, Loader2, Plus } from "lucide-react";
+import { SpeakButton } from "@/components/shared/SpeakButton";
 import { supabase } from "@/integrations/supabase/client";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAddUserPhrase } from "@/hooks/useUserPhrases";
+import { arCount } from "@/lib/strings";
+import { dialectName } from "@/lib/watch";
 import { toast } from "sonner";
 
 interface GeneratedPhrase {
@@ -45,7 +47,11 @@ export const RequestSituationCard = () => {
       const { data, error } = await supabase.functions.invoke("request-situation-phrases", {
         body: { situation: s, dialect: activeDialect, count: 6 },
       });
-      if (error) throw error;
+      if (error) {
+        console.warn("Could not write phrases for the situation", error);
+        toast.error("تعذّرت كتابة العبارات. حاول مرة أخرى.");
+        return;
+      }
       if ((data as any)?.error) throw new Error((data as any).message || (data as any).error);
       setPhrases(((data as any)?.phrases ?? []) as GeneratedPhrase[]);
       if (!((data as any)?.phrases ?? []).length) toast.error("لم تصل عبارات، جرّب صياغة أخرى.");
@@ -75,6 +81,8 @@ export const RequestSituationCard = () => {
   };
 
   const saveAll = async () => {
+    let kept = 0;
+    let missed = 0;
     for (let i = 0; i < phrases.length; i++) {
       if (saved.has(i)) continue;
       try {
@@ -87,103 +95,96 @@ export const RequestSituationCard = () => {
           dialect: activeDialect,
         });
         setSaved((prev) => new Set(prev).add(i));
+        kept += 1;
       } catch {
-        // ignore individual failures (likely duplicates)
+        // One failure (often a phrase already kept) must not stop the rest.
+        missed += 1;
       }
     }
-    toast.success("حُفظت كل العبارات");
+    if (missed === 0) toast.success("حُفظت كل العبارات");
+    else if (kept > 0) toast.success(`حُفظ ${kept}، ولم يُحفظ ${missed}`);
+    else toast.error("لم تُحفظ العبارات. حاول مرة أخرى.");
   };
 
   return (
-    <Card className="p-4 bg-gradient-to-br from-accent/10 to-accent/10 border-accent/30">
-      <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-accent/20 flex items-center justify-center shrink-0">
-          <Wand2 className="h-5 w-5 text-accent" />
-        </div>
-        <div className="flex-1">
-          <h2 className="font-semibold">هل تريد عبارات لموقف معيّن؟</h2>
-          <p className="text-xs text-muted-foreground mt-1">
-            Describe the situation — in Arabic or English — and AI will generate
-            natural English phrases, glossed in {activeDialect} Arabic, you can save.
-          </p>
-        </div>
-      </div>
+    <section>
+      <h2 className="border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">هل تريد عبارات لموقف معيّن؟</h2>
+      <p className="mt-2 text-[15px] leading-7 text-muted-foreground">
+        {`صف الموقف بالعربية أو بالإنجليزية، ونكتب لك عبارات إنجليزية طبيعية مع معناها بلهجتك (${dialectName(activeDialect)}).`}
+      </p>
 
       <Textarea
         value={situation}
         onChange={(e) => setSituation(e.target.value)}
         placeholder="مثلاً: طلب إجازة يوم من مديرك"
-        className="mt-3 min-h-[64px]"
+        aria-label="الموقف"
+        dir="auto"
+        className="mt-3 min-h-20 text-base"
         disabled={loading}
       />
 
-      <div className="flex flex-wrap gap-1.5 mt-2">
+      <div className="mt-2 flex flex-wrap gap-2">
         {SUGGESTIONS.map((s) => (
           <button
             key={s}
             type="button"
             onClick={() => setSituation(s)}
             disabled={loading}
-            className="text-[11px] px-2 py-1 rounded-full bg-background border border-border hover:border-accent/40 text-muted-foreground"
+            className="min-h-11 rounded-full bg-card px-4 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
           >
             {s}
           </button>
         ))}
       </div>
 
-      <Button onClick={generate} disabled={loading} className="w-full mt-3">
-        {loading ? <Loader2 className="h-4 w-4 me-1 animate-spin" /> : <Sparkles className="h-4 w-4 me-1" />}
-        {loading ? "جارٍ التوليد…" : "ولّد عبارات"}
+      <Button size="lg" onClick={generate} disabled={loading} className="mt-3 w-full">
+        {loading && <Loader2 className="animate-spin" />}
+        {loading ? "نكتب العبارات…" : "اكتب لي عبارات"}
       </Button>
 
       {phrases.length > 0 && (
-        <div className="mt-4 space-y-2">
-          <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-              {phrases.length} phrases
+        <div className="mt-5">
+          <div className="flex items-center justify-between gap-3 border-b border-border pb-2">
+            <p className="text-[15px] font-semibold leading-7">
+              {arCount(phrases.length, { one: "عبارة واحدة", two: "عبارتان", few: "عبارات", many: "عبارة" })}
             </p>
             <Button size="sm" variant="outline" onClick={saveAll} disabled={addPhrase.isPending}>
               احفظ الكل
             </Button>
           </div>
-          {phrases.map((p, i) => (
-            <div
-              key={i}
-              className="p-3 rounded-2xl bg-card shadow-soft"
-            >
-              <p className="text-lg font-semibold font-english">
-                {p.phrase_english}
-              </p>
-              {p.transliteration && (
-                <p className="text-xs text-muted-foreground mt-0.5 font-arabic" dir="rtl">{p.transliteration}</p>
-              )}
-              <p className="text-sm mt-1 font-arabic" dir="rtl">
-                {p.phrase_arabic}
-              </p>
-              {p.literal && (
-                <p className="text-xs text-muted-foreground/80 mt-0.5 font-arabic" dir="rtl">
-                  <span className="text-[9px] ms-1 text-muted-foreground/60">
-                    حرفي
-                  </span>
-                  {p.literal}
-                </p>
-              )}
-              {p.notes && <p className="text-[11px] text-muted-foreground mt-1 font-arabic" dir="rtl">{p.notes}</p>}
-              <div className="flex justify-end mt-2">
-                {saved.has(i) ? (
-                  <Button size="sm" variant="ghost" disabled className="text-success">
-                    <Check className="h-3.5 w-3.5 me-1" /> محفوظة
-                  </Button>
-                ) : (
-                  <Button size="sm" variant="outline" onClick={() => save(i)} disabled={addPhrase.isPending}>
-                    <Plus className="h-3.5 w-3.5 me-1" /> Save
-                  </Button>
+          <ul>
+            {phrases.map((p, i) => (
+              <li key={i} className="border-b border-border py-3">
+                <div className="flex items-start gap-2" dir="ltr">
+                  <p lang="en" data-no-translate className="min-w-0 flex-1 font-english text-lg font-semibold leading-7">{p.phrase_english}</p>
+                  <SpeakButton text={p.phrase_english} label="استمع إلى العبارة" className="-my-2" />
+                </div>
+                <div data-no-translate lang="ar" className="font-arabic">
+                  {p.transliteration && <p dir="rtl" className="text-[13px] leading-6 text-muted-foreground">{p.transliteration}</p>}
+                  <p dir="rtl" className="text-base leading-8">{p.phrase_arabic}</p>
+                </div>
+                {p.literal && (
+                  <p dir="rtl" className="font-arabic text-sm leading-6 text-muted-foreground">
+                    <span className="me-1 font-semibold">حرفياً:</span>
+                    <span data-no-translate>{p.literal}</span>
+                  </p>
                 )}
-              </div>
-            </div>
-          ))}
+                {p.notes && <p dir="rtl" lang="ar" data-no-translate className="mt-1 font-arabic text-sm leading-6 text-muted-foreground">{p.notes}</p>}
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="mt-2"
+                  onClick={() => save(i)}
+                  disabled={saved.has(i) || addPhrase.isPending}
+                >
+                  {saved.has(i) ? <Check /> : <Plus />}
+                  {saved.has(i) ? "محفوظة" : "احفظ"}
+                </Button>
+              </li>
+            ))}
+          </ul>
         </div>
       )}
-    </Card>
+    </section>
   );
 };

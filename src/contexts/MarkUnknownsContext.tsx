@@ -1,7 +1,10 @@
 import { createContext, useCallback, useContext, useMemo, useState, ReactNode } from "react";
 
 export interface UnknownWord {
+  /** The marked word as it stands in the text, and the batch's key. */
   arabic: string;
+  /** Set when the marked word is English: its meaning is looked up on save. */
+  english?: string;
   sentence_text?: string;
   sentence_english?: string;
 }

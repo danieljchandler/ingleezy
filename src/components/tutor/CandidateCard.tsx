@@ -2,8 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import { Badge } from "@/components/ui/badge";
-import { Play, Pause, Check, X, AlertTriangle, Image as ImageIcon } from "lucide-react";
+import { Check, Play, Pause, X, AlertTriangle } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export interface CandidateData {
@@ -22,6 +21,8 @@ export interface CandidateData {
   status: "pending" | "approved" | "rejected";
   image_enabled: boolean;
 }
+
+const KIND = { CONCRETE: "شيء", ACTION: "فعل", ABSTRACT: "فكرة" };
 
 interface CandidateCardProps {
   candidate: CandidateData;
@@ -82,138 +83,117 @@ export function CandidateCard({ candidate, audioUrl, onUpdate, onApprove, onReje
   const isDecided = candidate.status !== "pending";
   const suggestImage = candidate.classification === "CONCRETE" || candidate.classification === "ACTION";
 
+  const clip = (playing: boolean, label: string, onPlay: () => void, canPlay: boolean) => (
+    <Button
+      variant="secondary"
+      size="icon"
+      className="shrink-0 rounded-full"
+      onClick={() => (playing ? stopPlayback() : onPlay())}
+      disabled={!audioUrl || !canPlay}
+      aria-label={playing ? "أوقف المقطع" : label}
+    >
+      {playing ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+    </Button>
+  );
+
   return (
-    <div className={cn(
-      "rounded-xl border p-4 transition-all",
-      candidate.status === "approved" && "border-primary/40 bg-primary/5",
-      candidate.status === "rejected" && "border-destructive/30 bg-destructive/5 opacity-60",
-      candidate.status === "pending" && "border-border bg-card",
-    )}>
-      {/* Confidence warning */}
+    <div className={cn("space-y-3 border-b border-border py-5", candidate.status === "rejected" && "opacity-60")}>
       {isLowConfidence && candidate.status === "pending" && (
-        <div className="flex items-center gap-2 mb-3 px-2 py-1.5 rounded-lg bg-accent/10 border border-accent/30">
-          <AlertTriangle className="h-4 w-4 text-accent shrink-0" />
-          <span className="text-xs text-accent">ثقة منخفضة — راجعها</span>
-        </div>
+        <p className="flex items-center gap-2 text-[13px] leading-5 text-destructive">
+          <AlertTriangle className="h-4 w-4 shrink-0" aria-hidden />
+          لسنا متأكدين منها، راجعها
+        </p>
       )}
 
-      {/* Word section */}
-      <div className="flex items-start gap-3 mb-3">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="shrink-0 mt-0.5"
-          onClick={() => playingWord ? stopPlayback() : playClip(candidate.word_start_ms, candidate.word_end_ms, "word")}
-          disabled={!audioUrl}
-        >
-          {playingWord ? <Pause className="h-4 w-4 text-primary" /> : <Play className="h-4 w-4" />}
-        </Button>
-        <div className="flex-1 min-w-0">
-          <Input
-            value={candidate.word_text}
-            onChange={(e) => onUpdate(candidate.id, { word_text: e.target.value })}
-            className="font-arabic text-lg text-right mb-1"
-            dir="rtl"
-            disabled={isDecided}
-          />
+      <div className="flex items-start gap-3">
+        {clip(playingWord, "استمع إلى الكلمة", () => playClip(candidate.word_start_ms, candidate.word_end_ms, "word"), true)}
+        <div className="min-w-0 flex-1 space-y-2">
           <Input
             value={candidate.word_english}
             onChange={(e) => onUpdate(candidate.id, { word_english: e.target.value })}
-            className="text-sm text-muted-foreground"
-            placeholder="المعنى بالعربية"
+            dir="ltr"
+            lang="en"
+            aria-label="الكلمة بالإنجليزية"
+            className="font-english text-lg font-semibold"
+            disabled={isDecided}
+          />
+          <Input
+            value={candidate.word_text}
+            onChange={(e) => onUpdate(candidate.id, { word_text: e.target.value })}
+            dir="rtl"
+            lang="ar"
+            aria-label="المعنى بالعربية"
+            className="font-arabic"
             disabled={isDecided}
           />
         </div>
-        <Badge variant="outline" className="shrink-0 text-xs">
-          {candidate.classification.toLowerCase()}
-        </Badge>
       </div>
 
-      {/* Sentence section */}
       {candidate.sentence_text && (
-        <div className="flex items-start gap-3 mb-3 ms-8">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="shrink-0 mt-0.5"
-            onClick={() => {
+        <div className="flex items-start gap-3">
+          {clip(
+            playingSentence,
+            "استمع إلى الجملة",
+            () => {
               if (candidate.sentence_start_ms != null && candidate.sentence_end_ms != null) {
-                playingSentence ? stopPlayback() : playClip(candidate.sentence_start_ms, candidate.sentence_end_ms, "sentence");
+                playClip(candidate.sentence_start_ms, candidate.sentence_end_ms, "sentence");
               }
-            }}
-            disabled={!audioUrl || candidate.sentence_start_ms == null}
-          >
-            {playingSentence ? <Pause className="h-4 w-4 text-primary" /> : <Play className="h-4 w-4 text-muted-foreground" />}
-          </Button>
-          <div className="flex-1 min-w-0">
+            },
+            candidate.sentence_start_ms != null,
+          )}
+          <div className="min-w-0 flex-1 space-y-2">
+            {candidate.sentence_english && (
+              <p dir="ltr" lang="en" data-no-translate className="font-english text-[15px] leading-7">{candidate.sentence_english}</p>
+            )}
             <Input
               value={candidate.sentence_text}
               onChange={(e) => onUpdate(candidate.id, { sentence_text: e.target.value })}
-              className="font-arabic text-sm text-right mb-1"
               dir="rtl"
+              lang="ar"
+              aria-label="معنى الجملة"
+              className="font-arabic"
               disabled={isDecided}
             />
-            {candidate.sentence_english && (
-              <p className="text-xs text-muted-foreground px-3">{candidate.sentence_english}</p>
-            )}
           </div>
           {!isDecided && (
             <Button
               variant="ghost"
               size="icon"
-              className="shrink-0 text-muted-foreground hover:text-destructive"
+              className="shrink-0"
               onClick={() => onUpdate(candidate.id, { sentence_text: undefined, sentence_english: undefined, sentence_start_ms: undefined, sentence_end_ms: undefined })}
-              title="احذف الجملة"
+              aria-label="احذف الجملة"
             >
-              <X className="h-3 w-3" />
+              <X className="h-4 w-4" />
             </Button>
           )}
         </div>
       )}
 
-      {/* Image toggle + actions */}
-      <div className="flex items-center justify-between mt-3 pt-3 border-t border-border/50">
-        <div className="flex items-center gap-2">
-          <ImageIcon className="h-4 w-4 text-muted-foreground" />
-          <span className="text-xs text-muted-foreground">أضف صورة</span>
-          <Switch
-            checked={candidate.image_enabled}
-            onCheckedChange={(checked) => onUpdate(candidate.id, { image_enabled: checked })}
-            disabled={isDecided}
-          />
-          {!suggestImage && candidate.image_enabled && (
-            <span className="text-xs text-accent">كلمة مجرّدة، وقد لا تفيد الصورة</span>
-          )}
-        </div>
-
-        {!isDecided && (
-          <div className="flex items-center gap-2">
-            <Button
-              size="sm"
-              variant="ghost"
-              className="text-destructive hover:text-destructive"
-              onClick={() => onReject(candidate.id)}
-            >
-              <X className="h-4 w-4 me-1" />
-              ارفض
-            </Button>
-            <Button
-              size="sm"
-              onClick={() => onApprove(candidate.id)}
-            >
-              <Check className="h-4 w-4 me-1" />
-              اقبل
-            </Button>
+      {!isDecided && (
+        <>
+          <label className="flex min-h-11 items-center gap-3 text-[15px]">
+            <Switch
+              checked={candidate.image_enabled}
+              onCheckedChange={(checked) => onUpdate(candidate.id, { image_enabled: checked })}
+            />
+            أضف صورة
+            {!suggestImage && candidate.image_enabled && (
+              <span className="text-[13px] text-muted-foreground">كلمة مجرّدة، وقد لا تفيد الصورة</span>
+            )}
+            <span className="ms-auto text-[13px] text-muted-foreground">{KIND[candidate.classification]}</span>
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <Button variant="outline" onClick={() => onReject(candidate.id)}>ارفض</Button>
+            <Button onClick={() => onApprove(candidate.id)}>اقبل</Button>
           </div>
-        )}
-
-        {candidate.status === "approved" && (
-          <Badge className="bg-primary/10 text-primary border-0">مقبولة</Badge>
-        )}
-        {candidate.status === "rejected" && (
-          <Badge variant="destructive" className="opacity-70">مرفوضة</Badge>
-        )}
-      </div>
+        </>
+      )}
+      {isDecided && (
+        <p className="flex items-center gap-2 text-[13px] leading-5 text-muted-foreground">
+          {candidate.status === "approved" ? <Check className="h-4 w-4 text-success" aria-hidden /> : <X className="h-4 w-4" aria-hidden />}
+          {candidate.status === "approved" ? "مقبولة" : "مرفوضة"}
+        </p>
+      )}
     </div>
   );
 }

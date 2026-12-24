@@ -1,5 +1,8 @@
 import { useState, useMemo, useRef, useEffect } from "react";
-import { CheckCircle2, XCircle, Volume2, Loader2 } from "lucide-react";
+import { Check, Loader2, Volume2, X } from "lucide-react";
+import { quizOptionClass } from "@/components/review/quizOption";
+import { QuizVerdict } from "@/components/review/QuizVerdict";
+import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
@@ -110,120 +113,76 @@ export const QuizCard = ({ word, otherWords, onAnswer, topicLabel }: QuizCardPro
   };
 
   return (
-    <div className="w-full max-w-sm mx-auto">
-      {/* Topic Label */}
-      {topicLabel && (
-        <div className="mb-3 flex justify-center">
-          <span className="px-3 py-1 rounded-full text-xs font-semibold bg-tint-firoza text-primary dark:text-foreground">
-            {topicLabel}
-          </span>
-        </div>
-      )}
-
-      {/* Question prompt */}
-      <div className="text-center mb-4">
-        <p className="text-sm text-muted-foreground">ما معناها بالإنجليزية؟</p>
-      </div>
+    <div className="mx-auto w-full max-w-md">
+      <p className="text-center text-[13px] leading-5 text-muted-foreground">
+        {topicLabel && <><span data-no-translate>{topicLabel}</span> · </>}
+        <span>ما معناها بالإنجليزية؟</span>
+      </p>
 
       {/* Arabic word + audio button. Named, so the word being asked about can
           be found by what it is rather than by how it is styled. */}
-      <div role="group" aria-label="الكلمة" className="flex flex-col items-center justify-center gap-2 mb-8 p-6 rounded-3xl bg-card shadow-soft">
-        <div className="flex items-center justify-center gap-4">
-          <p className="font-naskh text-[44px] leading-[64px]" dir="rtl">
-            {word.word_arabic}
-          </p>
-          <button
-            onClick={() => effectiveAudioUrl && playAudio(effectiveAudioUrl)}
-            aria-label="شغّل النطق"
-            aria-disabled={!effectiveAudioUrl}
-            aria-busy={isGeneratingAudio}
-            className={cn(
-              "flex-shrink-0 p-3 rounded-full border transition-all duration-200",
-              "focus:outline-none focus:ring-2 focus:ring-primary/30",
-              effectiveAudioUrl
-                ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary/20 hover:scale-110"
-                : "bg-muted text-muted-foreground border-border opacity-50 cursor-not-allowed",
-              isPlaying && "bg-primary text-primary-foreground border-primary animate-pulse"
-            )}
-            disabled={!effectiveAudioUrl && !isGeneratingAudio}
-          >
-            {isGeneratingAudio ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : (
-              <Volume2 className="h-5 w-5" />
-            )}
-          </button>
-        </div>
+      <div role="group" aria-label="الكلمة" className="mt-1 flex flex-col items-center">
+        <p dir="rtl" lang="ar" data-no-translate className="text-center font-arabic text-[38px] font-semibold leading-[60px]">
+          {word.word_arabic}
+        </p>
         {word.transliteration && (
-          <p className="text-sm text-muted-foreground italic">{word.transliteration}</p>
+          <p data-no-translate className="text-sm leading-6 text-muted-foreground">{word.transliteration}</p>
         )}
+        <button
+          type="button"
+          onClick={() => effectiveAudioUrl && playAudio(effectiveAudioUrl)}
+          aria-label="شغّل النطق"
+          aria-disabled={!effectiveAudioUrl}
+          aria-busy={isGeneratingAudio}
+          className={cn(
+            "mt-2 grid h-12 w-12 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            isPlaying ? "bg-primary text-primary-foreground" : "bg-card",
+            effectiveAudioUrl ? "hover:bg-muted hover:text-foreground" : "cursor-not-allowed opacity-50",
+          )}
+          disabled={!effectiveAudioUrl && !isGeneratingAudio}
+        >
+          {isGeneratingAudio ? <Loader2 className="h-5 w-5 animate-spin" /> : <Volume2 className="h-5 w-5" />}
+        </button>
       </div>
 
       {/* Multiple Choice Options */}
-      <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="اختر الترجمة الإنجليزية الصحيحة">
+      <div className="mt-6 space-y-2" role="radiogroup" aria-label="اختر الترجمة الإنجليزية الصحيحة">
         {options.map((option, index) => {
           const isSelected = selectedAnswer === option;
           const isCorrectAnswer = option === word.word_english;
-
-          let buttonStyle = "bg-card shadow-soft hover:bg-muted";
-
-          if (showResult) {
-            if (isCorrectAnswer) {
-              buttonStyle = "bg-tint-sage ring-2 ring-success";
-            } else if (isSelected && !isCorrectAnswer) {
-              buttonStyle = "bg-tint-clay ring-2 ring-destructive";
-            }
-          }
-
+          const Mark = showResult && isCorrectAnswer ? Check : showResult && isSelected ? X : null;
           return (
             <button
               key={index}
+              type="button"
               onClick={() => handleSelect(option)}
               disabled={showResult}
               role="radio"
               aria-checked={isSelected ?? false}
               aria-label={option}
+              data-no-translate
               className={cn(
-                "min-h-14 p-3 rounded-2xl font-english text-[15px] font-semibold transition-all duration-200",
-                "flex items-center justify-center gap-2",
-                buttonStyle
+                "flex min-h-14 w-full items-center gap-3 px-4 py-3",
+                quizOptionClass({ answered: showResult, isAnswer: isCorrectAnswer, isPicked: isSelected }),
               )}
             >
-              {showResult && isCorrectAnswer && (
-                <CheckCircle2 className="h-4 w-4 text-success" />
-              )}
-              {showResult && isSelected && !isCorrectAnswer && (
-                <XCircle className="h-4 w-4 text-destructive" />
-              )}
-              <span className="text-foreground">{option}</span>
+              <span dir="ltr" lang="en" className="min-w-0 flex-1 text-start font-english text-[17px] font-semibold leading-7">{option}</span>
+              {Mark && <Mark className="h-5 w-5 shrink-0" aria-hidden />}
             </button>
           );
         })}
       </div>
 
-      {/* Result feedback */}
-      {showResult && (
-        <div className={cn(
-          "mt-4 p-3 rounded-2xl text-center text-sm font-semibold",
-          "animate-in fade-in zoom-in-95 duration-300",
-          isCorrect
-            ? "bg-tint-sage text-success-ink"
-            : "bg-tint-clay text-clay-ink"
-        )}>
-          {isCorrect
-            ? "إجابة صحيحة! أحسنت"
-            : `ليس تماماً — "${word.word_arabic}" تعني "${word.word_english}"، وليس "${selectedAnswer}"`}
-        </div>
-      )}
-
       {/* Wrong answers wait for the learner to acknowledge before advancing */}
-      {showResult && !isCorrect && (
-        <button
-          onClick={handleContinue}
-          className="mt-3 h-[54px] w-full rounded-2xl bg-primary text-primary-foreground text-base font-semibold hover:opacity-90 transition-opacity animate-in fade-in duration-300"
-        >
-          متابعة
-        </button>
+      {showResult && (
+        <div className="mt-5 space-y-3">
+          <QuizVerdict correct={isCorrect}>
+            {isCorrect
+              ? "إجابة صحيحة! أحسنت"
+              : `ليس تماماً — "${word.word_arabic}" تعني "${word.word_english}"، وليس "${selectedAnswer}"`}
+          </QuizVerdict>
+          {!isCorrect && <Button size="lg" onClick={handleContinue} className="w-full">متابعة</Button>}
+        </div>
       )}
     </div>
   );

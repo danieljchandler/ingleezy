@@ -300,9 +300,9 @@ describe("answering", () => {
     choose("house");
 
     // Being told you were wrong without being shown the answer teaches nothing.
-    expect(screen.getByRole("radio", { name: "market" }).className).toContain("ring-success");
+    expect(screen.getByRole("radio", { name: "market" }).className).toContain("bg-success");
     expect(screen.getByRole("radio", { name: "house" }).className).toContain(
-      "ring-destructive",
+      "bg-destructive",
     );
   });
 

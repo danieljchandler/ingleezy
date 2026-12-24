@@ -65,8 +65,8 @@ function render(questions: Array<Record<string, unknown>> = [aQuestion()], diale
 }
 
 const startQuiz = async () => {
-  fireEvent.click(screen.getByRole("button", { name: /test comprehension/i }));
-  await waitFor(() => expect(screen.getByText(/^Question 1\//)).toBeInTheDocument());
+  fireEvent.click(screen.getByRole("button", { name: /اختبر فهمك/ }));
+  await waitFor(() => expect(screen.getByText(/^سؤال 1 من/)).toBeInTheDocument());
 };
 
 const answer = (english: string) =>
@@ -78,8 +78,8 @@ describe("offering the quiz", () => {
 
     // Reading is the exercise. A test that appeared under every article would
     // make the section feel like homework, which is what it is not.
-    expect(screen.getByRole("button", { name: /test comprehension/i })).toBeInTheDocument();
-    expect(screen.queryByText(/^Question/)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /اختبر فهمك/ })).toBeInTheDocument();
+    expect(screen.queryByText(/^سؤال/)).not.toBeInTheDocument();
   });
 
   it("generates the questions from the article itself", async () => {
@@ -113,12 +113,12 @@ describe("offering the quiz", () => {
     });
     cleanup = harness.cleanup;
 
-    fireEvent.click(screen.getByRole("button", { name: /test comprehension/i }));
+    fireEvent.click(screen.getByRole("button", { name: /اختبر فهمك/ }));
 
     // The article is still readable; a failed optional extra must not replace
     // it with an error.
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /test comprehension/i })).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: /اختبر فهمك/ })).toBeInTheDocument(),
     );
   });
 
@@ -129,12 +129,12 @@ describe("offering the quiz", () => {
     });
     cleanup = harness.cleanup;
 
-    fireEvent.click(screen.getByRole("button", { name: /test comprehension/i }));
+    fireEvent.click(screen.getByRole("button", { name: /اختبر فهمك/ }));
 
     // A model answering in prose would otherwise be mapped over character by
     // character.
     await waitFor(() =>
-      expect(screen.getByRole("button", { name: /test comprehension/i })).toBeInTheDocument(),
+      expect(screen.getByRole("button", { name: /اختبر فهمك/ })).toBeInTheDocument(),
     );
   });
 });
@@ -157,7 +157,7 @@ describe("answering a question", () => {
 
     answer("Prices rose");
 
-    expect(screen.getByText("1 correct")).toBeInTheDocument();
+    expect(screen.getByText("1 صحيحة")).toBeInTheDocument();
   });
 
   it("does not count a wrong one", async () => {
@@ -166,7 +166,7 @@ describe("answering a question", () => {
 
     answer("Prices fell");
 
-    expect(screen.getByText("0 correct")).toBeInTheDocument();
+    expect(screen.getByText("0 صحيحة")).toBeInTheDocument();
   });
 
   it("explains the answer either way", async () => {
@@ -192,7 +192,7 @@ describe("answering a question", () => {
 
     // Otherwise the learner clicks until the green one appears and the score
     // measures nothing.
-    expect(screen.getByText("0 correct")).toBeInTheDocument();
+    expect(screen.getByText("0 صحيحة")).toBeInTheDocument();
     for (const choice of ["Prices rose", "Prices fell"]) {
       expect(screen.getByText(choice).closest("button")).toBeDisabled();
     }
@@ -204,7 +204,7 @@ describe("answering a question", () => {
 
     // Skipping past a question would let a learner reach a perfect-looking
     // score without answering anything.
-    expect(screen.queryByRole("button", { name: /next question|see results/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /السؤال التالي|اعرض النتيجة/ })).toBeNull();
   });
 });
 
@@ -227,9 +227,9 @@ describe("working through the quiz", () => {
     await startQuiz();
     answer("Prices rose");
 
-    fireEvent.click(screen.getByRole("button", { name: /next question/i }));
+    fireEvent.click(screen.getByRole("button", { name: /السؤال التالي/ }));
 
-    expect(screen.getByText("Question 2/2")).toBeInTheDocument();
+    expect(screen.getByText("سؤال 2 من 2")).toBeInTheDocument();
     expect(screen.getByText("When?")).toBeInTheDocument();
   });
 
@@ -237,7 +237,7 @@ describe("working through the quiz", () => {
     render(TWO);
     await startQuiz();
     answer("Prices rose");
-    fireEvent.click(screen.getByRole("button", { name: /next question/i }));
+    fireEvent.click(screen.getByRole("button", { name: /السؤال التالي/ }));
 
     // An explanation carried over would be an explanation of the wrong
     // question, and the choices would arrive already locked.
@@ -249,11 +249,11 @@ describe("working through the quiz", () => {
     render(TWO);
     await startQuiz();
     answer("Prices rose");
-    fireEvent.click(screen.getByRole("button", { name: /next question/i }));
+    fireEvent.click(screen.getByRole("button", { name: /السؤال التالي/ }));
 
     answer("Today");
 
-    expect(screen.getByRole("button", { name: /see results/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /اعرض النتيجة/ })).toBeInTheDocument();
   });
 });
 
@@ -262,14 +262,14 @@ describe("the result", () => {
     render();
     await startQuiz();
     answer(choice);
-    fireEvent.click(screen.getByRole("button", { name: /see results/i }));
+    fireEvent.click(screen.getByRole("button", { name: /اعرض النتيجة/ }));
   };
 
   it("congratulates a clean sweep", async () => {
     await finishWith("Prices rose");
 
     expect(screen.getByText("1/1")).toBeInTheDocument();
-    expect(screen.getByText(/Perfect! You understood everything/)).toBeInTheDocument();
+    expect(screen.getByText(/ممتاز! فهمت المقال كله/)).toBeInTheDocument();
   });
 
   it("sends a learner who missed most of it back to the article", async () => {
@@ -278,7 +278,7 @@ describe("the result", () => {
     // The useful outcome of failing a comprehension check is rereading, not a
     // score — and saying so is the difference between a test and a lesson.
     expect(screen.getByText("0/1")).toBeInTheDocument();
-    expect(screen.getByText(/Try re-reading the article/)).toBeInTheDocument();
+    expect(screen.getByText(/أعد قراءة المقال/)).toBeInTheDocument();
   });
 
   it("encourages a middling score", async () => {
@@ -294,14 +294,14 @@ describe("the result", () => {
     ]);
     await startQuiz();
     answer("Prices rose");
-    fireEvent.click(screen.getByRole("button", { name: /next question/i }));
+    fireEvent.click(screen.getByRole("button", { name: /السؤال التالي/ }));
     answer("Yesterday");
-    fireEvent.click(screen.getByRole("button", { name: /see results/i }));
+    fireEvent.click(screen.getByRole("button", { name: /اعرض النتيجة/ }));
 
     // Half is a pass here on purpose: following half a native news article is
     // real progress, and calling it a failure is how people stop reading.
     expect(screen.getByText("1/2")).toBeInTheDocument();
-    expect(screen.getByText(/Good job! Keep reading/)).toBeInTheDocument();
+    expect(screen.getByText(/جيد، واصل القراءة/)).toBeInTheDocument();
   });
 
   it("goes back to the article when closed", async () => {
@@ -309,6 +309,6 @@ describe("the result", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /أغلق الاختبار/ }));
 
-    expect(screen.getByRole("button", { name: /test comprehension/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /اختبر فهمك/ })).toBeInTheDocument();
   });
 });

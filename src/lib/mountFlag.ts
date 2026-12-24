@@ -28,3 +28,6 @@ export function createMountFlag() {
 
 /** The bottom of the window holds the session's controls, so toasts go to the top. */
 export const bottomBarFlag = createMountFlag();
+
+/** A game or a challenge is under way on the Play page, which then puts its own header and tabs away. */
+export const playingFlag = createMountFlag();

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import { ArrowRight, Loader2, RotateCcw } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { RequireSubscription } from "@/components/subscription/RequireSubscription";
 import { DebriefShadowCard } from "@/components/debrief/DebriefShadowCard";
@@ -37,37 +37,37 @@ function SessionSummary({ plan, items, videoId }: { plan: DebriefPlan; items: Se
   const review = wordsToReview(plan.quiz, quiz?.outcomes);
   const rescheduled = plan.quiz.some((q) => q.vocabularyId) && Boolean(quiz?.outcomes);
   return (
-    <div className="rounded-3xl border-2 border-primary/30 bg-card p-4" data-testid="debrief-summary">
-      <p className="font-semibold text-foreground">انتهت الجلسة</p>
+    <div className="rounded-3xl bg-card p-5" data-testid="debrief-summary">
+      <h2 className="font-heading text-title font-semibold text-foreground">انتهت الجلسة</h2>
       {review.length > 0 ? (
-        <p className="mt-1 text-sm text-muted-foreground">
+        <p className="mt-1 text-[15px] leading-7 text-muted-foreground">
           واصل العمل على:{" "}
           {review.map((q, i) => (
             <span key={q.english}>
               {i > 0 && "، "}
-              <span dir="ltr" lang="en" className="font-english">
+              <span dir="ltr" lang="en" data-no-translate className="font-english text-foreground">
                 {q.english}
               </span>{" "}
-              ({q.arabic})
+              <span data-no-translate>({q.arabic})</span>
             </span>
           ))}
         </p>
       ) : (
-        <p className="mt-1 text-sm text-muted-foreground">أحسنت، لا شيء يحتاج إلى مراجعة.</p>
+        <p className="mt-1 text-[15px] leading-7 text-muted-foreground">أحسنت، لا شيء يحتاج إلى مراجعة.</p>
       )}
       {rescheduled && (
-        <p className="mt-1 text-xs text-muted-foreground">إجاباتك على الكلمات المحفوظة تُحسب مراجعةً في «كلماتي».</p>
+        <p className="mt-1 text-[13px] leading-6 text-muted-foreground">إجاباتك على الكلمات المحفوظة تُحسب مراجعةً في «كلماتي».</p>
       )}
       <div className="mt-3 flex flex-wrap gap-2">
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline">
           <Link to={`/discover/${videoId}`}>عُد إلى المقطع</Link>
         </Button>
         {review.some((q) => q.vocabularyId) && (
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline">
             <Link to="/review/my-words">راجع كلماتي</Link>
           </Button>
         )}
-        <Button asChild size="sm">
+        <Button asChild>
           <Link to="/discover">شاهد مقطعاً آخر</Link>
         </Button>
       </div>
@@ -83,8 +83,8 @@ function SessionSummary({ plan, items, videoId }: { plan: DebriefPlan; items: Se
 function DebriefPaywall({ message }: { message?: string }) {
   return (
     <div className="mx-auto max-w-sm px-4 py-16 text-center" data-testid="debrief-paywall">
-      <p className="text-sm text-foreground">{message ?? "مراجعة المقطع مع المعلّم متاحة في الخطط المدفوعة."}</p>
-      <Button asChild size="sm" className="mt-4">
+      <p className="text-[17px] leading-8 text-foreground">{message ?? "مراجعة المقطع مع المعلّم متاحة في الخطط المدفوعة."}</p>
+      <Button asChild className="mt-4">
         <Link to="/pricing">اطّلع على الخطط</Link>
       </Button>
     </div>
@@ -129,9 +129,9 @@ function DebriefSession({ videoId }: { videoId: string }) {
   if (plan.isLoading) {
     return (
       <div className="flex flex-col items-center gap-3 px-4 py-16 text-center" data-testid="debrief-preparing">
-        <Loader2 className="h-6 w-6 animate-spin text-primary" />
-        <p className="text-sm text-muted-foreground">نجهّز جلستك…</p>
-        <p className="max-w-xs text-xs text-muted-foreground">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+        <p className="text-[17px] leading-8">نجهّز جلستك…</p>
+        <p className="max-w-xs text-[13px] leading-6 text-muted-foreground">
           في أول مرة يُراجَع فيها مقطع، يقرؤه المعلّم من أوله إلى آخره. يستغرق ذلك لحظة، مرة واحدة.
         </p>
       </div>
@@ -143,15 +143,14 @@ function DebriefSession({ videoId }: { videoId: string }) {
     if (error?.code === "subscription_required" || error?.status === 403) return <DebriefPaywall />;
     return (
       <div className="mx-auto max-w-sm px-4 py-16 text-center" data-testid="debrief-error">
-        <p className="text-sm text-foreground">{error?.message ?? "تعذّر تجهيز الجلسة."}</p>
+        <p className="text-[17px] leading-8 text-foreground">{error?.message ?? "تعذّر تجهيز الجلسة."}</p>
         <div className="mt-4 flex justify-center gap-2">
           {error?.code !== "no_transcript" && error?.status !== 404 && (
-            <Button variant="outline" size="sm" onClick={() => plan.refetch()}>
-              <RotateCcw className="me-1.5 h-3.5 w-3.5" />
+            <Button variant="outline" onClick={() => plan.refetch()}>
               أعد المحاولة
             </Button>
           )}
-          <Button asChild size="sm">
+          <Button asChild>
             <Link to={`/discover/${videoId}`}>عُد إلى المقطع</Link>
           </Button>
         </div>
@@ -200,7 +199,7 @@ const VideoDebrief = () => {
   );
 
   return (
-    <div className="flex min-h-screen flex-col bg-background">
+    <div className="mx-auto flex min-h-screen w-full max-w-2xl flex-col bg-background">
       <header className="flex items-center gap-2 border-b border-border px-2 py-2">
         <Button asChild variant="ghost" size="icon" aria-label="عُد إلى المقطع">
           <Link to={`/discover/${videoId}`}>
@@ -208,9 +207,9 @@ const VideoDebrief = () => {
           </Link>
         </Button>
         <div className="min-w-0">
-          <h1 className="text-base font-semibold text-foreground">راجع المقطع</h1>
+          <h1 className="font-sans text-lg font-semibold leading-7 text-foreground">راجع المقطع</h1>
           {video?.title && (
-            <p dir="auto" className="truncate text-xs text-muted-foreground">
+            <p data-no-translate dir="auto" className="truncate text-[13px] leading-5 text-muted-foreground">
               {video.title}
             </p>
           )}

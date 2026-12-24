@@ -25,7 +25,8 @@ export interface GrammarCategory {
   id: GrammarCategoryId;
   label: string;
   labelAr: string;
-  icon: string;
+  /** The rule as one English word, drawn beside it. */
+  word: string;
 }
 
 /**
@@ -37,16 +38,16 @@ export const GRAMMAR_CATEGORIES: GrammarCategory[] = [
   // English grammar rungs; ids are the mastery-ladder contract and carry over
   // from the Arabic era unchanged. articles + prepositions were added with
   // the retarget — the two highest-frequency Arabic-speaker error areas.
-  { id: "articles", label: "Articles (a/an/the)", labelAr: "أدوات التعريف والتنكير", icon: "🅰️" },
-  { id: "present-perfect", label: "Present Perfect vs Past Simple", labelAr: "المضارع التام والماضي البسيط", icon: "⏳" },
-  { id: "phrasal-verbs", label: "Phrasal Verbs", labelAr: "الأفعال المركبة", icon: "🔗" },
-  { id: "verb-conjugation", label: "Verb Tenses", labelAr: "تصريف الأفعال", icon: "🔄" },
-  { id: "prepositions", label: "Prepositions", labelAr: "حروف الجر", icon: "📍" },
-  { id: "pronouns", label: "Pronouns", labelAr: "الضمائر", icon: "👤" },
-  { id: "negation", label: "Negation", labelAr: "النفي", icon: "🚫" },
-  { id: "possessives", label: "Possessives", labelAr: "الملكية", icon: "🏠" },
-  { id: "questions", label: "Question Forms", labelAr: "الأسئلة", icon: "❓" },
-  { id: "sentence-structure", label: "Sentence Structure", labelAr: "بنية الجملة", icon: "📝" },
+  { id: "articles", label: "Articles (a/an/the)", labelAr: "أدوات التعريف والتنكير", word: "a, an, the" },
+  { id: "present-perfect", label: "Present Perfect vs Past Simple", labelAr: "المضارع التام والماضي البسيط", word: "Have done" },
+  { id: "phrasal-verbs", label: "Phrasal Verbs", labelAr: "الأفعال المركبة", word: "Get up" },
+  { id: "verb-conjugation", label: "Verb Tenses", labelAr: "تصريف الأفعال", word: "Tenses" },
+  { id: "prepositions", label: "Prepositions", labelAr: "حروف الجر", word: "In, on, at" },
+  { id: "pronouns", label: "Pronouns", labelAr: "الضمائر", word: "He, she" },
+  { id: "negation", label: "Negation", labelAr: "النفي", word: "Not" },
+  { id: "possessives", label: "Possessives", labelAr: "الملكية", word: "Mine" },
+  { id: "questions", label: "Question Forms", labelAr: "الأسئلة", word: "Why?" },
+  { id: "sentence-structure", label: "Sentence Structure", labelAr: "بنية الجملة", word: "Order" },
 ];
 
 /** Wording shown on a category tile. "new" never appears — an untouched tile shows nothing. */
@@ -58,19 +59,10 @@ const STRENGTH_LABEL: Record<MasteryStrength, string> = {
   mastered: "متقن",
 };
 
-const STRENGTH_CLASS: Record<MasteryStrength, string> = {
-  new: "bg-muted text-muted-foreground",
-  learning: "bg-amber-500/15 text-amber-700 dark:text-amber-300",
-  familiar: "bg-primary/15 text-primary",
-  strong: "bg-primary/25 text-primary",
-  mastered: "bg-green-500/15 text-green-700 dark:text-green-400",
-};
-
 export interface CategoryProgress extends GrammarCategory {
   /** null when the learner has never drilled this category. */
   mastery: ConceptMastery | null;
   strengthLabel: string | null;
-  strengthClass: string;
   /** 0–100, or null when untouched. */
   accuracyPct: number | null;
   /** True for the single category most worth drilling next. */
@@ -97,7 +89,6 @@ export function buildCategoryProgress(
       ...cat,
       mastery,
       strengthLabel: mastery ? STRENGTH_LABEL[mastery.strength] : null,
-      strengthClass: STRENGTH_CLASS[mastery?.strength ?? "new"],
       accuracyPct: acc === null ? null : Math.round(acc * 100),
       focus: false,
     };

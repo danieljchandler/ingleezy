@@ -67,6 +67,7 @@ beforeEach(() => {
   toasts.success.mockReset();
   toasts.error.mockReset();
   marks.clear.mockReset();
+  marks.toggle.mockReset();
   marks.setEnabled.mockReset();
   marks.unknowns = new Map(TWO_WORDS);
 });
@@ -100,7 +101,7 @@ function render({ persona = "free", seed }: Options = {}) {
   return harness;
 }
 
-const saveButton = () => screen.getByRole("button", { name: /^Save \d+$/ });
+const saveButton = () => screen.getByRole("button", { name: /^احفظ \d+$/ });
 const cancel = () => screen.getByRole("button", { name: "إلغاء" });
 
 /**
@@ -138,18 +139,17 @@ describe("the bar itself", () => {
     render();
     await settleAuth();
 
-    expect(screen.getByText("2")).toBeInTheDocument();
-    expect(screen.getByText(/words marked/)).toBeInTheDocument();
-    expect(saveButton()).toHaveTextContent("Save 2");
+    expect(screen.getByText("كلمات معلّمة: 2")).toBeInTheDocument();
+    expect(saveButton()).toHaveTextContent("احفظ 2");
   });
 
-  it("counts one word in the singular", async () => {
+  it("counts down to one word", async () => {
     marks.unknowns = new Map([["مطعم", anUnknown()]]);
     render();
     await settleAuth();
 
-    expect(screen.getByText(/word marked/)).toBeInTheDocument();
-    expect(screen.queryByText(/words marked/)).toBeNull();
+    expect(screen.getByText("كلمات معلّمة: 1")).toBeInTheDocument();
+    expect(saveButton()).toHaveTextContent("احفظ 1");
   });
 
   it("throws the marks away and leaves mark-mode", async () => {
@@ -251,18 +251,18 @@ describe("saving", () => {
     await save();
 
     await waitFor(() =>
-      expect(toasts.success).toHaveBeenCalledWith("Saved 2 words to My Words"),
+      expect(toasts.success).toHaveBeenCalledWith("حُفظ 2 في كلماتي"),
     );
   });
 
-  it("counts a single word in the singular", async () => {
+  it("says so for a single word", async () => {
     marks.unknowns = new Map([["مطعم", anUnknown()]]);
     render();
 
     await save();
 
     await waitFor(() =>
-      expect(toasts.success).toHaveBeenCalledWith("Saved 1 word to My Words"),
+      expect(toasts.success).toHaveBeenCalledWith("حُفظ 1 في كلماتي"),
     );
   });
 
@@ -357,5 +357,41 @@ describe("while saving", () => {
     });
     await waitFor(() => expect(saved(backend)).toHaveLength(2));
     vi.unstubAllGlobals();
+  });
+});
+
+describe("English words", () => {
+  const market = { arabic: "market", english: "market", sentence_english: "We went to the market.", sentence_text: "رحنا السوق." };
+  const harbour = { arabic: "harbour", english: "harbour", sentence_english: "The harbour was quiet." };
+
+  it("are glossed in the learner's dialect and saved with their sentence", async () => {
+    marks.unknowns = new Map([["market", market]]);
+    const { backend } = render({ seed: (b) => b.stubFunction("translate-phrase", { translation: "سوق" }) });
+
+    await save();
+
+    await waitFor(() => expect(saved(backend)).toHaveLength(1));
+    expect(saved(backend)[0]).toMatchObject({
+      word_arabic: "سوق",
+      word_english: "market",
+      sentence_english: "We went to the market.",
+    });
+    expect(backend.callsTo("word-enrichment")).toHaveLength(0);
+  });
+
+  it("stay marked when no meaning came back, rather than saving a blank card", async () => {
+    marks.unknowns = new Map([["market", market], ["harbour", harbour]]);
+    const { backend } = render({
+      seed: (b) =>
+        b.stubFunction("translate-phrase", ({ body }: { body: { phrase?: string } }) => ({
+          translation: body.phrase === "market" ? "سوق" : "",
+        })),
+    });
+
+    await save();
+
+    await waitFor(() => expect(marks.toggle).toHaveBeenCalledTimes(1));
+    expect(marks.toggle.mock.calls[0][0]).toMatchObject({ english: "harbour" });
+    expect(saved(backend)).toHaveLength(1);
   });
 });

@@ -93,7 +93,7 @@ test.describe("reading today's story", () => {
 
     // Preference off: English only — the scaffold must not crowd the story.
     await expect(page.getByText(ENGLISH[0])).toBeVisible();
-    await expect(page.getByText(ARABIC[0])).toHaveCount(0);
+    await expect(page.getByText(ARABIC[0])).not.toBeVisible();
   });
 
   test("shows each line's Arabic and gloss for a learner reading with the scaffold on", async ({
@@ -140,8 +140,8 @@ test.describe("reading today's story", () => {
     await expect(page.getByRole("heading", { name: "An ordinary day" })).toBeVisible();
 
     // The reader replaced the block of text, not the page around it.
-    await expect(page.getByText("1 new word")).toBeVisible();
-    await expect(page.getByRole("button", { name: /regenerate/i })).toBeVisible();
+    await expect(page.getByText("كلمة جديدة واحدة")).toBeVisible();
+    await expect(page.getByRole("button", { name: /اكتب قصة أخرى/ })).toBeVisible();
   });
 });
 

@@ -91,7 +91,7 @@ test.describe("the hub", () => {
 
     // These are the words said at somebody's funeral; the wrong dialect's are
     // not a near miss.
-    await expect(page.getByRole("button", { name: /Weddings/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /الأعراس/ })).toBeVisible();
     await expect(page.getByText("الأعراس")).toBeVisible();
     await expect(page.getByText("Egyptian condolences")).toHaveCount(0);
   });
@@ -108,7 +108,7 @@ test.describe("the hub", () => {
 
     await page.goto("/set-phrases");
 
-    await expect(page.getByRole("button", { name: /Ready/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: /الأعراس/ })).toBeVisible();
     await expect(page.getByText("Draft occasion")).toHaveCount(0);
   });
 
@@ -117,7 +117,7 @@ test.describe("the hub", () => {
 
     await page.goto("/set-phrases");
 
-    await expect(page.getByText(/No occasions yet for Gulf/)).toBeVisible();
+    await expect(page.getByText("لا مناسبات بعد")).toBeVisible();
   });
 
   test("offers no review when nothing is due", async ({ page, db }) => {
@@ -183,7 +183,7 @@ test.describe("the hub", () => {
     seedSetPhrases(db);
 
     await page.goto("/set-phrases");
-    await page.getByRole("button", { name: /Weddings/ }).click();
+    await page.getByRole("button", { name: /الأعراس/ }).click();
 
     // The occasion travels in the query string and becomes the quiz's filter —
     // practising "weddings" has to mean weddings.

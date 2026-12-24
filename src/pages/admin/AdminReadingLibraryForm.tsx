@@ -9,9 +9,12 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { ArrowLeft, Loader2, Play, Pause, CheckCircle, Volume2, Globe, Image as ImageIcon } from 'lucide-react';
+import { Loader2, Play, Pause, CheckCircle, Volume2, Globe, Image as ImageIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 type AuthenticStoryLine = Database['public']['Tables']['authentic_story_lines']['Row'];
 type StorySceneSegment = {
@@ -59,7 +62,7 @@ const AdminReadingLibraryForm = () => {
   const sceneUploadRef = useRef<HTMLInputElement | null>(null);
 
   // Load existing story when editing
-  const { data: story, isLoading: loadingStory } = useQuery({
+  const { data: story, isLoading: loadingStory, error: loadError, refetch: reload } = useQuery({
     queryKey: ['authentic-story', id],
     queryFn: async () => {
       if (!id) return null;
@@ -322,6 +325,15 @@ const AdminReadingLibraryForm = () => {
     }
   };
 
+  // Never an empty form over a record that could not be read: saving it would wipe the record.
+  if (loadError && !story) {
+    return (
+      <main className={adminMain("form")}>
+        <AdminLoadFailed what="this story" error={loadError} onRetry={() => void reload()} />
+      </main>
+    );
+  }
+
   if (isEditing && loadingStory) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -332,21 +344,14 @@ const AdminReadingLibraryForm = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/reading-library')}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <h1 className="text-xl font-bold font-heading">
-            {isEditing ? 'Edit Authentic Story' : 'Import Authentic Story'}
-          </h1>
-          {story && (
-            <Badge variant="secondary" className="ms-auto">{story.status}</Badge>
-          )}
-        </div>
-      </header>
+      <AdminHeader
+        back="/admin/reading-library"
+        backLabel="Library"
+        title={isEditing ? 'Edit Authentic Story' : 'Import Authentic Story'}
+        badge={story && <Badge variant="secondary">{story.status}</Badge>}
+      />
 
-      <main className="container mx-auto px-4 py-8 max-w-4xl space-y-6">
+      <main className={`${adminMain("default")} space-y-6`}>
         {/* Metadata Form */}
         <Card>
           <CardHeader>
@@ -555,7 +560,7 @@ const AdminReadingLibraryForm = () => {
                     )}
                   </div>
                   {story.story_video_approved && (
-                    <p className="text-xs text-green-600 mt-1">✓ Approved</p>
+                    <p className="text-xs text-success mt-1">✓ Approved</p>
                   )}
                 </div>
               )}
@@ -729,7 +734,7 @@ const AdminReadingLibraryForm = () => {
                     {/* English first — it is the story now; the Arabic under it
                         is the scaffold the import generated. */}
                     <p className="text-base" dir="ltr" lang="en">{line.english}</p>
-                    <p className="text-sm font-arabic text-blue-600" dir="rtl">{line.arabic}</p>
+                    <p className="text-sm font-arabic text-foreground" dir="rtl">{line.arabic}</p>
                     {(line as { literal_arabic?: string | null }).literal_arabic && (
                       <p className="text-xs font-arabic text-muted-foreground" dir="rtl">
                         {(line as { literal_arabic?: string | null }).literal_arabic}

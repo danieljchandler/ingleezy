@@ -3,8 +3,11 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { useDialect } from "@/contexts/DialectContext";
 import { toast } from "sonner";
+import { arCount } from "@/lib/strings";
 import { decodeAudioFile, clipToWav } from "@/lib/audioClipper";
 import type { CandidateData } from "@/components/tutor/CandidateCard";
+
+const WORDS = { one: "كلمة واحدة", two: "كلمتان", few: "كلمات", many: "كلمة" };
 
 type Step = "upload" | "processing" | "review" | "confirm" | "creating";
 
@@ -39,7 +42,7 @@ export function useTutorUpload() {
 
   const processFile = useCallback(async (selectedFile: File) => {
     if (!user) {
-      toast.error("Please log in first");
+      toast.error("سجّل الدخول أولاً");
       return;
     }
 
@@ -50,7 +53,7 @@ export function useTutorUpload() {
 
     try {
       // Step 1: Upload to storage for later clipping reference
-      setProgressLabel("Uploading audio…");
+      setProgressLabel("نرفع التسجيل…");
       setProgress(5);
 
       const fileExt = selectedFile.name.split('.').pop() || 'mp3';
@@ -68,7 +71,7 @@ export function useTutorUpload() {
       // Use the storage public URL when available — this avoids sending the entire
       // file as a FormData payload through the edge function (which has size limits
       // and chokes on large video files).
-      setProgressLabel("Transcribing audio…");
+      setProgressLabel("نفرّغ الكلام…");
       setProgress(15);
 
       let transcribeResult: { data: any; error: any };
@@ -108,12 +111,12 @@ export function useTutorUpload() {
       const words: DeepgramWord[] = transcribeData.words || [];
       
       if (words.length === 0) {
-        throw new Error("No words detected in audio. Please try a different file.");
+        throw new Error("NO_WORDS");
       }
 
       // Step 3: Build segments from word-level timestamps
       // Group consecutive words into segments (split on pauses > 500ms)
-      setProgressLabel("Segmenting transcript…");
+      setProgressLabel("نقسّم الكلام…");
       setProgress(55);
 
       const segments: { text: string; startMs: number; endMs: number }[] = [];
@@ -147,7 +150,7 @@ export function useTutorUpload() {
       }
 
       // Step 4: AI classification — pass both segments and raw word timestamps
-      setProgressLabel("Classifying vocabulary…");
+      setProgressLabel("نستخرج المفردات…");
       setProgress(65);
 
       // Build word-level list with indices for precise clipping
@@ -193,11 +196,13 @@ export function useTutorUpload() {
       setProgress(100);
       setStep("review");
 
-      toast.success(`Found ${candidateObjects.length} vocabulary candidates`);
+      toast.success(`وجدنا ${arCount(candidateObjects.length, WORDS)}`);
     } catch (err) {
       console.error("Processing error:", err);
-      toast.error("Processing failed", {
-        description: err instanceof Error ? err.message : "An unexpected error occurred",
+      toast.error("تعذّرت معالجة التسجيل", {
+        description: err instanceof Error && err.message === "NO_WORDS"
+          ? "لم نسمع كلاماً في هذا الملف. جرّب ملفاً آخر."
+          : "تحقّق من الاتصال وحاول مرة أخرى.",
       });
       setStep("upload");
     }
@@ -208,13 +213,13 @@ export function useTutorUpload() {
 
     const approved = candidates.filter(c => c.status === "approved");
     if (approved.length === 0) {
-      toast.error("No approved candidates to create");
+      toast.error("اقبل كلمة واحدة على الأقل أولاً");
       return;
     }
 
     setStep("creating");
     setProgress(0);
-    setProgressLabel("Preparing audio clips…");
+    setProgressLabel("نجهّز المقاطع…");
 
     try {
       // === Step A: Overlap audio decode + image resolution ===
@@ -224,7 +229,7 @@ export function useTutorUpload() {
 
       const imageResolutionPromise = (async () => {
         if (imageNeeded.length === 0) return;
-        setProgressLabel(`Generating images (0 of ${imageNeeded.length})…`);
+        setProgressLabel(`نرسم الصور (0 من ${imageNeeded.length})…`);
 
         // Batch lookup existing images
         const lookupResults = await Promise.all(
@@ -249,7 +254,7 @@ export function useTutorUpload() {
           if (result.url) {
             imageMap.set(result.id, result.url);
             imagesResolved++;
-            setProgressLabel(`Generating images (${imagesResolved} of ${imageNeeded.length})…`);
+            setProgressLabel(`نرسم الصور (${imagesResolved} من ${imageNeeded.length})…`);
           } else {
             needGeneration.push(result);
           }
@@ -271,7 +276,7 @@ export function useTutorUpload() {
                 console.error("Image generation failed for:", candidate.word_english, err);
               } finally {
                 imagesResolved++;
-                setProgressLabel(`Generating images (${imagesResolved} of ${imageNeeded.length})…`);
+                setProgressLabel(`نرسم الصور (${imagesResolved} من ${imageNeeded.length})…`);
               }
             })
           );
@@ -279,7 +284,7 @@ export function useTutorUpload() {
       })();
 
       // Run audio decode concurrently with image resolution
-      setProgressLabel("Decoding audio…");
+      setProgressLabel("نعالج الصوت…");
       const [audioBuffer] = await Promise.all([
         decodeAudioFile(file),
         imageResolutionPromise,
@@ -287,7 +292,7 @@ export function useTutorUpload() {
       setProgress(50);
 
       // === Step B: Parallel audio clipping + upload ===
-      setProgressLabel("Clipping & uploading audio…");
+      setProgressLabel("نقصّ المقاطع ونرفعها…");
 
       // Clip all audio synchronously (CPU-bound, fast)
       interface ClipResult {
@@ -338,7 +343,7 @@ export function useTutorUpload() {
       setProgress(80);
 
       // === Step C: Batch database insert ===
-      setProgressLabel("Saving flashcards…");
+      setProgressLabel("نحفظ البطاقات…");
 
       const insertRows: any[] = approved.map(candidate => {
         const clip = clips.find(c => c.candidateId === candidate.id)!;
@@ -384,14 +389,12 @@ export function useTutorUpload() {
       }
 
       setProgress(100);
-      setProgressLabel("Done!");
-      toast.success(`Created ${approved.length} flashcards!`);
+      setProgressLabel("انتهينا!");
+      toast.success(`البطاقات جاهزة: ${arCount(approved.length, WORDS)}`);
       setStep("confirm");
     } catch (err) {
       console.error("Flashcard creation error:", err);
-      toast.error("Failed to create flashcards", {
-        description: err instanceof Error ? err.message : "An unexpected error occurred",
-      });
+      toast.error("تعذّر إنشاء البطاقات", { description: "اختياراتك محفوظة هنا. حاول مرة أخرى." });
       setStep("review");
     }
   }, [user, file, candidates, uploadId, activeDialect]);

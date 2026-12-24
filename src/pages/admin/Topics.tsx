@@ -5,9 +5,9 @@ import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useQueryClient, useMutation } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Plus, Edit, Trash2, GripVertical } from 'lucide-react';
+import { Loader2, Plus, Edit, Trash2 } from 'lucide-react';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,13 +18,16 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 const Topics = () => {
   const navigate = useNavigate();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const { isAdmin } = useAdminAuth();
-  const { data: topics, isLoading } = useTopics();
+  const { data: topics, isLoading, isError, error, refetch } = useTopics();
   const [deleteId, setDeleteId] = useState<string | null>(null);
 
   const deleteMutation = useMutation({
@@ -60,40 +63,28 @@ const Topics = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              aria-label="Back to admin dashboard"
-              onClick={() => navigate('/admin')}
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <h1 className="text-xl font-bold">Manage Topics</h1>
-          </div>
-          {isAdmin && (
-            <Button onClick={() => navigate('/admin/topics/new')}>
-              <Plus className="h-4 w-4 me-2" />
-              Add Topic
-            </Button>
-          )}
-        </div>
-      </header>
+      <AdminHeader
+        title="Manage Topics"
+        actions={
+          isAdmin && (
+                      <Button onClick={() => navigate('/admin/topics/new')}>
+                        <Plus className="h-4 w-4 me-2" />
+                        Add Topic
+                      </Button>
+          )
+        }
+      />
 
-      <main className="container mx-auto px-4 py-8">
-        {topics && topics.length > 0 ? (
+      <main className={adminMain("default")}>
+        {isError && !topics ? (
+          <AdminLoadFailed what="the topics" error={error} onRetry={() => void refetch()} />
+        ) : topics && topics.length > 0 ? (
           <div className="space-y-3">
             {topics.map((topic) => (
               <Card key={topic.id} className="flex items-center">
-                <div className="p-4 cursor-move text-muted-foreground">
-                  <GripVertical className="h-5 w-5" />
-                </div>
-                <CardContent className="flex-1 p-4 flex items-center justify-between">
+                <CardContent className="flex flex-1 flex-wrap items-center justify-between gap-3 p-4">
                   <div className="flex items-center gap-4">
-                    <span className="text-4xl">{topic.icon}</span>
+                    <span className="text-3xl">{topic.icon}</span>
                     <div>
                       <h3 className="font-semibold text-lg">{topic.name}</h3>
                       <p className="text-muted-foreground">{topic.name_arabic}</p>

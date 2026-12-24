@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { Button } from '@/components/ui/button';
@@ -15,8 +14,11 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Check, Archive, Trash2, ArrowLeft, Pencil, Save, X, Plus } from 'lucide-react';
+import { Loader2, Check, Archive, Trash2, Pencil, Save, X, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 /**
  * The L1-Interference Rulebook — the English-target mirror of the Dialect
@@ -65,8 +67,8 @@ interface Rule {
 }
 
 const STATUS_BADGE: Record<RuleStatus, string> = {
-  draft: 'bg-amber-500/15 text-amber-700 border-amber-500/40',
-  approved: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/40',
+  draft: 'bg-muted text-foreground border-border',
+  approved: 'bg-success/10 text-success border-success/40',
   retired: 'bg-muted text-muted-foreground border-border',
 };
 
@@ -228,14 +230,13 @@ function toPatch(form: RuleFormState) {
 }
 
 const AdminInterferenceRules = () => {
-  const navigate = useNavigate();
   const { toast } = useToast();
   const qc = useQueryClient();
 
   const [creating, setCreating] = useState(false);
   const [form, setForm] = useState<RuleFormState>(emptyForm);
 
-  const { data: rules, isLoading } = useQuery({
+  const { data: rules, isLoading, isError, error: loadError, refetch: refetchRules } = useQuery({
     queryKey: ['interference_rules'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -274,18 +275,8 @@ const AdminInterferenceRules = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/admin')}>
-            <ArrowLeft className="h-4 w-4 me-2" /> Back
-          </Button>
-          <div className="text-end">
-            <h1 className="text-2xl font-semibold">Interference Rulebook</h1>
-            <p className="text-sm text-muted-foreground">
-              How Arabic shapes learners' English — steering every English generation
-            </p>
-          </div>
-        </div>
+      <AdminHeader title="Interference Rulebook" subtitle="How Arabic shapes learners' English. These rules steer every English generation." />
+      <main className={`${adminMain()} space-y-6`}>
 
         <Card className="border-primary/30">
           <CardHeader className="flex flex-row items-center justify-between space-y-0">
@@ -320,17 +311,19 @@ const AdminInterferenceRules = () => {
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
+        ) : isError && !rules ? (
+          <AdminLoadFailed what="the rules" error={loadError} onRetry={() => void refetchRules()} />
         ) : (
           <Tabs defaultValue="approved" className="w-full">
-            <TabsList>
+            <TabsList className="h-auto max-w-full flex-wrap justify-start">
               <TabsTrigger value="draft">
-                Drafts <Badge variant="outline" className="ms-2">{grouped.draft.length}</Badge>
+                Drafts <Badge variant="outline" className="ms-2 text-current">{grouped.draft.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="approved">
-                Approved <Badge variant="outline" className="ms-2">{grouped.approved.length}</Badge>
+                Approved <Badge variant="outline" className="ms-2 text-current">{grouped.approved.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="retired">
-                Retired <Badge variant="outline" className="ms-2">{grouped.retired.length}</Badge>
+                Retired <Badge variant="outline" className="ms-2 text-current">{grouped.retired.length}</Badge>
               </TabsTrigger>
             </TabsList>
 
@@ -345,7 +338,7 @@ const AdminInterferenceRules = () => {
             ))}
           </Tabs>
         )}
-      </div>
+      </main>
     </div>
   );
 };
@@ -512,7 +505,7 @@ const RuleRow = ({ rule }: { rule: Rule }) => {
                 </div>
                 <div className="space-y-1">
                   {good.map((g, i) => (
-                    <p key={i} className="text-emerald-700 dark:text-emerald-400">✅ {g}</p>
+                    <p key={i} className="text-success">✅ {g}</p>
                   ))}
                 </div>
               </div>

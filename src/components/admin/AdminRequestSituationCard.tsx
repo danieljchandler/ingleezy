@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Loader2, Sparkles, Wand2, Check, Plus } from "lucide-react";
+import { Loader2, Sparkles, Check, Plus } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useDialect } from "@/contexts/DialectContext";
 import { toast } from "sonner";
@@ -110,13 +110,10 @@ export const AdminRequestSituationCard = ({ occasions, onSaved }: Props) => {
   };
 
   return (
-    <Card className="p-4 mb-4 bg-gradient-to-br from-amber-500/10 to-orange-500/10 border-amber-500/30 space-y-3">
+    <Card className="p-4 mb-4 space-y-3">
       <div className="flex items-start gap-3">
-        <div className="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center shrink-0">
-          <Wand2 className="h-5 w-5 text-amber-700 dark:text-amber-300" />
-        </div>
         <div className="flex-1">
-          <h2 className="font-semibold">Request situational phrases ({activeDialect})</h2>
+          <h2 className="text-lg font-semibold">Request situational phrases ({activeDialect})</h2>
           <p className="text-xs text-muted-foreground mt-1">
             Generate phrases for a specific situation. They land in the draft queue below for your review and approval.
           </p>
@@ -138,7 +135,7 @@ export const AdminRequestSituationCard = ({ occasions, onSaved }: Props) => {
             type="button"
             onClick={() => setSituation(s)}
             disabled={loading}
-            className="text-[11px] px-2 py-1 rounded-full bg-background border border-border hover:border-amber-500/40 text-muted-foreground"
+            className="text-[11px] px-2 py-1 rounded-full bg-background border border-border hover:border-border text-muted-foreground"
           >
             {s}
           </button>
@@ -203,7 +200,7 @@ export const AdminRequestSituationCard = ({ occasions, onSaved }: Props) => {
               {p.notes && <p className="text-[11px] text-muted-foreground mt-1">{p.notes}</p>}
               <div className="flex justify-end mt-2">
                 {savedIdx.has(i) ? (
-                  <Button size="sm" variant="ghost" disabled className="text-emerald-600">
+                  <Button size="sm" variant="ghost" disabled className="text-success">
                     <Check className="h-3.5 w-3.5 me-1" /> Added
                   </Button>
                 ) : (

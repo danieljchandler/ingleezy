@@ -169,10 +169,11 @@ test.describe("the queue", () => {
 
     await page.goto("/admin/feedback");
 
-    // No error branch of its own — the query throws and the page falls to its
-    // empty state, so a broken read looks exactly like an empty inbox. Pinned
-    // as current behaviour on a page whose purpose is not missing reports.
-    await expect(page.getByText("No feedback yet.")).toBeVisible();
+    // A broken read must never look like an empty inbox: this page exists so
+    // that reports are not missed.
+    await expect(page.getByRole("alert").filter({ hasText: "Failed to load the feedback" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(page.getByText("No feedback yet.")).toHaveCount(0);
   });
 });
 

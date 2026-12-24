@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from "react";
-import { IngleezyLogo } from "@/components/brand/IngleezyLogo";
 import { useParams, useNavigate, Link } from "react-router-dom";
 import { useTopic } from "@/hooks/useTopic";
 import { useAllWords } from "@/hooks/useAllWords";
@@ -7,13 +6,15 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSubmitReview } from "@/hooks/useReview";
 import { IntroCard } from "@/components/learn/IntroCard";
 import { QuizCard } from "@/components/learn/QuizCard";
-import { ProgressDots } from "@/components/ProgressDots";
 import { PageCorner } from "@/components/shell/PageCorner";
-import { Button } from "@/components/design-system";
+import { Button } from "@/components/ui/button";
 import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { cn } from "@/lib/utils";
-import { Loader2, Trophy, RotateCcw, BookOpen } from "lucide-react";
+import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { ExerciseSummary } from "@/components/practice/ExerciseSummary";
+import { SessionFrame } from "@/components/session/SessionFrame";
+import { LoadFailed } from "@/components/shared/LoadFailed";
+import { isMissingRowError } from "@/lib/queryErrors";
 import { supabase } from "@/integrations/supabase/client";
 import { recordContinue, clearContinue } from "@/lib/continueProgress";
 import { useDialect } from "@/contexts/DialectContext";
@@ -35,11 +36,12 @@ const Learn = () => {
 
   // Mixed mode: no lessonId, fetch all words shuffled
   const isMixedMode = !lessonId;
-  const { data: topic, isLoading: topicLoading, error: topicError } = useTopic(lessonId);
-  const { data: allWords, isLoading: allWordsLoading, error: allWordsError } = useAllWords(true);
+  const { data: topic, isLoading: topicLoading, error: topicError, refetch: refetchTopic } = useTopic(lessonId);
+  const { data: allWords, isLoading: allWordsLoading, error: allWordsError, refetch: refetchWords } = useAllWords(true);
 
   const isLoading = isMixedMode ? allWordsLoading : topicLoading;
   const error = isMixedMode ? allWordsError : topicError;
+  const refetch = isMixedMode ? refetchWords : refetchTopic;
 
   // In mixed mode, take a batch of words
   const words = useMemo(() => {
@@ -245,27 +247,21 @@ const Learn = () => {
   if (isLoading) {
     return (
       <AppShell compact>
-        <div className="flex items-center justify-center py-24">
-          <div className="text-center">
-            <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">جاري التحميل…</p>
-          </div>
-        </div>
+        <LoadingPanel variant="page" />
       </AppShell>
     );
   }
 
   if (error || (!isMixedMode && !topic)) {
+    const missing = !isMixedMode && (!error || isMissingRowError(error));
     return (
       <AppShell compact>
-        <div className="flex items-center justify-center py-24">
-          <div className="text-center">
-            <p className="text-lg text-muted-foreground mb-4">
-              {isMixedMode ? "تعذّر تحميل الكلمات" : "لم نجد الموضوع"}
-            </p>
-            <Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>
-          </div>
-        </div>
+        <div className="mb-3 empty:hidden"><PageCorner /></div>
+        {missing ? (
+          <EmptyState title="لم نجد الموضوع" action={<Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>} />
+        ) : (
+          <LoadFailed title="تعذّر تحميل الكلمات" onRetry={() => void refetch()} />
+        )}
       </AppShell>
     );
   }
@@ -273,11 +269,8 @@ const Learn = () => {
   if (words.length === 0) {
     return (
       <AppShell compact>
-        <div className="mb-6">
-          <PageCorner />
-        </div>
+        <div className="mb-3 empty:hidden"><PageCorner /></div>
         <EmptyState
-          icon={BookOpen}
           title={isMixedMode ? "لا توجد كلمات جديدة" : "لا توجد كلمات بعد"}
           body={isMixedMode ? "رأيت كل الكلمات المتاحة. جرّب المراجعة!" : "أضف مفردات من لوحة الإدارة."}
           action={<Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>}
@@ -293,60 +286,35 @@ const Learn = () => {
 
     return (
       <AppShell compact>
-        <div className="mb-6">
-          <PageCorner />
-        </div>
-
-        <div className="text-center max-w-sm mx-auto py-8">
-          <Trophy className={cn(
-            "h-16 w-16 mx-auto mb-6",
-            isGreatScore ? "text-primary" : "text-muted-foreground"
-          )} />
-
-          <h1 className="text-2xl font-bold text-foreground mb-2">
-            {isGreatScore ? "ممتاز!" : "جهد طيب"}
-          </h1>
-          <p className="text-muted-foreground mb-8">
-            {isGreatScore ? "أحسنت، تقدّمك رائع" : "واصل التمرين وستتحسّن"}
-          </p>
-
-          <div className="p-6 rounded-3xl mb-8 bg-card shadow-soft">
-            <span className="text-4xl font-bold text-foreground">{percentage}%</span>
-            <p className="text-muted-foreground mt-2">
-              {sessionResults.correct} / {sessionResults.total} correct
-            </p>
-          </div>
-
+        <ExerciseSummary
+          title={isGreatScore ? "ممتاز!" : "جهد طيب"}
+          figure={`${percentage}%`}
+          caption={`${sessionResults.correct} من ${sessionResults.total} صحيحة`}
+          note={isGreatScore ? "أحسنت، تقدّمك رائع" : "واصل التمرين وستتحسّن"}
+          actions={
+            <>
+              <Button variant="outline" onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>
+              <Button onClick={handleRestartSession}>{isMixedMode ? "تعلّم كلمات أكثر" : "تمرّن مرة أخرى"}</Button>
+            </>
+          }
+        >
           {/* Authored "take it outside the app" tasks. Renders only when the
               lesson was imported with a real-world prompts sheet. */}
           {!isMixedMode && (topic?.realWorldPrompts?.length ?? 0) > 0 && (
-            <div className="mb-8 text-left">
-              <LessonPlanSection
-                title="جرّبها اليوم"
-                icon={Sparkles}
-                rows={topic!.realWorldPrompts}
-                defaultOpen
-                blurb="استخدم ما تعلّمته في موقف حقيقي."
-              />
-            </div>
+            <LessonPlanSection
+              title="جرّبها اليوم"
+              icon={Sparkles}
+              rows={topic!.realWorldPrompts}
+              defaultOpen
+              blurb="استخدم ما تعلّمته في موقف حقيقي."
+            />
           )}
-
-          <div className="space-y-3">
-            <Button onClick={handleRestartSession} className="w-full">
-              <RotateCcw className="h-4 w-4 me-2" />
-              {isMixedMode ? "تعلّم كلمات أكثر" : "تمرّن مرة أخرى"}
-            </Button>
-            <Button variant="outline" onClick={() => navigate("/")} className="w-full">
-              العودة إلى الرئيسية
-            </Button>
-          </div>
-
           {!isAuthenticated && (
-            <p className="mt-6 text-sm text-muted-foreground">
-              <Link to="/auth" className="text-primary hover:underline">سجّل دخولك</Link> لنحفظ تقدّمك
+            <p className="mt-3 text-[15px] leading-7 text-muted-foreground">
+              <Link to="/auth" className="text-foreground underline underline-offset-4">سجّل دخولك</Link> لنحفظ تقدّمك
             </p>
           )}
-        </div>
+        </ExerciseSummary>
       </AppShell>
     );
   }
@@ -357,37 +325,17 @@ const Learn = () => {
 
   return (
     <AppShell compact>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-6">
-        <PageCorner />
-        
-        <Link to="/" className="flex items-center">
-          <IngleezyLogo className="text-xl" />
-        </Link>
-        
-        <div className="w-11" />
-      </div>
-
-      {/* Phase indicator */}
-      <div className="flex justify-center gap-2 mb-6">
-        <div className={cn(
-          "px-3 py-1 rounded-full text-xs font-medium transition-all",
-          phase === "intro" 
-            ? "bg-primary/10 text-primary" 
-            : "text-muted-foreground"
-        )}>
-          Learn
-        </div>
-        <div className={cn(
-          "px-3 py-1 rounded-full text-xs font-medium transition-all",
-          phase === "quiz" 
-            ? "bg-primary/10 text-primary" 
-            : "text-muted-foreground"
-        )}>
-          Quiz
-        </div>
-      </div>
-
+      <SessionFrame
+        onExit={() => navigate("/")}
+        position={currentIndex + 1}
+        total={words.length}
+        meta={
+          <>
+            <span dir="ltr">{currentIndex + 1} / {words.length}</span>
+            <span>{` · ${phase === "intro" ? "تعلّم" : "اختبار"}`}</span>
+          </>
+        }
+      >
       {/* The authored lesson plan. Both sections were parsed by the importer,
           dropped at insert, and rendered nowhere until now; they're empty for
           lessons imported before that was fixed, and empty sections render
@@ -424,17 +372,7 @@ const Learn = () => {
         )}
       </div>
 
-      {/* Progress */}
-      <div className="mt-8">
-        <ProgressDots 
-          total={words.length} 
-          current={currentIndex} 
-          gradient={isMixedMode ? undefined : topic?.gradient} 
-        />
-        <p className="mt-3 text-center text-sm text-muted-foreground">
-          {currentIndex + 1} / {words.length}
-        </p>
-      </div>
+      </SessionFrame>
     </AppShell>
   );
 };

@@ -1,10 +1,12 @@
 import { expect, test, type Page } from "./support/fixtures";
 import {
+  aDiscoverVideo,
   aLesson,
   aVocabularyWord,
   lessonId,
   many,
   TEST_USER_ID,
+  videoId,
   wordId,
 } from "../src/test/support/factories";
 
@@ -293,11 +295,7 @@ test.describe("what a content reviewer can launch", () => {
 });
 
 test.describe("when the data will not load", () => {
-  test("shows a spinner forever rather than an error", async ({ page, signInAs, db }) => {
-    // Pinned, not fixed. `useLessons` rethrows, but the dashboard only branches
-    // on `isLoading` — a failed lessons query leaves `lessonsLoading` false and
-    // `lessons` undefined, so the page renders with an empty overview and no
-    // hint that anything went wrong.
+  test("says so instead of claiming there are no lessons", async ({ page, signInAs, db }) => {
     await signInAs("admin");
     db.seed("lessons", [aLesson({ id: lessonId(0), title: "Greetings" })]);
     db.seed("vocabulary_words", []);
@@ -305,13 +303,15 @@ test.describe("when the data will not load", () => {
 
     await page.goto("/admin");
 
-    await expect(page.getByText(/no lessons yet/i)).toBeVisible();
-    // "Error Log" is one of the launcher tiles, so the check has to be for a
-    // failure message rather than for the word.
-    await expect(page.getByText(/failed to load|could not load|try again/i)).toHaveCount(0);
+    await expect(page.getByText("Failed to load the lessons")).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(page.getByText(/no lessons yet/i)).toHaveCount(0);
+    await expect(page.getByText("Total Lessons").locator("..")).toContainText("—");
+    // The launcher does not depend on the lessons and must survive them.
+    await expect(tile(page, "Manage Videos")).toBeVisible();
   });
 
-  test("counts zero words when the count query fails", async ({ page, signInAs, db }) => {
+  test("shows no word figure when the count query fails", async ({ page, signInAs, db }) => {
     await signInAs("admin");
     db.seed("lessons", []);
     db.seed("vocabulary_words", [aVocabularyWord({ dialect_module: "Gulf" })]);
@@ -319,7 +319,28 @@ test.describe("when the data will not load", () => {
 
     await page.goto("/admin");
 
-    await expect(page.getByText("Total Words").locator("..")).toContainText("0");
+    await expect(page.getByText("Total Words").locator("..")).toContainText("—");
+    await expect(page.getByText("Total Words").locator("..")).not.toContainText("0");
+  });
+});
+
+test.describe("what is waiting", () => {
+  test("counts the clips, phrases and reports a person still has to check", async ({ page, signInAs, db }) => {
+    await signInAs("admin");
+    db.seed("lessons", []);
+    db.seed("vocabulary_words", []);
+    db.seed("discover_videos", [
+      aDiscoverVideo({ id: videoId(0), published: false, transcription_status: "completed" }),
+      aDiscoverVideo({ id: videoId(1), published: false, transcription_status: "failed" }),
+      aDiscoverVideo({ id: videoId(2), published: true, transcription_status: "completed" }),
+    ]);
+    db.failAlways("set_phrases", 500);
+
+    await page.goto("/admin");
+
+    await expect(page.getByRole("link", { name: /Manage Videos/ })).toContainText("1 waiting");
+    // A count that failed shows nothing: "0 waiting" would be a claim.
+    await expect(page.getByRole("link", { name: /Set Phrases/ })).not.toContainText("waiting");
   });
 });
 

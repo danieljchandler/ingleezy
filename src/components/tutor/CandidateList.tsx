@@ -13,60 +13,31 @@ export function CandidateList({ candidates, audioUrl, onUpdate, onApprove, onRej
   const approved = candidates.filter(c => c.status === "approved");
   const rejected = candidates.filter(c => c.status === "rejected");
 
+  const section = (title: string, rows: CandidateData[]) =>
+    rows.length > 0 && (
+      <section>
+        <h2 className="flex items-baseline justify-between border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">
+          {title}
+          <span className="text-[15px] font-normal tabular-nums text-muted-foreground">{rows.length}</span>
+        </h2>
+        {rows.map((c) => (
+          <CandidateCard
+            key={c.id}
+            candidate={c}
+            audioUrl={audioUrl}
+            onUpdate={onUpdate}
+            onApprove={onApprove}
+            onReject={onReject}
+          />
+        ))}
+      </section>
+    );
+
   return (
-    <div className="space-y-4">
-      {/* Summary */}
-      <div className="flex items-center gap-3 text-sm text-muted-foreground">
-        <span>{candidates.length} candidates</span>
-        <span>·</span>
-        <span className="text-primary font-medium">{approved.length} approved</span>
-        <span>·</span>
-        <span>{rejected.length} rejected</span>
-        <span>·</span>
-        <span>{pending.length} pending</span>
-      </div>
-
-      {/* Pending first */}
-      {pending.map(c => (
-        <CandidateCard
-          key={c.id}
-          candidate={c}
-          audioUrl={audioUrl}
-          onUpdate={onUpdate}
-          onApprove={onApprove}
-          onReject={onReject}
-        />
-      ))}
-
-      {/* Approved */}
-      {approved.length > 0 && pending.length > 0 && (
-        <div className="text-xs text-muted-foreground font-medium pt-2">مقبولة</div>
-      )}
-      {approved.map(c => (
-        <CandidateCard
-          key={c.id}
-          candidate={c}
-          audioUrl={audioUrl}
-          onUpdate={onUpdate}
-          onApprove={onApprove}
-          onReject={onReject}
-        />
-      ))}
-
-      {/* Rejected */}
-      {rejected.length > 0 && (
-        <div className="text-xs text-muted-foreground font-medium pt-2">مرفوضة</div>
-      )}
-      {rejected.map(c => (
-        <CandidateCard
-          key={c.id}
-          candidate={c}
-          audioUrl={audioUrl}
-          onUpdate={onUpdate}
-          onApprove={onApprove}
-          onReject={onReject}
-        />
-      ))}
+    <div className="space-y-8">
+      {section("بانتظار قرارك", pending)}
+      {section("مقبولة", approved)}
+      {section("مرفوضة", rejected)}
     </div>
   );
 }

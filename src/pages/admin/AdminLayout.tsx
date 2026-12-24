@@ -9,11 +9,7 @@ import { useDialect } from '@/contexts/DialectContext';
 import AlertsBell from '@/components/admin/AlertsBell';
 import { canAccessContentReviewerAdminPath } from '@/lib/rbac';
 
-const DIALECT_META: Record<string, { flag: string; label: string; color: string }> = {
-  Gulf: { flag: '🌊', label: 'Gulf Arabic Module', color: 'bg-sky-600' },
-  Egyptian: { flag: '🇪🇬', label: 'Egyptian Arabic Module', color: 'bg-amber-600' },
-  Yemeni: { flag: '🇾🇪', label: 'Yemeni Arabic Module', color: 'bg-red-700' },
-};
+const DIALECTS = ['Gulf', 'Egyptian', 'Yemeni'] as const;
 
 const AdminLayout = () => {
   const navigate = useNavigate();
@@ -63,9 +59,6 @@ const AdminLayout = () => {
     );
   }
 
-  const meta = DIALECT_META[activeDialect] || DIALECT_META.Gulf;
-  const allDialects = Object.keys(DIALECT_META);
-  const otherDialects = allDialects.filter(d => d !== activeDialect);
 
   return (
     /*
@@ -79,26 +72,22 @@ const AdminLayout = () => {
      * subtree the physical `mr-`/`ml-` classes they use are correct again.
      */
     <div dir="ltr">
-      {/* Dialect indicator bar */}
-      <div className={`${meta.color} text-white px-4 py-2 flex items-center justify-between text-sm`}>
-        <div className="flex items-center gap-2 font-medium">
-          <span className="text-lg">{meta.flag}</span>
-          <span>{meta.label}</span>
-        </div>
-        <div className="flex gap-1.5">
-          {otherDialects.map(d => {
-            const m = DIALECT_META[d];
-            return (
+      {/* Which dialect module every page below is working on. */}
+      <div className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-2 px-4 py-0.5 text-sm sm:px-6">
+          <span className="font-medium">{activeDialect} Arabic Module</span>
+          <div className="-me-1.5 flex" role="group" aria-label="Switch dialect">
+            {DIALECTS.filter((d) => d !== activeDialect).map((d) => (
               <button
                 key={d}
-                onClick={() => setDialect(d as 'Gulf' | 'Egyptian' | 'Yemeni')}
-                className="flex items-center gap-1.5 bg-white/20 hover:bg-white/30 transition-colors rounded-full px-3 py-1 text-xs font-medium"
+                type="button"
+                onClick={() => setDialect(d)}
+                className="min-h-11 rounded px-1.5 text-xs sm:px-3 sm:text-sm text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
-                <span>{m.flag}</span>
-                {m.label.replace(' Module', '')}
+                {d} Arabic
               </button>
-            );
-          })}
+            ))}
+          </div>
         </div>
       </div>
       <TranscriptionJobProvider>

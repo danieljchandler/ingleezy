@@ -41,6 +41,14 @@ export function loadInterfaceLanguage(): InterfaceLanguage {
   }
 }
 
+/**
+ * The chrome's direction, for Radix parts that write their own `dir` and fall
+ * back to left to right (Tabs, for one).
+ */
+export function chromeDir(): "rtl" | "ltr" {
+  return isEnglishChrome(loadInterfaceLanguage()) ? "ltr" : "rtl";
+}
+
 export function saveInterfaceLanguage(lang: InterfaceLanguage) {
   try {
     localStorage.setItem(KEY, lang);

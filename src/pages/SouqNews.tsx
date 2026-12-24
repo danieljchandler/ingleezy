@@ -1,29 +1,24 @@
-import { useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { useDialect } from "@/contexts/DialectContext";
-import { useAuth } from "@/hooks/useAuth";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { ChevronDown, ExternalLink, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { LoadFailed } from "@/components/shared/LoadFailed";
+import { ReaderTools } from "@/components/shared/ReaderTools";
+import { SentenceReader } from "@/components/shared/SentenceReader";
 import { PageCorner } from "@/components/shell/PageCorner";
+import { ArticleQuiz } from "@/components/souq-news/ArticleQuiz";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
-import { ArticleQuiz } from "@/components/souq-news/ArticleQuiz";
-import { SentenceReader } from "@/components/shared/SentenceReader";
-import { useAddUserVocabulary } from "@/hooks/useUserVocabulary";
-import { markTaskCompletedToday } from "@/lib/todayCompletion";
-import { toast } from "sonner";
-import { cn } from "@/lib/utils";
-import {
-  RefreshCw,
-  ExternalLink,
-  ChevronDown,
-  ChevronUp,
-  Newspaper,
-} from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
-import { InfoHint } from "@/components/InfoHint";
+import { usePageAiContext } from "@/contexts/AiAssistantContext";
+import { useDialect } from "@/contexts/DialectContext";
+import { useSaveTappedWord } from "@/hooks/useSaveTappedWord";
+import { supabase } from "@/integrations/supabase/client";
 import { PAGE_HINTS } from "@/lib/pageHints";
-import { EmptyState } from "@/components/layout/EmptyState";
+import { markTaskCompletedToday } from "@/lib/todayCompletion";
+import { cn } from "@/lib/utils";
 
 /**
  * Souq News, flipped: the day's news from the learner's own region, retold in
@@ -43,23 +38,10 @@ interface SouqArticle {
   vocabulary?: { english: string; arabic: string }[];
 }
 
-const DIALECT_COLORS: Record<string, string> = {
-  Gulf: "from-primary/10 to-periwinkle/10 border-primary/20",
-  Egyptian: "from-accent/10 to-accent/10 border-accent/20",
-  Yemeni: "from-destructive/10 to-destructive/10 border-destructive/20",
-};
-
-const DIALECT_ACCENT: Record<string, string> = {
-  Gulf: "text-primary",
-  Egyptian: "text-accent",
-  Yemeni: "text-destructive",
-};
-
 const SouqNews = () => {
   const { activeDialect } = useDialect();
-  const { user } = useAuth();
   const [expandedCards, setExpandedCards] = useState<Set<number>>(new Set());
-  const addVocab = useAddUserVocabulary();
+  const saveWord = useSaveTappedWord("souq-news");
 
   const {
     data: articles,
@@ -102,166 +84,126 @@ const SouqNews = () => {
     });
   };
 
-  const saveWord = (word: { english: string; arabic: string; sentenceText?: string; sentenceEnglish?: string }) => {
-    if (!user) {
-      toast.error("سجّل دخولك لتحفظ الكلمات");
-      return;
-    }
-    addVocab.mutate(
-      {
-        word_arabic: word.arabic,
-        word_english: word.english,
-        source: "souq-news",
-        sentence_text: word.sentenceText || undefined,
-        sentence_english: word.sentenceEnglish || undefined,
-      },
-      {
-        onSuccess: () => toast.success("حُفظت في كلماتي!"),
-        onError: () => toast.error("تعذّر الحفظ"),
-      },
-    );
-  };
-
-  const colorClass = DIALECT_COLORS[activeDialect] || DIALECT_COLORS.Gulf;
-  const accentClass = DIALECT_ACCENT[activeDialect] || DIALECT_ACCENT.Gulf;
+  usePageAiContext(
+    useMemo(
+      () => ({
+        kind: "page" as const,
+        title: "Souq News",
+        summary: "Today's news from the learner's region, retold in easy English.",
+        content: (articles ?? []).map((a) => `${a.title_english}: ${a.body_english}`).join("\n\n").slice(0, 3000),
+      }),
+      [articles],
+    ),
+  );
 
   return (
-    <AppShell>
-      <PageCorner />
-
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Newspaper className={cn("h-6 w-6", accentClass)} />
-            أخبار السوق
-            <InfoHint {...PAGE_HINTS["souq-news"]} size="md" />
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            أخبار منطقتك اليوم، بإنجليزية سهلة
-          </p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <Button
-            variant="outline"
-            size="icon"
-            onClick={() => refetch()}
-            disabled={isFetching}
-          >
-            <RefreshCw className={cn("h-4 w-4", isFetching && "animate-spin")} />
+    <AppShell wide>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader
+        section="قراءة"
+        title="أخبار السوق"
+        word="News"
+        wordArabic="أخبار"
+        hint={PAGE_HINTS["souq-news"]}
+        subtitle="أخبار منطقتك اليوم، بإنجليزية سهلة"
+        className="mb-3"
+        action={
+          <Button variant="ghost" size="icon" onClick={() => refetch()} disabled={isFetching} aria-label="حدّث الأخبار">
+            <RefreshCw className={cn(isFetching && "animate-spin")} />
           </Button>
-        </div>
-      </div>
+        }
+      />
 
       {isLoading ? (
-        <div className="space-y-4">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="rounded-2xl border p-5 space-y-3">
-              <Skeleton className="h-6 w-3/4" />
-              <Skeleton className="h-20 w-full" />
-              <Skeleton className="h-4 w-1/2" />
+        <div role="status" aria-label="جارٍ التحميل" className="grid gap-10 lg:grid-cols-2">
+          {[1, 2].map((i) => (
+            <div key={i} className="space-y-3">
+              <Skeleton className="h-8 w-3/4" />
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
             </div>
           ))}
         </div>
       ) : error ? (
-        <EmptyState
-          title="تعذّر تحميل الأخبار"
-          action={<Button onClick={() => refetch()}>حاول مرة أخرى</Button>}
-        />
-      ) : articles && articles.length === 0 ? (
-        <EmptyState icon={Newspaper} title="لا توجد أخبار اليوم" body="عد إلينا لاحقاً!" />
+        <LoadFailed title="تعذّر تحميل الأخبار" onRetry={() => void refetch()} />
+      ) : !articles?.length ? (
+        <EmptyState title="لا توجد أخبار اليوم" body="عد إلينا لاحقاً!" />
       ) : (
-        <div className="space-y-4">
-          {articles?.map((article, i) => {
-            const expanded = expandedCards.has(i);
-            return (
-              <div
-                key={i}
-                className={cn(
-                  "rounded-2xl border bg-gradient-to-br p-5 transition-all duration-200",
-                  colorClass
-                )}
-              >
-                {/* English headline — the reading task starts here. */}
-                <h2 className="text-lg font-bold text-foreground leading-relaxed mb-3 font-english">
-                  {article.title_english}
-                </h2>
+        <>
+          <ReaderTools className="mb-2">
+            <p className="text-[13px] text-muted-foreground">المس أي كلمة لترى معناها</p>
+          </ReaderTools>
+          <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-x-12">
+            {articles.map((article, i) => {
+              const expanded = expandedCards.has(i);
+              return (
+                <article key={i} className="border-b border-border py-6 last:border-b-0">
+                  {/* English headline — the reading task starts here. */}
+                  <h2 dir="ltr" lang="en" data-no-translate className="font-english text-2xl font-bold leading-8 text-foreground">
+                    {article.title_english}
+                  </h2>
 
-                {/* English body — line by line with the Arabic behind a tap */}
-                <div className="mb-4">
                   <SentenceReader
                     body={article.body_english}
                     sentences={article.sentences}
                     source="souq-news"
                     onSaveWord={saveWord}
                   />
-                </div>
 
-                {/* Key vocabulary the retelling introduced */}
-                {article.vocabulary && article.vocabulary.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5 mb-3">
-                    {article.vocabulary.map((v, vi) => (
-                      <Badge key={vi} variant="outline" className="font-english text-xs">
-                        {v.english}
-                        <span dir="rtl" className="font-arabic me-1 ms-1 text-muted-foreground">
-                          {v.arabic}
-                        </span>
-                      </Badge>
-                    ))}
-                  </div>
-                )}
+                  {/* Key vocabulary the retelling introduced */}
+                  {article.vocabulary && article.vocabulary.length > 0 && (
+                    <dl data-no-translate className="mt-2 grid grid-cols-2 gap-x-6">
+                      {article.vocabulary.map((v, vi) => (
+                        <div key={vi} className="flex items-baseline justify-between gap-2 border-t border-border py-2">
+                          <dt dir="ltr" lang="en" className="font-english text-[15px] font-semibold">{v.english}</dt>
+                          <dd dir="rtl" lang="ar" className="font-arabic text-sm text-muted-foreground">{v.arabic}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
 
-                {/* Arabic summary toggle — the whole-article scaffold */}
-                <button
-                  onClick={() => toggleCard(i)}
-                  className="flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground transition-colors mb-2"
-                >
-                  {expanded ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
-                  {expanded ? "أخفِ العربية" : "أظهر العربية"}
-                </button>
-
-                {expanded && (
-                  <div className="bg-muted rounded-2xl p-3 mb-3">
-                    <p
-                      dir="rtl"
-                      className="font-semibold text-sm text-foreground mb-1 font-arabic"
+                  {/* Arabic summary toggle — the whole-article scaffold */}
+                  <div className="flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => toggleCard(i)}
+                      aria-expanded={expanded}
+                      className="flex min-h-11 items-center gap-1.5 text-sm font-medium text-foreground"
                     >
-                      {article.title_arabic}
-                    </p>
-                    <p
-                      dir="rtl"
-                      className="text-xs text-muted-foreground font-arabic"
-                    >
-                      {article.summary_arabic}
-                    </p>
+                      <ChevronDown className={cn("h-4 w-4 transition-transform", expanded && "rotate-180")} aria-hidden />
+                      {expanded ? "أخفِ العربية" : "أظهر العربية"}
+                    </button>
+                    {article.source_url && (
+                      <a
+                        href={article.source_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex min-h-11 items-center gap-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+                      >
+                        <ExternalLink className="h-3.5 w-3.5" aria-hidden />
+                        المصدر
+                      </a>
+                    )}
                   </div>
-                )}
 
-                {/* Source link */}
-                {article.source_url && (
-                  <a
-                    href={article.source_url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary transition-colors"
-                  >
-                    <ExternalLink className="h-3 w-3" />
-                    Source
-                  </a>
-                )}
+                  {expanded && (
+                    <div dir="rtl" lang="ar" data-no-translate className="mb-3 rounded-2xl bg-muted p-4 font-arabic">
+                      <p className="font-semibold leading-7 text-foreground">{article.title_arabic}</p>
+                      <p className="text-sm leading-6 text-muted-foreground">{article.summary_arabic}</p>
+                    </div>
+                  )}
 
-                {/* Comprehension quiz */}
-                <div className="mt-3 pt-3 border-t border-border/30">
-                  <ArticleQuiz article={article} />
-                </div>
-              </div>
-            );
-          })}
-        </div>
+                  <div className="mt-2">
+                    <ArticleQuiz article={article} />
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </>
       )}
     </AppShell>
   );
 };
 
-const SouqNewsPage = () => <SouqNews />;
-
-export default SouqNewsPage;
+export default SouqNews;

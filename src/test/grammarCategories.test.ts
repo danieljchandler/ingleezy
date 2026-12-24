@@ -23,9 +23,9 @@ const map = (...rows: ConceptMastery[]) =>
 
 /** A three-category stand-in so the fixtures don't have to fill all six. */
 const CATS: GrammarCategory[] = [
-  { id: "negation", label: "Negation", labelAr: "النفي", icon: "🚫" },
-  { id: "pronouns", label: "Pronouns", labelAr: "الضمائر", icon: "👤" },
-  { id: "questions", label: "Question Forms", labelAr: "الأسئلة", icon: "❓" },
+  { id: "negation", label: "Negation", labelAr: "النفي", word: "Word" },
+  { id: "pronouns", label: "Pronouns", labelAr: "الضمائر", word: "Word" },
+  { id: "questions", label: "Question Forms", labelAr: "الأسئلة", word: "Word" },
 ];
 
 describe("buildCategoryProgress", () => {

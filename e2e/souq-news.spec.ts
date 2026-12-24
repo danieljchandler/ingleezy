@@ -94,7 +94,7 @@ test.describe("reading the news", () => {
     await page.getByRole("button", { name: "أظهر العربية" }).click();
     await expect(page.getByText("السوق اليوم", { exact: true })).toBeVisible();
 
-    await page.getByRole("button", { name: "أخفِ العربي" }).click();
+    await page.getByRole("button", { name: "أخفِ العربية" }).click();
     await expect(page.getByText("السوق اليوم", { exact: true })).toHaveCount(0);
   });
 
@@ -112,7 +112,7 @@ test.describe("reading the news", () => {
 
     // These are real news stories retold; the link is what lets a learner check
     // the retelling against the original.
-    await expect(page.getByRole("link", { name: /source/i })).toHaveAttribute(
+    await expect(page.getByRole("link", { name: /المصدر/ })).toHaveAttribute(
       "href",
       "https://news.example.com/article",
     );
@@ -123,7 +123,7 @@ test.describe("reading the news", () => {
     await page.goto("/souq-news");
 
     await expect(page.getByRole("heading", { name: "The market today" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /source/i })).toHaveCount(0);
+    await expect(page.getByRole("link", { name: /المصدر/ })).toHaveCount(0);
   });
 
   test("marks the daily task done when the Arabic is opened", async ({ page }) => {
@@ -144,7 +144,7 @@ test.describe("reading the news", () => {
     await page.goto("/souq-news");
     await expect(page.getByRole("heading", { name: "The market today" })).toBeVisible();
 
-    await page.getByRole("button").filter({ hasText: /^$/ }).last().click();
+    await page.getByRole("button", { name: "حدّث الأخبار" }).click();
 
     await expect.poll(() => backend.callsTo("souq-news").length).toBeGreaterThan(1);
   });
@@ -225,9 +225,9 @@ test.describe("the comprehension quiz", () => {
 
   test("generates questions from the article that was read", async ({ page, backend }) => {
     await page.goto("/souq-news");
-    await page.getByRole("button", { name: /test comprehension/i }).click();
+    await page.getByRole("button", { name: /اختبر فهمك/ }).click();
 
-    await expect(page.getByText("Question 1/2")).toBeVisible();
+    await expect(page.getByText("سؤال 1 من 2")).toBeVisible();
     // Questions have to come from this article, not from the topic in general,
     // or the quiz tests reading comprehension of something else.
     expect(backend.lastCallTo("souq-news-quiz")?.body).toMatchObject({
@@ -239,8 +239,8 @@ test.describe("the comprehension quiz", () => {
 
   test("marks the answer and explains it in the learner's dialect", async ({ page }) => {
     await page.goto("/souq-news");
-    await page.getByRole("button", { name: /test comprehension/i }).click();
-    await expect(page.getByText("Question 1/2")).toBeVisible();
+    await page.getByRole("button", { name: /اختبر فهمك/ }).click();
+    await expect(page.getByText("سؤال 1 من 2")).toBeVisible();
 
     await page.getByRole("button", { name: /they rose/ }).click();
 
@@ -251,48 +251,48 @@ test.describe("the comprehension quiz", () => {
 
   test("counts a correct answer", async ({ page }) => {
     await page.goto("/souq-news");
-    await page.getByRole("button", { name: /test comprehension/i }).click();
+    await page.getByRole("button", { name: /اختبر فهمك/ }).click();
     await page.getByRole("button", { name: /they fell/ }).click();
 
-    await expect(page.getByText("1 correct")).toBeVisible();
+    await expect(page.getByText("1 صحيحة")).toBeVisible();
   });
 
   test("refuses a second answer to the same question", async ({ page }) => {
     await page.goto("/souq-news");
-    await page.getByRole("button", { name: /test comprehension/i }).click();
+    await page.getByRole("button", { name: /اختبر فهمك/ }).click();
     await page.getByRole("button", { name: /they fell/ }).click();
 
     // A second click would score the same question twice and put the total
     // above the number of questions.
     await expect(page.getByRole("button", { name: /they rose/ })).toBeDisabled();
-    await expect(page.getByText("1 correct")).toBeVisible();
+    await expect(page.getByText("1 صحيحة")).toBeVisible();
   });
 
   test("scores the whole quiz at the end", async ({ page }) => {
     await page.goto("/souq-news");
-    await page.getByRole("button", { name: /test comprehension/i }).click();
+    await page.getByRole("button", { name: /اختبر فهمك/ }).click();
 
     await page.getByRole("button", { name: /they fell/ }).click();
-    await page.getByRole("button", { name: /next question/i }).click();
+    await page.getByRole("button", { name: /السؤال التالي/ }).click();
     await page.getByRole("button", { name: /in the market/ }).click();
-    await page.getByRole("button", { name: /see results/i }).click();
+    await page.getByRole("button", { name: /اعرض النتيجة/ }).click();
 
     await expect(page.getByText("2/2")).toBeVisible();
-    await expect(page.getByText(/perfect/i)).toBeVisible();
+    await expect(page.getByText(/ممتاز! فهمت المقال كله/)).toBeVisible();
   });
 
   test("closes back to the article", async ({ page }) => {
     await page.goto("/souq-news");
-    await page.getByRole("button", { name: /test comprehension/i }).click();
+    await page.getByRole("button", { name: /اختبر فهمك/ }).click();
     await page.getByRole("button", { name: /they fell/ }).click();
-    await page.getByRole("button", { name: /next question/i }).click();
+    await page.getByRole("button", { name: /السؤال التالي/ }).click();
     await page.getByRole("button", { name: /in the market/ }).click();
-    await page.getByRole("button", { name: /see results/i }).click();
+    await page.getByRole("button", { name: /اعرض النتيجة/ }).click();
     await expect(page.getByText("2/2")).toBeVisible();
 
     await page.getByRole("button", { name: /أغلق الاختبار/ }).click();
 
-    await expect(page.getByRole("button", { name: /test comprehension/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /اختبر فهمك/ })).toBeVisible();
   });
 
   test("leaves the article readable when the quiz cannot be generated", async ({
@@ -304,11 +304,11 @@ test.describe("the comprehension quiz", () => {
     backend.stubFunctionFailure("souq-news-quiz");
 
     await page.goto("/souq-news");
-    await page.getByRole("button", { name: /test comprehension/i }).click();
+    await page.getByRole("button", { name: /اختبر فهمك/ }).click();
 
     // The quiz is an extra; losing it must not take the article with it.
     await expect(page.getByRole("heading", { name: "The market today" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /test comprehension/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /اختبر فهمك/ })).toBeVisible();
   });
 });
 

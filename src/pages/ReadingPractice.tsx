@@ -1,52 +1,36 @@
-import { useState, useCallback, useEffect, useMemo, useRef } from "react";
-import { usePageAiContext } from "@/contexts/AiAssistantContext";
-import { Switch } from "@/components/ui/switch";
-import { useDialect } from "@/contexts/DialectContext";
+import { useState, useEffect, useMemo, useRef } from "react";
+import { Loader2, RotateCcw, Send } from "lucide-react";
 import { useNavigate } from "react-router-dom";
-import { AppShell } from "@/components/layout/AppShell";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { PageCorner } from "@/components/shell/PageCorner";
-import { InfoHint } from "@/components/InfoHint";
-import { PAGE_HINTS } from "@/lib/pageHints";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { useAuth } from "@/hooks/useAuth";
-import { useUserLevel } from "@/hooks/useUserLevel";
-import { useAddXP } from "@/hooks/useGamification";
-import { useAddUserVocabulary } from "@/hooks/useUserVocabulary";
-import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { markTaskCompletedToday } from "@/lib/todayCompletion";
-import { cn } from "@/lib/utils";
-import { MarkUnknownsProvider, useMarkUnknowns } from "@/contexts/MarkUnknownsContext";
-import { MarkUnknownsToggle } from "@/components/shared/MarkUnknownsToggle";
-import { SaveUnknownsBar } from "@/components/shared/SaveUnknownsBar";
-import { AskAISentence } from "@/components/shared/AskAISentence";
-import { TappableEnglishText } from "@/components/shared/TappableEnglishText";
+import { BandTile } from "@/components/caption/BandTile";
+import { WordRow } from "@/components/caption/WordRow";
+import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { LoadingPanel } from "@/components/loading/LoadingPanel";
-import { TranslationPair } from "@/components/shared/TranslationPair";
-import {
-  BookOpen,
-  Check,
-  X,
-  RotateCcw,
-  Loader2,
-  Sparkles,
-  BookmarkPlus,
-  Eye,
-  EyeOff,
-  MessageCircle,
-  Send,
-  Languages
-} from "lucide-react";
-import { IconBack } from "@/components/shared/DirectionalIcon";
-import { ChevronOpen } from "@/components/shared/DirectionalIcon";
-import { Art } from "@/components/brand/Art";
+import { AnswerChoice } from "@/components/practice/AnswerChoice";
+import { ExerciseSummary } from "@/components/practice/ExerciseSummary";
+import { LevelPicker } from "@/components/practice/LevelPicker";
+import { KeyWords } from "@/components/reading/KeyWords";
+import { QuizVerdict } from "@/components/review/QuizVerdict";
+import { SessionFrame } from "@/components/session/SessionFrame";
+import { ChevronBack } from "@/components/shared/DirectionalIcon";
+import { LoadFailed } from "@/components/shared/LoadFailed";
+import { MarkUnknownsToggle } from "@/components/shared/MarkUnknownsToggle";
+import { ReaderTools } from "@/components/shared/ReaderTools";
+import { SaveUnknownsBar } from "@/components/shared/SaveUnknownsBar";
+import { SentenceReader } from "@/components/shared/SentenceReader";
+import { PageCorner } from "@/components/shell/PageCorner";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import { usePageAiContext } from "@/contexts/AiAssistantContext";
+import { useDialect } from "@/contexts/DialectContext";
+import { MarkUnknownsProvider } from "@/contexts/MarkUnknownsContext";
+import { useAuth } from "@/hooks/useAuth";
+import { useAddXP } from "@/hooks/useGamification";
+import { useSaveTappedWord } from "@/hooks/useSaveTappedWord";
+import { supabase } from "@/integrations/supabase/client";
+import { PAGE_HINTS } from "@/lib/pageHints";
+import { markTaskCompletedToday } from "@/lib/todayCompletion";
 
 type Difficulty = "beginner" | "intermediate" | "advanced";
 type Mode = "select" | "passage" | "qa";
@@ -119,73 +103,30 @@ const withTimeout = <T,>(promise: PromiseLike<T>, ms: number): Promise<T> => {
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer)) as Promise<T>;
 };
 
-const DIFFICULTY_CONFIG = {
-  beginner: { label: "مبتدئ", color: "bg-success/20 text-success", xp: 10 },
-  intermediate: { label: "متوسط", color: "bg-accent/20 text-accent-ink", xp: 15 },
-  advanced: { label: "متقدّم", color: "bg-destructive/20 text-destructive", xp: 20 },
+const LEVELS: Record<Difficulty, { label: string; word: string; xp: number }> = {
+  beginner: { label: "مبتدئ", word: "Easy", xp: 10 },
+  intermediate: { label: "متوسط", word: "Medium", xp: 15 },
+  advanced: { label: "متقدّم", word: "Hard", xp: 20 },
 };
 
-// ─── English line with tappable words + Arabic scaffold ───
-const TappableEnglishLine = ({
-  line,
-  lineIdx,
-  onSaveFlashcard,
-  revealedLines,
-  onToggleLine,
-}: {
-  line: PassageLine;
-  lineIdx: number;
-  onSaveFlashcard: (arabic: string, english: string, root?: string, sentence?: { arabic: string; english: string }, transliteration?: string) => void;
-  revealedLines: Set<number>;
-  onToggleLine: (idx: number) => void;
-}) => {
-  return (
-  <div className="space-y-1">
-    <p className="font-english text-lg leading-relaxed text-foreground">
-      <TappableEnglishText
-        text={line.english}
-        sentenceArabic={line.arabic}
-        source="reading-practice"
-        onSaveWord={(w) =>
-          onSaveFlashcard(w.arabic ?? "", w.english, undefined, { arabic: line.arabic, english: line.english })
-        }
-      />
-    </p>
-
-    <div className="flex items-center gap-1">
-      <button
-        onClick={() => onToggleLine(lineIdx)}
-        className="text-muted-foreground hover:text-foreground transition-colors p-1"
-      >
-        {revealedLines.has(lineIdx) ? (
-          <EyeOff className="h-3.5 w-3.5" />
-        ) : (
-          <Eye className="h-3.5 w-3.5" />
-        )}
-      </button>
-      {/* Same per-line Ask AI affordance the other readers carry; dropped by
-          accident when the word-enrichment machinery was removed. */}
-      <AskAISentence arabic={line.arabic} english={line.english} variant="chip" />
-      {revealedLines.has(lineIdx) && (
-        <div className="flex-1 space-y-1">
-          <p dir="rtl" className="font-arabic text-sm text-foreground">{line.arabic}</p>
-          {line.literal && (
-            <p dir="rtl" className="font-arabic text-xs text-muted-foreground/80">{line.literal}</p>
-          )}
-        </div>
-      )}
-    </div>
-  </div>
-  );
-};
+/** Back to the step before, in the header's corner. */
+const BackLink = ({ onClick, children }: { onClick: () => void; children: string }) => (
+  <button
+    type="button"
+    onClick={onClick}
+    className="-my-2 inline-flex min-h-11 items-center gap-0.5 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+  >
+    <ChevronBack className="h-3.5 w-3.5" aria-hidden />
+    {children}
+  </button>
+);
 
 const ReadingPractice = () => {
   const navigate = useNavigate();
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { activeDialect } = useDialect();
-  const { difficulty: userDifficulty } = useUserLevel();
   const addXP = useAddXP();
-  const addVocab = useAddUserVocabulary();
+  const saveWord = useSaveTappedWord("reading-practice");
 
   // Session-persisted state
   const [savedSession, setSavedSession] = useState<{
@@ -228,12 +169,13 @@ const ReadingPractice = () => {
   );
   const [loading, setLoading] = useState(false);
   const [customTopic, setCustomTopic] = useState("");
-  const [revealedLines, setRevealedLines] = useState<Set<number>>(new Set());
+  /** The level that could not be written, kept so "try again" knows which. */
+  const [failed, setFailed] = useState<{ level: Difficulty; slow: boolean } | null>(null);
   const [currentQuestion, setCurrentQuestion] = useState(savedSession?.currentQuestion ?? 0);
   const [answers, setAnswers] = useState<(number | null)[]>(savedSession?.answers ?? []);
   const [showResults, setShowResults] = useState(savedSession?.showResults ?? false);
   const [quizStarted, setQuizStarted] = useState(savedSession?.quizStarted ?? false);
-  const [showEnglish, setShowEnglish] = useState(false);
+  const [showArabic, setShowArabic] = useState(false);
 
 
   // Q&A state
@@ -241,7 +183,6 @@ const ReadingPractice = () => {
   const [qaInput, setQaInput] = useState("");
   const [qaLoading, setQaLoading] = useState(false);
   const [qaDifficulty, setQaDifficulty] = useState<Difficulty>("beginner");
-  const [qaRevealedLines, setQaRevealedLines] = useState<Set<string>>(new Set());
   const chatEndRef = useRef<HTMLDivElement>(null);
   /** Bumped per generation so a cancelled request can't land on the screen later. */
   const loadRequestRef = useRef(0);
@@ -309,7 +250,7 @@ const ReadingPractice = () => {
     setCurrentQuestion(0);
     setAnswers([]);
     setShowResults(false);
-    setRevealedLines(new Set());
+    setFailed(null);
 
     try {
       // Bounded too: this runs before the edge function, so a stalled query here
@@ -391,13 +332,8 @@ const ReadingPractice = () => {
     } catch (e) {
       if (isStale()) return;
       console.error("Failed to load passage:", e);
-      toast.error(
-        e instanceof PassageTimeoutError
-          ? "الكاتب تأخّر. حاول مرة أخرى."
-          : "تعذّرت كتابة نص الآن. حاول مرة أخرى.",
-      );
+      setFailed({ level: selectedDifficulty, slow: e instanceof PassageTimeoutError });
       setDifficulty(null);
-      setMode("select");
     } finally {
       if (!isStale()) {
         setLoading(false);
@@ -405,51 +341,8 @@ const ReadingPractice = () => {
     }
   };
 
-  const toggleLineTranslation = (index: number) => {
-    setRevealedLines((prev) => {
-      const next = new Set(prev);
-      if (next.has(index)) next.delete(index);
-      else next.add(index);
-      return next;
-    });
-  };
-
-  const toggleQaLineTranslation = (key: string) => {
-    setQaRevealedLines((prev) => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
-  };
-
-  const saveAsFlashcard = (
-    arabic: string,
-    english: string,
-    root?: string,
-    sentence?: { arabic: string; english: string },
-    transliteration?: string,
-  ) => {
-    if (!isAuthenticated) {
-      toast.error("سجّل دخولك لتحفظ البطاقات");
-      return;
-    }
-    addVocab.mutate(
-      {
-        word_arabic: arabic,
-        word_english: english,
-        word_family: root || undefined,
-        transliteration: transliteration || undefined,
-        source: "reading-practice",
-        sentence_text: sentence?.arabic || undefined,
-        sentence_english: sentence?.english || undefined,
-      },
-      {
-        onSuccess: () => toast.success("حُفظت في كلماتي!"),
-        onError: () => toast.error("تعذّر الحفظ"),
-      }
-    );
-  };
+  const saveKeyWord = (word: { english: string; arabic: string }) =>
+    saveWord({ english: word.english, arabic: word.arabic } as Parameters<typeof saveWord>[0]);
 
   const handleAnswer = (optionIndex: number) => {
     if (answers[currentQuestion] !== null) return;
@@ -459,7 +352,7 @@ const ReadingPractice = () => {
 
     const question = passage?.questions[currentQuestion];
     if (question?.options[optionIndex]?.correct && isAuthenticated) {
-      const xpAmount = DIFFICULTY_CONFIG[difficulty!].xp;
+      const xpAmount = LEVELS[difficulty!].xp;
       addXP.mutate({ amount: xpAmount, reason: "reading" });
     }
   };
@@ -485,7 +378,7 @@ const ReadingPractice = () => {
     setCurrentQuestion(0);
     setAnswers([]);
     setShowResults(false);
-    setRevealedLines(new Set());
+    setFailed(null);
     localStorage.removeItem('session_reading_practice');
   };
 
@@ -535,10 +428,10 @@ const ReadingPractice = () => {
       } else {
         throw new Error("No answer");
       }
-    } catch (e: any) {
+    } catch (e) {
       console.error("Q&A error:", e);
-      const errMsg = e?.message || "لم يصلنا جواب";
-      toast.error(errMsg);
+      toast.error("لم يصلنا جواب. حاول مرة أخرى.");
+      setQaInput(text);
       // Remove the user message if we failed
       setQaMessages((prev) => prev.slice(0, -1));
     } finally {
@@ -549,7 +442,6 @@ const ReadingPractice = () => {
   const resetQA = () => {
     setQaMessages([]);
     setQaInput("");
-    setQaRevealedLines(new Set());
   };
 
   // Annotated so the accumulator isn't inferred from the (nullable) element type.
@@ -561,55 +453,29 @@ const ReadingPractice = () => {
   // ── Mode selection ──
   if (mode === "select") {
     return (
-      <AppShell>
-        <PageCorner />
-        <div className="py-8 space-y-6">
-          <div className="text-center space-y-2">
-            <Art name="book" eager className="mx-auto mb-1 h-32 w-32" />
-            <h1 className="text-[28px] font-normal leading-[42px] text-foreground inline-flex items-center gap-2 justify-center">تمرين القراءة <InfoHint {...PAGE_HINTS["reading-practice"]} size="md" /></h1>
-            <p className="text-muted-foreground">اقرأ بالإنجليزية وتعلّم</p>
-          </div>
-
-          {/* Mode cards */}
-          <div className="grid gap-3">
-            {/* Passage mode */}
-            <button
-              onClick={() => setMode("passage")}
-              className="w-full p-5 rounded-3xl text-start bg-card shadow-card hover:shadow-elegant transition-all group"
-            >
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <BookOpen className="h-6 w-6 text-primary" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">اقرأ نصاً</h3>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    اقرأ قصة أو موقفاً مع أسئلة فهم
-                  </p>
-                </div>
-                <ChevronOpen className="h-5 w-5 text-muted-foreground mt-1 shrink-0" />
-              </div>
-            </button>
-
-            {/* Q&A mode */}
-            <button
-              onClick={() => setMode("qa")}
-              className="w-full p-5 rounded-3xl text-start bg-card shadow-card hover:shadow-elegant transition-all group"
-            >
-              <div className="flex items-start gap-4">
-                <div className="w-12 h-12 rounded-xl bg-accent/30 flex items-center justify-center shrink-0">
-                  <MessageCircle className="h-6 w-6 text-primary" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold text-foreground group-hover:text-primary transition-colors">اسأل أي شيء</h3>
-                  <p className="text-sm text-muted-foreground mt-0.5">
-                    اسأل عن أي موضوع واحصل على الجواب بالإنجليزية مع شرح بلهجتك
-                  </p>
-                </div>
-                <ChevronOpen className="h-5 w-5 text-muted-foreground mt-1 shrink-0" />
-              </div>
-            </button>
-          </div>
+      <AppShell wide>
+        <div className="mb-3 empty:hidden"><PageCorner /></div>
+        <PageHeader
+          section="قراءة"
+          title="تمرين القراءة"
+          word="Reading"
+          subtitle="اقرأ بالإنجليزية، والمس أي كلمة لترى معناها."
+          hint={PAGE_HINTS["reading-practice"]}
+        />
+        <div className="grid gap-3 md:grid-cols-2">
+          <BandTile
+            title="اقرأ نصاً"
+            subtitle="قصة أو موقف، ثم أسئلة فهم"
+            word="Read"
+            onClick={() => setMode("passage")}
+          />
+          <BandTile
+            title="اسأل أي شيء"
+            subtitle="اسأل عن أي موضوع واقرأ الجواب بالإنجليزية"
+            word="Ask"
+            tone="graphite"
+            onClick={() => setMode("qa")}
+          />
         </div>
       </AppShell>
     );
@@ -619,151 +485,111 @@ const ReadingPractice = () => {
   if (mode === "qa") {
     return (
       <AppShell>
-        <div className="flex flex-col h-[calc(100vh-5rem)] max-h-[calc(100vh-5rem)]">
-          {/* Header */}
-          <div className="flex items-center justify-between py-3 shrink-0">
-            <Button variant="ghost" size="sm" onClick={() => { resetQA(); setMode("select"); }}>
-              <IconBack className="h-4 w-4 me-1" />
-              Back
-            </Button>
-            <div className="flex items-center gap-2">
-              <select
-                value={qaDifficulty}
-                onChange={(e) => setQaDifficulty(e.target.value as Difficulty)}
-                className="text-xs rounded-full border border-input bg-card px-3 py-1.5 text-foreground"
-              >
-                <option value="beginner">مبتدئ</option>
-                <option value="intermediate">متوسط</option>
-                <option value="advanced">متقدّم</option>
-              </select>
-              {qaMessages.length > 0 && (
-                <Button variant="ghost" size="sm" onClick={resetQA}>
-                  <RotateCcw className="h-3.5 w-3.5" />
-                </Button>
-              )}
-            </div>
+        <div className="flex h-[calc(100dvh-7.5rem)] flex-col lg:h-[calc(100dvh-6rem)]">
+          <div className="shrink-0">
+            <PageHeader
+              section={<BackLink onClick={() => { resetQA(); setMode("select"); }}>القراءة</BackLink>}
+              title="اسأل أي شيء"
+              className="mb-3"
+              action={
+                qaMessages.length > 0 && (
+                  <Button variant="ghost" size="icon" onClick={resetQA} aria-label="ابدأ من جديد">
+                    <RotateCcw />
+                  </Button>
+                )
+              }
+            />
+            <LevelPicker value={qaDifficulty} onChange={setQaDifficulty} label="مستوى الجواب" />
           </div>
 
-          {/* Messages */}
-          <div className="flex-1 overflow-y-auto space-y-4 pb-3">
+          <div className="mt-4 min-h-0 flex-1 space-y-5 overflow-y-auto pb-3">
             {qaMessages.length === 0 && !qaLoading && (
-              <div className="flex flex-col items-center justify-center h-full text-center px-4 gap-4">
-                <div className="w-16 h-16 rounded-2xl bg-accent/30 flex items-center justify-center">
-                  <MessageCircle className="h-8 w-8 text-primary" />
-                </div>
-                <div>
-                  <h2 className="text-lg font-semibold text-foreground mb-1">اسأل أي شيء</h2>
-                  <p className="text-sm text-muted-foreground">
-                    اسأل عن أي موضوع وسيصلك الجواب بالإنجليزية. اضغط أي كلمة لترى معناها!
-                  </p>
-                </div>
-                {/* Suggestion chips */}
-                <div className="flex flex-wrap gap-2 justify-center max-w-sm">
+              <div>
+                <p className="text-[15px] leading-7 text-muted-foreground">
+                  اسأل بالعربية أو بالإنجليزية، ويصلك الجواب بالإنجليزية. المس أي كلمة لترى معناها.
+                </p>
+                <ul className="mt-3">
                   {[
                     "كيف الطقس في دبي هذه الأيام؟",
                     "حدّثني عن القهوة العربية",
                     "كيف يسلّم الناس بعضهم على بعض؟",
                     "ماذا تأكلون في الفطور؟",
                   ].map((suggestion) => (
-                    <button
-                      key={suggestion}
-                      onClick={() => sendQAQuestion(suggestion)}
-                      className="text-xs px-3 py-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors"
-                    >
-                      {suggestion}
-                    </button>
+                    <li key={suggestion}>
+                      <button
+                        type="button"
+                        onClick={() => sendQAQuestion(suggestion)}
+                        className="flex min-h-14 w-full items-center border-b border-border text-start text-[17px] font-semibold leading-7 transition-colors hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        {suggestion}
+                      </button>
+                    </li>
                   ))}
-                </div>
+                </ul>
               </div>
             )}
 
-            {qaMessages.map((msg, msgIdx) => (
-              <div key={msgIdx} className={cn("flex", msg.role === "user" ? "justify-end" : "justify-start")}>
-                {msg.role === "user" ? (
-                  <div className="max-w-[85%] rounded-[22px] rounded-ee-md bg-primary text-primary-foreground px-4 py-2.5">
-                    <p className="text-sm">{msg.content}</p>
-                  </div>
-                ) : (
-                  <div className="max-w-[95%] space-y-3">
-                    {/* Arabic response lines */}
-                    <div className="bg-card shadow-soft rounded-[22px] rounded-es-md p-3 space-y-2">
-                      <p className="text-xs text-muted-foreground mb-1">اضغط الكلمة لترى معناها • أيقونة العين للعربية</p>
-                      {msg.lines?.map((line, lineIdx) => {
-                        const lineKey = `${msgIdx}-${lineIdx}`;
-                        return (
-                          <TappableEnglishLine
-                            key={lineKey}
-                            line={line}
-                            lineIdx={lineIdx}
-                            onSaveFlashcard={saveAsFlashcard}
-                            revealedLines={qaRevealedLines.has(lineKey) ? new Set([lineIdx]) : new Set()}
-                            onToggleLine={() => toggleQaLineTranslation(lineKey)}
-                          />
-                        );
-                      })}
-                    </div>
-
-                    {/* Vocabulary */}
-                    {msg.vocabulary && msg.vocabulary.length > 0 && (
-                      <div className="flex flex-wrap gap-1.5 px-1">
-                        {msg.vocabulary.map((v, i) => (
-                          <Badge
-                            key={i}
-                            variant="secondary"
-                            className="text-xs cursor-pointer hover:bg-secondary/80"
-                            onClick={() => saveAsFlashcard(v.arabic, v.english)}
-                          >
-                            {v.english}{showEnglish ? ` — ${v.arabic}` : ""}
-                            {isAuthenticated && <BookmarkPlus className="h-2.5 w-2.5 ms-1 inline" />}
-                          </Badge>
-                        ))}
-                      </div>
-                    )}
-
-                    {/* Follow-up suggestion */}
-                    {msg.followUp && (
-                      <button
-                        onClick={() => sendQAQuestion(msg.followUp!)}
-                        disabled={qaLoading}
-                        className="text-xs px-3 py-1.5 rounded-full bg-primary/10 text-primary hover:bg-primary/20 transition-colors disabled:opacity-50"
-                      >
-                        💬 {msg.followUp}
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            ))}
+            {qaMessages.map((msg, msgIdx) =>
+              msg.role === "user" ? (
+                <p
+                  key={msgIdx}
+                  dir="auto"
+                  data-no-translate
+                  className="ms-auto w-fit max-w-[85%] rounded-[22px] rounded-ee-md bg-primary px-4 py-2.5 text-[15px] leading-7 text-primary-foreground"
+                >
+                  {msg.content}
+                </p>
+              ) : (
+                <div key={msgIdx} className="space-y-3">
+                  <SentenceReader
+                    body={msg.content}
+                    sentences={msg.lines}
+                    source="reading-practice"
+                    onSaveWord={saveWord}
+                  />
+                  <KeyWords title="كلمات مهمة" words={msg.vocabulary ?? []} onSave={saveKeyWord} />
+                  {msg.followUp && (
+                    <Button
+                      variant="outline"
+                      data-no-translate
+                      dir="auto"
+                      onClick={() => sendQAQuestion(msg.followUp!)}
+                      disabled={qaLoading}
+                      className="h-auto min-h-11 whitespace-normal py-2 text-start"
+                    >
+                      {msg.followUp}
+                    </Button>
+                  )}
+                </div>
+              ),
+            )}
 
             {qaLoading && (
-              <div className="flex justify-start">
-                <div className="bg-card shadow-soft rounded-[22px] rounded-es-md px-4 py-3">
-                  <Loader2 className="h-5 w-5 animate-spin text-primary" />
-                </div>
-              </div>
+              <p role="status" className="flex items-center gap-2 text-sm text-muted-foreground">
+                <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+                نكتب الجواب…
+              </p>
             )}
-
             <div ref={chatEndRef} />
           </div>
 
-          {/* Input */}
-          <div className="shrink-0 border-t border-border pt-3 pb-2">
-            <form
-              onSubmit={(e) => { e.preventDefault(); sendQAQuestion(); }}
-              className="flex items-center gap-2"
-            >
-              <input
-                value={qaInput}
-                onChange={(e) => setQaInput(e.target.value)}
-                placeholder="اسأل أي شيء…"
-                className="flex-1 rounded-full border border-input bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                disabled={qaLoading}
-              />
-              <Button type="submit" size="icon" disabled={qaLoading || !qaInput.trim()} className="shrink-0 rounded-xl">
-                <Send className="h-4 w-4" />
-              </Button>
-            </form>
-          </div>
+          <form
+            onSubmit={(e) => { e.preventDefault(); sendQAQuestion(); }}
+            className="flex shrink-0 items-center gap-2 border-t border-border pt-3"
+          >
+            <input
+              value={qaInput}
+              onChange={(e) => setQaInput(e.target.value)}
+              placeholder="اكتب سؤالك…"
+              aria-label="سؤالك"
+              dir="auto"
+              className="h-12 min-w-0 flex-1 rounded-full border border-input bg-card px-4 text-base text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              disabled={qaLoading}
+            />
+            <Button type="submit" size="icon" disabled={qaLoading || !qaInput.trim()} aria-label="أرسل" className="h-12 w-12 shrink-0 rounded-full">
+              <Send className="rtl:-scale-x-100" />
+            </Button>
+          </form>
         </div>
       </AppShell>
     );
@@ -773,62 +599,43 @@ const ReadingPractice = () => {
   if (!difficulty) {
     return (
       <AppShell>
-        <div className="py-8 space-y-6">
-          <div className="flex items-center gap-2 mb-2">
-            <Button variant="ghost" size="sm" onClick={() => setMode("select")}>
-              <IconBack className="h-4 w-4 me-1" />
-              Back
-            </Button>
-          </div>
-
-          <div className="text-center space-y-2">
-            <Art name="book" eager className="mx-auto mb-1 h-32 w-32" />
-            <h1 className="text-[28px] font-normal leading-[42px] text-foreground">اقرأ نصاً</h1>
-            <p className="text-muted-foreground">اقرأ نصوصاً إنجليزية واختبر فهمك</p>
-          </div>
-          <div className="space-y-2">
-            <label htmlFor="custom-topic" className="text-sm font-medium text-muted-foreground">
-              صف الموقف (اختياري)
-            </label>
-            <textarea
-              id="custom-topic"
-              value={customTopic}
-              onChange={(e) => setCustomTopic(e.target.value)}
-              placeholder="مثلاً: طلب قهوة في مقهى، زيارة الطبيب، التسوّق…"
-              className="flex w-full rounded-2xl border border-input bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring resize-none min-h-[72px]"
-              maxLength={200}
-            />
-            {customTopic.length > 0 && (
-              <p className="text-xs text-muted-foreground text-end">{customTopic.length}/200</p>
-            )}
-          </div>
-          <div className="space-y-3">
-            <p className="text-sm font-medium text-muted-foreground text-center">اختر المستوى</p>
-            {(["beginner", "intermediate", "advanced"] as Difficulty[]).map((level) => (
-              <button
-                key={level}
-                onClick={() => loadPassage(level)}
-                disabled={loading}
-                className={cn(
-                  "w-full p-4 rounded-2xl text-start bg-card shadow-soft",
-                  "flex items-center justify-between transition-all duration-200",
-                  "hover:bg-muted active:scale-[0.99] disabled:opacity-50"
-                )}
-              >
-                <div className="flex items-center gap-3">
-                  <Badge className={DIFFICULTY_CONFIG[level].color}>{DIFFICULTY_CONFIG[level].label}</Badge>
-                  <span className="text-sm text-muted-foreground">+{DIFFICULTY_CONFIG[level].xp} XP per question</span>
-                </div>
-                <ChevronOpen className="h-5 w-5 text-muted-foreground" />
-              </button>
-            ))}
-          </div>
-          {loading && (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          )}
-        </div>
+        <PageHeader
+          section={<BackLink onClick={() => { setFailed(null); setMode("select"); }}>القراءة</BackLink>}
+          title="اقرأ نصاً"
+          subtitle="نكتب لك نصاً بالإنجليزية، ثم نسألك عنه."
+        />
+        {failed && (
+          <LoadFailed
+            variant="inline"
+            title={failed.slow ? "تأخّرت كتابة النص" : "تعذّرت كتابة النص"}
+            onRetry={() => loadPassage(failed.level)}
+          />
+        )}
+        <label htmlFor="custom-topic" className="text-[15px] font-semibold leading-7">
+          صف الموقف (اختياري)
+        </label>
+        <Textarea
+          id="custom-topic"
+          value={customTopic}
+          onChange={(e) => setCustomTopic(e.target.value)}
+          placeholder="مثلاً: طلب قهوة في مقهى، زيارة الطبيب، التسوّق…"
+          className="mt-1.5 min-h-24 text-base"
+          maxLength={200}
+        />
+        {customTopic.length > 0 && (
+          <p dir="ltr" className="mt-1 text-start text-xs tabular-nums text-muted-foreground">{customTopic.length}/200</p>
+        )}
+        <h2 className="mt-6 border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">اختر المستوى</h2>
+        {(Object.keys(LEVELS) as Difficulty[]).map((level) => (
+          <WordRow
+            key={level}
+            title={LEVELS[level].label}
+            subtitle={`${LEVELS[level].xp} نقطة لكل إجابة صحيحة`}
+            word={LEVELS[level].word}
+            onClick={() => loadPassage(level)}
+            disabled={loading}
+          />
+        ))}
       </AppShell>
     );
   }
@@ -843,169 +650,137 @@ const ReadingPractice = () => {
           36s and hold it from there.
         */}
         <LoadingPanel task="passage" variant="page" size="lg" intervalMs={6000}>
-          <Button variant="ghost" size="sm" onClick={resetSession}>
-            <X className="h-4 w-4 me-1" />
-            Cancel
-          </Button>
+          <Button variant="outline" onClick={resetSession}>إلغاء</Button>
         </LoadingPanel>
       </AppShell>
     );
   }
 
+  const total = passage.questions.length;
+
   // ── Results ──
   if (showResults) {
     return (
       <AppShell>
-        <div className="py-8 space-y-6 text-center">
-          <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-            <Check className="h-10 w-10 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold text-foreground">أنهيت القراءة!</h1>
-          <div className="text-4xl font-bold text-primary">{score}/{passage.questions.length}</div>
-          <p className="text-muted-foreground">
-            {score === passage.questions.length
-              ? "فهم كامل! 🎉"
-              : score >= passage.questions.length / 2
-              ? "قراءة ممتازة! 👍"
-              : "واصل التمرين! 💪"}
-          </p>
-          <div className="flex gap-3 justify-center">
-            <Button variant="outline" onClick={resetSession}>
-              <RotateCcw className="h-4 w-4 me-2" />
-              نص جديد
-            </Button>
-            <Button onClick={() => navigate("/")}>حسناً</Button>
-          </div>
-        </div>
+        <ExerciseSummary
+          title="أنهيت القراءة!"
+          figure={`${score}/${total}`}
+          caption="إجابات صحيحة"
+          note={
+            score === total
+              ? "فهمت النص كله."
+              : score >= total / 2
+                ? "فهمت أغلب النص. اقرأ مرة أخرى الجمل التي أخطأت في أسئلتها."
+                : "النص صعب عليك قليلاً. اقرأه مرة أخرى، أو جرّب مستوى أسهل."
+          }
+          actions={
+            <>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setShowResults(false);
+                  setQuizStarted(false);
+                  setCurrentQuestion(0);
+                  setAnswers(new Array(total).fill(null));
+                }}
+              >
+                اقرأ النص مرة أخرى
+              </Button>
+              <Button onClick={resetSession}>نص جديد</Button>
+            </>
+          }
+        >
+          <Button variant="ghost" className="w-full" onClick={() => navigate("/")}>الصفحة الرئيسية</Button>
+        </ExerciseSummary>
       </AppShell>
     );
   }
 
-  // ── Reading + Quiz ──
-  return (
-    <AppShell>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <Button variant="ghost" size="sm" onClick={resetSession}>
-          <X className="h-4 w-4 me-1" />
-          Exit
-        </Button>
-        <Badge className={DIFFICULTY_CONFIG[difficulty].color}>{DIFFICULTY_CONFIG[difficulty].label}</Badge>
-        <div className="flex items-center gap-1.5">
-          <Languages className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs text-muted-foreground">EN</span>
-          <Switch checked={showEnglish} onCheckedChange={setShowEnglish} className="h-5 w-9 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input [&>span]:h-4 [&>span]:w-4 [&>span]:data-[state=checked]:translate-x-4" />
-        </div>
-      </div>
-
-      {!quizStarted && (
-        <div className="flex justify-end mb-3">
-          <MarkUnknownsToggle />
-        </div>
-      )}
-      {!quizStarted && (
-        <div className="space-y-4">
-          <div className="text-center">
-            <h2 className="font-english text-xl font-bold text-foreground">{passage.title}</h2>
-            {showEnglish && <p dir="rtl" className="font-arabic text-sm text-muted-foreground animate-in fade-in duration-200">{passage.titleArabic}</p>}
-          </div>
-
-          <div className="bg-card rounded-3xl shadow-card p-4 space-y-3">
-            <p className="text-xs text-muted-foreground text-center mb-2">
-              Tap any word for translation • Tap the eye icon for sentence meaning
-            </p>
-
-            {passage.lines.map((line, lineIdx) => (
-              <TappableEnglishLine
-                key={lineIdx}
-                line={line}
-                lineIdx={lineIdx}
-                onSaveFlashcard={saveAsFlashcard}
-                revealedLines={revealedLines}
-                onToggleLine={toggleLineTranslation}
-              />
-            ))}
-          </div>
-
-          <div className="space-y-2">
-            <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-              <Sparkles className="h-4 w-4" />
-              كلمات مهمة
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {passage.vocabulary.map((v, i) => (
-                <Badge
-                  key={i}
-                  variant="secondary"
-                  className="text-sm cursor-pointer hover:bg-secondary/80"
-                  onClick={() => saveAsFlashcard(v.arabic, v.english)}
-                >
-                  {v.english}{showEnglish ? ` — ${v.arabic}` : ""}
-                  {isAuthenticated && <BookmarkPlus className="h-3 w-3 ms-1.5 inline" />}
-                </Badge>
-              ))}
-            </div>
-          </div>
-
-          <Button onClick={() => setQuizStarted(true)} className="w-full" size="lg">
-            ابدأ أسئلة الفهم
-            <ChevronOpen className="h-4 w-4 ms-1" />
-          </Button>
-        </div>
-      )}
-
-      {/* Quiz Section */}
-      {quizStarted && (
-        <div className="space-y-6">
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Question {currentQuestion + 1} of {passage.questions.length}</span>
-              <span className="font-medium text-primary">Score: {score}</span>
-            </div>
-            <Progress value={((currentQuestion + 1) / passage.questions.length) * 100} className="h-2" />
-          </div>
-
-          <div className="bg-card rounded-3xl shadow-card p-5 space-y-4">
-            <div className="text-center">
-              <p className="font-english text-lg text-foreground">{passage.questions[currentQuestion].question}</p>
-              {showEnglish && <p dir="rtl" className="font-arabic text-sm text-muted-foreground mt-1 animate-in fade-in duration-200">{passage.questions[currentQuestion].questionArabic}</p>}
-            </div>
-            <div className="space-y-2">
-              {passage.questions[currentQuestion].options.map((option, i) => {
-                const isSelected = answers[currentQuestion] === i;
-                const isAnswered = answers[currentQuestion] !== null;
-                const isCorrect = option.correct;
-                return (
-                  <button
-                    key={i}
-                    onClick={() => handleAnswer(i)}
-                    disabled={isAnswered}
-                    className={cn(
-                      "w-full p-4 rounded-xl text-left transition-all border-2",
-                      isAnswered
-                        ? isCorrect
-                          ? "border-success bg-success/10"
-                          : isSelected
-                          ? "border-destructive bg-destructive/10"
-                          : "border-border bg-muted/50"
-                        : "border-border hover:border-primary/50 bg-card"
-                    )}
-                  >
-                    <p className="font-english text-foreground">{option.text}</p>
-                    {showEnglish && <p dir="rtl" className="font-arabic text-xs text-muted-foreground mt-1 animate-in fade-in duration-200">{option.textArabic}</p>}
-                  </button>
-                );
-              })}
-            </div>
-            {answers[currentQuestion] !== null && (
-              <Button onClick={nextQuestion} className="w-full">
-                {currentQuestion < passage.questions.length - 1 ? "السؤال التالي" : "اعرض النتيجة"}
-                <ChevronOpen className="h-4 w-4 ms-1" />
-              </Button>
+  // ── Quiz ──
+  if (quizStarted && total > 0) {
+    const question = passage.questions[currentQuestion];
+    const picked = answers[currentQuestion] ?? null;
+    const answered = picked !== null;
+    const right = answered && !!question.options[picked]?.correct;
+    return (
+      <AppShell>
+        <SessionFrame
+          className="min-h-0"
+          // Back to the text, not out of it: looking something up is part of reading.
+          onExit={() => setQuizStarted(false)}
+          position={currentQuestion + 1}
+          total={total}
+          meta={`سؤال ${currentQuestion + 1} من ${total}`}
+          action={
+            answered && (
+              <div className="space-y-3">
+                <QuizVerdict correct={right}>
+                  {right ? "إجابة صحيحة" : "الإجابة الصحيحة هي المظللة بالأخضر"}
+                </QuizVerdict>
+                <Button size="lg" className="w-full" onClick={nextQuestion}>
+                  {currentQuestion < total - 1 ? "السؤال التالي" : "اعرض النتيجة"}
+                </Button>
+              </div>
+            )
+          }
+        >
+          <div data-no-translate>
+            <p dir="ltr" lang="en" className="font-english text-2xl font-semibold leading-9">{question.question}</p>
+            {showArabic && question.questionArabic && (
+              <p dir="rtl" lang="ar" className="mt-1 font-arabic text-[15px] leading-7 text-muted-foreground">{question.questionArabic}</p>
             )}
           </div>
+          <div className="mt-5 space-y-2">
+            {question.options.map((option, i) => (
+              <AnswerChoice
+                key={i}
+                gloss={showArabic ? option.textArabic : undefined}
+                answered={answered}
+                isAnswer={option.correct}
+                isPicked={picked === i}
+                onPick={() => handleAnswer(i)}
+              >
+                {option.text}
+              </AnswerChoice>
+            ))}
+          </div>
+        </SessionFrame>
+      </AppShell>
+    );
+  }
+
+  // ── Reading ──
+  return (
+    <AppShell wide>
+      <PageHeader
+        section={<BackLink onClick={resetSession}>نص آخر</BackLink>}
+        meta={LEVELS[difficulty].label}
+        title={<span dir="ltr" lang="en" data-no-translate className="font-english">{passage.title}</span>}
+        subtitle={showArabic && passage.titleArabic ? <span data-no-translate>{passage.titleArabic}</span> : undefined}
+        className="mb-3"
+      />
+      <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
+        <div>
+          <ReaderTools arabic={showArabic} onArabic={setShowArabic}>
+            <MarkUnknownsToggle />
+          </ReaderTools>
+          <SentenceReader
+            body={passage.lines.map((line) => line.english).join(" ")}
+            sentences={passage.lines}
+            source="reading-practice"
+            revealByDefault={showArabic}
+            onSaveWord={saveWord}
+          />
         </div>
-      )}
+        <div className="mt-6 lg:sticky lg:top-6 lg:mt-14 lg:self-start">
+          <KeyWords title="كلمات مهمة" words={passage.vocabulary} showArabic={showArabic} onSave={saveKeyWord} />
+          {total > 0 && (
+            <Button size="lg" className="mt-6 w-full" onClick={() => setQuizStarted(true)}>
+              {answers.some((a) => a !== null) ? "أكمل أسئلة الفهم" : "ابدأ أسئلة الفهم"}
+            </Button>
+          )}
+        </div>
+      </div>
       <SaveUnknownsBar source="reading-practice" />
     </AppShell>
   );
