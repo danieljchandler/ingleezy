@@ -193,7 +193,7 @@ test.describe("working through a lesson", () => {
 
     await expect(page.getByRole("heading", { name: /ممتاز!/ })).toBeVisible();
     await expect(page.getByText("100%")).toBeVisible();
-    await expect(page.getByText("4 / 4 correct")).toBeVisible();
+    await expect(page.getByText("4 من 4 صحيحة")).toBeVisible();
     // D4: no English curriculum exists yet, so learners must not be offered a
     // button back to /curriculum.
     await expect(page.getByRole("button", { name: "رجوع للمنهج" })).toHaveCount(0);
@@ -476,6 +476,7 @@ test.describe("when the lesson cannot be shown", () => {
 
     // "No words yet" after a failed request tells the learner the lesson is
     // empty when it is not.
+    await expect(page.getByText("تعذّر تحميل الكلمات")).toBeVisible();
     await expect(page.getByText(/لا توجد كلمات بعد/)).toHaveCount(0);
   });
 });
@@ -579,7 +580,7 @@ test.describe("the curriculum overview", () => {
       ]);
 
       await page.goto("/curriculum");
-      await expect(page.getByText(/50% through/)).toBeVisible();
+      await expect(page.getByText("أنجزت 50%")).toBeVisible();
     });
 
     test("counts the words in a lesson through the relationship", async ({ page }) => {
@@ -587,7 +588,7 @@ test.describe("the curriculum overview", () => {
 
       // Resolved by the backend from real rows rather than a pre-shaped embed, so
       // this exercises the `vocabulary_words(id)` join the page actually issues.
-      await expect(page.getByText(/4 words/)).toBeVisible();
+      await expect(page.getByText("4 كلمات")).toBeVisible();
     });
   });
 });

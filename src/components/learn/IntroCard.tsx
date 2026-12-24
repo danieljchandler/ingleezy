@@ -39,7 +39,7 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
       {/* Topic Label */}
       {topicLabel && (
         <div className="mb-3 flex justify-center">
-          <span className="px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
+          <span className="px-3 py-1 rounded-full bg-card text-[13px] leading-5 text-muted-foreground">
             {topicLabel}
           </span>
         </div>
@@ -60,7 +60,7 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
       </div>
 
       {/* Arabic Word Display - hidden until revealed */}
-      <div className="mb-3 py-4 px-5 rounded-2xl bg-card shadow-soft">
+      <div className="mb-3 py-4 px-5 rounded-2xl bg-card ">
         {showArabic ? (
           <div className="animate-in fade-in duration-200">
             <p
@@ -75,7 +75,7 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
             <RootChip root={word.word_family} className="mt-1.5" />
           </div>
         ) : (
-          <p className="text-sm text-muted-foreground/70 italic">
+          <p className="text-[15px] leading-7 text-muted-foreground">
             حاول أن تقول معناها، ثم اكشفه
           </p>
         )}
@@ -88,7 +88,7 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
               return next;
             });
           }}
-          className="mt-3 inline-flex items-center gap-1.5 text-sm font-medium text-primary hover:underline focus:outline-none"
+          className="mt-1 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold underline-offset-4 hover:underline"
         >
           {showArabic ? (
             <><EyeOff className="w-4 h-4" /> أخفِ العربية</>
@@ -99,7 +99,7 @@ export const IntroCard = ({ word, onContinue, topicLabel }: IntroCardProps) => {
       </div>
 
       {/* English Translation */}
-      <div className="mb-6 py-3 px-5 rounded-2xl bg-card shadow-soft">
+      <div className="mb-6 py-3 px-5 rounded-2xl bg-card ">
         <p className="text-xs text-muted-foreground/70 mb-1">
           بالإنجليزية
         </p>
