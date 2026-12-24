@@ -41,7 +41,7 @@ describe("signed in", () => {
   it("sends the question it was handed as the first message, once, in the learner's dialect", async () => {
     const { backend } = renderMode({ initialQuery: "  What do I bring to dinner?  " });
 
-    expect(await screen.findByText("Bring flowers.")).toBeInTheDocument();
+    await waitFor(() => expect(document.body).toHaveTextContent("Bring flowers."));
     expect(backend.callsTo("culture-guide")).toHaveLength(1);
     const body = backend.lastCallTo("culture-guide")?.body as {
       dialect: string;
@@ -58,7 +58,7 @@ describe("signed in", () => {
     expect(backend.callsTo("culture-guide")).toHaveLength(0);
     fireEvent.click(suggestion);
 
-    expect(await screen.findByText("Bring flowers.")).toBeInTheDocument();
+    await waitFor(() => expect(document.body).toHaveTextContent("Bring flowers."));
   });
 
   it("answers what is typed, and offers a human review after a first exchange", async () => {
@@ -67,10 +67,35 @@ describe("signed in", () => {
 
     fireEvent.change(box, { target: { value: "Greeting a neighbour?" } });
     fireEvent.keyDown(box, { key: "Enter" });
-    expect(await screen.findByText("Bring flowers.")).toBeInTheDocument();
+    await waitFor(() => expect(document.body).toHaveTextContent("Bring flowers."));
     expect(box).toHaveValue("");
 
     fireEvent.click(await screen.findByRole("button", { name: /اسأل خبيراً بشرياً/ }));
     await waitFor(() => expect(backend.db.rows("human_review_requests")).toHaveLength(1));
+  });
+
+  it("speaks as the learner, so the daily cap can count them", async () => {
+    const { backend } = renderMode({ initialQuery: "What do I bring?" });
+    await waitFor(() => expect(document.body).toHaveTextContent("Bring flowers."));
+
+    // The session's token, not the app's public key, which no learner's cap can be read from.
+    const sent = backend.lastCallTo("culture-guide")?.headers;
+    expect(sent?.authorization).toMatch(/^Bearer ./);
+    expect(sent?.authorization).not.toBe(`Bearer ${sent?.apikey}`);
+  });
+
+  it("asks the same question again after a failure, once", async () => {
+    const { backend } = renderMode();
+    backend.stubFunctionFailure("culture-guide", 500, { error: "Guide unavailable" });
+    fireEvent.change(await screen.findByPlaceholderText("صف موقفك…"), { target: { value: "Tipping?" } });
+    fireEvent.click(screen.getByRole("button", { name: "أرسل" }));
+
+    const retry = await screen.findByRole("button", { name: "أعد المحاولة" });
+    backend.stubFunction("culture-guide", () => streaming("Yes, tip."));
+    fireEvent.click(retry);
+
+    await waitFor(() => expect(document.body).toHaveTextContent("Yes, tip."));
+    const body = backend.lastCallTo("culture-guide")?.body as { messages: unknown[] };
+    expect(body.messages).toEqual([{ role: "user", content: "Tipping?" }]);
   });
 });

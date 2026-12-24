@@ -1,36 +1,20 @@
 import { useState, useCallback, useEffect, useRef } from "react";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Bookmark, BookmarkCheck, Check, ChevronDown, Plus, Star } from "lucide-react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { Composer } from "@/components/assistant/Composer";
+import { FailureCard } from "@/components/assistant/FailureCard";
+import { ThinkingBubble } from "@/components/assistant/ThinkingBubble";
+import { Button } from "@/components/ui/button";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAuth } from "@/hooks/useAuth";
-import { useAddUserVocabulary } from "@/hooks/useUserVocabulary";
 import { useAddUserPhrase } from "@/hooks/useUserPhrases";
-import type { VocabItem } from "@/types/transcript";
-import { InfoHint } from "@/components/InfoHint";
-import { PAGE_HINTS } from "@/lib/pageHints";
-import {
-  MessageCircleQuestion,
-  Loader2,
-  Search,
-  Star,
-  BookOpen,
-  Info,
-  Users,
-  Plus,
-  Check,
-  Bookmark,
-  BookmarkCheck,
-  ChevronDown,
-  ChevronUp,
-  Languages,
-  MapPin,
-  MessageSquare,
-} from "lucide-react";
+import { useAddUserVocabulary } from "@/hooks/useUserVocabulary";
+import { supabase } from "@/integrations/supabase/client";
+import { aiFailure, invokeFailure, type AiFailure } from "@/lib/aiFailure";
+import { arCount } from "@/lib/strings";
 import { cn } from "@/lib/utils";
+import type { VocabItem } from "@/types/transcript";
+import { CHIP } from "./chip";
 
 interface PhraseTranslation {
   english: string;
@@ -53,35 +37,50 @@ interface HowDoISayResult {
   usageNotes_ar?: string;
 }
 
-/** Extracts the real error message from a supabase.functions.invoke error. */
-async function readInvokeError(err: unknown): Promise<string> {
-  if (!err || typeof err !== "object") return String(err);
-  const context = (err as { context?: Response }).context;
-  if (context) {
-    try {
-      const body = await context.clone().json();
-      if (body?.error) return body.error;
-      if (body?.message) return body.message;
-    } catch {
-      /* ignore */
-    }
-  }
-  return (err as Error).message ?? "Unknown error";
-}
-
 const NaturalnessStars = ({ value }: { value: number }) => (
-  <div className="flex gap-0.5" aria-label={`الطبيعية ${value} من ٥`}>
+  <div role="img" className="flex gap-0.5" aria-label={`الطبيعية ${value} من ٥`}>
     {[1, 2, 3, 4, 5].map((i) => (
       <Star
         key={i}
         className={cn(
-          "h-3 w-3",
-          i <= value ? "text-accent fill-accent" : "text-muted-foreground/30",
+          "h-3.5 w-3.5",
+          i <= value ? "fill-foreground text-foreground" : "text-muted-foreground/40",
         )}
       />
     ))}
   </div>
 );
+
+/** What the box takes, with a line of each to try. */
+const USES = [
+  {
+    title: "ترجم عبارة",
+    body: "اكتب أي كلمة أو عبارة بالعربية وسنعطيك أفضل طريقة لقولها بالإنجليزية.",
+    examples: ["أنا متعب جداً", "هل يمكننا الذهاب الآن؟", "شكراً جزيلاً"],
+  },
+  {
+    title: "صف موقفاً",
+    body: "اشرح السياق واسأل ماذا يجب أن تقول.",
+    examples: ["أنا في مطعم وأريد أن أطلب مزيداً من الماء", "أحتاج أن أعتذر بأدب عن دعوة زميل"],
+  },
+  { title: "الصق محادثة", body: "الصق محادثة أو رسائل نصية واحصل على اقتراح رد بالإنجليزية.", examples: [] },
+];
+
+const MODE_LABEL: Record<InputMode, string> = { translation: "ترجمة", scenario: "موقف", conversation: "محادثة" };
+
+const ANSWER_TITLE: Record<InputMode, string> = {
+  translation: "طرق قولها بالإنجليزية",
+  scenario: "ماذا تقول في هذا الموقف",
+  conversation: "كيف ترد",
+};
+
+function countLabel(mode: InputMode, n: number): string {
+  if (mode === "scenario")
+    return arCount(n, { one: "اقتراح واحد لما تقوله", two: "اقتراحان لما تقوله", few: "اقتراحات لما تقوله", many: "اقتراحاً لما تقوله" });
+  if (mode === "conversation")
+    return arCount(n, { one: "رد مقترح واحد", two: "ردان مقترحان", few: "ردود مقترحة", many: "رداً مقترحاً" });
+  return arCount(n, { one: "طريقة واحدة لقولها", two: "طريقتان لقولها", few: "طرق لقولها", many: "طريقة لقولها" });
+}
 
 interface HowDoISayModeProps {
   /** A question handed over by the Ask page: put in the box and asked once. */
@@ -91,9 +90,8 @@ interface HowDoISayModeProps {
 }
 
 /**
- * How do I say, as a mode of the Ask page: the old page's body without the
- * page around it. Arabic (or a situation, or a pasted chat) in, the natural
- * English out; the edge-function call is the one the page always made.
+ * How do I say, as a mode of the Ask page: Arabic (or a situation, or a pasted
+ * chat) in, the natural English out.
  */
 const HowDoISayMode = ({ initialQuery, onAnswered }: HowDoISayModeProps) => {
   const { isAuthenticated } = useAuth();
@@ -104,6 +102,7 @@ const HowDoISayMode = ({ initialQuery, onAnswered }: HowDoISayModeProps) => {
   const [phraseInput, setPhraseInput] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<HowDoISayResult | null>(null);
+  const [failure, setFailure] = useState<AiFailure | null>(null);
   const [savedWords, setSavedWords] = useState<Set<string>>(new Set());
   const [savedPhrases, setSavedPhrases] = useState<Set<string>>(new Set());
   const [showInstructions, setShowInstructions] = useState(true);
@@ -118,41 +117,23 @@ const HowDoISayMode = ({ initialQuery, onAnswered }: HowDoISayModeProps) => {
 
     setIsLoading(true);
     setResult(null);
+    setFailure(null);
     setSavedWords(new Set());
     setSavedPhrases(new Set());
 
-    try {
-      const { data, error } = await supabase.functions.invoke("how-do-i-say", {
-        body: { phrase: trimmed, dialect: activeDialect },
-      });
-
-      if (error) throw new Error(await readInvokeError(error));
-      if (!data?.success || !data?.result) throw new Error(data?.error ?? "Translation failed");
-
-      const r = data.result as HowDoISayResult;
-      setResult(r);
-      const count = r.translations.length;
-      // Arabic number agreement: 1 singular, 2 dual, 3-10 plural, 11+ singular.
-      const arCounted = (one: string, two: string, few: string, many: string) =>
-        count === 1 ? one : count === 2 ? two : count <= 10 ? `${count} ${few}` : `${count} ${many}`;
-      const modeLabel =
-        r.inputMode === "scenario"
-          ? arCounted("اقتراح واحد لما تقوله", "اقتراحان لما تقوله", "اقتراحات لما تقوله", "اقتراحاً لما تقوله")
-          : r.inputMode === "conversation"
-          ? arCounted("رد مقترح واحد", "ردان مقترحان", "ردود مقترحة", "رداً مقترحاً")
-          : arCounted("طريقة واحدة لقولها", "طريقتان لقولها", "طرق لقولها", "طريقة لقولها");
-      toast.success("تم!", { description: modeLabel });
-    } catch (err) {
-      console.error("how-do-i-say error:", err);
-      toast.error("تعذّرت الترجمة", {
-        description: err instanceof Error ? err.message : "حدث خطأ غير متوقع",
-      });
-    } finally {
-      setIsLoading(false);
+    const { data, error } = await supabase.functions.invoke("how-do-i-say", {
+      body: { phrase: trimmed, dialect: activeDialect },
+    });
+    // The function can also answer 200 with `success: false`, or with nothing in it.
+    const answer = data?.success ? (data.result as HowDoISayResult | undefined) : undefined;
+    if (error || !answer?.translations?.length) {
+      console.warn("how-do-i-say failed", error ?? data?.error);
+      setFailure(error ? await invokeFailure(error) : aiFailure(0));
+    } else {
+      setResult({ ...answer, vocabulary: answer.vocabulary ?? [] });
     }
+    setIsLoading(false);
   };
-
-  const handleSearch = () => ask(phraseInput);
 
   // Ask the Ask page's question once, on mount.
   const askedInitial = useRef(false);
@@ -222,313 +203,176 @@ const HowDoISayMode = ({ initialQuery, onAnswered }: HowDoISayModeProps) => {
     [isAuthenticated, addUserPhrase, savedPhrases],
   );
 
+  const clear = () => {
+    setResult(null);
+    setPhraseInput("");
+    setSavedWords(new Set());
+    setSavedPhrases(new Set());
+  };
+
   return (
-    <div>
-      <div className="mb-4">
-        <h2
-          className="text-xl font-bold text-foreground flex items-center gap-2"
-        >
-          <MessageCircleQuestion className="h-7 w-7 text-primary" />
-          كيف أقول…؟
-          <InfoHint {...PAGE_HINTS["how-do-i-say"]} size="md" />
-        </h2>
-        <p className="text-sm text-muted-foreground mt-1">
-          ترجم عبارة، أو اسأل ماذا تقول في موقف، أو احصل على اقتراح رد في محادثة.
-        </p>
-      </div>
+    <div className="space-y-5">
+      <Composer
+        size="page"
+        value={phraseInput}
+        onValueChange={setPhraseInput}
+        onSubmit={() => void ask(phraseInput)}
+        placeholder="اكتب عبارة، أو صف موقفاً، أو الصق محادثة…"
+        label="ما الذي تريد قوله"
+        sendLabel="اسأل"
+        busy={isLoading}
+      />
 
-      {/* Instructions card */}
-      <Card className="mb-5 border-primary/20 bg-primary/5">
-        <button
-          type="button"
-          className="w-full flex items-center justify-between px-4 py-3 text-start"
-          onClick={() => setShowInstructions((v) => !v)}
-          aria-expanded={showInstructions}
-        >
-          <span className="text-sm font-semibold text-primary flex items-center gap-2">
-            <Info className="h-4 w-4" />
+      {isLoading && <ThinkingBubble />}
+      {failure && !isLoading && <FailureCard failure={failure} onRetry={() => void ask(submitted.current ?? "")} />}
+
+      {!result && !isLoading && !failure && (
+        <section>
+          <button
+            type="button"
+            className="flex min-h-11 w-full items-center justify-between gap-3 border-t border-foreground/70 text-start text-sm font-semibold"
+            onClick={() => setShowInstructions((v) => !v)}
+            aria-expanded={showInstructions}
+          >
             كيف تستخدم هذه الصفحة
-          </span>
-          {showInstructions ? (
-            <ChevronUp className="h-4 w-4 text-primary/70" />
-          ) : (
-            <ChevronDown className="h-4 w-4 text-primary/70" />
-          )}
-        </button>
-        {showInstructions && (
-          <CardContent className="pt-0 pb-4 space-y-3">
-            <div className="flex items-start gap-3">
-              <div className="shrink-0 mt-0.5 p-1.5 rounded-md bg-primary/10">
-                <Languages className="h-3.5 w-3.5 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground">ترجم عبارة</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  اكتب أي كلمة أو عبارة بالعربية وسنعطيك أفضل طريقة لقولها بالإنجليزية.
-                </p>
-                <p className="text-xs text-muted-foreground/60 italic mt-0.5">
-                  مثلاً: «أنا متعب جداً» · «هل يمكننا الذهاب الآن؟» · «شكراً جزيلاً»
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="shrink-0 mt-0.5 p-1.5 rounded-md bg-primary/10">
-                <MapPin className="h-3.5 w-3.5 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground">صف موقفاً</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  اشرح السياق واسأل ماذا يجب أن تقول.
-                </p>
-                <p className="text-xs text-muted-foreground/60 italic mt-0.5">
-                  مثلاً: «أنا في مطعم وأريد أن أطلب مزيداً من الماء» · «أحتاج أن أعتذر بأدب عن دعوة زميل»
-                </p>
-              </div>
-            </div>
-            <div className="flex items-start gap-3">
-              <div className="shrink-0 mt-0.5 p-1.5 rounded-md bg-primary/10">
-                <MessageSquare className="h-3.5 w-3.5 text-primary" />
-              </div>
-              <div>
-                <p className="text-sm font-medium text-foreground">الصق محادثة</p>
-                <p className="text-xs text-muted-foreground mt-0.5">
-                  الصق محادثة واحصل على اقتراح رد بالإنجليزية.
-                </p>
-                <p className="text-xs text-muted-foreground/60 italic mt-0.5">
-                  مثلاً: الصق محادثة واتساب أو رسائل نصية — سيقرأ الذكاء الاصطناعي الحوار ويقترح ردك.
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        )}
-      </Card>
-
-      {/* Search input */}
-      <div className="flex gap-2 mb-6 items-start">
-        <Textarea
-          value={phraseInput}
-          onChange={(e) => setPhraseInput(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && !e.shiftKey && !isLoading) {
-              e.preventDefault();
-              handleSearch();
-            }
-          }}
-          placeholder={"اكتب عبارة، أو صف موقفاً، أو الصق محادثة…\n(Shift + Enter لسطر جديد)"}
-          className="flex-1 resize-none min-h-[80px]"
-          rows={3}
-          disabled={isLoading}
-        />
-        <Button
-          onClick={handleSearch}
-          disabled={isLoading || !phraseInput.trim()}
-          className="gap-2 shrink-0 h-10 mt-0.5"
-        >
-          {isLoading ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              جارٍ السؤال…
-            </>
-          ) : (
-            <>
-              <Search className="h-4 w-4" />
-              اسأل
-            </>
-          )}
-        </Button>
-      </div>
-
-      {/* Results */}
-      {result && (
-        <div className="space-y-5">
-
-          {/* Detected mode + context */}
-          {result.detectedContext && (
-            <div className="flex items-center gap-2.5 p-3 rounded-2xl bg-muted">
-              <Badge variant="outline" className="shrink-0 capitalize text-xs">
-                {result.inputMode === "translation"
-                  ? "ترجمة"
-                  : result.inputMode === "scenario"
-                  ? "موقف"
-                  : "محادثة"}
-              </Badge>
-              <p className="text-sm text-muted-foreground leading-snug">{result.detectedContext}</p>
-            </div>
-          )}
-
-          {/* Situation summary (scenario / conversation modes) */}
-          {result.situationSummary && (
-            <p className="text-xs text-muted-foreground/70 italic -mt-2 px-1">
-              {result.situationSummary}
-            </p>
-          )}
-
-          {/* Translations */}
-          <div>
-            <h2 className="text-sm font-semibold text-muted-foreground mb-3">
-              {result.inputMode === "scenario"
-                ? "ماذا تقول في هذا الموقف"
-                : result.inputMode === "conversation"
-                ? "كيف ترد"
-                : "طرق قولها بالإنجليزية"}
-            </h2>
-            <div className="space-y-3">
-              {result.translations.map((t, idx) => (
-                <Card
-                  key={idx}
-                  className={cn(
-                    "border",
-                    t.isPreferred
-                      ? "border-primary/40 bg-primary/5 shadow-sm"
-                      : "border-border bg-card",
-                  )}
-                >
-                  <CardContent className="pt-4 pb-3">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        {t.isPreferred && (
-                          <Badge
-                            variant="default"
-                            className="mb-2 text-xs gap-1 bg-primary/90"
-                          >
-                            <Star className="h-3 w-3 fill-current" />
-                            الخيار الأفضل
-                          </Badge>
-                        )}
-                        {/* The English — the thing being learned */}
-                        <p className="font-english text-2xl font-semibold text-foreground leading-snug">
-                          {t.english}
-                        </p>
-                        {/* How to pronounce it, in Arabic letters */}
-                        {t.phonetic_ar && (
-                          <p dir="rtl" className="font-arabic text-sm text-primary/80 mt-1">{t.phonetic_ar}</p>
-                        )}
-                        {/* What it means, in the learner's dialect */}
-                        <p dir="rtl" className="font-arabic text-sm text-muted-foreground mt-0.5">{t.arabic}</p>
-                        {/* Context */}
-                        {t.context && (
-                          <p className="text-xs text-muted-foreground/70 mt-1.5 italic">
-                            {t.context}
-                          </p>
-                        )}
-                        {/* Naturalness stars */}
-                        <div className="mt-2">
-                          <NaturalnessStars value={t.naturalness} />
-                        </div>
-                      </div>
-
-                      {/* Save phrase button */}
-                      {isAuthenticated && (
-                        <button
-                          onClick={() => handleSavePhrase(t)}
-                          disabled={savedPhrases.has(t.english)}
-                          className={cn(
-                            "shrink-0 p-2 rounded-lg transition-all",
-                            savedPhrases.has(t.english)
-                              ? "text-primary bg-primary/10"
-                              : "text-muted-foreground hover:text-primary hover:bg-primary/10",
-                          )}
-                          title={savedPhrases.has(t.english) ? "محفوظة" : "احفظ العبارة"}
-                        >
-                          {savedPhrases.has(t.english) ? (
-                            <BookmarkCheck className="h-5 w-5" />
-                          ) : (
-                            <Bookmark className="h-5 w-5" />
-                          )}
+            <ChevronDown className={cn("h-4 w-4 transition-transform", showInstructions && "rotate-180")} aria-hidden />
+          </button>
+          {showInstructions && (
+            <ul>
+              {USES.map((use) => (
+                <li key={use.title} className="border-b border-border py-3 last:border-0">
+                  <p className="text-[15px] font-semibold leading-6">{use.title}</p>
+                  <p className="text-[13px] leading-5 text-muted-foreground">{use.body}</p>
+                  {use.examples.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      {use.examples.map((example) => (
+                        <button key={example} type="button" className={CHIP} onClick={() => setPhraseInput(example)}>
+                          {example}
                         </button>
-                      )}
+                      ))}
                     </div>
-                  </CardContent>
-                </Card>
+                  )}
+                </li>
               ))}
+            </ul>
+          )}
+        </section>
+      )}
+
+      {result && !isLoading && (
+        <section className="space-y-6">
+          <div className="border-t border-foreground/70 pt-2">
+            <div className="flex justify-between gap-3 text-xs leading-5 text-muted-foreground">
+              <p>{MODE_LABEL[result.inputMode]}</p>
+              <p>{countLabel(result.inputMode, result.translations.length)}</p>
             </div>
+            <h2 className="mt-2 text-xl font-semibold leading-8">{ANSWER_TITLE[result.inputMode]}</h2>
+            {result.detectedContext && (
+              <p data-no-translate dir="auto" className="text-start text-sm leading-6 text-muted-foreground">
+                {result.detectedContext}
+              </p>
+            )}
+            {result.situationSummary && (
+              <p data-no-translate dir="auto" className="text-start text-sm leading-6 text-muted-foreground">
+                {result.situationSummary}
+              </p>
+            )}
           </div>
 
-          {/* Usage notes, in the learner's dialect */}
-          {result.usageNotes_ar && (
-            <Card className="border-border bg-card">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <Info className="h-4 w-4 text-primary" />
-                  ملاحظات الاستخدام
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <p dir="rtl" className="font-arabic text-sm text-muted-foreground leading-relaxed">
-                  {result.usageNotes_ar}
-                </p>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Vocabulary breakdown */}
-          {result.vocabulary.length > 0 && (
-            <Card className="border-border bg-card">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-base flex items-center gap-2">
-                  <BookOpen className="h-4 w-4 text-primary" />
-                  تفكيك المفردات
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  {result.vocabulary.map((word, idx) => (
-                    <div
-                      key={idx}
-                      className="flex items-center justify-between p-3 rounded-2xl bg-muted"
-                    >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <span className="font-english text-lg font-semibold text-foreground shrink-0">
-                          {word.english}
-                        </span>
-                        <span dir="rtl" className="font-arabic text-sm text-muted-foreground truncate">
-                          {word.arabic}
-                        </span>
-                      </div>
-                      {isAuthenticated && (
-                        <button
-                          onClick={() => handleSaveWord(word)}
-                          disabled={savedWords.has(word.english)}
-                          className={cn(
-                            "shrink-0 p-1.5 rounded-lg transition-all ms-2",
-                            savedWords.has(word.english)
-                              ? "text-primary"
-                              : "text-muted-foreground hover:text-primary hover:bg-primary/10",
-                          )}
-                          title={savedWords.has(word.english) ? "محفوظة" : "احفظ الكلمة"}
-                        >
-                          {savedWords.has(word.english) ? (
-                            <Check className="h-4 w-4" />
-                          ) : (
-                            <Plus className="h-4 w-4" />
-                          )}
-                        </button>
-                      )}
-                    </div>
-                  ))}
+          <ul className="space-y-3">
+            {result.translations.map((t, idx) => (
+              <li
+                key={idx}
+                className={cn(
+                  "flex items-start justify-between gap-3 rounded-[28px] p-5",
+                  t.isPreferred ? "bg-card" : "border border-border",
+                )}
+              >
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  {t.isPreferred && (
+                    <span className="mb-1 inline-block rounded-md bg-accent px-2 py-0.5 text-xs font-semibold leading-5 text-accent-foreground">
+                      الخيار الأفضل
+                    </span>
+                  )}
+                  {/* The English: the thing being learned. */}
+                  <p dir="ltr" data-no-translate className="text-start font-english text-2xl font-semibold leading-snug">
+                    {t.english}
+                  </p>
+                  <div data-no-translate className="space-y-1">
+                    <p className="text-base leading-7">{t.arabic}</p>
+                    {/* How to pronounce it, in Arabic letters. */}
+                    {t.phonetic_ar && <p className="text-sm leading-6 text-muted-foreground">{t.phonetic_ar}</p>}
+                    {t.context && (
+                      <p dir="auto" className="text-start text-[13px] leading-5 text-muted-foreground">
+                        {t.context}
+                      </p>
+                    )}
+                  </div>
+                  <NaturalnessStars value={t.naturalness} />
                 </div>
-              </CardContent>
-            </Card>
+                {isAuthenticated && (
+                  <button
+                    type="button"
+                    onClick={() => void handleSavePhrase(t)}
+                    disabled={savedPhrases.has(t.english)}
+                    className={SAVE_KEY}
+                    title={savedPhrases.has(t.english) ? "محفوظة" : "احفظ العبارة"}
+                  >
+                    {savedPhrases.has(t.english) ? <BookmarkCheck className="h-5 w-5" /> : <Bookmark className="h-5 w-5" />}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+
+          {result.usageNotes_ar && (
+            <div>
+              <h3 className="text-[15px] font-semibold leading-6">ملاحظات الاستخدام</h3>
+              <p data-no-translate dir="rtl" className="mt-1 text-sm leading-7">
+                {result.usageNotes_ar}
+              </p>
+            </div>
           )}
 
-          {/* Try another */}
-          <Button
-            variant="outline"
-            className="w-full gap-2"
-            onClick={() => {
-              setResult(null);
-              setPhraseInput("");
-              setSavedWords(new Set());
-              setSavedPhrases(new Set());
-            }}
-          >
-            <Search className="h-4 w-4" />
+          {result.vocabulary.length > 0 && (
+            <div>
+              <h3 className="text-[15px] font-semibold leading-6">تفكيك المفردات</h3>
+              <ul className="mt-1 border-t border-border">
+                {result.vocabulary.map((word, idx) => (
+                  <li key={idx} className="flex min-h-14 items-center gap-3 border-b border-border">
+                    <span data-no-translate dir="ltr" className="font-english text-lg font-semibold">
+                      {word.english}
+                    </span>
+                    <span data-no-translate className="min-w-0 flex-1 text-sm leading-6 text-muted-foreground">
+                      {word.arabic}
+                    </span>
+                    {isAuthenticated && (
+                      <button
+                        type="button"
+                        onClick={() => void handleSaveWord(word)}
+                        disabled={savedWords.has(word.english)}
+                        className={SAVE_KEY}
+                        title={savedWords.has(word.english) ? "محفوظة" : "احفظ الكلمة"}
+                      >
+                        {savedWords.has(word.english) ? <Check className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
+                      </button>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          <Button variant="outline" className="w-full" onClick={clear}>
             جرّب عبارة أخرى
           </Button>
-        </div>
+        </section>
       )}
     </div>
   );
 };
+
+const SAVE_KEY =
+  "grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:text-success-ink";
 
 export default HowDoISayMode;

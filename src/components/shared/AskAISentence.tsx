@@ -38,7 +38,7 @@ export const AskAISentence = ({
         aria-label="اسأل الذكاء عن هذه الجملة"
         onClick={open}
         className={cn(
-          "h-7 gap-1 rounded-full border-primary/40 bg-primary/5 px-2.5 text-xs font-medium text-primary hover:bg-primary/10 hover:text-primary",
+          "h-8 gap-1 rounded-full border-foreground/40 px-3 text-xs font-medium coarse:h-11",
           className,
         )}
       >

@@ -12,14 +12,8 @@ import {
   useSavedConversations,
   type SavedConversation,
 } from "@/hooks/useSavedConversations";
-import { isEnglishChrome, loadInterfaceLanguage } from "@/lib/interfaceLanguage";
+import { shortDay } from "@/lib/shortDay";
 import { cn } from "@/lib/utils";
-
-const day = (iso: string) =>
-  new Date(iso).toLocaleDateString(isEnglishChrome(loadInterfaceLanguage()) ? "en" : "ar-u-nu-latn", {
-    day: "numeric",
-    month: "long",
-  });
 
 /**
  * The learner's past chats: open one in the panel, rename it or delete it.
@@ -160,7 +154,7 @@ function ConversationRow({ row, onOpen }: { row: SavedConversation; onOpen: () =
           {row.title}
         </span>
         <span className="flex gap-2 text-xs leading-5 text-muted-foreground">
-          <span>{day(row.updated_at ?? row.created_at)}</span>
+          <span>{shortDay(row.updated_at ?? row.created_at)}</span>
           <span>{DIALECT_LABELS[dialectModuleOf(row.dialect)]}</span>
           {row.page_context?.title && <span className="truncate">{row.page_context.title}</span>}
         </span>

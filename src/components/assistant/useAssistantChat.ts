@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useSaveConversation } from "@/hooks/useSavedConversations";
 import { useUserLevel } from "@/hooks/useUserLevel";
 import { supabase } from "@/integrations/supabase/client";
+import { NO_REPLY, aiFailure, type AiFailure } from "@/lib/aiFailure";
 import { showCapToastIfLimited } from "@/lib/handleCapResponse";
 import { buildPagePayload } from "@/lib/pageAiContext";
 import { learnerTurns, sceneKickoff, type DebriefState, type RoleplayScene, type SceneRun } from "@/lib/roleplayScenes";
@@ -18,33 +19,18 @@ import { checkDebrief, parseTutorReply } from "../../../supabase/functions/_shar
  * would have been, and kept out of `messages`: those are saved and replayed to
  * the model, and a failure is neither.
  */
-export type ChatFailure = { kind: "cap" } | { kind: "error" | "stopped"; text: string; question: string };
-
-const NO_REPLY = "لم يصل الرد. تحقّق من اتصالك ثم أعد المحاولة.";
+export type ChatFailure =
+  | Extract<AiFailure, { kind: "cap" }>
+  | { kind: "error" | "stopped"; text: string; question: string };
 
 let nextSceneId = 1;
 
 /** History writes run one at a time, so the second turn sees the row the first one made. */
 let historyQueue: Promise<unknown> = Promise.resolve();
 
-/** A 429 from our own daily cap, as opposed to a provider that is briefly busy. */
-const isDailyCap = (body: unknown): boolean => {
-  const b = body as { error?: string; limit?: number } | null;
-  return b?.error === "daily_limit_reached" || typeof b?.limit === "number";
-};
-
 function describeFailure(err: unknown, question: string): ChatFailure {
-  const status = err instanceof SseChatError ? err.status : 0;
-  if (status === 429 && isDailyCap((err as SseChatError).body)) return { kind: "cap" };
-  const text =
-    status === 429
-      ? "المعلّم مشغول الآن. حاول بعد لحظات."
-      : status === 402
-        ? "المعلّم غير متاح الآن. حاول لاحقاً."
-        : status === 401
-          ? "انتهت جلستك. سجّل دخولك من جديد لتكمل."
-          : NO_REPLY;
-  return { kind: "error", text, question };
+  const failure = err instanceof SseChatError ? aiFailure(err.status, err.body) : aiFailure(0);
+  return failure.kind === "cap" ? failure : { ...failure, question };
 }
 
 /** One conversation with the tutor: sending, stopping, retrying, scenes, and keeping it in history. */

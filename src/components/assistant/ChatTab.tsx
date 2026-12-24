@@ -1,13 +1,15 @@
 import { Fragment, useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { Bookmark, Flag, RotateCcw } from "lucide-react";
+import { Bookmark, Flag } from "lucide-react";
 import { toast } from "sonner";
+import { CHIP } from "@/components/ask/chip";
 import { TappableEnglishText } from "@/components/shared/TappableEnglishText";
 import { TinyMarkdown } from "@/components/shared/TinyMarkdown";
 import { Button } from "@/components/ui/button";
 import { useAiAssistant } from "@/contexts/AiAssistantContext";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAuth } from "@/hooks/useAuth";
+import { useSaveTappedWord } from "@/hooks/useSaveTappedWord";
 import { supabase } from "@/integrations/supabase/client";
 import { englishSpeechUrl } from "@/lib/englishSpeech";
 import { splitLatinRuns } from "@/lib/latinRuns";
@@ -15,10 +17,11 @@ import { isSceneLine, scenePresets } from "@/lib/roleplayScenes";
 import { hasSceneMarkers, parseTutorReply } from "../../../supabase/functions/_shared/roleplaySceneCore";
 import { AssistantActionCards } from "./AssistantActionCards";
 import { Composer } from "./Composer";
+import { FailureCard } from "./FailureCard";
 import { SceneDebriefCard, SceneHeader, ScenePicker, TutorLine } from "./RoleplayScene";
 import { SavePhraseDialog } from "./SavePhraseDialog";
 import { ThinkingBubble } from "./ThinkingBubble";
-import { useAssistantChat, type ChatFailure } from "./useAssistantChat";
+import { useAssistantChat } from "./useAssistantChat";
 
 /** The longest stretch of English in a reply: what "save the phrase" starts from. */
 function englishToSave(text: string): string | null {
@@ -39,9 +42,6 @@ const STARTERS = [
   { label: "هل هذا مهذّب؟", stem: "هل من المهذّب أن أقول: " },
 ];
 
-const CHIP =
-  "rounded-full border border-foreground/40 px-3.5 py-2 text-[13px] leading-5 transition-colors hover:border-foreground hover:bg-muted coarse:min-h-11 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
-
 interface ChatTabProps {
   /** Fired when the composer takes focus, so a peeking sheet can expand first. */
   onComposerFocus?: () => void;
@@ -54,6 +54,7 @@ export function ChatTab({ onComposerFocus, onNavigate }: ChatTabProps = {}) {
   const { activeDialect } = useDialect();
   const { user, loading: authLoading } = useAuth();
   const chat = useAssistantChat();
+  const saveWord = useSaveTappedWord("ask-ai");
   const { loading, failure, activeScene, send, startScene } = chat;
   const [input, setInput] = useState("");
   const [picking, setPicking] = useState(false);
@@ -229,7 +230,7 @@ export function ChatTab({ onComposerFocus, onNavigate }: ChatTabProps = {}) {
                     <TinyMarkdown
                       source={m.content}
                       renderEnglishRun={(text) => (
-                        <TappableEnglishText text={text} source="ask-ai" sentenceArabic={seed?.arabic} className="font-medium" />
+                        <TappableEnglishText text={text} source="ask-ai" sentenceArabic={seed?.arabic} onSaveWord={saveWord} className="font-medium" />
                       )}
                     />
                   </div>
@@ -264,7 +265,7 @@ export function ChatTab({ onComposerFocus, onNavigate }: ChatTabProps = {}) {
           );
         })}
 
-        {failure && !loading && <FailureCard failure={failure} onRetry={chat.retry} />}
+        {failure && !loading && <FailureCard failure={failure} onRetry={chat.retry} className="me-4" />}
       </div>
 
       <SavePhraseDialog
@@ -292,27 +293,3 @@ export function ChatTab({ onComposerFocus, onNavigate }: ChatTabProps = {}) {
 }
 
 const REPLY_KEY = "gap-1.5 px-2 text-xs font-normal text-muted-foreground coarse:min-h-11 [&_svg]:size-3.5";
-
-function FailureCard({ failure, onRetry }: { failure: ChatFailure; onRetry: () => void }) {
-  return (
-    <div role="status" className="me-4 rounded-2xl border border-border px-4 py-3 text-sm leading-6">
-      {failure.kind === "cap" ? (
-        <>
-          <p className="font-semibold">بلغت حدّك المجاني اليوم</p>
-          <p className="text-[13px] text-muted-foreground">يعود المعلّم غداً، أو رقِّ اشتراكك لتكمل الآن.</p>
-          <Button asChild size="sm" className="mt-2 coarse:min-h-11">
-            <Link to="/pricing">رقِّ اشتراكك</Link>
-          </Button>
-        </>
-      ) : (
-        <>
-          <p>{failure.text}</p>
-          <Button type="button" variant="outline" size="sm" className="mt-2 coarse:min-h-11" onClick={onRetry}>
-            <RotateCcw />
-            أعد المحاولة
-          </Button>
-        </>
-      )}
-    </div>
-  );
-}
