@@ -24,7 +24,7 @@ import type { Page } from "@playwright/test";
 const BATTLE = makeBattleId(0);
 const OPPONENT = "dddddddd-0000-4000-8000-000000000001";
 
-const battleRows = (page: Page) => page.locator("div.max-w-lg button.rounded-xl");
+const battleRows = (page: Page) => page.getByRole("list", { name: "معاركك" }).getByRole("button");
 
 /** Wait for a write to land, then return its payload. */
 async function writtenTo(db: MemoryDb, table: string): Promise<Record<string, unknown>[]> {
@@ -120,7 +120,7 @@ test.describe("the battle list", () => {
 
     await page.goto("/battles");
 
-    await expect(page.getByText("🔥 2 battles waiting for you!")).toBeVisible();
+    await expect(page.getByText("معركتان بانتظارك")).toBeVisible();
   });
 
   test("says so once the challenger has played and is waiting", async ({ page, db }) => {
@@ -168,7 +168,7 @@ test.describe("the battle list", () => {
 
     await page.goto("/battles");
 
-    await expect(page.getByText("فزت! 🎉")).toBeVisible();
+    await expect(page.getByText("فزت!")).toBeVisible();
     await expect(page.getByText("خسرت")).toBeVisible();
     await expect(page.getByText("تعادل")).toBeVisible();
   });
@@ -420,10 +420,12 @@ test.describe("finishing a battle", () => {
     await page.goto(`/battles/${BATTLE}`);
     await playThrough(page);
 
-    // Pinned. The turn is unrecoverable: the questions have been seen and the
-    // page offers no retry, so a failed submit costs the learner the battle
-    // with nothing but a toast to say why.
-    await expect(page.getByText(/row-level security/)).toBeVisible();
-    await expect(page.getByRole("button", { name: /حاول مرة أخرى|أعد المحاولة/ })).toHaveCount(0);
+    // The questions have been seen, so the turn cannot be played again: the
+    // score is kept on the page and can be sent once the server takes it.
+    await expect(page.getByText("لم تصل نتيجتك")).toBeVisible();
+    await expect(page.getByText(/row-level security/)).toHaveCount(0);
+    const resent = page.waitForRequest((r) => r.method() === "PATCH" && r.url().includes("/vocab_battles"));
+    await page.getByRole("button", { name: "أرسلها مرة أخرى" }).click();
+    await resent;
   });
 });

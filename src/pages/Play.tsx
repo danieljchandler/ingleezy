@@ -2,11 +2,13 @@ import { lazy, Suspense, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { Trophy } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { RowsLoading } from "@/components/loading/RowsLoading";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { RouteTabs, type RouteTab } from "@/components/play/RouteTabs";
 import { usePageAiContext } from "@/contexts/AiAssistantContext";
 import { lazyRetry } from "@/lib/lazyRetry";
+import { playingFlag } from "@/lib/mountFlag";
 
 const VocabGames = lazy(lazyRetry(() => import("./VocabGames")));
 const VocabBattles = lazy(lazyRetry(() => import("./VocabBattles")));
@@ -47,24 +49,32 @@ const Play = ({ tab = "solo" }: { tab?: PlayTab }) => {
     ),
   );
 
+  // A round takes the whole page: its own way out is the only control it needs.
+  const playing = playingFlag.useIsRaised();
+
   return (
-    <AppShell>
-      {/* The leaderboard sits with the title rather than in the tab row, so
-          the three tabs keep the full width of a phone. */}
-      <div className="mb-3 flex items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-foreground">العب</h1>
-        <div className="flex items-center gap-3">
-          <Link
-            to="/leaderboard"
-            className="inline-flex shrink-0 items-center gap-1.5 text-sm font-medium text-muted-foreground no-underline hover:text-foreground"
-          >
-            <Trophy className="h-4 w-4" /> لوحة الصدارة
-          </Link>
-          <PageCorner />
-        </div>
-      </div>
-      <RouteTabs label="العب" tabs={TABS} active={tab} />
-      <Suspense fallback={<LoadingPanel variant="page" />}>
+    <AppShell wide>
+      {!playing && (
+        <>
+          <div className="mb-3 empty:hidden"><PageCorner /></div>
+          <PageHeader
+            section="كلمات"
+            title="العب"
+            word="Play"
+            className="mb-4"
+            action={
+              <Link
+                to="/leaderboard"
+                className="inline-flex min-h-11 items-center gap-1.5 text-sm font-medium text-muted-foreground no-underline transition-colors hover:text-foreground"
+              >
+                <Trophy className="h-4 w-4" aria-hidden /> لوحة الصدارة
+              </Link>
+            }
+          />
+          <RouteTabs label="العب" tabs={TABS} active={tab} />
+        </>
+      )}
+      <Suspense fallback={<RowsLoading />}>
         {tab === "solo" && <VocabGames />}
         {tab === "battles" && <VocabBattles />}
         {tab === "daily" && <DailyChallenge />}

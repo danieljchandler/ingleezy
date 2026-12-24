@@ -1,88 +1,81 @@
 import { useNavigate } from "react-router-dom";
+import { BandTile } from "@/components/caption/BandTile";
+import { WordRow } from "@/components/caption/WordRow";
 import { AppShell } from "@/components/layout/AppShell";
-import { PageCorner } from "@/components/shell/PageCorner";
-import { useSetPhraseOccasions, useUserSetPhrasesDueCount } from "@/hooks/useSetPhrases";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Loader2, MessageCircle, Sparkles, ArrowRight } from "lucide-react";
-import { useDialect } from "@/contexts/DialectContext";
-import { InfoHint } from "@/components/InfoHint";
-import { PAGE_HINTS } from "@/lib/pageHints";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { RowsLoading } from "@/components/loading/RowsLoading";
 import { RequestSituationCard } from "@/components/set-phrases/RequestSituationCard";
+import { LoadFailed } from "@/components/shared/LoadFailed";
+import { PageCorner } from "@/components/shell/PageCorner";
+import { Button } from "@/components/ui/button";
+import { useDialect } from "@/contexts/DialectContext";
+import { useSetPhraseOccasions, useUserSetPhrasesDueCount } from "@/hooks/useSetPhrases";
+import { PAGE_HINTS } from "@/lib/pageHints";
+import { dialectName } from "@/lib/watch";
 
 const SetPhrases = () => {
   const navigate = useNavigate();
-  const { data: occasions, isLoading } = useSetPhraseOccasions();
+  const { data: occasions, isLoading, isError, refetch } = useSetPhraseOccasions();
   const { data: dueCount = 0 } = useUserSetPhrasesDueCount();
   const { activeDialect } = useDialect();
 
   return (
-    <AppShell>
-      <PageCorner />
-      <h1 className="text-2xl font-bold mt-4 mb-4 inline-flex items-center gap-2">عبارات جاهزة <InfoHint {...PAGE_HINTS["set-phrases"]} size="md" /></h1>
-      <div className="space-y-4">
-        <Card className="p-4 bg-gradient-to-br from-success/10 to-periwinkle/10 border-success/30">
-          <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-lg bg-success/20 flex items-center justify-center shrink-0">
-              <MessageCircle className="h-5 w-5 text-success" />
-            </div>
-            <div className="flex-1">
-              <h2 className="font-semibold">تمرّن على عبارات إنجليزية لمواقف حقيقية</h2>
-              <p className="text-xs text-muted-foreground mt-1">
-                Greetings, small talk, phone calls, apologies and more — voice or
-                choice quizzes with spaced repetition, glossed in {activeDialect} Arabic.
-              </p>
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-2 mt-4">
-            <Button onClick={() => navigate("/set-phrases/practice")} className="w-full">
-              <Sparkles className="h-4 w-4 me-1" /> تمرين منوّع
-            </Button>
+    <AppShell wide>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader
+        section="محادثة"
+        meta={dialectName(activeDialect)}
+        title="عبارات جاهزة"
+        word="Phrases"
+        subtitle="ما يقوله الناس فعلاً في كل موقف، ومعناه بلهجتك"
+        hint={PAGE_HINTS["set-phrases"]}
+      />
+      <div className="grid gap-x-12 gap-y-8 lg:grid-cols-2 lg:items-start">
+        <div className="space-y-8">
+          <div>
+            <BandTile
+              title="تمرين منوّع"
+              subtitle="نعطيك الموقف، وتقول العبارة أو تختارها"
+              word="Mixed"
+              onClick={() => navigate("/set-phrases/practice")}
+            />
             <Button
-              onClick={() => navigate("/set-phrases/review")}
+              size="lg"
               variant={dueCount > 0 ? "default" : "outline"}
-              className="w-full"
+              className="mt-2 w-full"
+              onClick={() => navigate("/set-phrases/review")}
               disabled={dueCount === 0}
             >
-              راجع ({dueCount})
+              {`راجع (${dueCount})`}
             </Button>
           </div>
-        </Card>
-
-        <RequestSituationCard />
-
-        <div>
-          <p className="text-xs font-semibold text-muted-foreground px-1 mb-2">
-            حسب المناسبة
-          </p>
-          {isLoading ? (
-            <div className="flex justify-center p-8">
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            </div>
-          ) : !occasions?.length ? (
-            <Card className="p-6 text-center text-sm text-muted-foreground">
-              No occasions yet for {activeDialect}. Ask an admin to seed phrases.
-            </Card>
-          ) : (
-            <div className="grid grid-cols-2 gap-2">
-              {occasions.map((o) => (
-                <button
-                  key={o.id}
-                  onClick={() => navigate(`/set-phrases/practice?occasion=${o.id}`)}
-                  className="p-4 rounded-3xl bg-card shadow-card text-left hover:bg-muted active:scale-[0.98] transition"
-                >
-                  <p className="font-semibold text-sm">{o.name}</p>
-                  {o.name_arabic && (
-                    <p className="text-xs text-muted-foreground mt-1" dir="rtl">{o.name_arabic}</p>
-                  )}
-                  <div className="flex items-center justify-end mt-2 text-xs text-success">
-                    Practice <ArrowRight className="h-3 w-3 ms-1" />
-                  </div>
-                </button>
-              ))}
-            </div>
-          )}
+          <RequestSituationCard />
         </div>
+
+        <section>
+          <h2 className="border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">حسب المناسبة</h2>
+          {isLoading ? (
+            <RowsLoading className="mt-3" />
+          ) : isError ? (
+            <LoadFailed variant="inline" title="تعذّر تحميل المناسبات" onRetry={() => void refetch()} />
+          ) : !occasions?.length ? (
+            <EmptyState
+              variant="inline"
+              title="لا مناسبات بعد"
+              body="نضيف المناسبات للهجتك قريباً. حتى ذلك الحين، صف موقفك ونكتب لك عباراته."
+            />
+          ) : (
+            occasions.map((o) => (
+              <WordRow
+                key={o.id}
+                title={o.name_arabic || o.name}
+                word={o.name}
+                onClick={() => navigate(`/set-phrases/practice?occasion=${o.id}`)}
+              />
+            ))
+          )}
+        </section>
       </div>
     </AppShell>
   );

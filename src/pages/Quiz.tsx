@@ -1,10 +1,14 @@
 import { useState, useMemo, useCallback } from "react";
 import { useParams, useNavigate } from "react-router-dom";
 import { useTopic, VocabularyWord } from "@/hooks/useTopic";
-import { PageCorner } from "@/components/shell/PageCorner";
-import { Button } from "@/components/design-system";
 import { AppShell } from "@/components/layout/AppShell";
-import { Loader2 } from "lucide-react";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { SessionFrame } from "@/components/session/SessionFrame";
+import { LoadFailed } from "@/components/shared/LoadFailed";
+import { PageCorner } from "@/components/shell/PageCorner";
+import { Button } from "@/components/ui/button";
+import { isMissingRowError } from "@/lib/queryErrors";
 import { QuizCard } from "@/components/learn/QuizCard";
 import { QuizResults } from "@/components/quiz/QuizResults";
 
@@ -27,7 +31,7 @@ const shuffleArray = <T,>(array: T[]): T[] => {
 const Quiz = () => {
   const { lessonId } = useParams<{ lessonId: string }>();
   const navigate = useNavigate();
-  const { data: topic, isLoading, error } = useTopic(lessonId);
+  const { data: topic, isLoading, error, refetch } = useTopic(lessonId);
   
   const [round, setRound] = useState(0);
   const [quizState, setQuizState] = useState<QuizState>({
@@ -81,15 +85,13 @@ const Quiz = () => {
     });
   };
 
+  const corner = <div className="mb-3 empty:hidden"><PageCorner /></div>;
+  const goHome = <Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>;
+
   if (isLoading) {
     return (
       <AppShell compact>
-        <div className="flex items-center justify-center py-24">
-          <div className="text-center">
-            <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">جارٍ تحميل التمرين…</p>
-          </div>
-        </div>
+        <LoadingPanel variant="page" statusOverride="جارٍ تحميل التمرين…" />
       </AppShell>
     );
   }
@@ -97,12 +99,12 @@ const Quiz = () => {
   if (error || !topic) {
     return (
       <AppShell compact>
-        <div className="flex items-center justify-center py-24">
-          <div className="text-center">
-            <p className="text-lg text-muted-foreground mb-4">لم نجد الموضوع</p>
-            <Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>
-          </div>
-        </div>
+        {corner}
+        {error && !isMissingRowError(error) ? (
+          <LoadFailed title="تعذّر تحميل التمرين" onRetry={() => void refetch()} />
+        ) : (
+          <EmptyState title="لم نجد الموضوع" action={goHome} />
+        )}
       </AppShell>
     );
   }
@@ -110,16 +112,8 @@ const Quiz = () => {
   if (topic.words.length < 4) {
     return (
       <AppShell compact>
-        <div className="mb-6">
-          <PageCorner />
-        </div>
-        <div className="text-center py-12">
-          <p className="text-lg text-muted-foreground mb-2">تحتاج إلى كلمات أكثر</p>
-          <p className="text-sm text-muted-foreground mb-6">
-            الاختبار يحتاج ٤ كلمات على الأقل.
-          </p>
-          <Button onClick={() => navigate("/")}>العودة إلى الرئيسية</Button>
-        </div>
+        {corner}
+        <EmptyState title="تحتاج إلى كلمات أكثر" body="الاختبار يحتاج ٤ كلمات على الأقل." action={goHome} />
       </AppShell>
     );
   }
@@ -139,34 +133,20 @@ const Quiz = () => {
   // Active quiz
   const currentWord = shuffledWords[quizState.currentIndex];
   const otherWords = shuffledWords.filter((_, i) => i !== quizState.currentIndex);
-  const progress = (quizState.currentIndex / shuffledWords.length) * 100;
 
   return (
     <AppShell compact>
-      <div className="flex items-center justify-between mb-6">
-        <PageCorner />
-        <div className="px-4 py-2 rounded-full bg-card shadow-soft">
-          <span className="text-sm font-semibold text-foreground font-arabic">
-            {topic.name_arabic}
-          </span>
-        </div>
-        <div className="w-11" />
-      </div>
-
-      {/* Progress bar */}
-      <div className="mb-6">
-        <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-          <div
-            className="h-full transition-all duration-500 bg-primary"
-            style={{ width: `${progress}%` }}
-          />
-        </div>
-        <p className="text-center mt-2 text-xs text-muted-foreground">
-          {quizState.currentIndex + 1} / {shuffledWords.length}
-        </p>
-      </div>
-
-      <div className="py-4">
+      <SessionFrame
+        onExit={() => navigate("/")}
+        position={quizState.currentIndex + 1}
+        total={shuffledWords.length}
+        meta={
+          <>
+            <span dir="ltr">{quizState.currentIndex + 1} / {shuffledWords.length}</span>
+            <span data-no-translate> · {topic.name_arabic}</span>
+          </>
+        }
+      >
         <QuizCard
           key={currentWord.id}
           word={currentWord}
@@ -174,7 +154,7 @@ const Quiz = () => {
           gradient={topic.gradient}
           onAnswer={handleAnswer}
         />
-      </div>
+      </SessionFrame>
     </AppShell>
   );
 };

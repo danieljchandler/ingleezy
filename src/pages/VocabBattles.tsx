@@ -1,48 +1,43 @@
 import { useNavigate } from 'react-router-dom';
+import { Trophy } from 'lucide-react';
+import { BandTile } from '@/components/caption/BandTile';
+import { EmptyState } from '@/components/layout/EmptyState';
+import { InfoHint } from '@/components/InfoHint';
+import { RowsLoading } from '@/components/loading/RowsLoading';
+import { LoadFailed } from '@/components/shared/LoadFailed';
+import { ChevronOpen } from '@/components/shared/DirectionalIcon';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '@/hooks/useAuth';
 import { useMyBattles, usePendingBattles, type VocabBattle } from '@/hooks/useVocabBattles';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, Swords, Trophy, Clock, Users } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { InfoHint } from '@/components/InfoHint';
 import { PAGE_HINTS } from '@/lib/pageHints';
-import { formatDistanceToNow } from 'date-fns';
-import { ChevronOpen } from '@/components/shared/DirectionalIcon';
-import { Art } from "@/components/brand/Art";
+import { shortDay } from '@/lib/shortDay';
+import { arCount } from '@/lib/strings';
+import { cn } from '@/lib/utils';
 
-const statusColors: Record<string, string> = {
-  pending: 'bg-accent/10 text-accent-ink border-accent/20',
-  in_progress: 'bg-tint-firoza text-primary border-primary/20',
-  completed: 'bg-success/10 text-success border-success/20',
-};
+const Heading = () => (
+  <h2 className="flex items-center gap-2 font-sans text-lg font-semibold leading-7">
+    معارك المفردات <InfoHint {...PAGE_HINTS["vocab-battles"]} />
+  </h2>
+);
 
 const VocabBattles = () => {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { data: battles, isLoading } = useMyBattles();
+  const { data: battles, isLoading, isError, refetch } = useMyBattles();
   const { data: pendingBattles } = usePendingBattles();
 
-  if (authLoading) {
-    return (
-      <>
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </>
-    );
-  }
+  if (authLoading) return <RowsLoading rows={3} />;
 
   if (!user) {
     return (
-      <>
-        <div className="text-center py-16">
-          <Swords className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-          <h2 className="text-2xl font-bold mb-2 font-heading">معارك المفردات</h2>
-          <p className="text-muted-foreground mb-6">سجّل الدخول لتتحدى أصدقاءك في معارك المفردات</p>
-          <Button onClick={() => navigate('/auth')}>تسجيل الدخول</Button>
-        </div>
-      </>
+      <section>
+        <Heading />
+        <EmptyState
+          title="تحدَّ أصدقاءك"
+          body="سجّل الدخول لتتحدى أصدقاءك في معارك المفردات"
+          action={<Button onClick={() => navigate('/auth')}>تسجيل الدخول</Button>}
+        />
+      </section>
     );
   }
 
@@ -62,8 +57,8 @@ const VocabBattles = () => {
     const isChallenger = battle.challenger_id === user.id;
 
     if (battle.status === 'completed') {
-      if (battle.winner_id === user.id) return { text: 'فزت! 🎉', color: 'text-success' };
-      if (battle.winner_id === null) return { text: 'تعادل', color: 'text-accent' };
+      if (battle.winner_id === user.id) return { text: 'فزت!', color: 'text-success' };
+      if (battle.winner_id === null) return { text: 'تعادل', color: 'text-foreground' };
       return { text: 'خسرت', color: 'text-destructive' };
     }
 
@@ -71,13 +66,13 @@ const VocabBattles = () => {
       if (isChallenger) {
         return battle.challenger_score !== null
           ? { text: 'بانتظار الخصم', color: 'text-muted-foreground' }
-          : { text: 'العب دورك', color: 'text-primary' };
+          : { text: 'العب دورك', color: 'text-accent-ink' };
       } else {
-        return { text: 'دورك للعب!', color: 'text-primary' };
+        return { text: 'دورك للعب!', color: 'text-accent-ink' };
       }
     }
 
-    return { text: battle.status, color: 'text-muted-foreground' };
+    return { text: 'جارية', color: 'text-muted-foreground' };
   };
 
   const canPlay = (battle: VocabBattle) => {
@@ -92,119 +87,79 @@ const VocabBattles = () => {
   };
 
   return (
-    <>
-
-      <div className="max-w-lg mx-auto">
-        {/* Header */}
-        <div className="text-center mb-8">
-          <Art name="bubbles" eager className="mx-auto mb-1 h-32 w-32" />
-          <h2 className="text-[28px] font-normal leading-[42px] font-heading mb-1 inline-flex items-center gap-2 justify-center">معارك المفردات <InfoHint {...PAGE_HINTS["vocab-battles"]} size="md" /></h2>
-          <p className="text-muted-foreground">تحدَّ أصدقاءك في مواجهات مفردات</p>
-        </div>
-
-        {/* Challenge friends CTA */}
-        <Button
-          variant="outline"
-          className="w-full mb-6 gap-2"
+    <section>
+      <Heading />
+      <div className="mt-3 grid gap-x-10 gap-y-6 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+        <BandTile
+          title="تحدَّ صديقاً"
+          subtitle="الأسئلة نفسها لكما، والفائز من يجيب أكثر"
+          word="Battle"
           onClick={() => navigate('/friends')}
-        >
-          <Users className="h-4 w-4" />
-          تحدَّ صديقاً
-        </Button>
-
-        {/* Pending challenges alert */}
-        {pendingForMe.length > 0 && (
-          <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 mb-6">
-            <p className="font-semibold text-primary">
-              🔥 {pendingForMe.length} battle{pendingForMe.length > 1 ? 's' : ''} waiting for you!
+        />
+        <div>
+          {pendingForMe.length > 0 && (
+            <p className="border-b border-foreground/70 pb-1.5 text-[15px] font-semibold leading-7">
+              {arCount(pendingForMe.length, {
+                one: 'معركة واحدة بانتظارك',
+                two: 'معركتان بانتظارك',
+                few: 'معارك بانتظارك',
+                many: 'معركة بانتظارك',
+              })}
             </p>
-          </div>
-        )}
+          )}
 
-        {/* Battles list */}
-        {isLoading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : sortedBattles.length > 0 ? (
-          <div className="space-y-3">
-            {sortedBattles.map((battle) => {
-              const status = getBattleStatus(battle);
-              const playable = canPlay(battle);
-              const isChallenger = battle.challenger_id === user.id;
-
-              return (
-                <button
-                  key={battle.id}
-                  onClick={() => playable && navigate(`/battles/${battle.id}`)}
-                  disabled={!playable}
-                  className={cn(
-                    'w-full text-left rounded-xl border-2 bg-card p-4',
-                    'transition-all duration-200',
-                    playable
-                      ? 'border-primary/40 hover:border-primary hover:shadow-md cursor-pointer'
-                      : 'border-border opacity-70 cursor-default'
-                  )}
-                >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex-1 min-w-0">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Swords className="h-4 w-4 text-primary shrink-0" />
-                        <span className="font-semibold truncate">
-                          {isChallenger ? 'تحديت' : 'تحداك'}
+          {isLoading ? (
+            <RowsLoading rows={3} />
+          ) : isError ? (
+            <LoadFailed variant="inline" title="تعذّر تحميل المعارك" onRetry={() => void refetch()} />
+          ) : sortedBattles.length > 0 ? (
+            <ul aria-label="معاركك">
+              {sortedBattles.map((battle) => {
+                const status = getBattleStatus(battle);
+                const playable = canPlay(battle);
+                const isChallenger = battle.challenger_id === user.id;
+                const won = battle.status === 'completed' && battle.winner_id === user.id;
+                return (
+                  <li key={battle.id}>
+                    <button
+                      type="button"
+                      onClick={() => playable && navigate(`/battles/${battle.id}`)}
+                      disabled={!playable}
+                      className="flex min-h-[68px] w-full items-center gap-3 border-b border-border py-3 text-start transition-colors enabled:hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span className="min-w-0 flex-1">
+                        <span className={cn('block text-[15px] font-semibold leading-6', status.color)}>{status.text}</span>
+                        <span className="flex flex-wrap gap-x-3 text-[13px] leading-5 text-muted-foreground">
+                          <span>{isChallenger ? 'تحديت' : 'تحداك'}</span>
+                          <span>{shortDay(battle.created_at)}</span>
                         </span>
-                        <Badge variant="outline" className={cn('text-xs', statusColors[battle.status])}>
-                          {battle.status}
-                        </Badge>
-                      </div>
-
-                      <p className={cn('text-sm font-medium', status.color)}>
-                        {status.text}
-                      </p>
-
-                      {/* Scores if available */}
-                      <div className="flex gap-4 mt-2 text-xs text-muted-foreground">
+                      </span>
+                      <span className="flex shrink-0 flex-col items-end text-[13px] leading-5 tabular-nums text-muted-foreground">
                         {battle.challenger_score !== null && (
-                          <span>
-                            {isChallenger ? 'أنت' : 'الخصم'}: {battle.challenger_score}/{battle.question_count}
-                          </span>
+                          <span>{isChallenger ? 'أنت' : 'الخصم'}: {battle.challenger_score}/{battle.question_count}</span>
                         )}
                         {battle.opponent_score !== null && (
-                          <span>
-                            {!isChallenger ? 'أنت' : 'الخصم'}: {battle.opponent_score}/{battle.question_count}
-                          </span>
+                          <span>{!isChallenger ? 'أنت' : 'الخصم'}: {battle.opponent_score}/{battle.question_count}</span>
                         )}
-                      </div>
-
-                      <div className="flex items-center gap-2 mt-2 text-xs text-muted-foreground">
-                        <Clock className="h-3 w-3" />
-                        {formatDistanceToNow(new Date(battle.created_at), { addSuffix: true })}
-                      </div>
-                    </div>
-
-                    {playable && (
-                      <ChevronOpen className="h-5 w-5 text-primary shrink-0" />
-                    )}
-                    {battle.status === 'completed' && battle.winner_id === user.id && (
-                      <Trophy className="h-5 w-5 text-accent shrink-0" />
-                    )}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="text-center py-16">
-            <Swords className="h-16 w-16 text-muted-foreground/20 mx-auto mb-4" />
-            <p className="text-muted-foreground mb-4">لا معارك بعد</p>
-            <Button onClick={() => navigate('/friends')}>
-              <Users className="h-4 w-4 me-2" />
-              ابحث عن أصدقاء للمنافسة
-            </Button>
-          </div>
-        )}
+                      </span>
+                      {playable && <ChevronOpen className="h-5 w-5 shrink-0" aria-hidden />}
+                      {won && <Trophy className="h-5 w-5 shrink-0 text-success" aria-hidden />}
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <EmptyState
+              variant="inline"
+              title="لا معارك بعد"
+              body="اختر صديقاً، والعب دورك، ثم انتظر دوره."
+              action={<Button onClick={() => navigate('/friends')}>ابحث عن أصدقاء للمنافسة</Button>}
+            />
+          )}
+        </div>
       </div>
-    </>
+    </section>
   );
 };
 
