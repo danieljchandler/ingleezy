@@ -9,7 +9,8 @@
  *   2. Staff accounts are refused, and so is anyone who approved curriculum
  *      content: `curriculum_chat_approvals.approved_by` blocks the delete, and
  *      finding that out at the last step would leave a half-emptied account.
- *   3. Billing: every subscription that can still charge is cancelled. If
+ *   3. Billing: every subscription this account bought that can still charge
+ *      is cancelled, and one that does not say who bought it stops here. If
  *      Stripe cannot be asked or a cancellation fails, nothing is deleted. An
  *      account deleted while its subscription keeps charging is the outcome
  *      this order exists to prevent.
@@ -124,12 +125,22 @@ Deno.serve(async (req) => {
         const resolved = await resolveStripeCustomerId(stripe, admin, user, (step) => log(step, { who }));
         if (resolved) customers.add(resolved);
 
+        const billable: Stripe.Subscription[] = [];
         for (const customer of customers) {
           const subs = await stripe.subscriptions.list({ customer, status: "all", limit: 100 });
-          for (const sub of subs.data.filter((s: Stripe.Subscription) => BILLABLE_STATUSES.has(s.status))) {
-            await stripe.subscriptions.cancel(sub.id);
-            cancelled += 1;
-          }
+          billable.push(...subs.data.filter((s: Stripe.Subscription) => BILLABLE_STATUSES.has(s.status)));
+        }
+        // The Stripe account also sells Hikaya, under the same prices, and a
+        // customer can be matched by email. Checkout here stamps every
+        // subscription with the buyer's id, so one stamped with another id was
+        // not bought by this account, and one with no stamp needs a person.
+        if (billable.some((sub) => !sub.metadata?.user_id)) {
+          log("a subscription does not say whose it is", { who });
+          return respond(502, { error: "billing_unavailable", message: "A subscription could not be matched to this account. Nothing was deleted." });
+        }
+        for (const sub of billable.filter((sub) => sub.metadata.user_id === user.id)) {
+          await stripe.subscriptions.cancel(sub.id);
+          cancelled += 1;
         }
       } catch (e) {
         log("billing failed", { who, cancelled, message: messageOf(e) });

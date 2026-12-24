@@ -22,7 +22,7 @@ interface Options {
   authOk?: boolean;
   roles?: string[];
   customer?: string | null;
-  subscriptions?: Array<{ id: string; status: string }>;
+  subscriptions?: Array<{ id: string; status: string; metadata?: Record<string, string> }>;
   cancelFails?: boolean;
   /** The customer id stored on the learner's own subscribers row. */
   storedCustomer?: string | null;
@@ -159,8 +159,8 @@ Deno.test("delete-account cancels every billable subscription before deleting th
     upstreams: upstreams({
       customer: "cus_live",
       subscriptions: [
-        { id: "sub_active", status: "active" },
-        { id: "sub_trial", status: "trialing" },
+        { id: "sub_active", status: "active", metadata: { user_id: USER } },
+        { id: "sub_trial", status: "trialing", metadata: { user_id: USER } },
         { id: "sub_old", status: "canceled" },
       ],
     }),
@@ -190,7 +190,7 @@ Deno.test("delete-account deletes nothing when a cancellation fails", async () =
   const fn = await loadFunction("delete-account", {
     upstreams: upstreams({
       customer: "cus_live",
-      subscriptions: [{ id: "sub_active", status: "active" }],
+      subscriptions: [{ id: "sub_active", status: "active", metadata: { user_id: USER } }],
       cancelFails: true,
     }),
   });
@@ -201,6 +201,47 @@ Deno.test("delete-account deletes nothing when a cancellation fails", async () =
     assertEquals(deleteUserCalls(fn.calls).length, 0);
     assertEquals(storageRemoves(fn.calls).length, 0);
     assertEquals(fn.callsTo("/rest/v1/usage_counters").length, 0);
+  } finally {
+    fn.restore();
+  }
+});
+
+Deno.test("delete-account leaves a subscription another account bought alone", async () => {
+  const fn = await loadFunction("delete-account", {
+    upstreams: upstreams({
+      customer: "cus_shared",
+      subscriptions: [
+        { id: "sub_active", status: "active", metadata: { user_id: USER } },
+        { id: "sub_elsewhere", status: "active", metadata: { user_id: "00000000-0000-4000-8000-0000000000ff" } },
+      ],
+    }),
+  });
+  try {
+    const response = await fn.handler(jsonRequest("delete-account", { confirm: "DELETE" }));
+    assertEquals(await response.json(), { deleted: true, subscriptions_cancelled: 1 });
+    assertEquals(cancelCalls(fn.calls).map((c) => new URL(c.url).pathname), ["/v1/subscriptions/sub_active"]);
+  } finally {
+    fn.restore();
+  }
+});
+
+Deno.test("delete-account cancels and deletes nothing when a subscription does not say whose it is", async () => {
+  const fn = await loadFunction("delete-account", {
+    upstreams: upstreams({
+      customer: "cus_legacy",
+      subscriptions: [
+        { id: "sub_active", status: "active", metadata: { user_id: USER } },
+        { id: "sub_unmarked", status: "active", metadata: {} },
+      ],
+    }),
+  });
+  try {
+    const response = await fn.handler(jsonRequest("delete-account", { confirm: "DELETE" }));
+    assertEquals(response.status, 502);
+    assertEquals((await response.json()).error, "billing_unavailable");
+    assertEquals(cancelCalls(fn.calls).length, 0);
+    assertEquals(deleteUserCalls(fn.calls).length, 0);
+    assertEquals(storageRemoves(fn.calls).length, 0);
   } finally {
     fn.restore();
   }

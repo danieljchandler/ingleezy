@@ -18,8 +18,8 @@ const Terms = () => {
 
         <h2>What Ingleezy is</h2>
         <p>
-          Ingleezy is an Arabic-learning web app focused on spoken dialects (Gulf,
-          Egyptian, Yemeni). We provide lessons, flashcards, audio, AI-assisted
+          Ingleezy is a web app for Arabic speakers learning everyday spoken English,
+          with explanations in their own dialect (Gulf, Egyptian, Yemeni). We provide lessons, flashcards, audio, AI-assisted
           practice, and tools to learn from real media (videos, social posts,
           transcriptions you upload).
         </p>

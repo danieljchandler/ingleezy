@@ -137,8 +137,9 @@ test.describe("the two steps", () => {
     // The analyser is handed the *scraped* text, not the URL — this is the
     // seam where the two functions meet, and passing the wrong thing would
     // have it analysing a link. The dialect rides along: it picks which Arabic
-    // the glosses come back in, not anything about the English.
-    expect(backend.lastCallTo("analyze-english-text")?.body).toMatchObject({
+    // the glosses come back in, not anything about the English. The post's text
+    // is on screen before this second call goes out, so wait for the call.
+    await expect.poll(() => backend.lastCallTo("analyze-english-text")?.body).toMatchObject({
       text: POST_TEXT,
       dialect: "Gulf",
     });

@@ -553,6 +553,7 @@ test.describe("the conversation between visits", () => {
     await expectSaid(page, OPENER);
 
     await page.goto("/settings");
+    await page.getByRole("heading", { level: 3, name: "لهجتك" }).click();
     await page.getByRole("button", { name: /مصري/ }).click();
     // Settings stages the picker in form state; nothing is persisted until Save
     // Changes. Navigating away on the click alone leaves the app still in Gulf,

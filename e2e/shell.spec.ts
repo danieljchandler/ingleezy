@@ -54,7 +54,8 @@ test.describe("the shell", () => {
   test("leaves the end of a page clear of the bar on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/library");
-    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    // Today's plan arrives after the title and pushes the page down.
+    await expect(page.getByRole("region", { name: "خطة اليوم" })).toBeVisible();
     await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
 
     const dock = (await page.getByRole("navigation", { name: "التنقل الرئيسي" }).boundingBox())!;

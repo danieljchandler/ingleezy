@@ -404,7 +404,7 @@ const Settings = () => {
       word="Settings"
       hint={PAGE_HINTS.settings}
       section={
-        <Link to="/me" className="inline-flex items-center gap-0.5 text-muted-foreground no-underline hover:text-foreground">
+        <Link to="/me" className="-my-3 inline-flex min-h-11 min-w-11 items-center gap-0.5 text-muted-foreground no-underline hover:text-foreground">
           <ChevronBack className="h-3.5 w-3.5" aria-hidden />
           أنا
         </Link>

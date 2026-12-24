@@ -100,7 +100,7 @@ function WorksheetMaker({ words }: { words: UserVocabularyWord[] }) {
           <RefreshCw aria-hidden />
           <span>ورقة أخرى</span>
         </Button>
-        <Button onClick={() => window.print()} className="flex-1 sm:flex-none">
+        <Button onClick={() => window.print()} className="w-full sm:w-auto">
           <Printer aria-hidden />
           <span>اطبعها أو احفظها ملفاً</span>
         </Button>

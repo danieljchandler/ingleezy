@@ -87,7 +87,7 @@
     },
     {
       "id": "account-deletion-order",
-      "rule": "delete-account deletes only the caller's own account, by the id in their verified token and never one named in the request body, and removes only files under that caller's own storage folders (learnerFolders); it does nothing without { confirm: \"DELETE\" }, refuses staff accounts (admin, content_reviewer, recorder) and anyone in curriculum_chat_approvals.approved_by, and cancels every billable Stripe subscription (active, trialing, past_due, unpaid, incomplete, paused) before it removes any file or row, deleting nothing when the lookup or a cancellation fails; the auth user is deleted last, and not at all when an earlier step fails.",
+      "rule": "delete-account deletes only the caller's own account, by the id in their verified token and never one named in the request body, and removes only files under that caller's own storage folders (learnerFolders); it does nothing without { confirm: \"DELETE\" }, refuses staff accounts (admin, content_reviewer, recorder) and anyone in curriculum_chat_approvals.approved_by, and cancels every billable Stripe subscription (active, trialing, past_due, unpaid, incomplete, paused) stamped with the caller's id before it removes any file or row, never cancels one stamped with another id, and deletes nothing when a billable one has no stamp or when the lookup or a cancellation fails; the auth user is deleted last, and not at all when an earlier step fails.",
       "covers": [
         "supabase/functions/delete-account/index.ts",
         "supabase/functions/delete-account/storage.ts",
@@ -96,9 +96,9 @@
       "tests": [
         "supabase/functions/_test/delete_account_test.ts"
       ],
-      "hash": "e95fdbda7cf9e4c16243bbc771675c24405b9e5a3799d88c280eba450cfb8c03",
+      "hash": "dc5637cd79b08acdb297c9320ee680cfdbe17a59c911f4b1ea9e3115ae5dc74b",
       "synced": "2026-12-24",
-      "note": "new rule 2026-12-24: read index.ts, storage.ts and the cascade migration; delete_account_test.ts covers each clause and passes under Deno"
+      "note": "subscriptions now matched by metadata.user_id because Stripe is shared with Hikaya; re-read index.ts and its 2 new tests"
     }
   ]
 }
