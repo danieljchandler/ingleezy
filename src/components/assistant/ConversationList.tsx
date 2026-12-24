@@ -20,10 +20,12 @@ import { cn } from "@/lib/utils";
  * The panel's history and the /saved-chats page are both this list.
  */
 export function ConversationList({ onOpened }: { onOpened?: () => void }) {
-  const { data: rows, isLoading, isError, refetch } = useSavedConversations();
+  const { data: rows, isPending, isError, refetch } = useSavedConversations();
   const { loadConversation } = useAiAssistant();
 
-  if (isLoading) {
+  // Pending, not loading: until the session is known the query has not started,
+  // and that is not an empty history.
+  if (isPending) {
     return (
       <div role="status" aria-label="جارٍ التحميل" className="flex justify-center py-12">
         <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />

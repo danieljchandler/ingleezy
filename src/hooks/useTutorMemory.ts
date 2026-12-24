@@ -20,7 +20,7 @@ const KEY = "tutor-memory";
  * deleted, and deleting removes the row, so the tutor starts with none.
  */
 export function useTutorMemory() {
-  const { user } = useAuth();
+  const { user, loading: authLoading } = useAuth();
   const queryClient = useQueryClient();
   const userId = user?.id;
 
@@ -57,7 +57,7 @@ export function useTutorMemory() {
 
   return {
     memories: query.data ?? [],
-    isLoading: query.isLoading,
+    isLoading: authLoading || query.isLoading,
     isError: query.isError,
     refetch: query.refetch,
     clear: (dialect?: Dialect) => clear(dialect),

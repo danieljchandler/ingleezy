@@ -246,7 +246,7 @@ const HowDoISayMode = ({ initialQuery, onAnswered }: HowDoISayModeProps) => {
                   {use.examples.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-2">
                       {use.examples.map((example) => (
-                        <button key={example} type="button" className={CHIP} onClick={() => setPhraseInput(example)}>
+                        <button key={example} data-no-translate type="button" className={CHIP} onClick={() => setPhraseInput(example)}>
                           {example}
                         </button>
                       ))}

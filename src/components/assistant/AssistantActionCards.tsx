@@ -128,7 +128,7 @@ function SaveCard({ card }: { card: Extract<ActionCard, { kind: "save" }> }) {
           {state === "saved" ? (
             "حُفظت، وستظهر في مراجعاتك."
           ) : state === "duplicate" ? (
-            "محفوظة عندك من قبل."
+            "حفظتها من قبل."
           ) : state === "failed" ? (
             "تعذّر الحفظ. حاول مرة أخرى."
           ) : (

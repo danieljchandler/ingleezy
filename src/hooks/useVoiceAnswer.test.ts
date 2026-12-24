@@ -54,8 +54,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-async function recordOnce(onText = vi.fn()) {
-  const hook = renderHook(() => useVoiceAnswer(onText));
+async function recordOnce(onText = vi.fn(), language?: "en" | "ar") {
+  const hook = renderHook(() => useVoiceAnswer(onText, language));
   await act(() => hook.result.current.start());
   expect(hook.result.current.recording).toBe(true);
   act(() => hook.result.current.stop());
@@ -74,6 +74,14 @@ describe("useVoiceAnswer", () => {
     expect(options.body.get("audio")).toBeInstanceOf(Blob);
     expect(stopTrack).toHaveBeenCalled();
     expect(hook.result.current.recording).toBe(false);
+  });
+
+  it("listens for Arabic when a question may be asked in it", async () => {
+    await recordOnce(vi.fn(), "ar");
+    await waitFor(() => expect(invokeMock).toHaveBeenCalled());
+
+    const [, options] = invokeMock.mock.calls[0] as [string, { body: FormData }];
+    expect(options.body.get("language")).toBe("ar");
   });
 
   it("says so when the microphone is refused", async () => {

@@ -1,0 +1,42 @@
+import { render } from "@testing-library/react";
+import { describe, expect, it } from "vitest";
+import { TinyMarkdown } from "./TinyMarkdown";
+
+/** The tutor's Arabic, with the English it quotes made tappable by the host. */
+const english = (source: string) => {
+  const runs: string[] = [];
+  const view = render(
+    <TinyMarkdown
+      source={source}
+      renderEnglishRun={(text) => {
+        runs.push(text);
+        return <mark>{text}</mark>;
+      }}
+    />,
+  );
+  return { runs, container: view.container };
+};
+
+describe("TinyMarkdown with renderEnglishRun", () => {
+  it("hands over each stretch of English whole, with its own punctuation", () => {
+    const { runs, container } = english('قل "Hi! How are you?" لجارك، ثم **see you later**.');
+
+    expect(runs).toEqual(["Hi! How are you?", "see you later"]);
+    expect(container.querySelector("strong mark")).toHaveTextContent("see you later");
+    // Isolated from the Arabic around it, so its words keep their order.
+    expect(container.querySelectorAll("bdi")).toHaveLength(2);
+    expect(container).toHaveTextContent('قل "Hi! How are you?" لجارك، ثم see you later.');
+  });
+
+  it("lets each paragraph and list item choose its own direction", () => {
+    const { container } = english("هذه جملة\n\n- It's raining.\n- الجو ممطر");
+
+    expect([...container.querySelectorAll("p, li")].map((el) => el.getAttribute("dir"))).toEqual(["auto", "auto", "auto"]);
+  });
+
+  it("leaves text alone without a renderer", () => {
+    const { container } = render(<TinyMarkdown source="قل Hello الآن" />);
+    expect(container.querySelector("bdi")).toBeNull();
+    expect(container).toHaveTextContent("قل Hello الآن");
+  });
+});

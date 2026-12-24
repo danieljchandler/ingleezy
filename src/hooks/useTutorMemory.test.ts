@@ -78,18 +78,24 @@ describe("useTutorMemory", () => {
     await waitFor(() => expect(result.current.memories).toEqual([]));
   });
 
-  it("says a failed read or delete is one, instead of showing nothing", async () => {
+  it("rejects when a delete did not happen, and keeps showing the notes", async () => {
     const { result, backend } = render([row()]);
     await waitFor(() => expect(result.current.memories).toHaveLength(1));
 
     backend.db.failWrites("learner_ai_memory", 500);
-    await expect(act(() => result.current.clear())).rejects.toBeTruthy();
-    expect(backend.db.rows("learner_ai_memory")).toHaveLength(1);
-
-    backend.db.failAlways("learner_ai_memory", 500);
+    let failure: unknown;
     await act(async () => {
-      await result.current.refetch();
+      failure = await result.current.clear().catch((err: unknown) => err);
     });
+
+    expect(failure).toBeTruthy();
+    expect(backend.db.rows("learner_ai_memory")).toHaveLength(1);
+    expect(result.current.memories).toHaveLength(1);
+  });
+
+  it("says a failed read is one, instead of showing no notes", async () => {
+    const { result } = render([row()], (backend) => backend.db.failAlways("learner_ai_memory", 500));
+
     await waitFor(() => expect(result.current.isError).toBe(true));
   });
 });

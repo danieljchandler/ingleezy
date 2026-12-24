@@ -40,6 +40,9 @@ const KIND_META: Record<ContextKind, { icon: typeof Quote; label: string }> = {
   page: { icon: LayoutGrid, label: "في هذه الصفحة" },
 };
 
+const KEY =
+  "grid h-8 w-8 shrink-0 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring coarse:h-11 coarse:w-11";
+
 interface AskAiContextCardProps {
   seed: AssistantSeed | null;
   payload: PageAiPayload;
@@ -66,18 +69,18 @@ export function AskAiContextCard({ seed, payload, pageKind, onClearSeed }: AskAi
 
   return (
     <Collapsible open={open} onOpenChange={setOpen}>
-      <div className="rounded-xl border border-primary/25 bg-primary/[0.04] px-2.5 py-1.5">
+      <div className="rounded-2xl bg-muted py-1 pe-1 ps-3">
         <div className="flex items-center gap-1.5">
-          <Icon className="h-3.5 w-3.5 shrink-0 text-primary" />
-          <span className="shrink-0 text-[11px] font-medium text-primary/80">
+          <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
+          <span className="shrink-0 text-xs text-muted-foreground">
             {label}
           </span>
           {/* Expanded, the body already shows this in full — repeating a
               truncated copy in the header just reads as a duplicate. */}
           <span
             className={cn(
-              "min-w-0 flex-1 truncate text-xs text-foreground/80",
-              seed && (seedIsEnglish ? "font-english" : "text-right font-arabic"),
+              "min-w-0 flex-1 truncate text-sm",
+              seed && (seedIsEnglish ? "font-english" : "text-start font-arabic"),
             )}
             dir={seed && !seedIsEnglish ? "rtl" : "auto"}
             title={preview}
@@ -89,9 +92,9 @@ export function AskAiContextCard({ seed, payload, pageKind, onClearSeed }: AskAi
               type="button"
               aria-label="امسح سياق الجملة"
               onClick={onClearSeed}
-              className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+              className={KEY}
             >
-              <X className="h-3 w-3" />
+              <X className="h-4 w-4" />
             </button>
           )}
           {hasDetail && (
@@ -99,10 +102,10 @@ export function AskAiContextCard({ seed, payload, pageKind, onClearSeed }: AskAi
               <button
                 type="button"
                 aria-label={open ? "أخفِ السياق" : "أظهر السياق"}
-                className="shrink-0 rounded-full p-1 text-muted-foreground transition-colors hover:bg-background hover:text-foreground"
+                className={KEY}
               >
                 <ChevronDown
-                  className={cn("h-3.5 w-3.5 transition-transform duration-200", open && "rotate-180")}
+                  className={cn("h-4 w-4 transition-transform duration-200", open && "rotate-180")}
                 />
               </button>
             </CollapsibleTrigger>
@@ -110,7 +113,7 @@ export function AskAiContextCard({ seed, payload, pageKind, onClearSeed }: AskAi
         </div>
 
         <CollapsibleContent className="overflow-hidden data-[state=closed]:animate-accordion-up data-[state=open]:animate-accordion-down">
-          <div className="mt-1.5 space-y-1 border-t border-primary/15 pt-1.5">
+          <div className="space-y-1 pb-2 pe-2">
             {seed && (
               <>
                 {/* The line first, its help underneath — the same order the
@@ -143,7 +146,7 @@ export function AskAiContextCard({ seed, payload, pageKind, onClearSeed }: AskAi
             {!seed && !payload.content && payload.summary && (
               <p className="text-xs text-muted-foreground">{payload.summary}</p>
             )}
-            <p className="truncate text-[10px] text-muted-foreground/70">{payload.title}</p>
+            <p className="truncate text-xs text-muted-foreground">{payload.title}</p>
           </div>
         </CollapsibleContent>
       </div>
