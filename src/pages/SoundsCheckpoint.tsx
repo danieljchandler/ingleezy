@@ -8,7 +8,11 @@ import { PageCorner } from "@/components/shell/PageCorner";
 import { SoundAudioButton } from "@/components/sounds/SoundAudioButton";
 import { Button } from "@/components/ui/button";
 import { tapFeedback, playSuccessChime } from "@/lib/tapFeedback";
-import { Trophy, Sparkles } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { LoadError } from "@/components/discover/LoadError";
+import { SessionFrame } from "@/components/session/SessionFrame";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
 const ROUND_COUNT = 8;
@@ -44,7 +48,7 @@ const SoundsCheckpoint = () => {
   const navigate = useNavigate();
   const { index } = useParams();
   const idx = Math.max(0, Math.min(CHECKPOINT_INDICES.length - 1, parseInt(index ?? "0", 10)));
-  const { progress, isUnlocked } = useSoundProgress();
+  const { progress, isUnlocked, isLoading, isError, isFetching, refetch } = useSoundProgress();
   const { recordCheckpoint, checkpoints } = useCheckpointProgress();
 
   // Pool: all sounds covered by this checkpoint (and earlier ones).
@@ -65,6 +69,8 @@ const SoundsCheckpoint = () => {
   const [roundIdx, setRoundIdx] = useState(0);
   const [picks, setPicks] = useState<string[]>([]);
   const [finalScore, setFinalScore] = useState<number | null>(null);
+  // The best before this attempt: saving it overwrites the stored one.
+  const [previous, setPrevious] = useState(0);
 
   useEffect(() => {
     setRoundIdx(0);
@@ -73,6 +79,8 @@ const SoundsCheckpoint = () => {
   }, [idx]);
 
   const choose = async (word: string) => {
+    // The next round comes a moment later: a second tap must not answer it.
+    if (picks.length > roundIdx) return;
     const newPicks = [...picks, word];
     setPicks(newPicks);
     if (roundIdx + 1 < rounds.length) {
@@ -82,50 +90,97 @@ const SoundsCheckpoint = () => {
       const score = Math.round((correct / rounds.length) * 100);
       setFinalScore(score);
       if (score >= 70) playSuccessChime();
+      setPrevious(checkpoints[idx]?.score ?? 0);
       try {
         await recordCheckpoint({ index: idx, score });
       } catch (e) {
         console.error(e);
+        toast.error("لم تُحفظ نتيجتك");
       }
     }
   };
 
-  if (!isUnlocked(CHECKPOINT_INDICES[idx]) || !eligible) {
+  const again = () => {
+    setRoundIdx(0);
+    setPicks([]);
+    setFinalScore(null);
+  };
+
+  if (isLoading) {
     return (
       <AppShell>
         <PageCorner />
-        <div className="mt-8 text-center space-y-3">
-          <Trophy className="h-12 w-12 text-muted-foreground mx-auto" />
-          <h1 className="text-xl font-bold">نقطة التفتيش مقفلة</h1>
-          <p className="text-muted-foreground">أتقن الأصوات 1–{CHECKPOINT_INDICES[idx] + 1} أولاً.</p>
-          <Button onClick={() => navigate("/sounds")}>العودة إلى الخريطة</Button>
+        <div role="status" className="flex justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden />
+          <span className="sr-only">جارٍ التحميل…</span>
         </div>
       </AppShell>
     );
   }
 
-  if (finalScore !== null) {
-    const previous = checkpoints[idx]?.score ?? 0;
+  if (isError) {
     return (
       <AppShell>
         <PageCorner />
-        <div className="mt-12 text-center space-y-4">
-          <div className="inline-flex h-24 w-24 rounded-full bg-accent/20 items-center justify-center">
-            <Trophy className="h-12 w-12 text-accent" />
-          </div>
-          <h1 className="text-3xl font-bold">نقطة التفتيش {idx + 1}</h1>
-          <p className="text-6xl font-bold text-primary">{finalScore}%</p>
-          <p className="text-muted-foreground">
-            {finalScore >= 90 ? "أسطوري." : finalScore >= 70 ? "أداء قوي." : "واصل التدرّب — حاول مرة أخرى."}
-          </p>
-          {finalScore > previous && previous > 0 && (
-            <p className="text-sm text-success font-semibold">رقم قياسي جديد!</p>
+        <LoadError title="تعذّر تحميل تقدّمك" onRetry={() => void refetch()} retrying={isFetching} />
+      </AppShell>
+    );
+  }
+
+  if (!isUnlocked(CHECKPOINT_INDICES[idx]) || !eligible) {
+    return (
+      <AppShell>
+        <PageCorner />
+        <EmptyState
+          title="هذا الاختبار مقفل"
+          body={`أتقن الأصوات من 1 إلى ${CHECKPOINT_INDICES[idx] + 1} أولاً.`}
+          action={<Button onClick={() => navigate("/sounds")}>العودة إلى الخريطة</Button>}
+        />
+      </AppShell>
+    );
+  }
+
+  if (finalScore !== null) {
+    const missed = rounds.filter((r, i) => r.spoken !== picks[i]);
+    return (
+      <AppShell>
+        <PageCorner />
+        <div className="mx-auto max-w-xl">
+          <section className="rounded-[28px] bg-accent p-5 text-accent-foreground">
+            <h1 className="text-lg font-semibold leading-8">{`اختبار المجموعة ${idx + 1}`}</h1>
+            <p dir="ltr" className="text-end font-display text-6xl font-bold tabular-nums">{finalScore}%</p>
+            <p className="text-lg leading-8">
+              {finalScore >= 90 ? "ممتاز." : finalScore >= 70 ? "أداء قوي." : "تدرّب على ما فاتك ثم حاول مرة أخرى."}
+            </p>
+            {finalScore > previous && previous > 0 && <p className="text-[15px] leading-7">{`أفضل من نتيجتك السابقة ${previous}%`}</p>}
+          </section>
+
+          {missed.length > 0 && (
+            <section aria-labelledby="missed-sounds" className="mt-8">
+              <h2 id="missed-sounds" className="text-subtitle font-semibold">
+                اسمع هذه مرة أخرى
+              </h2>
+              <ul className="mt-2 border-t border-border">
+                {missed.map((r) => (
+                  <li key={r.sound.code} className="flex min-h-[68px] items-center gap-3 border-b border-border py-2">
+                    <SoundAudioButton text={r.spoken} />
+                    <span dir="ltr" lang="en" data-no-translate className="flex-1 text-end font-english text-xl font-semibold">
+                      {r.spoken}
+                    </span>
+                    <Button variant="ghost" onClick={() => navigate(`/sounds/${r.sound.code}`)}>
+                      تدرّب
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            </section>
           )}
-          <div className="flex gap-2 justify-center mt-4">
-            <Button variant="outline" onClick={(e) => { tapFeedback(e.currentTarget); setRoundIdx(0); setPicks([]); setFinalScore(null); }}>
+
+          <div className="mt-8 flex flex-wrap gap-3">
+            <Button size="lg" onClick={() => navigate("/sounds")}>العودة إلى الخريطة</Button>
+            <Button size="lg" variant="outline" onClick={again}>
               إعادة المحاولة
             </Button>
-            <Button onClick={(e) => { tapFeedback(e.currentTarget); navigate("/sounds"); }}>العودة إلى الخريطة</Button>
           </div>
         </div>
       </AppShell>
@@ -133,66 +188,59 @@ const SoundsCheckpoint = () => {
   }
 
   const round = rounds[roundIdx];
+  const pick = picks[roundIdx];
 
   return (
     <AppShell compact>
-      <div className="flex items-center justify-between mb-4">
-        <PageCorner />
-        <p className="text-xs text-muted-foreground">
-          {roundIdx + 1} / {rounds.length}
-        </p>
-      </div>
-
-      <header className="text-center mb-6">
-        <p className="text-xs font-semibold text-accent">
-          نقطة تفتيش القافلة {idx + 1}
-        </p>
-        <h1 className="text-xl font-bold text-foreground flex items-center justify-center gap-2 mt-1">
-          <Sparkles className="h-5 w-5 text-accent" /> جولة تمييز الأصوات
-        </h1>
-      </header>
-
-      <div className="space-y-6">
-        <div className="text-center space-y-3">
-          <p className="text-sm text-muted-foreground">اختر الكلمة التي سمعتها</p>
-          <div className="flex justify-center">
+      <SessionFrame
+        onExit={() => navigate("/sounds")}
+        position={picks.length}
+        total={rounds.length}
+        meta={<bdi dir="ltr">{`${roundIdx + 1} / ${rounds.length}`}</bdi>}
+      >
+        <div className="mx-auto w-full max-w-xl text-center">
+          <h1 className="text-title font-semibold">اختر الكلمة التي سمعتها</h1>
+          <div className="mt-6 flex justify-center">
             <SoundAudioButton
               key={round.sound.code + round.spoken}
               text={round.spoken}
               size="lg"
               autoplay
               label="شغّل الكلمة"
+              className="h-24 w-24 bg-accent text-accent-foreground"
             />
           </div>
+          <div className="mt-8 grid grid-cols-2 gap-3">
+            {round.options.map((word) => {
+              const right = !!pick && word === round.spoken;
+              const wrong = word === pick && !right;
+              return (
+                <button
+                  key={word}
+                  type="button"
+                  lang="en"
+                  dir="ltr"
+                  disabled={!!pick}
+                  onClick={(e) => {
+                    tapFeedback(e.currentTarget);
+                    void choose(word);
+                  }}
+                  className={cn(
+                    "relative flex min-h-24 items-center justify-center rounded-[28px] border-2 border-border bg-card px-3 font-english text-2xl font-bold transition-colors",
+                    "hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    right && "border-success hover:border-success",
+                    wrong && "border-destructive hover:border-destructive",
+                  )}
+                >
+                  {word}
+                  {right && <Check className="absolute end-3 top-3 h-5 w-5 text-success-ink" aria-hidden />}
+                  {wrong && <X className="absolute end-3 top-3 h-5 w-5 text-destructive" aria-hidden />}
+                </button>
+              );
+            })}
+          </div>
         </div>
-
-        <div className="grid grid-cols-2 gap-3">
-          {round.options.map((word) => (
-            <button
-              key={word}
-              onClick={(e) => {
-                tapFeedback(e.currentTarget);
-                choose(word);
-              }}
-              className={cn(
-                "font-english p-6 rounded-2xl border-2 border-border bg-card transition-all active:scale-95 text-2xl",
-                "hover:border-primary/40",
-              )}
-              dir="ltr"
-            >
-              {word}
-            </button>
-          ))}
-        </div>
-
-        {/* Progress bar */}
-        <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-          <div
-            className="h-full bg-accent transition-all duration-300"
-            style={{ width: `${((roundIdx) / rounds.length) * 100}%` }}
-          />
-        </div>
-      </div>
+      </SessionFrame>
     </AppShell>
   );
 };

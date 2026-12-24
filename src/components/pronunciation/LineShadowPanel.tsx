@@ -90,18 +90,18 @@ export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController
   const band = result ? scoreBand(result.overall) : null;
 
   return (
-    <div className="mt-3 rounded-xl border-2 border-primary/30 bg-primary/[0.03] p-4 space-y-3">
+    <div className="mt-3 rounded-[28px] bg-card p-4 space-y-3">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-primary">ردّد هذا السطر</span>
-        <button onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label="إغلاق">
+        <span className="text-[15px] font-semibold">ردّد هذا السطر</span>
+        <button onClick={onClose} className="grid h-11 w-11 place-items-center rounded-full text-muted-foreground hover:text-foreground" aria-label="إغلاق">
           <X className="h-4 w-4" />
         </button>
       </div>
 
       {/* Reference text — what the learner should repeat, always visible */}
-      <div className="bg-card border-2 border-border rounded-xl p-4 text-center">
-        <p className="text-2xl font-bold leading-relaxed" dir="rtl">
+      <div className="border-y border-border py-4 text-center">
+        <p className="text-2xl font-bold leading-relaxed" dir="auto" data-no-translate>
           {clip.text}
         </p>
         {clip.translation && <p className="text-muted-foreground text-sm mt-2">{clip.translation}</p>}
@@ -133,7 +133,7 @@ export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController
               key={r}
               onClick={() => setRate(r)}
               className={cn(
-                "px-2.5 py-1 text-xs font-medium rounded-full transition-colors",
+                "min-h-11 min-w-11 px-3 text-[13px] font-medium rounded-full transition-colors",
                 rate === r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -156,7 +156,7 @@ export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController
       {/* Mic / countdown */}
       <div className="flex flex-col items-center gap-2 py-1">
         {state === "idle" && (
-          <Button size="lg" onClick={playClip} className="rounded-full h-16 w-16 p-0">
+          <Button size="lg" onClick={playClip} aria-label="شغّل المقطع" className="rounded-full h-16 w-16 p-0">
             <Volume2 className="h-6 w-6" />
           </Button>
         )}
@@ -178,7 +178,7 @@ export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController
                 <Mic className="h-5 w-5" />
               </button>
             </CountdownRing>
-            <p className="text-xs text-muted-foreground">ردّد الآن</p>
+            <p className="text-[13px] text-muted-foreground">ردّد الآن</p>
             <div className="w-full max-w-xs">
               <LevelMeter level={recorder.level} />
             </div>
@@ -188,15 +188,15 @@ export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController
         {(state === "scoring" || isLoading) && (
           <div className="flex flex-col items-center gap-2 py-2">
             <Loader2 className="h-6 w-6 animate-spin text-primary" />
-            <p className="text-xs text-muted-foreground">نقارن مع المقطع…</p>
+            <p className="text-[13px] text-muted-foreground">نقارن مع المقطع…</p>
           </div>
         )}
 
         {(playerError || recorder.error || scoreError) && state !== "recording" && (
-          <div className="text-xs text-destructive text-center flex items-center gap-1.5">
+          <div className="text-[13px] text-foreground text-center flex items-center gap-1.5">
             <AlertCircle className="h-3.5 w-3.5" />
             {playerError || recorder.error || scoreError}
-            {recorder.permissionDenied && <span className="text-muted-foreground">— enable mic access.</span>}
+            {recorder.permissionDenied && <span className="text-muted-foreground">اسمح به من إعدادات المتصفح.</span>}
           </div>
         )}
       </div>
@@ -211,22 +211,22 @@ export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController
                 result.overall >= 90
                   ? "border-success"
                   : result.overall >= 75
-                    ? "border-periwinkle"
+                    ? "border-foreground/30"
                     : result.overall >= 60
-                      ? "border-accent"
+                      ? "border-foreground/30"
                       : "border-destructive",
               )}
             >
               <span className={cn("text-xl font-bold", band.color)}>{Math.round(result.overall)}</span>
             </div>
-            <div className="text-left">
+            <div className="text-start">
               <p className={cn("text-sm font-semibold", band.color)}>{band.label}</p>
-              <p className="text-[11px] text-muted-foreground">
-                Words {result.transcriptSimilarity}
-                {result.acousticSimilarity != null && ` · Sound ${result.acousticSimilarity}`}
+              <p className="text-[13px] text-muted-foreground">
+                الكلمات {result.transcriptSimilarity}
+                {result.acousticSimilarity != null && ` · الصوت ${result.acousticSimilarity}`}
               </p>
               {result.recognizedText && (
-                <p className="text-[11px] text-muted-foreground mt-0.5 max-w-[180px] truncate">
+                <p className="text-[13px] text-muted-foreground mt-0.5 max-w-[180px] truncate">
                   سمعنا: {result.recognizedText}
                 </p>
               )}
@@ -236,7 +236,7 @@ export function LineShadowPanel({ clip, nativeClipWav, externalYouTubeController
           {result.tips.length > 0 && (
             <ul className="space-y-1.5">
               {result.tips.map((tip, i) => (
-                <li key={i} className="flex items-start gap-2 text-xs text-muted-foreground">
+                <li key={i} className="flex items-start gap-2 text-[13px] text-muted-foreground">
                   <Lightbulb className="h-3.5 w-3.5 text-primary shrink-0 mt-0.5" />
                   <span>{tip}</span>
                 </li>

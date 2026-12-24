@@ -50,7 +50,7 @@ test("a visitor hears, chooses, is told at once, and the device remembers @phone
   await recordVoice(page);
   await page.goto("/sounds/pairs");
   const [first] = CONTRASTS;
-  await page.getByRole("button", { name: `التالي ${first.title}` }).click();
+  await page.getByRole("region", { name: "التالي" }).getByRole("button", { name: first.title }).click();
   await expect(page.getByRole("heading", { name: "أي كلمة سمعت؟" })).toBeVisible();
 
   const missed = await answer(page, false);
@@ -58,7 +58,8 @@ test("a visitor hears, chooses, is told at once, and the device remembers @phone
   // After the answer the buttons play their own word, so the two can be compared.
   const other = page.locator("button[lang=en]").filter({ hasNotText: new RegExp(`^${missed}$`) });
   await other.click();
-  expect(await lastSaid(page)).toBe((await other.innerText()).trim());
+  const compared = (await other.innerText()).trim();
+  await expect.poll(() => lastSaid(page)).toBe(compared);
   await page.getByRole("button", { name: "التالي" }).click();
   for (let i = 0; i < 9; i++) {
     await answer(page, true);
@@ -77,7 +78,7 @@ test("a device with no English voice says so and offers no answer", async ({ pag
   await signInAs("anonymous");
   await recordVoice(page, ["ar-SA"]);
   await page.goto("/sounds/pairs");
-  await page.getByRole("button", { name: /^التالي/ }).click();
+  await page.getByRole("region", { name: "التالي" }).getByRole("button").click();
   await expect(page.getByRole("alert")).toContainText("لا يوجد صوت الآن", { timeout: 10_000 });
   await expect(page.locator("button[lang=en]").first()).toBeDisabled();
 });
@@ -92,7 +93,7 @@ test("a learner starts from the first pair not finished; a failed read is not a 
   await signInAs("free");
   seedProgress(db);
   await page.goto("/sounds/pairs");
-  await expect(page.getByRole("button", { name: `التالي ${CONTRASTS[1].title}` })).toBeVisible();
+  await expect(page.getByRole("region", { name: "التالي" }).getByRole("button", { name: CONTRASTS[1].title })).toBeVisible();
   await expect(page.getByRole("button", { name: `اكتملت: ${CONTRASTS[0].title}` })).toBeVisible();
 
   db.failAlways("user_perception_progress");

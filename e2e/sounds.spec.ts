@@ -137,7 +137,7 @@ test.describe("the trail", () => {
     await expect(page.getByText("0 / 30")).toBeVisible();
   });
 
-  test("relocks the whole trail when progress cannot be read", async ({
+  test("says so when progress cannot be read, rather than relocking the trail", async ({
     page,
     db,
     expectConsoleErrors,
@@ -148,12 +148,12 @@ test.describe("the trail", () => {
 
     await page.goto("/sounds");
 
-    // The lock is derived rather than stored, so a failed read is
-    // indistinguishable from having made no progress: a learner four stops in
-    // is put back at stop 1 with nothing to say why. Recorded as the cost of
-    // deriving the gate client-side, not as an argument against it.
-    await expect(page.getByText("0 / 30")).toBeVisible();
-    await expect(page.getByRole("button", { name: "الصوت b (مقفل)" })).toBeDisabled();
+    // The lock is derived from the rows, so a failed read looks exactly like no
+    // progress. Drawing the map would put a learner four stops in back at the
+    // first one with nothing to say why.
+    await expect(page.getByRole("alert")).toContainText("تعذّر تحميل تقدّمك", { timeout: 20_000 });
+    await expect(page.getByRole("button", { name: "حاول مرة أخرى" })).toBeVisible();
+    await expect(page.getByRole("button", { name: /^الصوت / })).toHaveCount(0);
   });
 });
 
@@ -277,11 +277,22 @@ test.describe("a stop's mini-lesson", () => {
     await page.goto("/sounds/m");
     await expect(page.getByText("الخطوة 1 من 6")).toBeVisible();
 
-    // The dot for step 2 is green while step 1 is the current one, rehydrated
-    // from the row rather than from this session — a learner returning to a
-    // half-finished stop should see where they got to. (The current step's dot
-    // is always primary, so a completed *current* step shows nothing here.)
-    await expect(page.locator("button.bg-success")).toHaveCount(1);
+    // Rehydrated from the row rather than from this session: a learner
+    // returning to a half-finished stop should see where they got to.
+    await expect(page.locator("button[data-done]")).toHaveCount(1);
+  });
+
+  test("opens the next sound on its own first step", async ({ page, db }) => {
+    seedProgress(db, [aSoundProgress("m")]);
+
+    await page.goto("/sounds/m");
+    await page.getByRole("button", { name: "الخطوة 6: ميّز بينهما" }).click();
+    await page.getByRole("button", { name: "الصوت التالي" }).click();
+
+    // Same component, new sound: it must not keep the last one's step and ticks.
+    await expect(page).toHaveURL(/\/sounds\/b$/);
+    await expect(page.getByText("الخطوة 1 من 6")).toBeVisible();
+    await expect(page.locator("button[data-done]")).toHaveCount(0);
   });
 
   test("sends an unknown sound code back to the map", async ({ page }) => {
@@ -294,30 +305,21 @@ test.describe("a stop's mini-lesson", () => {
 });
 
 test.describe("when the step cannot be saved", () => {
-  test("tells a signed-out learner nothing at all", async ({
-    page,
-    signInAs,
-    expectConsoleErrors,
-  }) => {
-    // The only trace of the failure anywhere: `handleStepDone` catches it into
-    // console.error and nothing reaches the screen.
-    expectConsoleErrors([/Not signed in/]);
+  test("tells a signed-out learner that nothing is kept", async ({ page, signInAs }) => {
     await signInAs("anonymous");
 
     await page.goto("/sounds/m");
     await expect(page.getByText("الخطوة 1 من 6")).toBeVisible();
     await page.getByRole("button", { name: "سمعته" }).click();
 
-    // `completeStep` throws "Not signed in" and `handleStepDone` swallows it
-    // into console.error — but the tick and the +5 XP were already applied
-    // optimistically. A signed-out learner can walk all six steps of all 30
-    // sounds, collect the XP animation every time, and have nothing saved,
-    // with no prompt to sign in anywhere on the page.
+    // The lesson stays open to a visitor; the page says up front that it takes
+    // an account to keep the progress.
+    await expect(page.getByRole("link", { name: "سجّل الدخول" }).last()).toHaveAttribute("href", "/auth");
     await expect(page.getByText("الخطوة 2 من 6")).toBeVisible();
-    await expect(page.locator("button.bg-success")).toHaveCount(1);
+    await expect(page.locator("button[data-done]")).toHaveCount(1);
   });
 
-  test("shows the step as done even when the write fails", async ({
+  test("says when the step could not be saved", async ({
     page,
     signInAs,
     db,
@@ -332,10 +334,38 @@ test.describe("when the step cannot be saved", () => {
     await expect(page.getByText("الخطوة 1 من 6")).toBeVisible();
     await page.getByRole("button", { name: "سمعته" }).click();
 
-    // Same shape with a signed-in learner and a failing write: the tick is a
-    // claim about the request having been made, not about anything having been
-    // stored. Reloading loses the step silently.
-    await expect(page.locator("button.bg-success")).toHaveCount(1);
+    await expect(page.getByText("لم تُحفظ هذه الخطوة")).toBeVisible();
+    await expect(page.locator("button[data-done]")).toHaveCount(1);
     expect(db.rows("user_sound_progress")).toHaveLength(0);
+  });
+});
+
+test.describe("a group's test", () => {
+  const throughGroupOne = ["m", "b", "t", "d", "s", "n", "l"];
+
+  test("stays locked until every sound in it is mastered", async ({ page, signInAs, db }) => {
+    await signInAs("free");
+    seedProgress(db, throughGroupOne.slice(0, 5).map((code) => aSoundProgress(code)));
+
+    await page.goto("/sounds/checkpoint/0");
+
+    await expect(page.getByText("أتقن الأصوات من 1 إلى 7 أولاً.")).toBeVisible();
+  });
+
+  test("asks once per word and ends on what to hear again", async ({ page, signInAs, db }) => {
+    await signInAs("free");
+    seedProgress(db, throughGroupOne.map((code) => aSoundProgress(code)));
+
+    await page.goto("/sounds/checkpoint/0");
+    const options = page.locator('button[lang="en"]');
+    for (let i = 1; i <= 7; i++) {
+      await expect(page.getByText(`${i} / 7`)).toBeVisible();
+      // A double tap answers this word only, never the next one too.
+      await options.first().dblclick();
+    }
+
+    await expect(page.getByRole("heading", { name: "اختبار المجموعة 1" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "إعادة المحاولة" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "العودة إلى الخريطة" })).toBeVisible();
   });
 });

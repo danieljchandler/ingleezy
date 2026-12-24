@@ -124,14 +124,18 @@ const SoundPairs = () => {
         <div className="grid gap-8 lg:grid-cols-[2fr_3fr] lg:items-start">
           <div className="space-y-4 lg:sticky lg:top-6">
             {lead ? (
-              <BandTile
-                size="lead"
-                title={lead.title}
-                subtitle={statusLine(statusOf(rows[lead.id], now)) ?? "اسمع كلمة واختر أي كلمة سمعت"}
-                word={lead.pairs[0].join(" ")}
-                badge="التالي"
-                onClick={() => start(lead)}
-              />
+              <section aria-labelledby="next-pair">
+                <h2 id="next-pair" className="mb-3 text-subtitle font-semibold">
+                  التالي
+                </h2>
+                <BandTile
+                  size="lead"
+                  title={lead.title}
+                  subtitle={statusLine(statusOf(rows[lead.id], now)) ?? "اسمع كلمة واختر أي كلمة سمعت"}
+                  word={lead.pairs[0].join(" ")}
+                  onClick={() => start(lead)}
+                />
+              </section>
             ) : (
               <p className="rounded-[28px] bg-card p-5 text-lg leading-8">أنهيت كل الأزواج. سنسألك عنها مرة أخرى بعد شهرين.</p>
             )}

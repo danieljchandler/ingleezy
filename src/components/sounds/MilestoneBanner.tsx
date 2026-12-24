@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import { Sparkles, X } from "lucide-react";
-import { useReducedMotion } from "@/lib/uiPrefs";
+import { X } from "lucide-react";
 import { arCount } from "@/lib/strings";
-import { cn } from "@/lib/utils";
 import { ENGLISH_SOUNDS } from "@/data/englishSounds";
 
 const STORAGE_KEY = "ingleezy:sounds:milestone-seen";
@@ -53,7 +51,6 @@ interface Props {
  * Dismissal is remembered in localStorage so the banner doesn't reappear.
  */
 export const MilestoneBanner = ({ masteredCount }: Props) => {
-  const reduced = useReducedMotion();
   const [active, setActive] = useState<number | null>(null);
 
   useEffect(() => {
@@ -71,44 +68,26 @@ export const MilestoneBanner = ({ masteredCount }: Props) => {
   };
 
   return (
-    <div
-      className={cn(
-        "relative mb-4 overflow-hidden rounded-3xl border-2 border-accent",
-        "bg-gradient-next shadow-card",
-      )}
-      role="status"
-    >
-      {!reduced && (
-        <div className="absolute inset-0 overflow-hidden pointer-events-none">
-          <div
-            className="absolute -left-full top-0 h-full w-[200%] bg-gradient-to-r from-transparent via-white/55 to-transparent animate-banner-shine"
-            style={{ transform: "skewX(-18deg)" }}
-          />
-        </div>
-      )}
-      <div className="relative flex items-center gap-3 p-4">
-        <div className="h-10 w-10 shrink-0 rounded-full bg-accent/25 flex items-center justify-center">
-          <Sparkles className="h-5 w-5 text-accent-ink" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <p className="text-sm font-bold text-primary">
-            أتقنت{" "}
-            {arCount(active, { one: "صوتاً واحداً", two: "صوتين", few: "أصوات", many: "صوتاً" })}!
-          </p>
-          <p className="text-xs text-primary/75">
-            {active === ENGLISH_SOUNDS.length
-              ? "أنهيت رحلة الأصوات كاملة"
-              : "استمر، فالرحلة مستمرة."}
-          </p>
-        </div>
-        <button
-          onClick={dismiss}
-          className="p-1.5 rounded-full text-primary/70 hover:text-primary hover:bg-primary/10 transition-colors"
-          aria-label="إغلاق"
-        >
-          <X className="h-4 w-4" />
-        </button>
+    <div role="status" className="mb-6 flex items-center gap-3 rounded-[28px] bg-primary py-3 pe-3 ps-5 text-primary-foreground">
+      <div className="min-w-0 flex-1">
+        <p className="text-lg font-semibold leading-8">
+          أتقنت{" "}
+          {arCount(active, { one: "صوتاً واحداً", two: "صوتين", few: "أصوات", many: "صوتاً" })}!
+        </p>
+        <p className="text-[13px] leading-5 text-primary-foreground/80">
+          {active === ENGLISH_SOUNDS.length
+            ? "أنهيت رحلة الأصوات كاملة"
+            : "استمر، فالرحلة مستمرة."}
+        </p>
       </div>
+      <button
+        type="button"
+        onClick={dismiss}
+        className="grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-primary-foreground/10"
+        aria-label="إغلاق"
+      >
+        <X className="h-5 w-5" />
+      </button>
     </div>
   );
 };

@@ -156,8 +156,19 @@ test.describe("the library", () => {
     // The dialect is named in the heading, so an empty Gulf library cannot be
     // mistaken for an empty app. It lost its trailing full stop moving into
     // EmptyState's heading, which is where headings belong.
-    await expect(page.getByRole("heading", { name: "لا توجد حلقات بعد لـGulf" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "لا توجد حلقات بعد بشرح خليجي" })).toBeVisible();
     await expect(page.getByText("كن الأول، وافتح تبويب «أنشئ».")).toBeVisible();
+  });
+
+  test("says a failed read is a failure, not an empty library", async ({ page, db, expectConsoleErrors }) => {
+    expectConsoleErrors([/.*/]);
+    seedListen(db);
+    db.failAlways("listen_episodes", 500);
+
+    await page.goto("/listen");
+
+    await expect(page.getByRole("alert")).toContainText("تعذّر تحميل الحلقات", { timeout: 20_000 });
+    await expect(page.getByText("كن الأول، وافتح تبويب «أنشئ».")).toHaveCount(0);
   });
 
   test("opens an episode", async ({ page, db }) => {
@@ -238,7 +249,7 @@ test.describe("creating an episode", () => {
     await page.goto("/listen");
     await page.getByRole("tab", { name: "أنشئ" }).click();
 
-    const suggestion = page.locator("button.block.w-full.text-left").first();
+    const suggestion = page.getByRole("list", { name: "مواضيع مقترحة" }).getByRole("button").first();
     const label = (await suggestion.textContent())?.trim() ?? "";
     await suggestion.click();
 
@@ -274,6 +285,7 @@ test.describe("creating an episode", () => {
     await page.getByPlaceholder(/اكتب أي موضوع/).fill("coffee");
     await page.getByRole("button", { name: /ولّد الحلقة|جارٍ كتابة حلقتك/ }).click();
 
+    await expect(page.getByText("لم نستطع كتابة الحلقة. حاول مرة أخرى.")).toBeVisible();
     // Navigating to `/listen/undefined` is the failure mode the mutation's
     // own guard exists to prevent.
     await expect(page).toHaveURL(/\/listen$/);
@@ -353,6 +365,30 @@ test.describe("an episode", () => {
       page.getByText("لم يعمل الصوت، ويمكنك تشغيل كل سطر بالضغط عليه."),
     ).toBeVisible();
     await expect(page.getByRole("button", { name: "morning," })).toBeVisible();
+  });
+
+  test("lets the owner record a failed episode again", async ({ page, db, backend }) => {
+    backend.stubFunction("generate-listen-audio", { ok: true });
+    seedListen(db, [anEpisode({ audio_mode: "full", audio_status: "failed" })]);
+
+    await page.goto(`/listen/${EPISODE}`);
+    await page.getByRole("button", { name: "سجّلها من جديد" }).click();
+
+    await expect.poll(() => backend.lastCallTo("generate-listen-audio")?.body).toMatchObject({ episodeId: EPISODE });
+  });
+
+  test("can be listened to before it is read", async ({ page, db }) => {
+    seedListen(db);
+
+    await page.goto(`/listen/${EPISODE}`);
+    await expect(page.getByRole("button", { name: "morning," })).toBeVisible();
+    await page.getByRole("switch", { name: "النص الإنجليزي" }).click();
+
+    await expect(page.getByRole("button", { name: "morning," })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "شغّل السطر" })).toHaveCount(2);
+
+    await page.getByRole("switch", { name: "المعنى" }).click();
+    await expect(page.getByText("القهوة أول شي")).toBeVisible();
   });
 
   test("re-kicks a stale recording job", async ({ page, db, backend }) => {

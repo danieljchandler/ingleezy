@@ -7,8 +7,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Mic, MicOff, Loader2, RotateCcw, ArrowRight, Volume2, Gauge, AlertCircle } from "lucide-react";
+import { Mic, Loader2, RotateCcw, Volume2, Gauge, AlertCircle } from "lucide-react";
+import { IconNext } from "@/components/shared/DirectionalIcon";
 import { cn } from "@/lib/utils";
+import { dialectName } from "@/lib/watch";
 import { ClipSourcePlayer, type ClipSourcePlayerHandle } from "./ClipSourcePlayer";
 import { CountdownRing } from "./CountdownRing";
 import { LevelMeter } from "./LevelMeter";
@@ -110,13 +112,13 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
       </div>
 
       {/* Reference text card */}
-      <div className="bg-card border-2 border-border rounded-2xl p-6 text-center">
-        <p className="text-3xl font-bold leading-relaxed" dir="rtl">{clip.text}</p>
+      <div className="rounded-[28px] bg-card p-6 text-center">
+        <p className="text-3xl font-bold leading-relaxed" dir="auto" data-no-translate>{clip.text}</p>
         {showEnglish && clip.translation && (
           <p className="text-muted-foreground text-base mt-3 animate-in fade-in">{clip.translation}</p>
         )}
-        <p className="text-xs text-muted-foreground/70 mt-3 truncate">
-          {clip.dialect} · {clip.sourceTitle}
+        <p className="text-[13px] text-muted-foreground/70 mt-3 truncate">
+          {dialectName(clip.dialect)} · {clip.sourceTitle}
         </p>
       </div>
 
@@ -128,7 +130,7 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
               key={r}
               onClick={() => setRate(r)}
               className={cn(
-                "px-2.5 py-1 text-xs font-medium rounded-full transition-colors",
+                "min-h-11 min-w-11 px-3 text-[13px] font-medium rounded-full transition-colors",
                 rate === r ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"
               )}
             >
@@ -151,7 +153,7 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
       {/* Mic / countdown area */}
       <div className="flex flex-col items-center gap-3 py-2">
         {state === "idle" && (
-          <Button size="lg" onClick={playClip} className="rounded-full h-20 w-20 p-0">
+          <Button size="lg" onClick={playClip} aria-label="شغّل المقطع" className="rounded-full h-20 w-20 p-0">
             <Volume2 className="h-7 w-7" />
           </Button>
         )}
@@ -161,7 +163,7 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
             <CountdownRing durationMs={clipDurationMs} className="w-20 h-20" colorClass="text-primary">
               <Volume2 className="h-7 w-7 text-primary" />
             </CountdownRing>
-            <p className="text-xs text-muted-foreground">استمع جيداً…</p>
+            <p className="text-[13px] text-muted-foreground">استمع جيداً…</p>
           </div>
         )}
 
@@ -176,7 +178,7 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
                 <Mic className="h-6 w-6" />
               </button>
             </CountdownRing>
-            <p className="text-xs text-muted-foreground">ردّد الآن</p>
+            <p className="text-[13px] text-muted-foreground">ردّد الآن</p>
             <div className="w-full max-w-xs">
               <LevelMeter level={recorder.level} />
             </div>
@@ -191,11 +193,11 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
         )}
 
         {(playerError || recorder.error || scoreError) && state !== "recording" && (
-          <div className="text-sm text-destructive text-center flex items-center gap-2">
+          <div className="text-sm text-foreground text-center flex items-center gap-2">
             <AlertCircle className="h-4 w-4" />
             {playerError || recorder.error || scoreError}
             {recorder.permissionDenied && (
-              <span className="text-muted-foreground">— enable mic access in your browser.</span>
+              <span className="text-muted-foreground">اسمح به من إعدادات المتصفح.</span>
             )}
           </div>
         )}
@@ -203,23 +205,23 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
 
       {/* Result + actions */}
       {result && band && state === "result" && (
-        <div className="bg-card border-2 border-border rounded-2xl p-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div className="rounded-[28px] bg-card p-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
           <div className="flex items-center justify-center gap-4 mb-4">
             <div className={cn(
               "inline-flex items-center justify-center w-20 h-20 rounded-full border-4",
               result.overall >= 90 ? "border-success" :
-              result.overall >= 75 ? "border-periwinkle" :
-              result.overall >= 60 ? "border-accent" : "border-destructive"
+              result.overall >= 75 ? "border-foreground/30" :
+              result.overall >= 60 ? "border-foreground/30" : "border-destructive"
             )}>
               <span className={cn("text-2xl font-bold", band.color)}>{Math.round(result.overall)}</span>
             </div>
             <div>
               <p className={cn("text-base font-semibold", band.color)}>{band.label}</p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 الدقة {Math.round(result.accuracy)} · الطلاقة {Math.round(result.fluency)} · الاكتمال {Math.round(result.completeness)}
               </p>
               {passed && autoAdvance && (
-                <p className="text-xs text-primary mt-1 flex items-center gap-1"><Gauge className="h-3 w-3" /> ننتقل…</p>
+                <p className="text-[13px] text-primary mt-1 flex items-center gap-1"><Gauge className="h-3 w-3" /> ننتقل…</p>
               )}
             </div>
           </div>
@@ -230,7 +232,7 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
             </Button>
             <Button className="flex-1 gap-1.5" onClick={() => { if (autoAdvanceTimerRef.current) clearTimeout(autoAdvanceTimerRef.current); onNext(); }}>
               التالي
-              <ArrowRight className="h-4 w-4" />
+              <IconNext className="h-4 w-4" />
             </Button>
           </div>
         </div>
@@ -242,7 +244,7 @@ export function ShadowPlayer({ clip, threshold, autoAdvance, showEnglish, onResu
             <RotateCcw className="h-4 w-4 me-1.5" /> حاول من جديد
           </Button>
           <Button variant="ghost" className="flex-1" onClick={onNext}>
-            تخطَّ <ArrowRight className="h-4 w-4 ms-1.5" />
+            تخطَّ <IconNext className="h-4 w-4 ms-1.5" />
           </Button>
         </div>
       )}

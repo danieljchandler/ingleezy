@@ -51,14 +51,14 @@ export function ChunkCoachSheet({ phrase, onClose }: { phrase: PracticePhrase; o
   const [answer, setAnswer] = useState<CoachAnswer | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
 
-  const record = (what: "repeat" | "sentence", maxDurationMs: number, use: (blob: Blob) => void) => {
+  const record = (what: "repeat" | "sentence", maxDurationMs: number, onBlob: (blob: Blob) => void) => {
     setProblem(null);
     setRecording(what);
     void recorder.start({
       maxDurationMs,
       onComplete: (blob) => {
         setRecording(null);
-        if (blob) use(blob);
+        if (blob) onBlob(blob);
         else setProblem("لم نسمعك. اقترب من الميكروفون وحاول مرة أخرى.");
       },
     });
