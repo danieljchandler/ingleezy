@@ -117,7 +117,8 @@ export function FeedbackWidget() {
       pathname.startsWith("/auth") ||
       pathname.startsWith("/onboarding") ||
       pathname.startsWith("/admin") ||
-      pathname.startsWith("/reset-password")
+      pathname.startsWith("/reset-password") ||
+      pathname.startsWith("/print")
     );
   }, [pathname]);
 
@@ -185,7 +186,7 @@ export function FeedbackWidget() {
         onClick={openWithCapture}
         aria-label="أرسل ملاحظة"
         className={cn(
-          "fixed z-40 left-3 bottom-24 md:bottom-6 md:left-6",
+          "fixed z-40 end-3 bottom-[calc(env(safe-area-inset-bottom)+6rem)] md:end-6 lg:bottom-6",
           "h-12 w-12 rounded-full shadow-lg",
           "bg-primary text-primary-foreground hover:bg-primary/90",
           "flex items-center justify-center transition-transform active:scale-95",

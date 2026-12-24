@@ -267,6 +267,12 @@
 }
 
 @layer utilities {
+  /* A word drawn as a picture (components/caption/WordArt): generated content,
+     so it adds no text for screen readers, lookups or the translator. */
+  [data-word-art]::after {
+    content: attr(data-word-art);
+  }
+
   .font-sans {
     font-family: 'Inter Tight', 'Readex Pro', system-ui, sans-serif;
   }

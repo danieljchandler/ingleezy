@@ -288,7 +288,7 @@ const PronunciationPractice = () => {
   return (
     <AppShell compact>
       <SessionFrame
-        onExit={() => navigate("/talk")}
+        onExit={() => navigate("/skills/speak")}
         position={currentIndex + 1}
         total={mode === "shadow" ? 0 : words.length}
         trailing={

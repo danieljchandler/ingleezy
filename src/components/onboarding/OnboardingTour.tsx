@@ -25,35 +25,39 @@ interface Step {
  * using the same word the slot itself uses — a tour that calls it something
  * else is describing a screen the reader cannot find.
  *
- * Four steps for four things that are not obvious from looking: that Today is
- * a plan with one button, where everything to learn from went, where the
- * speaking tools live, and that the mark is your account. كلماتي explains
- * itself, so it does not get a step.
+ * Five steps for the five slots of the dock, in its order. Everything else is
+ * one tap behind one of them.
  */
 const STEPS: Step[] = [
   {
-    selector: "[data-tour='nav-today']",
-    title: "اليوم",
-    body: "خطتك لليوم في مكان واحد. اضغط «واصل» في كل مرة وسننقلك إلى الخطوة التالية.",
+    selector: "[data-tour='nav-feed']",
+    title: "المقاطع",
+    body: "إنجليزية حقيقية، مقطعاً بعد مقطع. المس أي مقطع لتشاهده مع ترجمته كلمة كلمة.",
     placement: "top",
   },
   {
     selector: "[data-tour='nav-library']",
-    title: "المكتبة",
-    body: "مقاطع حقيقية بالإنجليزية، والمهارات الأربع، والقصص والألعاب. وإذا كان لديك مقطع تحبه، فارفعه من هنا وسنحوّله إلى درس.",
+    title: "تعلّم",
+    body: "خطة يومك أولاً، ثم الاستماع والقراءة والتحدّث والكتابة، والكلمات والقواعد. كل ما في التطبيق مرتّب تحتها.",
     placement: "top",
   },
   {
-    selector: "[data-tour='nav-talk']",
-    title: "تكلّم",
-    body: "تحدّث مع المعلّم، واسأل كيف تقول أي شيء بالإنجليزية، وتدرّب على النطق.",
+    selector: "[data-tour='nav-ask']",
+    title: "اسأل",
+    body: "اسأل عن أي كلمة أو جملة أو موقف من أي صفحة، بالعربية أو بالإنجليزية.",
     placement: "top",
   },
   {
-    selector: "[data-tour='emblem']",
-    title: "حسابك",
-    body: "شعار إنجليزي في الأعلى يأخذك إلى حسابك: كلماتك المحفوظة، وتقدّمك، والإعدادات. وعندما يكون لديك جديد، ستجد حوله دائرة.",
-    placement: "bottom",
+    selector: "[data-tour='nav-review']",
+    title: "مراجعة",
+    body: "كلماتك التي حان وقتها قبل أن تنساها. الرقم الأحمر يخبرك كم بطاقة تنتظرك.",
+    placement: "top",
+  },
+  {
+    selector: "[data-tour='nav-me']",
+    title: "أنا",
+    body: "كلماتك المحفوظة، وتقدّمك، والإعدادات، وقائمة بكل أدوات التطبيق.",
+    placement: "top",
   },
 ];
 
@@ -153,7 +157,7 @@ export function OnboardingTour() {
 
       {/* Tooltip */}
       <div
-        className="absolute left-1/2 -translate-x-1/2 w-[min(360px,90vw)] rounded-2xl bg-white shadow-2xl border border-primary/20 p-4 animate-in fade-in zoom-in-95 duration-200"
+        className="absolute left-1/2 -translate-x-1/2 w-[min(360px,90vw)] rounded-2xl bg-popover shadow-2xl border border-border p-4 animate-in fade-in zoom-in-95 duration-200"
         style={{ top: tooltipTop }}
       >
         <div className="flex items-start justify-between gap-2 mb-1">

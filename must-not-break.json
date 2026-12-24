@@ -68,9 +68,9 @@
       "tests": [
         "src/test/voiceBudgetCore.test.ts"
       ],
-      "hash": "63a2a6b04fda883c700ddfc83d51d4f21bd6f10c231f9664a756c5f62fc419d8",
-      "synced": "2026-12-06",
-      "note": "initial fill: rules written 2026-12-06 from a read of each covered file and its tests"
+      "hash": "6fa82ca4dd7fe3c1c9eadf42f1f1b9c388d9874289dc244b982ca08806bc28f0",
+      "synced": "2026-12-24",
+      "note": "re-read 2026-12-24 after merging the Gemini live voice branch: SETTLE_GRACE_SECONDS went 90 -> 0, so the floor is now the full elapsed time; settledSeconds, clampReportedSeconds and the tests still state the rule"
     },
     {
       "id": "paid-cap-gate",

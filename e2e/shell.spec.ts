@@ -1,29 +1,31 @@
 import { expect, test } from "./support/fixtures";
 
 /**
- * The corner control, which is two controls.
+ * The shell every page wears: the dock, and the home button where there is none.
  *
- * Forty-eight pages reserve a slot in their top corner. It used to hold a home
- * button on every one of them — including the pages where the dock now offers
- * the identical destination forty pixels lower. So on those pages the slot
- * holds the profile emblem instead, and on the pages with no dock it stays the
- * home button, because those are the ones with no other way out.
- *
- * Getting this backwards is quiet in both directions: a duplicate home button
- * looks fine and wastes the corner, and a profile link on a page with no dock
- * strands someone mid-lesson. Neither shows up as a broken test elsewhere.
+ * Getting either backwards is quiet: a duplicate home button looks fine and
+ * wastes the corner, and a missing one on a page with no dock strands someone
+ * mid-lesson. Neither shows up as a broken test elsewhere.
  */
 
-test.describe("the corner control", () => {
+test.describe("the shell", () => {
   test.beforeEach(async ({ signInAs }) => {
     await signInAs("free");
   });
 
-  test("is the way to your account wherever the dock is showing", async ({ page }) => {
+  test("carries the way to your account wherever the dock is showing", async ({ page }) => {
     await page.goto("/reading");
 
-    await page.getByRole("link", { name: /حسابك/ }).click();
+    await page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("link", { name: "أنا" }).click();
     await expect(page).toHaveURL(/\/me$/);
+  });
+
+  test("opens the assistant from the middle of the dock, over the page you are on", async ({ page }) => {
+    await page.goto("/reading");
+
+    await page.getByTestId("dock-ask").click();
+    await expect(page.getByRole("dialog").or(page.getByRole("complementary")).first()).toBeVisible();
+    await expect(page).toHaveURL(/\/reading$/);
   });
 
   test("stays a way out on the pages that have no dock", async ({ page }) => {
@@ -36,22 +38,28 @@ test.describe("the corner control", () => {
     await expect(page.getByRole("button", { name: "الرئيسية" })).toBeVisible();
   });
 
-  test("leaves room under itself at desktop width", async ({ page }) => {
-    // The page padding that clears the dock is set twice — once bare, once
-    // under md: — and the md: one wins from 768px up. When it was the smaller
-    // of the two, anything at the bottom of a page sat underneath the dock and
-    // could not be tapped. The old bar was 47px and cleared the 48px it left
-    // by a single pixel, so this stayed invisible until the bar was replaced.
+  test("stands up beside the page at desktop width, and never over it", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto("/reading");
 
-    const dock = await page.getByRole("navigation", { name: "التنقل الرئيسي" }).boundingBox();
-    const padding = await page.evaluate(() => {
-      const main = document.querySelector("main, [class*='max-w-2xl']") as HTMLElement;
-      return parseFloat(getComputedStyle(main).paddingBottom);
-    });
+    const dock = (await page.getByRole("navigation", { name: "التنقل الرئيسي" }).boundingBox())!;
+    const heading = (await page.getByRole("heading", { level: 1 }).boundingBox())!;
 
-    expect(padding).toBeGreaterThanOrEqual(dock!.height);
+    // Arabic reads from the right, so the rail is on the right.
+    expect(dock.x + dock.width).toBeCloseTo(1280, 0);
+    expect(dock.height).toBeGreaterThan(700);
+    expect(heading.x + heading.width).toBeLessThanOrEqual(dock.x);
+  });
+
+  test("leaves the end of a page clear of the bar on a phone", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/library");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+
+    const dock = (await page.getByRole("navigation", { name: "التنقل الرئيسي" }).boundingBox())!;
+    const last = (await page.getByText("مسار التعلّم").boundingBox())!;
+    expect(last.y + last.height).toBeLessThan(dock.y);
   });
 
   test("does not offer the same destination twice", async ({ page }) => {

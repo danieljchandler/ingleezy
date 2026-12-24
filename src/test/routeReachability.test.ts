@@ -33,6 +33,7 @@ const NO_LINK_NEEDED: Record<string, string> = {
   "/learn-hub": "a redirect kept for old bookmarks",
   "/practice": "a redirect kept for old bookmarks",
   "/choose": "a redirect kept for old bookmarks: the chooser became the library",
+  "/talk": "a redirect kept for old bookmarks: Talk became the Speak skill page",
   "/auth": "reached by the guard on every protected route, not by a link",
   "/onboarding": "entered once, straight after sign-up",
   "/reset-password": "arrived at from a link in an email",

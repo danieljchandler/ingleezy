@@ -1,8 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Bookmark, MessageCircleQuestion, Captions, RotateCcw, Play, Zap } from "lucide-react";
+import { Bookmark, MessageCircleQuestion, Captions, Plus, RotateCcw, Play, Zap } from "lucide-react";
 import { AppDock } from "@/components/shell/AppDock";
-import { ProfileEmblem } from "@/components/shell/ProfileEmblem";
 import { useDiscoverFeed } from "@/hooks/useDiscoverFeed";
 import { useSwipeSurfaces } from "@/hooks/useSwipeSurfaces";
 import { useAuth } from "@/hooks/useAuth";
@@ -84,15 +83,23 @@ const Feed = () => {
   return (
     <div
       {...swipe}
-      className="dark relative min-h-[100dvh] bg-black text-white"
+      className="dark relative min-h-[100dvh] bg-black text-white lg:ps-24"
       style={{ paddingTop: "env(safe-area-inset-top)" }}
     >
       {/* Chrome floats over the media rather than pushing it down — the clip
           is the page, so nothing above it should claim vertical space. */}
-      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-3 pt-3"
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-20 flex items-center justify-between px-3 pt-3 lg:start-24"
         style={{ paddingTop: "calc(env(safe-area-inset-top) + 0.75rem)" }}>
         <div className="pointer-events-auto">
-          <ProfileEmblem hasNews={isAuthenticated} />
+          {/* Add lives here since Ask took the middle of the dock: the feed is
+              where a learner thinks of the clip they wish were in it. */}
+          <Link
+            to="/add"
+            aria-label="أضِف مقطعك"
+            className="grid h-11 w-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur transition-transform active:scale-95"
+          >
+            <Plus className="h-6 w-6" strokeWidth={2.4} aria-hidden />
+          </Link>
         </div>
         <div className="pointer-events-auto flex items-center gap-4 text-sm">
           <span className="border-b-2 border-white pb-0.5 font-semibold">لك</span>
