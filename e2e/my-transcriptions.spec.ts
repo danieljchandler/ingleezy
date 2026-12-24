@@ -86,9 +86,9 @@ test.describe("the shelf", () => {
     await expect(page.getByText("نص رقم 1")).toBeVisible();
     // The counts are what make one saved recording distinguishable from
     // another at a glance.
-    await expect(page.getByText("1 lines")).toBeVisible();
-    await expect(page.getByText("1 vocab")).toBeVisible();
-    await expect(page.getByText("0 grammar")).toBeVisible();
+    await expect(page.getByText("جملة واحدة")).toBeVisible();
+    await expect(page.getByText("كلمة واحدة")).toBeVisible();
+    await expect(page.getByText("0 ملاحظة")).toBeVisible();
   });
 
   test("names the engines that produced it", async ({ page, db }) => {
@@ -109,7 +109,7 @@ test.describe("the shelf", () => {
     await page.goto("/my-transcriptions");
     await expect(page.getByText("Recording 1")).toBeVisible();
 
-    const titles = await page.locator("h3.text-base").allTextContents();
+    const titles = await page.getByRole("listitem").getByRole("heading", { level: 2 }).allTextContents();
     expect(titles).toEqual(["Recording 1", "Recording 2", "Recording 3"]);
   });
 
@@ -138,7 +138,10 @@ test.describe("the shelf", () => {
 
     await page.goto("/my-transcriptions");
 
-    await expect(page.getByText("تعذّر تحميل التفريغات").first()).toBeVisible();
+    // A failed load is not an empty shelf, and it can be tried again.
+    await expect(page.getByText("تعذّر تحميل التفريغات")).toBeVisible();
+    await expect(page.getByText("لا تفريغات محفوظة بعد.")).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "حاول مرة أخرى" })).toBeVisible();
   });
 
   test("loads the shelf twice on every visit", async ({ page, db }) => {
@@ -195,7 +198,7 @@ test.describe("the dialect filter", () => {
     ]);
 
     await page.goto("/my-transcriptions");
-    await page.getByRole("button", { name: "Gulf" }).click();
+    await page.getByRole("button", { name: "خليجي" }).click();
 
     await expect(page.getByRole("button", { name: "كل اللهجات" })).toBeVisible();
     await expect(page.getByText("An Egyptian clip")).toBeVisible();
@@ -223,8 +226,10 @@ test.describe("the dialect filter", () => {
     // The two empty states say different things and offer different actions —
     // "you have saved nothing" gets a link to Transcribe, "nothing in this
     // dialect" gets told about the toggle.
-    await expect(page.getByText("لا تفريغات محفوظة لـGulf. بدّل لعرض الكل.")).toBeVisible();
+    await expect(page.getByText("لا تفريغات محفوظة بلهجتك (خليجي).")).toBeVisible();
     await expect(page.getByRole("button", { name: "اذهب إلى التفريغ" })).toHaveCount(0);
+    await page.getByRole("button", { name: "اعرض كل اللهجات" }).click();
+    await expect(page.getByText("An Egyptian clip")).toBeVisible();
   });
 
   test("filters without going back to the server", async ({ page, db }) => {
@@ -237,7 +242,7 @@ test.describe("the dialect filter", () => {
     await expect(page.getByText("Recording 1")).toBeVisible();
     const before = db.readsOf("saved_transcriptions").length;
 
-    await page.getByRole("button", { name: "Gulf" }).click();
+    await page.getByRole("button", { name: "خليجي" }).click();
     await expect(page.getByText("Recording 2")).toBeVisible();
 
     // The whole library is fetched once and filtered in memory, so toggling is
@@ -255,14 +260,14 @@ test.describe("acting on a transcription", () => {
 
   test("opens one back up in Transcribe", async ({ page }) => {
     await page.goto("/my-transcriptions");
-    await page.getByRole("button", { name: "Open" }).click();
+    await page.getByRole("button", { name: "افتح", exact: true }).click();
 
     await expect(page).toHaveURL(new RegExp(`/transcribe\\?saved=${savedId(1)}`));
   });
 
   test("names what it is about to delete", async ({ page }) => {
     await page.goto("/my-transcriptions");
-    await page.locator("button:has(svg.lucide-trash-2), button:has(svg.lucide-trash2)").click();
+    await page.getByRole("button", { name: "احذف التفريغ" }).click();
 
     // The only destructive action in the app that quotes the thing by name.
     // A shelf of near-identical cards is exactly where that matters.
@@ -271,7 +276,7 @@ test.describe("acting on a transcription", () => {
 
   test("keeps the transcription when the learner backs out", async ({ page, db }) => {
     await page.goto("/my-transcriptions");
-    await page.locator("button:has(svg.lucide-trash-2), button:has(svg.lucide-trash2)").click();
+    await page.getByRole("button", { name: "احذف التفريغ" }).click();
     await page.getByRole("button", { name: "إلغاء" }).click();
 
     await expect(page.getByRole("heading", { name: "Recording 1" })).toBeVisible();
@@ -280,8 +285,8 @@ test.describe("acting on a transcription", () => {
 
   test("deletes when confirmed", async ({ page, db }) => {
     await page.goto("/my-transcriptions");
-    await page.locator("button:has(svg.lucide-trash-2), button:has(svg.lucide-trash2)").click();
-    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("button", { name: "احذف التفريغ" }).click();
+    await page.getByRole("button", { name: "احذف", exact: true }).click();
 
     await expect(page.getByText("حُذف التفريغ")).toBeVisible();
     await expect.poll(() => db.rows("saved_transcriptions")).toHaveLength(0);
@@ -297,8 +302,8 @@ test.describe("acting on a transcription", () => {
     db.failWrites("saved_transcriptions", 500);
 
     await page.goto("/my-transcriptions");
-    await page.locator("button:has(svg.lucide-trash-2), button:has(svg.lucide-trash2)").click();
-    await page.getByRole("button", { name: "Delete", exact: true }).click();
+    await page.getByRole("button", { name: "احذف التفريغ" }).click();
+    await page.getByRole("button", { name: "احذف", exact: true }).click();
 
     // The list is filtered optimistically on success only — dropping the card
     // on failure would tell a learner their transcript is gone when it is not.

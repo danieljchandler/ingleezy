@@ -2,9 +2,7 @@ import { useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { LoadingPanel } from "@/components/loading/LoadingPanel";
 import { PageCorner } from "@/components/shell/PageCorner";
@@ -14,9 +12,12 @@ import { LineByLineTranscript } from "@/components/transcript/LineByLineTranscri
 import { useAuth } from "@/hooks/useAuth";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAddUserVocabulary } from "@/hooks/useUserVocabulary";
-import { Twitter, Loader2, Search, BookOpen, MessageSquare, Globe, Plus, Check } from "lucide-react";
+import { Check, Loader2, Plus, X } from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { chromeDir } from "@/lib/interfaceLanguage";
 import type { TranscriptResult, VocabItem, GrammarPoint } from "@/types/transcript";
-import { InfoHint } from "@/components/InfoHint";
 import { PAGE_HINTS } from "@/lib/pageHints";
 
 /**
@@ -83,6 +84,8 @@ function normalizeTranscriptResult(input: TranscriptResult): TranscriptResult {
   };
 }
 
+const GENERIC_FAILURE = "تحقّق من الاتصال وحاول مرة أخرى.";
+
 /** Extracts the real error message from a supabase.functions.invoke error.
  *  The SDK wraps non-2xx responses in FunctionsHttpError whose `.message` is
  *  always the generic "Edge Function returned a non-2xx status code".
@@ -97,7 +100,8 @@ async function readInvokeError(err: unknown): Promise<string> {
       if (body?.message) return body.message;
     } catch { /* ignore parse failure */ }
   }
-  return (err as Error).message ?? "خطأ غير معروف";
+  // The SDK's own message is English about status codes: nothing to tell a learner.
+  return GENERIC_FAILURE;
 }
 
 const LearnFromX = () => {
@@ -112,6 +116,7 @@ const LearnFromX = () => {
   const [isScraping, setIsScraping] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [extractedText, setExtractedText] = useState<string | null>(null);
+  const [failure, setFailure] = useState<{ title: string; body: string } | null>(null);
   const [result, setResult] = useState<TranscriptResult | null>(null);
   const [savedWords, setSavedWords] = useState<Set<string>>(new Set());
 
@@ -127,13 +132,15 @@ const LearnFromX = () => {
     // Validate it looks like an X/Twitter URL
     const isXUrl = /^https?:\/\/(x\.com|twitter\.com)\/.+\/status\/\d+/i.test(trimmed);
     if (!isXUrl) {
-      toast.error("رابط غير صالح", { description: "الصق رابط منشور من X، مثل https://x.com/username/status/123" });
+      setFailure({ title: "رابط غير صالح", body: "الصق رابط منشور من X، مثل https://x.com/username/status/123" });
       return;
     }
 
+    setFailure(null);
     setResult(null);
     setExtractedText(null);
     setIsScraping(true);
+    let scraped = false;
 
     try {
       // Step 1: Scrape the post text
@@ -146,10 +153,9 @@ const LearnFromX = () => {
 
       const text: string = scrapeData.text;
       setExtractedText(text);
+      scraped = true;
       setIsScraping(false);
       setIsAnalyzing(true);
-
-      toast.success("تم استخراج المنشور!", { description: "نحلّل النص الإنجليزي…" });
 
       // Step 2: break the English down, scaffolded in the learner's dialect
       const { data: analyzeData, error: analyzeError } = await supabase.functions.invoke("analyze-english-text", {
@@ -162,12 +168,12 @@ const LearnFromX = () => {
       const normalized = normalizeTranscriptResult(analyzeData.result);
       setResult(normalized);
 
-      toast.success("اكتمل التحليل!", {
-        description: `وجدنا ${normalized.vocabulary.length} كلمة`,
-      });
     } catch (err) {
       console.error("Error:", err);
-      toast.error("فشل", { description: err instanceof Error ? err.message : "حدث خطأ غير متوقع" });
+      setFailure({
+        title: scraped ? "تعذّر تحليل المنشور" : "تعذّر جلب المنشور",
+        body: err instanceof Error ? err.message : GENERIC_FAILURE,
+      });
     } finally {
       setIsScraping(false);
       setIsAnalyzing(false);
@@ -208,97 +214,79 @@ const LearnFromX = () => {
 
   const isLoading = isScraping || isAnalyzing;
 
+  const hasNotes = grammarPoints.length > 0 || Boolean(culturalContext);
+
   return (
-    <div className="min-h-screen bg-background">
-      <div className="max-w-2xl mx-auto px-4 py-6">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <PageCorner />
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center">
-              <Twitter className="h-4 w-4 text-primary" />
-            </div>
-            <div>
-              <h1 className="text-lg font-bold text-foreground inline-flex items-center gap-2">
-                تعلّم من منشور X
-                <InfoHint {...PAGE_HINTS["learn-from-x"]} />
-              </h1>
-              <p className="text-xs text-muted-foreground">الصق رابط منشور إنجليزي ونحلّله لك</p>
-            </div>
-          </div>
+    <AppShell>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader
+        title="تعلّم من منشور X"
+        word="Posts"
+        section="قراءة"
+        hint={PAGE_HINTS["learn-from-x"]}
+        subtitle="الصق رابط منشور إنجليزي ونحلّله لك"
+      />
+
+      <form
+        className="flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (!isLoading) void handleAnalyze();
+        }}
+      >
+        <Input
+          placeholder="https://x.com/username/status/..."
+          aria-label="رابط المنشور"
+          value={urlInput}
+          onChange={(e) => {
+            setUrlInput(e.target.value);
+            setFailure(null);
+          }}
+          disabled={isLoading}
+          inputMode="url"
+          className="min-w-0 flex-1"
+          dir="ltr"
+        />
+        <Button type="submit" disabled={!urlInput.trim() || isLoading} className="shrink-0">
+          {isLoading ? <Loader2 className="animate-spin" aria-label="جارٍ التحليل" /> : "حلّل"}
+        </Button>
+      </form>
+
+      {isScraping && (
+        <p role="status" className="mt-4 text-[15px] leading-7 text-muted-foreground">جارٍ جلب المنشور…</p>
+      )}
+      {isAnalyzing && extractedText && (
+        <div className="mt-6 space-y-4">
+          {/* The post itself — English, so it reads left to right. */}
+          <p dir="ltr" lang="en" data-no-translate className="whitespace-pre-line font-english text-lg leading-8">
+            {extractedText}
+          </p>
+          <LoadingPanel task="analyze" variant="inline" size="sm" />
         </div>
+      )}
 
-        {/* URL input */}
-        <Card className="mb-6 border-primary/20">
-          <CardContent className="pt-5 pb-4">
-            <div className="flex gap-2">
-              <Input
-                placeholder="https://x.com/username/status/..."
-                value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
-                onKeyDown={(e) => e.key === "Enter" && !isLoading && handleAnalyze()}
-                disabled={isLoading}
-                className="text-sm font-mono"
-                dir="ltr"
-              />
-              <Button
-                onClick={handleAnalyze}
-                disabled={!urlInput.trim() || isLoading}
-                className="shrink-0"
-              >
-                {isLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Search className="h-4 w-4" />
-                )}
-              </Button>
-            </div>
+      {failure && !isLoading && (
+        <div role="alert" className="mt-6 rounded-3xl bg-card p-5">
+          <p className="flex items-center gap-2 font-semibold">
+            <X className="h-5 w-5 shrink-0 text-destructive" aria-hidden />
+            {failure.title}
+          </p>
+          <p dir="auto" className="mt-1 text-[15px] leading-7 text-muted-foreground [overflow-wrap:anywhere]">{failure.body}</p>
+        </div>
+      )}
 
-            {/* Status */}
-            {isScraping && (
-              <div className="mt-3 flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                جارٍ جلب المنشور…
-              </div>
-            )}
-            {isAnalyzing && extractedText && (
-              <div className="mt-3 space-y-2">
-                <LoadingPanel task="analyze" variant="inline" size="sm" />
-                <div className="p-3 rounded-2xl bg-muted">
-                  {/* The post itself — English, so it reads left to right. */}
-                  <p className="font-english text-sm text-foreground leading-relaxed">
-                    {extractedText}
-                  </p>
-                </div>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+      {result && (
+        <Tabs dir={chromeDir()} defaultValue="transcript" className="mt-6 space-y-4">
+          <TabsList className="w-full">
+            <TabsTrigger value="transcript" className="flex-1">{`المنشور ${lines.length}`}</TabsTrigger>
+            <TabsTrigger value="vocabulary" className="flex-1">{`المفردات ${vocabulary.length}`}</TabsTrigger>
+            {hasNotes && <TabsTrigger value="grammar" className="flex-1">ملاحظات</TabsTrigger>}
+          </TabsList>
 
-        {/* Results */}
-        {result && (
-          <Tabs defaultValue="transcript" className="space-y-4">
-            <TabsList className="w-full">
-              <TabsTrigger value="transcript" className="flex-1 gap-1.5">
-                <MessageSquare className="h-3.5 w-3.5" />
-                المنشور
-                <Badge variant="secondary" className="text-xs px-1.5 py-0">{lines.length}</Badge>
-              </TabsTrigger>
-              <TabsTrigger value="vocabulary" className="flex-1 gap-1.5">
-                <BookOpen className="h-3.5 w-3.5" />
-                المفردات
-                <Badge variant="secondary" className="text-xs px-1.5 py-0">{vocabulary.length}</Badge>
-              </TabsTrigger>
-              {(grammarPoints.length > 0 || culturalContext) && (
-                <TabsTrigger value="grammar" className="flex-1 gap-1.5">
-                  <Globe className="h-3.5 w-3.5" />
-                  ملاحظات
-                </TabsTrigger>
-              )}
-            </TabsList>
-
-            {/* Transcript Tab */}
-            <TabsContent value="transcript">
+          <TabsContent value="transcript">
+            {lines.length === 0 ? (
+              <EmptyState variant="inline" title="لم نجد جملاً إنجليزية في هذا المنشور" body="جرّب منشوراً فيه نص إنجليزي أكثر." />
+            ) : (
               <ErrorBoundary name="LineByLineTranscript">
                 <LineByLineTranscript
                   lines={lines}
@@ -306,100 +294,74 @@ const LearnFromX = () => {
                   savedWords={savedWords}
                 />
               </ErrorBoundary>
-            </TabsContent>
+            )}
+          </TabsContent>
 
-            {/* Vocabulary Tab */}
-            <TabsContent value="vocabulary">
-              <div className="space-y-2">
+          <TabsContent value="vocabulary">
+            {vocabulary.length === 0 ? (
+              <EmptyState variant="inline" title="لم تظهر مفردات" />
+            ) : (
+              <ul className="border-t border-foreground/70">
                 {vocabulary.map((vocab) => {
-                  const key = vocab.english.toLowerCase();
+                  const saved = savedWords.has(vocab.english.toLowerCase());
                   return (
-                    <Card key={vocab.english} className="border-border">
-                      <CardContent className="py-3 px-4">
-                        <div className="flex items-center justify-between gap-3">
-                          <div className="flex-1 min-w-0">
-                            {/* English leads — it is the word being learned. */}
-                            <span className="font-english text-xl font-bold text-foreground">
-                              {vocab.english}
-                            </span>
-                            <p dir="rtl" className="font-arabic text-sm text-muted-foreground">
-                              {vocab.arabic}
-                            </p>
-                          </div>
-                          {isAuthenticated && (
-                            <Button
-                              variant={savedWords.has(key) ? "secondary" : "ghost"}
-                              size="icon"
-                              className="h-8 w-8 shrink-0"
-                              onClick={() => handleSaveWord(vocab)}
-                              disabled={savedWords.has(key) || addUserVocabulary.isPending}
-                            >
-                              {savedWords.has(key) ? (
-                                <Check className="h-4 w-4 text-primary" />
-                              ) : (
-                                <Plus className="h-4 w-4" />
-                              )}
-                            </Button>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
+                    <li key={vocab.english} className="flex min-h-16 items-center gap-3 border-b border-border py-2">
+                      <div data-no-translate className="min-w-0 flex-1">
+                        {/* English leads — it is the word being learned. */}
+                        <span className="block text-lg font-semibold leading-7"><span lang="en" className="font-english">{vocab.english}</span></span>
+                        <span dir="rtl" lang="ar" className="block font-arabic text-[15px] leading-7 text-muted-foreground">
+                          {vocab.arabic}
+                        </span>
+                      </div>
+                      {isAuthenticated && (
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="shrink-0 rounded-full"
+                          onClick={() => handleSaveWord(vocab)}
+                          disabled={saved || addUserVocabulary.isPending}
+                          aria-label={saved ? "محفوظة" : "احفظ الكلمة"}
+                        >
+                          {saved ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                        </Button>
+                      )}
+                    </li>
                   );
                 })}
-                {vocabulary.length === 0 && (
-                  <p className="text-sm text-muted-foreground text-center py-6">لم تظهر مفردات</p>
-                )}
-              </div>
-            </TabsContent>
-
-            {/* Grammar/Notes Tab */}
-            {(grammarPoints.length > 0 || culturalContext) && (
-              <TabsContent value="grammar" className="space-y-3">
-                {culturalContext && (
-                  <Card className="border-primary/20 bg-primary/5">
-                    <CardHeader className="pb-2 pt-4">
-                      <CardTitle className="text-sm font-semibold text-primary">السياق الثقافي</CardTitle>
-                    </CardHeader>
-                    <CardContent className="pb-4">
-                      <p className="text-sm text-foreground">{culturalContext}</p>
-                    </CardContent>
-                  </Card>
-                )}
-                {grammarPoints.map((gp, i) => (
-                  <Card key={i} className="border-border">
-                    <CardHeader className="pb-2 pt-4">
-                      <CardTitle className="text-sm font-semibold text-foreground">{gp.title}</CardTitle>
-                    </CardHeader>
-                    <CardContent className="pb-4">
-                      <p className="text-sm text-muted-foreground mb-2">{gp.explanation}</p>
-                      {gp.examples && gp.examples.length > 0 && (
-                        <ul className="space-y-1">
-                          {gp.examples.map((ex, j) => (
-                            // Quoted lines from the post — English, so LTR.
-                            <li key={j} className="font-english text-sm text-foreground bg-muted/50 rounded px-2 py-1">
-                              {ex}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </CardContent>
-                  </Card>
-                ))}
-              </TabsContent>
+              </ul>
             )}
-          </Tabs>
-        )}
+          </TabsContent>
 
-        {/* Empty state */}
-        {!result && !isLoading && (
-          <div className="text-center py-12 text-muted-foreground">
-            <Twitter className="h-12 w-12 mx-auto mb-3 opacity-20" />
-            <p className="text-sm">الصق رابط منشور من X في الأعلى لتبدأ</p>
-            <p className="text-xs mt-1 opacity-70">يعمل بأفضل شكل مع المنشورات الإنجليزية النصية</p>
-          </div>
-        )}
-      </div>
-    </div>
+          {hasNotes && (
+            <TabsContent value="grammar" className="space-y-6">
+              {culturalContext && (
+                <section>
+                  <h2 className="font-sans text-lg font-semibold leading-7">السياق الثقافي</h2>
+                  <p data-no-translate dir="auto" className="mt-1 text-[15px] leading-7">{culturalContext}</p>
+                </section>
+              )}
+              {grammarPoints.map((gp, i) => (
+                <section key={i} data-no-translate className="border-t border-border pt-4">
+                  <h2 dir="auto" className="font-sans text-lg font-semibold leading-7">{gp.title}</h2>
+                  <p dir="auto" className="mt-1 text-[15px] leading-7 text-muted-foreground">{gp.explanation}</p>
+                  {gp.examples && gp.examples.length > 0 && (
+                    <ul dir="ltr" lang="en" className="mt-2 space-y-1 font-english text-[15px] leading-7">
+                      {gp.examples.map((ex, j) => <li key={j}>{ex}</li>)}
+                    </ul>
+                  )}
+                </section>
+              ))}
+            </TabsContent>
+          )}
+        </Tabs>
+      )}
+
+      {!result && !isLoading && !failure && (
+        <p className="mt-4 text-[13px] leading-6 text-muted-foreground">
+          انسخ الرابط من زر المشاركة في X. تصلح المنشورات الإنجليزية النصية أكثر من غيرها.
+        </p>
+      )}
+    </AppShell>
   );
 };
 

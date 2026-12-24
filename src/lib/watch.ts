@@ -55,6 +55,13 @@ const DIALECT_AR: Record<string, string> = {
   MSA: "فصحى",
   Levantine: "شامي",
   Maghrebi: "مغاربي",
+  // The transcriber names the country when it can hear it.
+  Saudi: "سعودي",
+  Kuwaiti: "كويتي",
+  UAE: "إماراتي",
+  Bahraini: "بحريني",
+  Qatari: "قطري",
+  Omani: "عُماني",
 };
 
 const DIFFICULTY_AR: Record<string, string> = {
