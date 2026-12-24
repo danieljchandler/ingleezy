@@ -12,6 +12,8 @@ interface PageHeaderProps {
   subtitle?: ReactNode;
   /** The page's name in English, drawn big above the title: the page's picture. */
   word?: string;
+  /** The Arabic word drawn in English mode, when the title is not its translation. */
+  wordArabic?: string;
   /** Small line over the header: the part of the app this belongs to. */
   section?: ReactNode;
   /** The other end of that line: dialect, level, "3 of 14". */
@@ -40,6 +42,7 @@ export function PageHeader({
   highlight,
   subtitle,
   word,
+  wordArabic,
   section,
   meta,
   hint,
@@ -58,7 +61,7 @@ export function PageHeader({
       )}
       {word && (
         <div className="mt-1 [container-type:inline-size]">
-          <WordArt word={word} arabic={typeof title === "string" ? title : undefined} max={4} className="text-end" />
+          <WordArt word={word} arabic={wordArabic ?? (typeof title === "string" ? title : undefined)} max={4} className="text-end" />
         </div>
       )}
       <div className={cn("flex items-end justify-between gap-3", (topLine || word) && "mt-1")}>

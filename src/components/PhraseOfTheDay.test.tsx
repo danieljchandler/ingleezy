@@ -139,7 +139,7 @@ describe("showing today's phrase", () => {
     render({ dialect: "Egyptian", seed: (b) => b.stubFunction("phrase-of-the-day", aPhrase()) });
 
     await waitFor(() =>
-      expect(screen.getByText("English · glossed in Egyptian")).toBeInTheDocument(),
+      expect(screen.getByText("المعنى بالعربية · مصري")).toBeInTheDocument(),
     );
   });
 
@@ -353,6 +353,20 @@ describe("when there is no phrase", () => {
     await waitFor(() => expect(backend.callsTo("phrase-of-the-day").length).toBeGreaterThan(0));
     expect(screen.getByText("عبارة اليوم")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /احفظها كبطاقة/ })).not.toBeInTheDocument();
+  });
+
+  it("says it did not load, and asks again on a tap", async () => {
+    const { backend } = render({
+      seed: (b) => b.stubFunctionFailure("phrase-of-the-day", 500, { error: "gateway down" }),
+    });
+    const retry = await screen.findByRole("button", { name: "أعد المحاولة" }, { timeout: 10_000 });
+
+    backend.stubFunction("phrase-of-the-day", aPhrase());
+    await act(async () => {
+      fireEvent.click(retry);
+    });
+
+    expect(await screen.findByText("شخبارك؟")).toBeInTheDocument();
   });
 
   it("reports the reason when the generator declines", async () => {

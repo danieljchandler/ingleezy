@@ -205,26 +205,32 @@ describe("clearing", () => {
 });
 
 describe("formatRelativeTime", () => {
-  it("says 'just now' under a minute", () => {
-    expect(formatRelativeTime(now - 30_000)).toBe("just now");
+  it("says 'a moment ago' under a minute", () => {
+    expect(formatRelativeTime(now - 30_000)).toBe("قبل قليل");
   });
 
   it("counts whole minutes up to an hour", () => {
-    expect(formatRelativeTime(now - 60_000)).toBe("1m ago");
-    expect(formatRelativeTime(now - 59 * 60_000)).toBe("59m ago");
+    expect(formatRelativeTime(now - 60_000)).toBe("منذ دقيقة");
+    expect(formatRelativeTime(now - 59 * 60_000)).toBe("منذ 59 دقيقة");
   });
 
   it("switches to hours at sixty minutes", () => {
-    expect(formatRelativeTime(now - 60 * 60_000)).toBe("1h ago");
-    expect(formatRelativeTime(now - 23 * 60 * 60_000)).toBe("23h ago");
+    expect(formatRelativeTime(now - 60 * 60_000)).toBe("منذ ساعة");
+    expect(formatRelativeTime(now - 23 * 60 * 60_000)).toBe("منذ 23 ساعة");
   });
 
   it("switches to days at twenty-four hours", () => {
-    expect(formatRelativeTime(now - 24 * 60 * 60_000)).toBe("1d ago");
-    expect(formatRelativeTime(now - 6 * 24 * 60 * 60_000)).toBe("6d ago");
+    expect(formatRelativeTime(now - 24 * 60 * 60_000)).toBe("منذ يوم");
+    expect(formatRelativeTime(now - 6 * 24 * 60 * 60_000)).toBe("منذ 6 أيام");
   });
 
   it("rounds down rather than up, so nothing reads as older than it is", () => {
-    expect(formatRelativeTime(now - 119_000)).toBe("1m ago");
+    expect(formatRelativeTime(now - 119_000)).toBe("منذ دقيقة");
+  });
+
+  it("uses the dual and the few, as Arabic counts", () => {
+    expect(formatRelativeTime(now - 2 * 60_000)).toBe("منذ دقيقتين");
+    expect(formatRelativeTime(now - 3 * 60 * 60_000)).toBe("منذ 3 ساعات");
+    expect(formatRelativeTime(now - 2 * 24 * 60 * 60_000)).toBe("منذ يومين");
   });
 });

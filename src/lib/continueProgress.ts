@@ -1,6 +1,8 @@
 // Tracks the user's last activity so the Home screen can offer
 // a "Continue where you left off" card.
 
+import { arCount } from "./strings";
+
 export type ContinueKind = "story" | "video" | "lesson";
 
 export interface ContinueEntry {
@@ -65,13 +67,17 @@ export function clearContinue(): void {
   } catch {}
 }
 
+/** "منذ 3 ساعات": how long ago, in the chrome's Arabic. */
 export function formatRelativeTime(ms: number): string {
-  const diff = Date.now() - ms;
-  const minutes = Math.floor(diff / 60000);
-  if (minutes < 1) return "just now";
-  if (minutes < 60) return `${minutes}m ago`;
+  const minutes = Math.floor((Date.now() - ms) / 60000);
+  if (minutes < 1) return "قبل قليل";
+  if (minutes < 60) {
+    return `منذ ${arCount(minutes, { one: "دقيقة", two: "دقيقتين", few: "دقائق", many: "دقيقة" })}`;
+  }
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `${hours}h ago`;
+  if (hours < 24) {
+    return `منذ ${arCount(hours, { one: "ساعة", two: "ساعتين", few: "ساعات", many: "ساعة" })}`;
+  }
   const days = Math.floor(hours / 24);
-  return `${days}d ago`;
+  return `منذ ${arCount(days, { one: "يوم", two: "يومين", few: "أيام", many: "يوماً" })}`;
 }

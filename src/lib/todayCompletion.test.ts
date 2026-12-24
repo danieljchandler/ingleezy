@@ -5,6 +5,7 @@ import {
   isTaskCompletedToday,
   markTaskCompletedToday,
   setDailyGoal,
+  xpEarnedToday,
 } from "./todayCompletion";
 
 /**
@@ -191,5 +192,24 @@ describe("unavailable storage", () => {
   it("treats unparseable storage as nothing completed", () => {
     localStorage.setItem("today.completed.2026-03-11", "{not json");
     expect(getCompletedToday()).toEqual([]);
+  });
+});
+
+describe("today's points", () => {
+  const noon = new Date("2026-03-11T12:00:00Z");
+
+  it("reads the day's figure", () => {
+    expect(xpEarnedToday({ xp_today: 40, xp_today_date: "2026-03-11" }, noon)).toBe(40);
+  });
+
+  it("is zero when the row was last written on another day", () => {
+    // The counter is only reset by the next award, so yesterday's 90 sits in
+    // the row all morning and would show a goal already met.
+    expect(xpEarnedToday({ xp_today: 90, xp_today_date: "2026-03-10" }, noon)).toBe(0);
+  });
+
+  it("is zero without a row", () => {
+    expect(xpEarnedToday(null, noon)).toBe(0);
+    expect(xpEarnedToday({ xp_today: null, xp_today_date: "2026-03-11" }, noon)).toBe(0);
   });
 });

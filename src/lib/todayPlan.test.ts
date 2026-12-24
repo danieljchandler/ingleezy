@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { Play } from "lucide-react";
 import type { TodayTask, TodayTaskId } from "@/hooks/useTodayQueue";
-import { buildPlan, PLAN_SIZE } from "./todayPlan";
+import { buildPlan, dueCount, PLAN_SIZE, remainingTasks } from "./todayPlan";
 
 /**
  * Today's plan: three steps from the queue and one button.
@@ -90,5 +90,31 @@ describe("the button", () => {
 
     expect(plan.complete).toBe(true);
     expect(plan.next).toBeUndefined();
+  });
+});
+
+describe("the rest of the day", () => {
+  it("lists every task that is not already on the page", () => {
+    const plan = buildPlan(queue());
+
+    expect(ids(remainingTasks(plan, ["listening", "flashcards"]))).toEqual([
+      "daily-challenge", "daily-story", "reading", "set-phrases", "souq",
+    ]);
+  });
+
+  it("puts what is done after what is left", () => {
+    const plan = buildPlan(queue({ listening: { done: true }, "daily-story": { done: true } }));
+
+    expect(ids(remainingTasks(plan, ["flashcards"]))).toEqual([
+      "daily-challenge", "reading", "set-phrases", "souq", "listening", "daily-story",
+    ]);
+  });
+});
+
+describe("the due count", () => {
+  it("is the review task's badge, and zero without one", () => {
+    expect(dueCount(task("flashcards", { countBadge: "12" }))).toBe(12);
+    expect(dueCount(task("flashcards"))).toBe(0);
+    expect(dueCount(undefined)).toBe(0);
   });
 });

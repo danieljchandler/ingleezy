@@ -63,3 +63,19 @@ export const setDailyGoal = (goal: number) => {
     // ignore
   }
 };
+
+/** The bounds the goal picker accepts: under 10 is one tap, over 1000 no day reaches. */
+export const MIN_DAILY_GOAL = 10;
+export const MAX_DAILY_GOAL = 1000;
+
+/**
+ * Today's XP. `award_xp` keeps `xp_today` per UTC day, so a row last written on
+ * an earlier day is that day's figure and reads 0 now.
+ */
+export function xpEarnedToday(
+  xp: { xp_today?: number | null; xp_today_date?: string | null } | null | undefined,
+  now: Date = new Date(),
+): number {
+  if (!xp || xp.xp_today_date !== now.toISOString().slice(0, 10)) return 0;
+  return xp.xp_today ?? 0;
+}

@@ -1,7 +1,7 @@
 import type { TodayTask, TodayTaskId } from "@/hooks/useTodayQueue";
 
 /**
- * Turns the daily queue into a plan: three steps and one button.
+ * Turns the daily queue into a plan: three steps, and one of them next.
  *
  * The queue offers up to seven tasks. Shown all at once, beside three progress
  * rings, they were the reason the old home page had about twenty-five things to
@@ -63,4 +63,18 @@ export function buildPlan(tasks: TodayTask[]): TodayPlan {
     complete: steps.length > 0 && done === steps.length,
     minutes: steps.reduce((sum, task) => sum + task.estMinutes, 0),
   };
+}
+
+/**
+ * What is left to list once the next step (and anything else drawn on its own)
+ * is on the page: undone first, in plan order, then what is already done.
+ */
+export function remainingTasks(plan: TodayPlan, shown: readonly TodayTaskId[]): TodayTask[] {
+  const rest = [...plan.steps, ...plan.extras].filter((task) => !shown.includes(task.id));
+  return [...rest.filter((task) => !task.done), ...rest.filter((task) => task.done)];
+}
+
+/** How many cards the queue's review task stands for. */
+export function dueCount(review: TodayTask | undefined): number {
+  return Number(review?.countBadge ?? 0);
 }

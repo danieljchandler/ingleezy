@@ -34,9 +34,10 @@ test.describe("signed in — Today", () => {
     await stubSupabase(page, { myWordsDue: 3 });
     await page.goto("/today");
 
-    // The plan itself, with one button, not a dashboard of rings and rows.
-    await expect(page.getByRole("heading", { name: "خطة اليوم" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^(ابدأ|واصل): / })).toBeVisible();
+    // One next step, then the day's short list, not a dashboard of rings and rows.
+    await expect(page.getByRole("link", { name: /^التالي / })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "إذا كان لديك وقت" })).toBeVisible();
+    await expect(page.getByText(/^أنجزت \d من 3 في خطة اليوم$/)).toBeVisible();
   });
 
   test("the review step counts every deck and routes into the session", async ({ page }) => {
@@ -45,7 +46,7 @@ test.describe("signed in — Today", () => {
     await page.goto("/today");
 
     // 2 curriculum + 3 saved words — the old banner used to show only one deck.
-    const review = page.getByRole("button", { name: /^راجع 5 كلمات —/ });
+    const review = page.getByRole("link", { name: /راجع 5 كلمات/ });
     await expect(review).toBeVisible();
 
     await review.click();
