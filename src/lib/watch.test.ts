@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { TranscriptLine } from "@/types/transcript";
 import {
   dialectName,
+  difficultyName,
   formatClock,
   hasArabic,
   lineStopStep,
@@ -159,4 +160,11 @@ describe("lineStopStep", () => {
   it("picks the line back up after the end when the learner scrubs back into one", () => {
     expect(at(5000, { startMs: null, endMs: null })).toEqual({ kind: "follow", index: 1 });
   });
+});
+
+it("names a stored difficulty however it is cased", () => {
+  expect(difficultyName("Beginner")).toBe("مبتدئ");
+  expect(difficultyName("advanced")).toBe("متقدم");
+  expect(difficultyName("C2+")).toBe("C2+");
+  expect(difficultyName(null)).toBe("");
 });

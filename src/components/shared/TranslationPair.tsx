@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { hasArabic } from "@/lib/watch";
 
 interface TranslationPairProps {
   /** Word-for-word gloss. When absent, only the natural translation renders. */
@@ -54,7 +55,7 @@ export const TranslationPair = ({
   }
 
   return (
-    <div className={cn("space-y-1", className)} dir="ltr">
+    <div className={cn("space-y-1", className)} dir={hasArabic(natural) ? "rtl" : "ltr"} data-no-translate>
       <p className="text-sm text-muted-foreground leading-relaxed">{natural}</p>
       {hasLiteral && (
         <p className="text-xs italic text-muted-foreground/80 leading-relaxed">

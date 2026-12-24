@@ -1,153 +1,148 @@
-import { useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
-import { useNavigate } from 'react-router-dom';
-import { supabase } from '@/integrations/supabase/client';
-import { AppShell } from '@/components/layout/AppShell';
-import { Card } from '@/components/ui/card';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Loader2, BookOpen, Clock, Headphones } from 'lucide-react';
-import { useDocumentTitle } from '@/hooks/useDocumentTitle';
-import type { Database } from '@/integrations/supabase/types';
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { RowsLoading } from "@/components/loading/RowsLoading";
+import { StoryShelf } from "@/components/reading/StoryShelf";
+import { LoadFailed } from "@/components/shared/LoadFailed";
+import { PageCorner } from "@/components/shell/PageCorner";
+import { Button } from "@/components/ui/button";
+import { usePageAiContext } from "@/contexts/AiAssistantContext";
+import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { supabase } from "@/integrations/supabase/client";
+import { readingMinutes } from "@/lib/readingTime";
+import { cn } from "@/lib/utils";
+import { dialectName, difficultyName } from "@/lib/watch";
 
-type AuthenticStory = Database['public']['Tables']['authentic_stories']['Row'];
+const LEVELS = ["beginner", "intermediate", "advanced"];
 
-const usePublishedStories = (filters: { difficulty?: string; dialect?: string }) =>
+const useLibrary = () =>
   useQuery({
-    queryKey: ['reading-library', filters],
+    queryKey: ["reading-library"],
     queryFn: async () => {
-      let query = supabase
-        .from('authentic_stories')
-        .select('id, title, title_arabic, author, author_arabic, source_name, dialect, difficulty, duration_seconds, video_status, created_at')
-        .eq('status', 'published')
-        .order('created_at', { ascending: false });
-
-      if (filters.difficulty && filters.difficulty !== 'all') {
-        query = query.eq('difficulty', filters.difficulty);
-      }
-      if (filters.dialect && filters.dialect !== 'all') {
-        query = query.eq('dialect', filters.dialect);
-      }
-
-      const { data, error } = await query;
+      const { data, error } = await supabase
+        .from("authentic_stories")
+        .select(
+          "id, title, title_arabic, author, source_name, dialect, difficulty, duration_seconds, video_status, story_video_url, story_video_approved, body_english, created_at",
+        )
+        .eq("status", "published")
+        .order("created_at", { ascending: false });
       if (error) throw error;
-      return data as Pick<AuthenticStory, 'id' | 'title' | 'title_arabic' | 'author' | 'author_arabic' | 'source_name' | 'dialect' | 'difficulty' | 'duration_seconds' | 'video_status' | 'created_at'>[];
+      return data;
     },
   });
 
+/** One row of "all, or one of these". Drawn only when there is a choice to make. */
+function Pills({ label, options, value, onPick }: {
+  label: string;
+  options: { key: string; label: string }[];
+  value: string | null;
+  onPick: (key: string | null) => void;
+}) {
+  if (options.length < 2) return null;
+  return (
+    <div role="group" aria-label={label} className="-mx-4 flex gap-2 overflow-x-auto px-4 [scrollbar-width:none] sm:mx-0 sm:px-0 [&::-webkit-scrollbar]:hidden">
+      {[{ key: null, label: "الكل" }, ...options].map((option) => (
+        <button
+          key={option.key ?? "all"}
+          type="button"
+          aria-pressed={value === option.key}
+          onClick={() => onPick(option.key)}
+          className={cn(
+            "min-h-11 shrink-0 rounded-full px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+            value === option.key ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted",
+          )}
+        >
+          {option.label}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * The reading library: published English texts to read at your own pace.
+ *
+ * The whole shelf is one query, so filtering never waits on the server, and a
+ * filter is offered only for a level or a dialect some story actually has.
+ */
 const ReadingLibrary = () => {
-  useDocumentTitle('مكتبة القراءة — Ingleezy');
-  const navigate = useNavigate();
-  const [difficulty, setDifficulty] = useState('all');
-  const [dialect, setDialect] = useState('all');
+  useDocumentTitle("مكتبة القراءة — Ingleezy");
+  const [level, setLevel] = useState<string | null>(null);
+  const [dialect, setDialect] = useState<string | null>(null);
+  const { data: stories, isLoading, isError, refetch } = useLibrary();
 
-  const { data: stories, isLoading } = usePublishedStories({ difficulty, dialect });
+  const levels = LEVELS.filter((l) => stories?.some((s) => s.difficulty?.toLowerCase() === l));
+  const dialects = [...new Set((stories ?? []).map((s) => s.dialect).filter(Boolean))];
+  const shown = useMemo(
+    () =>
+      (stories ?? []).filter(
+        (s) => (!level || s.difficulty?.toLowerCase() === level) && (!dialect || s.dialect === dialect),
+      ),
+    [stories, level, dialect],
+  );
 
-  // duration_seconds is nullable in the DB, so accept null as well as undefined.
-  const formatDuration = (seconds?: number | null) => {
-    if (!seconds) return null;
-    const mins = Math.floor(seconds / 60);
-    return `${mins} min`;
-  };
+  usePageAiContext(
+    useMemo(
+      () => ({
+        kind: "page" as const,
+        title: "Reading library",
+        summary: "The shelf of English texts the learner picks a story from.",
+        content: shown.slice(0, 25).map((s) => `${s.title} (${s.difficulty})`).join("; "),
+      }),
+      [shown],
+    ),
+  );
 
   return (
-    <AppShell>
-      <div className="container mx-auto px-4 py-6 max-w-4xl">
-        <div className="flex items-center gap-3 mb-6">
-          <BookOpen className="h-7 w-7 text-primary" />
-          <div>
-            <h1 className="text-2xl font-bold font-heading">مكتبة القراءة</h1>
-            <p className="text-sm text-muted-foreground">Authentic Arabic stories for reading & listening practice</p>
+    <AppShell wide>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader
+        section="قراءة"
+        title="مكتبة القراءة"
+        word="Library"
+        subtitle="نصوص إنجليزية حقيقية، ومعناها بلهجتك إلى جانبها"
+      />
+      {isLoading ? (
+        <RowsLoading />
+      ) : isError ? (
+        <LoadFailed title="تعذّر تحميل المكتبة" onRetry={() => void refetch()} />
+      ) : !stories?.length ? (
+        <EmptyState title="لا توجد قصص بعد" body="عد قريباً، فسننشر نصوصاً إنجليزية أصلية" />
+      ) : (
+        <>
+          <div className="mb-5 space-y-2 empty:hidden lg:flex lg:gap-8 lg:space-y-0">
+            <Pills label="المستوى" options={levels.map((key) => ({ key, label: difficultyName(key) }))} value={level} onPick={setLevel} />
+            <Pills label="اللهجة" options={dialects.map((key) => ({ key, label: dialectName(key) }))} value={dialect} onPick={setDialect} />
           </div>
-        </div>
-
-        {/* Filters */}
-        <div className="flex gap-3 mb-6">
-          <Select value={difficulty} onValueChange={setDifficulty}>
-            <SelectTrigger className="w-36">
-              <SelectValue placeholder="Difficulty" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل المستويات</SelectItem>
-              <SelectItem value="beginner">مبتدئ</SelectItem>
-              <SelectItem value="intermediate">متوسط</SelectItem>
-              <SelectItem value="advanced">متقدّم</SelectItem>
-            </SelectContent>
-          </Select>
-
-          <Select value={dialect} onValueChange={setDialect}>
-            <SelectTrigger className="w-36">
-              <SelectValue placeholder="Dialect" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">كل اللهجات</SelectItem>
-              <SelectItem value="Gulf">Gulf</SelectItem>
-              <SelectItem value="Egyptian">مصري</SelectItem>
-              <SelectItem value="Yemeni">يمني</SelectItem>
-              <SelectItem value="Levantine">شامي</SelectItem>
-              <SelectItem value="MSA">MSA</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-
-        {/* Stories Grid */}
-        {isLoading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : stories && stories.length > 0 ? (
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {stories.map((story) => (
-              <Card
-                key={story.id}
-                className="p-4 cursor-pointer hover:shadow-md transition-shadow"
-                onClick={() => navigate(`/reading-library/${story.id}`)}
-              >
-                <div className="space-y-2">
-                  <div className="flex items-start justify-between">
-                    <h3 className="font-english font-semibold text-base">{story.title}</h3>
-                    <Badge variant="outline" className="text-xs shrink-0 ms-2">
-                      {story.difficulty}
-                    </Badge>
-                  </div>
-                  {story.title_arabic && (
-                    <p className="text-base text-muted-foreground">
-                      {story.title_arabic}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    {story.author && <span className="font-english">{story.author}</span>}
-                    {story.dialect && <Badge variant="secondary" className="text-xs">{story.dialect}</Badge>}
-                    {story.video_status === 'ready' && (
-                      <span className="flex items-center gap-1">
-                        <Headphones className="h-3 w-3" /> صوت
-                      </span>
-                    )}
-                    {formatDuration(story.duration_seconds) && (
-                      <span className="flex items-center gap-1">
-                        <Clock className="h-3 w-3" /> {formatDuration(story.duration_seconds)}
-                      </span>
-                    )}
-                  </div>
-                  {story.source_name && (
-                    <p className="text-xs text-muted-foreground">
-                      المصدر: <span className="font-english">{story.source_name}</span>
-                    </p>
-                  )}
-                </div>
-              </Card>
-            ))}
-          </div>
-        ) : (
-          <EmptyState
-            icon={BookOpen}
-            title="لا توجد قصص"
-            body="عد قريباً، فسننشر نصوصاً إنجليزية أصلية"
-          />
-        )}
-      </div>
+          {shown.length === 0 ? (
+            <EmptyState
+              title="لا شيء بهذا الاختيار"
+              body="جرّب مستوى آخر أو لهجة أخرى."
+              action={<Button onClick={() => { setLevel(null); setDialect(null); }}>اعرض الكل</Button>}
+            />
+          ) : (
+            <StoryShelf
+              linkTo={(id) => `/reading-library/${id}`}
+              stories={shown.map((s) => ({
+                id: s.id,
+                title: s.title,
+                titleArabic: s.title_arabic,
+                detail: s.author || s.source_name ? (
+                  <span dir="ltr" lang="en" className="font-english">{s.author || s.source_name}</span>
+                ) : undefined,
+                difficulty: s.difficulty,
+                dialect: s.dialect,
+                minutes: readingMinutes(s.body_english) ?? (s.duration_seconds ? Math.max(1, Math.round(s.duration_seconds / 60)) : null),
+                audio: s.video_status === "ready",
+                // An unapproved picture never reaches the learner's list.
+                cover: s.story_video_approved ? s.story_video_url : null,
+              }))}
+            />
+          )}
+        </>
+      )}
     </AppShell>
   );
 };

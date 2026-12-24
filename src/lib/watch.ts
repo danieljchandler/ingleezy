@@ -70,6 +70,12 @@ export function dialectName(dialect: string | null | undefined): string {
   return DIALECT_AR[dialect] ?? dialect;
 }
 
+/** A stored difficulty ("Beginner" or "beginner") in Arabic. */
+export function difficultyName(difficulty: string | null | undefined): string {
+  if (!difficulty) return "";
+  return DIFFICULTY_AR[difficulty.charAt(0).toUpperCase() + difficulty.slice(1)] ?? difficulty;
+}
+
 /**
  * The video's level: its CEFR band when it has one (kept in Latin, as learners
  * see it everywhere else), otherwise the difficulty in Arabic.
@@ -77,8 +83,7 @@ export function dialectName(dialect: string | null | undefined): string {
 export function videoLevel(video: { cefr_level?: string | null; difficulty?: string | null }): string {
   const cefr = video.cefr_level?.trim();
   if (cefr) return cefr.toUpperCase();
-  if (!video.difficulty) return "";
-  return DIFFICULTY_AR[video.difficulty] ?? video.difficulty;
+  return difficultyName(video.difficulty);
 }
 
 /**

@@ -1,32 +1,44 @@
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Loader2, Sparkles, RefreshCw, Check } from "lucide-react";
-import { IconBack } from "@/components/shared/DirectionalIcon";
+import { Loader2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { RowsLoading } from "@/components/loading/RowsLoading";
+import { LoadFailed } from "@/components/shared/LoadFailed";
+import { ReaderTools } from "@/components/shared/ReaderTools";
+import { SentenceReader } from "@/components/shared/SentenceReader";
 import { TappableEnglishText } from "@/components/shared/TappableEnglishText";
+import { PageCorner } from "@/components/shell/PageCorner";
+import { Button } from "@/components/ui/button";
+import { usePageAiContext } from "@/contexts/AiAssistantContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useDailyStory, useGenerateDailyStory } from "@/hooks/useDailyStory";
 import { useDisplayPrefs } from "@/hooks/useDisplayPrefs";
+import { useSaveTappedWord } from "@/hooks/useSaveTappedWord";
+import { arCount } from "@/lib/strings";
 import { markTaskCompletedToday, isTaskCompletedToday } from "@/lib/todayCompletion";
-import { toast } from "sonner";
-import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { dialectName } from "@/lib/watch";
 
+/** A story written today from the learner's own words, read a line at a time. */
 const DailyStoryPage = () => {
   const navigate = useNavigate();
   const { user, loading: authLoading } = useAuth();
-  const { data: story, isLoading } = useDailyStory();
+  const { data: story, isLoading, isError, refetch } = useDailyStory();
   const generate = useGenerateDailyStory();
   const { prefs } = useDisplayPrefs();
-  const showEnglish = prefs?.showEnglish ?? false;
+  // Starts from the learner's setting; the switch changes it for this story only.
+  const [showArabic, setShowArabic] = useState(prefs?.showEnglish ?? false);
+  const saveWord = useSaveTappedWord("daily-story");
 
   // Auto-trigger generation on first visit if none exists
   useEffect(() => {
-    if (!authLoading && user && !isLoading && !story && !generate.isPending && !generate.isError) {
+    if (!authLoading && user && !isLoading && !isError && !story && !generate.isPending && !generate.isError) {
       generate.mutate(undefined);
     }
-  }, [authLoading, user, isLoading, story, generate]);
+  }, [authLoading, user, isLoading, isError, story, generate]);
 
   // Mark task complete when story is shown
   useEffect(() => {
@@ -63,20 +75,41 @@ const DailyStoryPage = () => {
 
   const perSentenceArabic = lines.some((l) => l.arabic || l.literal);
 
-  if (authLoading) {
+  usePageAiContext(
+    useMemo(
+      () =>
+        story
+          ? {
+              kind: "story" as const,
+              title: story.title,
+              summary: "Reading today's story, written from words the learner knows plus a few new ones.",
+              content: story.body_english ?? undefined,
+            }
+          : null,
+      [story],
+    ),
+  );
+
+  const header = (
+    <>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader
+        section="قراءة"
+        title="قصة اليوم"
+        word="Story"
+        wordArabic="قصة"
+        meta={story ? dialectName(story.dialect) : undefined}
+        subtitle="قصة قصيرة من كلمات تعرفها، ومعها كلمات جديدة قليلة"
+        className="mb-3"
+      />
+    </>
+  );
+
+  if (!authLoading && !user) {
     return (
       <AppShell>
-        <div className="flex justify-center pt-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
-      </AppShell>
-    );
-  }
-  if (!user) {
-    return (
-      <AppShell>
-        <div className="text-center pt-20 space-y-3">
-          <p className="text-muted-foreground">سجّل دخولك لتقرأ قصة اليوم.</p>
-          <Button onClick={() => navigate("/auth")}>سجّل الدخول</Button>
-        </div>
+        {header}
+        <EmptyState title="سجّل دخولك لتقرأ قصة اليوم" action={<Button onClick={() => navigate("/auth")}>سجّل الدخول</Button>} />
       </AppShell>
     );
   }
@@ -86,143 +119,90 @@ const DailyStoryPage = () => {
 
   return (
     <AppShell>
-      <div className="space-y-4 pb-12">
-        <button
-          onClick={() => navigate(-1)}
-          className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"
-        >
-          <IconBack className="h-4 w-4" /> رجوع
-        </button>
+      {header}
 
-        <div className="flex items-center gap-2">
-          <Sparkles className="h-5 w-5 text-primary" />
-          <h1 className="text-2xl font-bold">قصة اليوم</h1>
-        </div>
-        <p className="text-sm text-muted-foreground">
-          A fresh ~200-word story built from words you already know plus a few new ones.
-        </p>
+      {!story &&
+        (generate.isPending ? (
+          <LoadingPanel task="story" variant="inline" />
+        ) : isError ? (
+          <LoadFailed title="تعذّر تحميل قصة اليوم" onRetry={() => void refetch()} />
+        ) : generate.isError ? (
+          notEnough ? (
+            <EmptyState
+              title="تحتاج إلى كلمات أكثر"
+              body="أضف بعض الكلمات إلى «كلماتي» لتفتح قصة اليوم."
+              action={<Button onClick={() => navigate("/my-words")}>اذهب إلى كلماتي</Button>}
+            />
+          ) : (
+            <LoadFailed title="تعذّرت كتابة قصة اليوم" onRetry={() => generate.mutate(undefined)} />
+          )
+        ) : (
+          <RowsLoading />
+        ))}
 
-        {(isLoading || generate.isPending) && !story && (
-          <div className="rounded-3xl bg-card shadow-card p-8 text-center space-y-3">
-            {/* Only the generation is a long AI wait; the plain fetch keeps a spinner. */}
-            {generate.isPending ? (
-              <LoadingPanel task="story" variant="inline" />
-            ) : (
-              <>
-                <Loader2 className="h-8 w-8 mx-auto animate-spin text-primary" />
-                <p className="text-sm text-muted-foreground">جارٍ التحميل…</p>
-              </>
-            )}
-          </div>
-        )}
-
-        {generate.isError && !story && (
-          <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center space-y-3">
-            <p className="text-sm">
-              {notEnough
-                ? "أضف بعض الكلمات إلى رزمتك (كلماتي) لتفتح قصة اليوم."
-                : `Could not generate today's story. ${errMessage}`}
-            </p>
-            <div className="flex justify-center gap-2">
-              {notEnough ? (
-                <Button onClick={() => navigate("/my-words")}>اذهب إلى كلماتي</Button>
-              ) : (
-                <Button onClick={() => generate.mutate(undefined)} variant="outline" className="gap-2">
-                  <RefreshCw className="h-4 w-4" /> حاول مرة أخرى
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-
-        {story && (
-          <article className="rounded-2xl border-2 border-primary/20 bg-card p-5 sm:p-6 shadow-lg space-y-4">
-            <header className="space-y-2 border-b border-border pb-3">
-              <h2 dir="rtl" className="text-2xl font-bold text-right" >
-                {story.title}
-              </h2>
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant="secondary">{story.dialect}</Badge>
-                {story.new_words?.length > 0 && (
-                  <Badge className="bg-primary/10 text-primary border-primary/20">
-                    {story.new_words.length} new word{story.new_words.length === 1 ? "" : "s"}
-                  </Badge>
-                )}
-                {isTaskCompletedToday("daily-story") && (
-                  <Badge className="bg-success/15 text-success border-success/15 gap-1">
-                    <Check className="h-3 w-3" /> أنهيت قصة اليوم
-                  </Badge>
-                )}
-              </div>
-            </header>
-
-            {/* One English sentence per card; the Arabic scaffold sits under
-                each sentence, shown when the global reveal preference is on. */}
-            <div className="space-y-3">
-              {lines.map((line, i) => (
-                <div key={i} className="rounded-3xl bg-card shadow-card p-4 space-y-2">
-                  <p className="font-english text-lg leading-relaxed">
-                    <TappableEnglishText
-                      text={line.english}
-                      sentenceArabic={line.arabic}
-                      source="daily-story"
-                    />
-                  </p>
-                  {showEnglish && line.arabic && (
-                    <p dir="rtl" className="font-arabic text-base text-muted-foreground">
-                      {line.arabic}
-                    </p>
-                  )}
-                  {showEnglish && line.literal && (
-                    <p dir="rtl" className="font-arabic text-sm text-muted-foreground/80">
-                      {line.literal}
-                    </p>
-                  )}
-                </div>
-              ))}
-            </div>
-
-            {/* Whole-story scaffold fallback: a story whose sentence split was
-                discarded still shows its Arabic below, so nothing is lost. */}
-            {!perSentenceArabic && showEnglish && story.body_arabic && (
-              <div className="border-t border-border pt-3">
-                <p dir="rtl" className="font-arabic text-base text-muted-foreground">
-                  {story.body_arabic}
-                </p>
-              </div>
-            )}
-
+      {story && (
+        <article>
+          <h2 data-no-translate dir="auto" className="font-english text-2xl font-bold leading-9 text-foreground">
+            {story.title}
+          </h2>
+          <ReaderTools arabic={showArabic} onArabic={setShowArabic} className="mt-2">
             {story.new_words?.length > 0 && (
-              <div className="border-t border-border pt-3">
-                <p className="text-xs font-semibold text-muted-foreground mb-2">كلمات جديدة</p>
-                <div className="flex flex-wrap gap-2">
-                  {story.new_words.map((w, i) => (
-                    <Badge key={i} variant="outline" className="text-base font-english">{w}</Badge>
-                  ))}
-                </div>
-              </div>
+              <span className="text-[13px] text-muted-foreground">
+                {arCount(story.new_words.length, {
+                  one: "كلمة جديدة واحدة",
+                  two: "كلمتان جديدتان",
+                  few: "كلمات جديدة",
+                  many: "كلمة جديدة",
+                })}
+              </span>
             )}
+          </ReaderTools>
 
-            <div className="flex justify-end pt-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-2"
-                onClick={() =>
-                  generate.mutate({ force: true }, {
-                    onSuccess: () => toast.success("وُلّدت قصة جديدة"),
-                    onError: (e) => toast.error(e instanceof Error ? e.message : "فشل"),
-                  })
-                }
-                disabled={generate.isPending}
-              >
-                {generate.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-                Regenerate
-              </Button>
-            </div>
-          </article>
-        )}
-      </div>
+          <SentenceReader
+            body=""
+            sentences={lines}
+            source="daily-story"
+            revealByDefault={showArabic}
+            onSaveWord={saveWord}
+          />
+
+          {/* Whole-story scaffold fallback: a story whose sentence split was
+              discarded still shows its Arabic below, so nothing is lost. */}
+          {!perSentenceArabic && showArabic && story.body_arabic && (
+            <p dir="rtl" lang="ar" data-no-translate className="border-t border-border pt-3 font-arabic text-base leading-8 text-muted-foreground">
+              {story.body_arabic}
+            </p>
+          )}
+
+          {story.new_words?.length > 0 && (
+            <section className="mt-4 border-t border-foreground/70 pt-3">
+              <h3 className="font-sans text-lg font-semibold leading-7">كلمات جديدة</h3>
+              <p dir="ltr" lang="en" className="mt-1 flex flex-wrap gap-2 text-lg font-semibold">
+                {story.new_words.map((w) => (
+                  <span key={w} className="rounded-full bg-card px-4 py-1.5">
+                    <TappableEnglishText text={w} source="daily-story" onSaveWord={saveWord} />
+                  </span>
+                ))}
+              </p>
+            </section>
+          )}
+
+          <Button
+            variant="outline"
+            className="mt-6 w-full"
+            onClick={() =>
+              generate.mutate({ force: true }, {
+                onSuccess: () => toast.success("كُتبت قصة جديدة"),
+                onError: () => toast.error("تعذّرت كتابة قصة جديدة"),
+              })
+            }
+            disabled={generate.isPending}
+          >
+            {generate.isPending ? <Loader2 className="animate-spin" /> : <RefreshCw />}
+            اكتب قصة أخرى
+          </Button>
+        </article>
+      )}
     </AppShell>
   );
 };

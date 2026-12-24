@@ -214,7 +214,7 @@ test.describe("preferring the editorial library", () => {
 
     // The scaffold sits behind each line's eye toggle, exactly as it does for
     // a generated passage.
-    await expect(page.getByText("قريت كتاب أمس.")).toHaveCount(0);
+    await expect(page.getByText("قريت كتاب أمس.")).not.toBeVisible();
     await page.locator("button:has(svg.lucide-eye)").first().click();
     await expect(page.getByText("قريت كتاب أمس.")).toBeVisible();
 
@@ -332,22 +332,71 @@ test.describe("reading the passage", () => {
     await page.goto("/reading");
     await readAt(page);
 
-    // Scoped to the badge element: the word also appears inside the passage
-    // itself as a tappable <button>, where it is a lookup target rather than
-    // a save control — an unscoped exact-text match would hit both.
-    await expect(page.locator('div[class*="cursor-pointer"]', { hasText: "cafe" })).toBeVisible();
+    // Scoped to the list: the word also appears inside the passage itself as a
+    // tappable <button>, where it is a lookup target rather than a save control.
+    await expect(page.getByRole("region", { name: "كلمات مهمة" }).getByRole("button", { name: "cafe" })).toBeVisible();
   });
 
   test("saves a key word straight to My Words", async ({ page, db }) => {
     await page.goto("/reading");
     await readAt(page);
-    const badge = page.locator('div[class*="cursor-pointer"]', { hasText: "cafe" });
+    const badge = page.getByRole("region", { name: "كلمات مهمة" }).getByRole("button", { name: "cafe" });
     await expect(badge).toBeVisible();
 
     await badge.click();
 
     await expect.poll(() => db.rows("user_vocabulary").length, { timeout: 10_000 }).toBe(1);
     expect(db.rows("user_vocabulary")[0].word_english).toBe("cafe");
+  });
+});
+
+test.describe("a reader's own tools", () => {
+  test.beforeEach(async ({ signInAs, db, backend }) => {
+    await signInAs("free");
+    db.seed("profiles", [aProfile()]);
+    db.seed("reading_passages", []);
+    db.seed("user_xp", [aUserXp()]);
+    db.seed("user_vocabulary", []);
+    stubPassage(backend);
+    backend.stubFunction("translate-phrase", { translation: "الصبح" });
+  });
+
+  test("marks English words in one pass and saves them with their meaning", async ({ page, db }) => {
+    await page.goto("/reading");
+    await readAt(page);
+
+    // Mark mode used to be offered here and do nothing on English text.
+    await page.getByRole("button", { name: "علّم ما لا تعرفه" }).click();
+    await page.getByRole("button", { name: "morning." }).click();
+    await expect(page.getByText("كلمات معلّمة: 1")).toBeVisible();
+    await page.getByRole("button", { name: "احفظ 1" }).click();
+
+    await expect.poll(() => db.rows("user_vocabulary").length).toBe(1);
+    expect(db.rows("user_vocabulary")[0]).toMatchObject({ word_english: "morning", word_arabic: "الصبح" });
+  });
+
+  test("keeps the text size chosen on the next visit", async ({ page }) => {
+    await page.goto("/reading");
+    await readAt(page);
+    await page.getByRole("button", { name: "حجم النص: عادي" }).click();
+    const bigger = await page.getByRole("button", { name: /حجم النص/ }).getAttribute("aria-label");
+    expect(bigger).not.toBe("حجم النص: عادي");
+
+    await page.reload();
+    await expect(page.getByRole("button", { name: bigger! })).toBeVisible();
+  });
+
+  test("goes back to the text from a question, keeping the answers given", async ({ page }) => {
+    await page.goto("/reading");
+    await readAt(page);
+    await page.getByRole("button", { name: /ابدأ أسئلة الفهم/ }).click();
+    await page.getByRole("button", { name: /to the cafe/i }).click();
+
+    await page.getByRole("button", { name: "إغلاق الجلسة" }).click();
+    await expect(page.getByRole("heading", { name: "At the cafe" })).toBeVisible();
+
+    await page.getByRole("button", { name: "أكمل أسئلة الفهم" }).click();
+    await expect(page.getByRole("button", { name: /to the cafe/i })).toBeDisabled();
   });
 });
 

@@ -1,84 +1,47 @@
-import { useNavigate } from 'react-router-dom';
-import { usePublishedStories } from '@/hooks/useInteractiveStories';
-import { AppShell } from '@/components/layout/AppShell';
-import { PageCorner } from '@/components/shell/PageCorner';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, BookOpen } from 'lucide-react';
-import { cn } from '@/lib/utils';
-import { InfoHint } from '@/components/InfoHint';
-import { PAGE_HINTS } from '@/lib/pageHints';
-import { ChevronOpen } from '@/components/shared/DirectionalIcon';
+import { AppShell } from "@/components/layout/AppShell";
 import { EmptyState } from "@/components/layout/EmptyState";
-import { Art } from "@/components/brand/Art";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { RowsLoading } from "@/components/loading/RowsLoading";
+import { StoryShelf } from "@/components/reading/StoryShelf";
+import { LoadFailed } from "@/components/shared/LoadFailed";
+import { PageCorner } from "@/components/shell/PageCorner";
+import { usePublishedStories } from "@/hooks/useInteractiveStories";
+import { PAGE_HINTS } from "@/lib/pageHints";
 
-const DIFFICULTY_COLORS: Record<string, string> = {
-  Beginner: 'bg-success/10 text-success border-success/20',
-  Intermediate: 'bg-accent/10 text-accent-ink border-accent/20',
-  Advanced: 'bg-destructive/10 text-destructive border-destructive/20',
-};
-
+/** The branching stories: pick one, then choose how it goes. */
 const Stories = () => {
-  const navigate = useNavigate();
-  const { data: stories, isLoading } = usePublishedStories();
+  const { data: stories, isLoading, isError, refetch } = usePublishedStories();
 
   return (
-    <AppShell>
-      <div className="mb-6"><PageCorner /></div>
-
-      <div className="max-w-lg mx-auto">
-        <div className="text-center mb-8">
-          <Art name="book" eager className="mx-auto mb-1 h-32 w-32" />
-          <h1 className="text-[28px] font-normal leading-[42px] font-heading mb-1 inline-flex items-center gap-2 justify-center">قصص تفاعلية <InfoHint {...PAGE_HINTS["stories"]} size="md" /></h1>
-          <p className="text-muted-foreground">اختر مغامرتك وتعلّم الإنجليزية داخل القصة</p>
-        </div>
-
-        {isLoading ? (
-          <div className="flex justify-center py-16">
-            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-          </div>
-        ) : stories && stories.length > 0 ? (
-          <div className="space-y-3">
-            {stories.map((story) => (
-              <button
-                key={story.id}
-                onClick={() => navigate(`/stories/${story.id}`)}
-                className={cn(
-                  'w-full text-left rounded-2xl border-2 border-border bg-card p-5',
-                  'transition-all duration-200 hover:border-primary/40 hover:shadow-lg',
-                  'active:scale-[0.98] group'
-                )}
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-bold text-lg group-hover:text-primary transition-colors">
-                      {story.title}
-                    </h3>
-                    {story.title_arabic && (
-                      <p className="text-base text-muted-foreground mt-0.5" dir="rtl">
-                        {story.title_arabic}
-                      </p>
-                    )}
-                    {story.description && (
-                      <p className="text-sm text-muted-foreground mt-2 line-clamp-2">
-                        {story.description}
-                      </p>
-                    )}
-                    <div className="flex gap-1.5 mt-3">
-                      <Badge variant="outline" className="text-xs">{story.dialect}</Badge>
-                      <Badge variant="outline" className={cn('text-xs', DIFFICULTY_COLORS[story.difficulty])}>
-                        {story.difficulty}
-                      </Badge>
-                    </div>
-                  </div>
-                  <ChevronOpen className="h-5 w-5 text-muted-foreground group-hover:text-primary transition-colors mt-1 shrink-0" />
-                </div>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <EmptyState icon={BookOpen} title="لا توجد قصص بعد" body="عد إلينا قريباً!" />
-        )}
-      </div>
+    <AppShell wide>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader
+        section="قراءة"
+        title="قصص تفاعلية"
+        word="Stories"
+        hint={PAGE_HINTS["stories"]}
+        subtitle="اقرأ مشهداً بعد مشهد، واختر كيف تكمل القصة"
+      />
+      {isLoading ? (
+        <RowsLoading />
+      ) : isError ? (
+        <LoadFailed title="تعذّر تحميل القصص" onRetry={() => void refetch()} />
+      ) : !stories?.length ? (
+        <EmptyState title="لا توجد قصص بعد" body="عد إلينا قريباً!" />
+      ) : (
+        <StoryShelf
+          linkTo={(id) => `/stories/${id}`}
+          stories={stories.map((story) => ({
+            id: story.id,
+            title: story.title,
+            titleArabic: story.title_arabic,
+            detail: story.description_arabic || <span dir="auto">{story.description}</span>,
+            difficulty: story.difficulty,
+            dialect: story.dialect,
+            cover: story.cover_image_url,
+          }))}
+        />
+      )}
     </AppShell>
   );
 };

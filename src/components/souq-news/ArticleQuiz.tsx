@@ -2,8 +2,8 @@ import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useDialect } from "@/contexts/DialectContext";
 import { Button } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
-import { Loader2, CheckCircle2, XCircle, Brain } from "lucide-react";
+import { AnswerChoice } from "@/components/practice/AnswerChoice";
+import { Loader2 } from "lucide-react";
 
 interface QuizChoice {
   english: string;
@@ -37,9 +37,11 @@ export const ArticleQuiz = ({ article }: ArticleQuizProps) => {
   const [selected, setSelected] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [finished, setFinished] = useState(false);
+  const [failed, setFailed] = useState(false);
 
   const startQuiz = async () => {
     setLoading(true);
+    setFailed(false);
     try {
       const { data, error } = await supabase.functions.invoke("souq-news-quiz", {
         body: {
@@ -57,9 +59,12 @@ export const ArticleQuiz = ({ article }: ArticleQuizProps) => {
         setSelected(null);
         setScore(0);
         setFinished(false);
+      } else {
+        setFailed(true);
       }
     } catch (e) {
       console.error("Quiz error:", e);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -93,40 +98,35 @@ export const ArticleQuiz = ({ article }: ArticleQuizProps) => {
   // Not started
   if (!questions) {
     return (
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={startQuiz}
-        disabled={loading}
-        className="text-xs gap-1.5"
-      >
-        {loading ? (
-          <Loader2 className="h-3 w-3 animate-spin" />
-        ) : (
-          <Brain className="h-3 w-3" />
+      <div className="space-y-2">
+        <Button variant="outline" onClick={startQuiz} disabled={loading} className="w-full">
+          {loading && <Loader2 className="animate-spin" />}
+          {loading ? "نكتب الأسئلة…" : "اختبر فهمك"}
+        </Button>
+        {failed && (
+          <p role="alert" className="text-sm text-muted-foreground">تعذّرت كتابة الأسئلة. حاول مرة أخرى.</p>
         )}
-        {loading ? "Generating quiz…" : "Test Comprehension"}
-      </Button>
+      </div>
     );
   }
 
   // Finished
   if (finished) {
     return (
-      <div className="mt-3 rounded-3xl bg-card p-4 space-y-3 shadow-soft">
-        <div className="text-center">
-          <p className="text-lg font-bold text-foreground">
+      <div className="space-y-3">
+        <div className="flex items-center gap-4 rounded-3xl bg-accent p-4 text-accent-foreground">
+          <p dir="ltr" className="font-display text-4xl font-bold leading-none tabular-nums">
             {score}/{questions.length}
           </p>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[15px] leading-6">
             {score === questions.length
-              ? "Perfect! You understood everything 🎉"
+              ? "ممتاز! فهمت المقال كله."
               : score >= Math.ceil(questions.length / 2)
-              ? "Good job! Keep reading 💪"
-              : "Try re-reading the article and quiz again 📖"}
+              ? "جيد، واصل القراءة."
+              : "أعد قراءة المقال ثم جرّب مرة أخرى."}
           </p>
         </div>
-        <Button variant="outline" size="sm" onClick={reset} className="w-full text-xs">
+        <Button variant="outline" onClick={reset} className="w-full">
           أغلق الاختبار
         </Button>
       </div>
@@ -137,81 +137,45 @@ export const ArticleQuiz = ({ article }: ArticleQuizProps) => {
   const q = questions[currentQ];
 
   return (
-    <div className="mt-3 rounded-3xl bg-card p-4 space-y-3 shadow-soft">
-      <div className="flex items-center justify-between">
-        <p className="text-xs text-muted-foreground">
-          Question {currentQ + 1}/{questions.length}
-        </p>
-        <p className="text-xs font-medium text-primary">{score} correct</p>
+    <div className="space-y-3">
+      <div className="flex items-center justify-between text-[13px] text-muted-foreground">
+        <p>{`سؤال ${currentQ + 1} من ${questions.length}`}</p>
+        <p>{`${score} صحيحة`}</p>
       </div>
 
       {/* Question — English is the task, the dialect gloss the safety net. */}
-      <p className="text-sm font-semibold text-foreground leading-relaxed font-english">
-        {q.question_english}
-      </p>
-      <p
-        className="text-xs text-muted-foreground font-arabic"
-        dir="rtl"
-      >
-        {q.question_arabic}
-      </p>
+      <div data-no-translate>
+        <p dir="ltr" lang="en" className="font-english text-lg font-semibold leading-7 text-foreground">
+          {q.question_english}
+        </p>
+        <p dir="rtl" lang="ar" className="font-arabic text-sm leading-6 text-muted-foreground">
+          {q.question_arabic}
+        </p>
+      </div>
 
-      {/* Choices */}
       <div className="space-y-2">
-        {q.choices.map((choice, idx) => {
-          const isSelected = selected === idx;
-          const showResult = selected !== null;
-          const isCorrect = choice.correct;
-
-          return (
-            <button
-              key={idx}
-              onClick={() => handleSelect(idx)}
-              disabled={selected !== null}
-              className={cn(
-                "w-full text-left rounded-lg border p-3 transition-all text-sm",
-                showResult && isCorrect
-                  ? "border-success bg-success/10"
-                  : showResult && isSelected && !isCorrect
-                  ? "border-destructive bg-destructive/10"
-                  : !showResult
-                  ? "border-border hover:border-primary/40 bg-background"
-                  : "border-border bg-background opacity-60"
-              )}
-            >
-              <div className="flex items-start gap-2">
-                {showResult && isCorrect && (
-                  <CheckCircle2 className="h-4 w-4 text-success mt-0.5 shrink-0" />
-                )}
-                {showResult && isSelected && !isCorrect && (
-                  <XCircle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="font-english">{choice.english}</p>
-                  <p
-                    className="text-xs text-muted-foreground mt-0.5 font-arabic"
-                    dir="rtl"
-                  >
-                    {choice.arabic}
-                  </p>
-                </div>
-              </div>
-            </button>
-          );
-        })}
+        {q.choices.map((choice, idx) => (
+          <AnswerChoice
+            key={idx}
+            gloss={choice.arabic}
+            answered={selected !== null}
+            isAnswer={choice.correct}
+            isPicked={selected === idx}
+            onPick={() => handleSelect(idx)}
+          >
+            {choice.english}
+          </AnswerChoice>
+        ))}
       </div>
 
       {/* Explanation + Next */}
       {selected !== null && (
-        <div className="space-y-2">
-          <p
-            className="text-xs text-muted-foreground bg-muted/50 rounded-lg p-2 font-arabic"
-            dir="rtl"
-          >
-            💡 {q.explanation}
+        <div className="space-y-3">
+          <p dir="rtl" lang="ar" data-no-translate className="font-arabic text-[15px] leading-7 text-foreground">
+            {q.explanation}
           </p>
-          <Button size="sm" onClick={nextQuestion} className="w-full text-xs">
-            {currentQ < questions.length - 1 ? "Next Question" : "See Results"}
+          <Button onClick={nextQuestion} className="w-full">
+            {currentQ < questions.length - 1 ? "السؤال التالي" : "اعرض النتيجة"}
           </Button>
         </div>
       )}

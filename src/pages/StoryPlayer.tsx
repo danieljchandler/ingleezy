@@ -1,6 +1,21 @@
 import { useState, useEffect, useMemo } from 'react';
+import { Link, useParams, useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { AppShell } from '@/components/layout/AppShell';
+import { EmptyState } from '@/components/layout/EmptyState';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { RowsLoading } from '@/components/loading/RowsLoading';
+import { KeyWords, type KeyWord } from '@/components/reading/KeyWords';
+import { AskAISentence } from '@/components/shared/AskAISentence';
+import { ChevronBack } from '@/components/shared/DirectionalIcon';
+import { LoadFailed } from '@/components/shared/LoadFailed';
+import { ReaderTools } from '@/components/shared/ReaderTools';
+import { SpeakButton } from '@/components/shared/SpeakButton';
+import { TappableEnglishText } from '@/components/shared/TappableEnglishText';
+import { PageCorner } from '@/components/shell/PageCorner';
+import { Button } from '@/components/ui/button';
 import { usePageAiContext } from '@/contexts/AiAssistantContext';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useDialect } from '@/contexts/DialectContext';
 import { useAuth } from '@/hooks/useAuth';
 import {
   useStoryScenes,
@@ -8,20 +23,12 @@ import {
   useUpsertStoryProgress,
   type StoryScene,
 } from '@/hooks/useInteractiveStories';
+import { useSaveTappedWord } from '@/hooks/useSaveTappedWord';
 import { useAddUserVocabulary } from '@/hooks/useUserVocabulary';
 import { supabase } from '@/integrations/supabase/client';
-import { AppShell } from '@/components/layout/AppShell';
-import { PageCorner } from '@/components/shell/PageCorner';
-import { Button } from '@/components/ui/button';
-import { Badge } from '@/components/ui/badge';
-import { Loader2, RotateCcw, BookOpen, Trophy, Sparkles, Plus, Check } from 'lucide-react';
-import { IconBack } from '@/components/shared/DirectionalIcon';
-import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
 import { recordContinue, clearContinue } from '@/lib/continueProgress';
-import { useDialect } from '@/contexts/DialectContext';
-import { AskAISentence } from '@/components/shared/AskAISentence';
-import { TappableEnglishText } from '@/components/shared/TappableEnglishText';
+import { useReaderSize } from '@/lib/readerSize';
+import { cn } from '@/lib/utils';
 
 /**
  * Split a paragraph into sentences by sentence terminators (. ! ? ؟ and newlines),
@@ -63,10 +70,12 @@ const StoryPlayer = () => {
   const navigate = useNavigate();
   const { user } = useAuth();
   const { activeDialect } = useDialect();
-  const { data: scenes, isLoading: scenesLoading } = useStoryScenes(storyId);
+  const { data: scenes, isLoading: scenesLoading, isError: scenesFailed, refetch } = useStoryScenes(storyId);
   const { data: progress } = useStoryProgress(storyId);
   const upsertProgress = useUpsertStoryProgress();
   const addVocab = useAddUserVocabulary();
+  const saveTapped = useSaveTappedWord('story');
+  const { className: sizeClass } = useReaderSize();
 
   const [currentSceneOrder, setCurrentSceneOrder] = useState(0);
   const [pathTaken, setPathTaken] = useState<number[]>([0]);
@@ -168,12 +177,67 @@ const StoryPlayer = () => {
     }
   };
 
+  const saveKeyWord = (v: KeyWord) => {
+    const key = `${v.arabic}::${v.english}`;
+    if (!user) {
+      toast.error('سجّل دخولك لتحفظ الكلمات');
+      return;
+    }
+    if (!currentScene) return;
+    addVocab.mutate(
+      {
+        word_arabic: v.arabic,
+        word_english: v.english,
+        source: 'story',
+        ...extractSentenceForWord(currentScene.narrative_english, currentScene.narrative_arabic, v.english),
+      },
+      {
+        onSuccess: () => {
+          setSavedWords((prev) => new Set(prev).add(key));
+          toast.success('حُفظت في كلماتي');
+        },
+        onError: (err) => {
+          if (err.message?.includes('موجودة')) {
+            setSavedWords((prev) => new Set(prev).add(key));
+            toast.info('موجودة لديك من قبل');
+          } else {
+            toast.error('تعذّر الحفظ');
+          }
+        },
+      },
+    );
+  };
+
+  const header = (
+    <>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader
+        section={
+          <Link to="/stories" className="inline-flex items-center gap-0.5 text-muted-foreground no-underline hover:text-foreground">
+            <ChevronBack className="h-3.5 w-3.5" aria-hidden />
+            قصص تفاعلية
+          </Link>
+        }
+        meta={scenes?.length ? `المشهد ${pathTaken.length} · ${scenes.length} مشاهد إجمالاً` : undefined}
+        title={
+          storyTitle
+            ? <span data-no-translate dir="ltr" lang="en" className="font-english">{storyTitle}</span>
+            : 'قصص تفاعلية'
+        }
+        className="mb-3"
+      />
+    </>
+  );
+
   if (scenesLoading) {
+    return <AppShell>{header}<RowsLoading /></AppShell>;
+  }
+
+  if (scenesFailed) {
     return (
       <AppShell>
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
+        {header}
+        <LoadFailed title="تعذّر تحميل القصة" onRetry={() => void refetch()} />
       </AppShell>
     );
   }
@@ -181,233 +245,131 @@ const StoryPlayer = () => {
   if (!scenes || scenes.length === 0) {
     return (
       <AppShell>
-        <div className="mb-6"><PageCorner /></div>
-        <div className="text-center py-16">
-          <BookOpen className="h-16 w-16 text-muted-foreground/20 mx-auto mb-4" />
-          <p className="text-muted-foreground">لا توجد مشاهد في هذه القصة بعد.</p>
-          <Button variant="outline" className="mt-4" onClick={() => navigate('/stories')}>
-            العودة إلى القصص
-          </Button>
-        </div>
+        {header}
+        <EmptyState
+          title="لا توجد مشاهد في هذه القصة بعد"
+          action={<Button onClick={() => navigate('/stories')}>العودة إلى القصص</Button>}
+        />
       </AppShell>
     );
   }
 
+  const toggleClass =
+    'min-h-11 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring';
+
   return (
     <AppShell>
-      <div className="mb-6 flex items-center justify-between">
-        <PageCorner />
-        <Button variant="ghost" size="sm" onClick={() => navigate('/stories')}>
-          <IconBack className="h-4 w-4 me-1" />
-          كل القصص
-        </Button>
-      </div>
+      {header}
 
-      <div className="max-w-lg mx-auto">
-        {/* Story title */}
-        <div className="text-center mb-6">
-          <h1 className="text-xl font-bold font-heading">{storyTitle}</h1>
-          <p className="text-xs text-muted-foreground mt-1">
-            المشهد {pathTaken.length} · {scenes.length} مشاهد إجمالاً
-          </p>
-        </div>
+      {currentScene ? (
+        <div key={pathTaken.length} className="animate-in fade-in duration-300 motion-reduce:animate-none">
+          <ReaderTools>
+            <button type="button" onClick={() => setLineByLine((v) => !v)} className={toggleClass}>
+              {lineByLine ? 'عرض الفقرة' : 'سطراً سطراً'}
+            </button>
+            {!lineByLine && (
+              <button type="button" onClick={() => setShowTranslation((v) => !v)} className={toggleClass}>
+                {showTranslation ? 'أخفِ الترجمة' : 'أظهر الترجمة'}
+              </button>
+            )}
+            <SpeakButton text={currentScene.narrative_english} label="استمع إلى المشهد" />
+          </ReaderTools>
 
-        {currentScene ? (
-          <div className="animate-in fade-in slide-in-from-bottom-3 duration-400">
-            {/* Narrative card */}
-            <div className="bg-card border-2 border-border rounded-2xl p-6 mb-6 relative overflow-hidden">
-              {/* Decorative corner */}
-              <div className="absolute top-0 right-0 w-16 h-16 bg-primary/5 rounded-es-full" />
-
-              {/* English narrative — the reading task; every word tappable */}
-              {lineByLine ? (
-                <div className="mb-4 space-y-3">
-                  {splitSentences(currentScene.narrative_english).map((en, i) => {
-                    const ar = splitSentences(currentScene.narrative_arabic)[i];
-                    return (
-                      <div key={i} className="pb-3 border-b border-border/40 last:border-0">
-                        <p className="text-xl leading-relaxed font-medium font-english">
-                          <TappableEnglishText text={en} sentenceArabic={ar} source="story" />
-                        </p>
-                        <div className="flex items-center justify-between gap-2 mt-1.5">
-                          {ar ? (
-                            <p className="text-sm text-muted-foreground flex-1 font-arabic" dir="rtl">{ar}</p>
-                          ) : <span />}
-                          <AskAISentence arabic={ar ?? ""} english={en} variant="chip" />
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <p className="text-xl leading-relaxed mb-4 font-medium font-english">
-                  <TappableEnglishText
-                    text={currentScene.narrative_english}
-                    sentenceArabic={currentScene.narrative_arabic}
-                    source="story"
-                  />
-                </p>
-              )}
-
-              {/* View toggles */}
-              <div className="flex items-center gap-3 mb-3">
-                <button
-                  onClick={() => setLineByLine(v => !v)}
-                  className="text-xs text-primary hover:underline"
-                >
-                  {lineByLine ? 'عرض الفقرة' : 'سطراً سطراً'}
-                </button>
-                {!lineByLine && (
-                  <button
-                    onClick={() => setShowTranslation(!showTranslation)}
-                    className="text-xs text-primary hover:underline"
-                  >
-                    {showTranslation ? 'أخفِ الترجمة' : 'أظهر الترجمة'}
-                  </button>
-                )}
-              </div>
-
-              {!lineByLine && showTranslation && (
-                <div className="animate-in fade-in duration-200 space-y-1">
-                  <p dir="rtl" className="font-arabic text-base text-foreground">
-                    {currentScene.narrative_arabic}
-                  </p>
-                  {currentScene.narrative_literal && (
-                    <p dir="rtl" className="font-arabic text-sm text-muted-foreground/80">
-                      {currentScene.narrative_literal}
+          {/* English narrative — the reading task; every word tappable */}
+          {lineByLine ? (
+            <ol>
+              {splitSentences(currentScene.narrative_english).map((en, i) => {
+                const ar = splitSentences(currentScene.narrative_arabic)[i];
+                return (
+                  <li key={i} className="border-b border-border py-3">
+                    <p dir="ltr" lang="en" data-no-translate className={cn('font-english', sizeClass)}>
+                      <TappableEnglishText text={en} sentenceArabic={ar} source="story" onSaveWord={saveTapped} />
                     </p>
+                    <div className="mt-1 flex items-center justify-between gap-2">
+                      {ar ? (
+                        <p dir="rtl" lang="ar" data-no-translate className="flex-1 font-arabic text-[15px] leading-7 text-muted-foreground">{ar}</p>
+                      ) : <span />}
+                      <AskAISentence arabic={ar ?? ''} english={en} variant="chip" />
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          ) : (
+            <div data-no-translate className="py-4">
+              <p dir="ltr" lang="en" className={cn('font-english', sizeClass)}>
+                <TappableEnglishText
+                  text={currentScene.narrative_english}
+                  sentenceArabic={currentScene.narrative_arabic}
+                  source="story"
+                  onSaveWord={saveTapped}
+                />
+              </p>
+              {showTranslation && (
+                <div dir="rtl" lang="ar" className="mt-3 space-y-1 border-t border-border pt-3 font-arabic">
+                  <p className="text-base leading-8 text-foreground">{currentScene.narrative_arabic}</p>
+                  {currentScene.narrative_literal && (
+                    <p className="text-sm leading-6 text-muted-foreground">{currentScene.narrative_literal}</p>
                   )}
                 </div>
               )}
-
-              {/* Vocabulary pills */}
-              {currentScene.vocabulary.length > 0 && (
-                <div className="mt-4 pt-4 border-t border-border">
-                  <p className="text-xs font-medium text-muted-foreground mb-2 uppercase tracking-wider flex items-center gap-1">
-                    <Sparkles className="h-3 w-3" /> Key Words · tap to save
-                  </p>
-                  <div className="flex flex-wrap gap-2">
-                    {currentScene.vocabulary.map((v, i) => {
-                      const key = `${v.word_arabic}::${v.word_english}`;
-                      const isSaved = savedWords.has(key);
-                      return (
-                        <button
-                          key={i}
-                          disabled={isSaved || !user}
-                          onClick={() => {
-                            if (!user) {
-                              toast.error('سجّل دخولك لتحفظ الكلمات');
-                              return;
-                            }
-                            const { sentence_text, sentence_english } = extractSentenceForWord(
-                              currentScene.narrative_english,
-                              currentScene.narrative_arabic,
-                              v.word_english,
-                            );
-                            addVocab.mutate(
-                              {
-                                word_arabic: v.word_arabic,
-                                word_english: v.word_english,
-                                source: 'story',
-                                sentence_text,
-                                sentence_english,
-                              },
-                              {
-                                onSuccess: () => {
-                                  setSavedWords(prev => new Set(prev).add(key));
-                                  toast.success('حُفظت في كلماتي');
-                                },
-                                onError: (err: any) => {
-                                  if (err.message?.includes('موجودة')) {
-                                    setSavedWords(prev => new Set(prev).add(key));
-                                    toast.info('موجودة لديك من قبل');
-                                  } else {
-                                    toast.error('تعذّر الحفظ');
-                                  }
-                                },
-                              }
-                            );
-                          }}
-                          className={cn(
-                            'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm transition-all',
-                            isSaved
-                              ? 'bg-primary/20 text-primary'
-                              : 'bg-primary/10 hover:bg-primary/20 active:scale-95'
-                          )}
-                        >
-                          <span className="font-medium font-english">{v.word_english}</span>
-                          {showTranslation && <span className="text-muted-foreground text-xs font-arabic" dir="rtl">({v.word_arabic})</span>}
-                          {isSaved ? (
-                            <Check className="h-3 w-3 text-primary" />
-                          ) : (
-                            <Plus className="h-3 w-3 text-muted-foreground" />
-                          )}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
             </div>
+          )}
 
-            {/* Ending */}
-            {currentScene.is_ending ? (
-              <div className="text-center animate-in fade-in zoom-in-95 duration-500">
-                <div className="inline-flex items-center justify-center w-20 h-20 rounded-full bg-primary/10 mb-4">
-                  <Trophy className="h-10 w-10 text-primary" />
-                </div>
-                <h2 className="text-xl font-bold mb-2">أنهيت القصة!</h2>
-                {currentScene.ending_message && (
-                  <p className="text-muted-foreground mb-1">{currentScene.ending_message}</p>
-                )}
-                {currentScene.ending_message_arabic && (
-                  <p className="text-lg mb-4" dir="rtl">{currentScene.ending_message_arabic}</p>
-                )}
-                <div className="flex gap-3 justify-center mt-6">
-                  <Button variant="outline" onClick={handleRestart} className="gap-2">
-                    <RotateCcw className="h-4 w-4" />
-                    العب مرة أخرى
-                  </Button>
-                  <Button onClick={() => navigate('/stories')}>
-                    قصص أكثر
-                  </Button>
+          <KeyWords
+            title="كلمات المشهد، المس كلمة لتحفظها"
+            className="mt-2"
+            words={currentScene.vocabulary.map((v) => ({ english: v.word_english, arabic: v.word_arabic }))}
+            showArabic={showTranslation}
+            isSaved={(word) => savedWords.has(`${word.arabic}::${word.english}`)}
+            onSave={saveKeyWord}
+          />
+
+          {currentScene.is_ending ? (
+            <section className="mt-8">
+              <div className="rounded-[28px] bg-accent p-5 text-accent-foreground">
+                <h2 className="font-sans text-xl font-semibold leading-8">أنهيت القصة!</h2>
+                <div data-no-translate>
+                  {currentScene.ending_message && (
+                    <p dir="ltr" lang="en" className="mt-2 font-english text-lg font-semibold leading-7">{currentScene.ending_message}</p>
+                  )}
+                  {currentScene.ending_message_arabic && (
+                    <p dir="rtl" lang="ar" className="mt-1 font-arabic text-[15px] leading-7">{currentScene.ending_message_arabic}</p>
+                  )}
                 </div>
               </div>
-            ) : (
-              /* Choices */
-              <div className="space-y-3">
-                <p className="text-sm font-medium text-muted-foreground text-center mb-4">
-                  ماذا تفعل؟
-                </p>
+              <div className="mt-4 flex flex-col gap-2 sm:flex-row [&>*]:flex-1">
+                <Button variant="outline" onClick={handleRestart}>العب مرة أخرى</Button>
+                <Button onClick={() => navigate('/stories')}>قصص أكثر</Button>
+              </div>
+            </section>
+          ) : (
+            <section className="mt-8">
+              <h2 className="border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">ماذا تفعل؟</h2>
+              <div className="mt-3 space-y-2">
                 {currentScene.choices.map((choice, idx) => (
                   <button
                     key={idx}
+                    type="button"
+                    data-no-translate
                     onClick={() => handleChoice(choice.next_scene_order)}
-                    className={cn(
-                      'w-full text-left rounded-xl border-2 border-border bg-card p-4',
-                      'transition-all duration-200 hover:border-primary hover:shadow-md',
-                      'active:scale-[0.98] group'
-                    )}
+                    className="block w-full rounded-3xl bg-card p-4 text-start transition-[background-color,transform] hover:bg-muted active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                   >
-                    <p className="text-lg font-medium group-hover:text-primary transition-colors font-english">
-                      {choice.text_english}
-                    </p>
-                    <p className="text-sm text-muted-foreground mt-1 font-arabic" dir="rtl">{choice.text_arabic}</p>
+                    <span dir="ltr" lang="en" className="block font-english text-lg font-semibold leading-7">{choice.text_english}</span>
+                    <span dir="rtl" lang="ar" className="mt-0.5 block font-arabic text-sm leading-6 text-muted-foreground">{choice.text_arabic}</span>
                   </button>
                 ))}
               </div>
-            )}
-          </div>
-        ) : (
-          <div className="text-center py-8">
-            <p className="text-muted-foreground">لم نجد المشهد. ربما يوجد رابط معطّل في القصة.</p>
-            <Button variant="outline" className="mt-4" onClick={handleRestart}>
-              <RotateCcw className="h-4 w-4 me-2" />
-              ابدأ القصة من جديد
-            </Button>
-          </div>
-        )}
-      </div>
+            </section>
+          )}
+        </div>
+      ) : (
+        <EmptyState
+          title="لم نجد المشهد"
+          body="ربما يوجد رابط معطّل في القصة."
+          action={<Button onClick={handleRestart}>ابدأ القصة من جديد</Button>}
+        />
+      )}
     </AppShell>
   );
 };
