@@ -615,7 +615,8 @@ const MyPhrasesReview = () => {
               transliteration={current.phonetic_ar}
               dialect={activeDialect}
               mnemonic={current.mnemonic ?? null}
-              invalidateKeys={[["user-phrases-due"], ["user-phrases"]]}
+              // Not the due list: it would be refetched under the session.
+              invalidateKeys={[["user-phrases"]]}
             />
           )}
         </>

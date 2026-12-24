@@ -155,7 +155,7 @@ const MyWordsReview = () => {
   const { user, isAuthenticated, loading: authLoading } = useAuth();
   const { activeDialect } = useDialect();
   /**
-   * Review every dialect at once, as MyWordsSection's "Mixed" toggle promises.
+   * Review every dialect at once, as My Words' "Mixed" toggle promises.
    *
    * That toggle counts across all dialects but used to open a bare
    * /review/my-words, and this deck reads the globally active dialect — so a
@@ -1019,7 +1019,8 @@ const MyWordsReview = () => {
           english={currentWord.word_english}
           dialect={activeDialect}
           mnemonic={currentWord.mnemonic}
-          invalidateKeys={[["user-vocabulary-due-words"]]}
+          // Not the due list: it would be refetched under the session.
+          invalidateKeys={[["user-vocabulary"]]}
         />
       )}
       {showAnswer && (

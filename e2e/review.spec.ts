@@ -2,11 +2,13 @@ import { expect, test } from "./support/fixtures";
 import { expectPhoneSafe } from "./support/phoneChecks";
 import {
   aTopic,
+  aUserPhrase,
   aUserVocabulary,
   aVocabularyWord,
   aWordReview,
   daysAgo,
   many,
+  phraseId,
   reviewId,
   vocabId,
   wordId,
@@ -338,6 +340,27 @@ test.describe("saved-word decks", () => {
           .some((write) => "next_review_at" in (write.payload[0] ?? {})),
       )
       .toBe(true);
+  });
+
+  test("serves every due phrase once, and a forgotten one again @phone", async ({ page, db }) => {
+    db.seed(
+      "user_phrases",
+      many(aUserPhrase, 3, (index) => ({
+        id: phraseId(index),
+        phrase_arabic: `عبارة${index + 1}`,
+        phrase_english: `phrase ${index + 1}`,
+        next_review_at: daysAgo(3 - index),
+      })),
+    );
+    await page.goto("/review/my-phrases");
+
+    // A refetch after each rating dropped the rated card, and the index then skipped the next one.
+    for (const [n, rating] of [[1, "again"], [2, "good"], [3, "good"], [1, "good"]] as const) {
+      await expect(page.getByText(`عبارة${n}`)).toBeVisible();
+      await rate(page, rating);
+    }
+    await expect(page.getByRole("region", { name: "ملخص الجلسة" })).toBeVisible();
+    await expectPhoneSafe(page);
   });
 
   test("undoes the last answer from the menu, and the summary forgets it too @phone", async ({ page, db }) => {

@@ -114,6 +114,12 @@ export const useDueUserPhrases = (mixAll = false) => {
       return (data ?? []) as UserPhrase[];
     },
     enabled: !!user,
+    // The review page walks this list by index, so it holds still while the
+    // session lasts and is read afresh by the next one (as My Words does).
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: (query) => (query.state.status === "error" ? "always" : false),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 0,
   });
 };
 

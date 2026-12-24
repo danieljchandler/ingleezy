@@ -98,6 +98,25 @@ describe("useReviewSavedDecks", () => {
     expect(updates[1].fields.last_result_at).toBeNull();
   });
 
+  it("leaves the due list of phrases alone, so the session's index still points at the next card", async () => {
+    const qc = new QueryClient();
+    const due = ["user-phrases-due", "user-1", "Gulf"];
+    const count = ["user-phrases-due-count", "user-1", "Gulf"];
+    qc.setQueryData(due, []);
+    qc.setQueryData(count, { dueCount: 1, total: 1 });
+    const { result } = renderHook(() => useRateSavedPhrase(), {
+      wrapper: ({ children }: { children: ReactNode }) => createElement(QueryClientProvider, { client: qc }, children),
+    });
+
+    await act(async () => {
+      await result.current.rate.mutateAsync({ phraseId: "ph-1", card: phraseSnap, rating: "good" });
+      await result.current.restore.mutateAsync({ phraseId: "ph-1", snapshot: phraseSnap });
+    });
+
+    expect(qc.getQueryState(due)?.isInvalidated).toBe(false);
+    expect(qc.getQueryState(count)?.isInvalidated).toBe(true);
+  });
+
   it("builds production word update when side is production", () => {
     const now = new Date("2026-12-04T08:00:00.000Z");
     const update = buildSavedWordUpdate({
