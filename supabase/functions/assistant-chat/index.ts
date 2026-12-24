@@ -11,9 +11,34 @@
 // Both directions render identically — a fluent tutor reply either way — which
 // is why it stayed pointed at Arabic long after the surfaces around it turned:
 // nothing about a well-written answer to the wrong question looks broken.
-import { streamBrain, BrainHttpError } from "../_shared/aiBrain.ts";
+//
+// It can also offer to do things. When the message asks for an action, a short
+// planning call proposes cards (assistantToolRouter), the server checks them
+// against its allow-lists (assistantActionsCore), and they ride ahead of the
+// answer as one app frame on the same stream. Nothing runs here: a card acts
+// only when the learner taps it. Role-play scenes and their assessment are the
+// same endpoint with a `roleplay` field, so they share its daily cap.
+import { askBrain, streamBrain, BrainHttpError } from "../_shared/aiBrain.ts";
+import { actionsPromptBlock, defuse, encodeActionsFrame, sanitizeActions } from "../_shared/assistantActionsCore.ts";
+import { findClips } from "../_shared/assistantClips.ts";
+import { clipsBlock } from "../_shared/assistantClipsCore.ts";
+import { EMPTY_PLAN, planTurn, wantsAction } from "../_shared/assistantToolRouter.ts";
+import { CEFR_LEVELS, DIALECTS, oneOf } from "../_shared/inputLimits.ts";
+import { readLearnerMemory, updateLearnerMemory } from "../_shared/learnerMemory.ts";
+import { memoryBlock } from "../_shared/learnerMemoryCore.ts";
+import { readLearnerSnapshot } from "../_shared/learnerSnapshot.ts";
+import { renderSnapshot } from "../_shared/learnerSnapshotCore.ts";
+import {
+  buildScenePrompt,
+  checkDebrief,
+  checkScene,
+  DEBRIEF_TOOL,
+  debriefPrompt,
+  MAX_SCENE_MESSAGES,
+  sceneHistory,
+} from "../_shared/roleplaySceneCore.ts";
 import { getDialectLabel, type Dialect } from "../_shared/dialectHelpers.ts";
-import { DEFAULT_CHAT } from "../_shared/modelRegistry.ts";
+import { DEFAULT_CHAT, DEFAULT_FAST } from "../_shared/modelRegistry.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { learnerPromptBlock } from "../_shared/learnerProfile.ts";
@@ -47,7 +72,11 @@ interface RequestBody {
   messages: ChatMessage[];
   seed?: Seed;
   pageContext?: PageContext;
+  /** A role-play turn, or the assessment that closes one. */
+  roleplay?: { scene?: unknown; phase?: string; level?: string };
 }
+
+declare const EdgeRuntime: { waitUntil?: (promise: Promise<unknown>) => void } | undefined;
 
 const MAX_MESSAGES = 20;
 const MAX_MESSAGE_CHARS = 4000;
@@ -56,9 +85,24 @@ const MAX_ROUTE_CHARS = 100;
 const MAX_TITLE_CHARS = 120;
 const MAX_SUMMARY_CHARS = 400;
 const MAX_CONTENT_CHARS = 1500;
+/** The snapshot and the notes are re-sent this often, so a long chat keeps them. */
+const REFRESH_TURNS = 5;
 
+// `defuse` so that screen content cannot close its own data block.
 const clip = (value: unknown, max: number): string =>
-  typeof value === "string" ? value.slice(0, max) : "";
+  typeof value === "string" ? defuse(value.slice(0, max)) : "";
+
+/** Put one app frame ahead of the model's own stream. */
+function withHeadFrame(response: Response, frame: string): Response {
+  if (!frame || !response.body) return response;
+  const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>({
+    start: (controller) => controller.enqueue(new TextEncoder().encode(frame)),
+  });
+  response.body.pipeTo(writable).catch(() => {
+    // The learner closed the panel or pressed stop.
+  });
+  return new Response(readable, { status: response.status, headers: response.headers });
+}
 
 Deno.serve(async (req) => {
   const corsHeaders = getCorsHeaders(req);
@@ -80,11 +124,64 @@ Deno.serve(async (req) => {
 
     const messages = body.messages
       .slice(-MAX_MESSAGES)
-      .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m?.content === "string")
+      .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m?.content === "string" && m.content.trim() !== "")
       .map((m) => ({ role: m.role, content: m.content.slice(0, MAX_MESSAGE_CHARS) }));
 
-    const resolvedDialect: Dialect = body.dialect || "Gulf";
+    const resolvedDialect: Dialect = oneOf(body.dialect, DIALECTS, "Gulf");
     const dialectLabel = getDialectLabel(resolvedDialect);
+
+    if (body.roleplay) {
+      const badRequest = (error: string) =>
+        new Response(JSON.stringify({ error }), { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } });
+      // The scene comes back from the browser on every turn, so it is checked
+      // on every turn.
+      const scene = checkScene(body.roleplay.scene);
+      if (!scene) return badRequest("invalid scene");
+      const lines = body.messages
+        .slice(-MAX_SCENE_MESSAGES)
+        .filter((m) => (m?.role === "user" || m?.role === "assistant") && typeof m?.content === "string")
+        .map((m) => ({ role: m.role, content: m.content.slice(0, 1000) }));
+      if (!lines.some((m) => m.role === "user" && m.content.trim())) return badRequest("messages are required");
+
+      if (body.roleplay.phase === "debrief") {
+        const { output } = await askBrain<unknown>({
+          purpose: "roleplay_debrief",
+          dialect: resolvedDialect,
+          target: "english",
+          strategy: "solo",
+          skipRepair: true,
+          models: [DEFAULT_FAST],
+          maxTokens: 1200,
+          temperature: 0.3,
+          callTimeoutMs: 25_000,
+          budgetMs: 30_000,
+          tool: DEBRIEF_TOOL,
+          systemPromptExtra: `You are an encouraging English tutor. The learner is a native ${dialectLabel} speaker: write every comment and meaning in ${dialectLabel} Arabic, and every English example in English.`,
+          userPrompt: debriefPrompt(scene, lines),
+        });
+        const debrief = checkDebrief(output, lines);
+        return new Response(JSON.stringify(debrief ? { debrief } : { error: "no assessment" }), {
+          status: debrief ? 200 : 502,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      return await streamBrain({
+        purpose: "roleplay_turn",
+        dialect: resolvedDialect,
+        target: "english",
+        messages: sceneHistory(lines),
+        systemPromptExtra: buildScenePrompt({
+          scene,
+          dialectLabel,
+          level: oneOf(body.roleplay.level?.toUpperCase?.(), CEFR_LEVELS, "A2"),
+        }),
+        model: DEFAULT_CHAT,
+        maxTokens: 400,
+        responseHeaders: corsHeaders,
+        signal: req.signal,
+      });
+    }
 
     // Both halves ride along, but only one of them is the thing being studied.
     // Every caller passes the pair the same way round it always did — `english`
@@ -114,6 +211,43 @@ ${pageLines.join("\n")}
 >>>\n`
       : "";
 
+    const question = messages.findLast((m) => m.role === "user")?.content ?? "";
+    const previousReply = messages.findLast((m) => m.role === "assistant")?.content ?? "";
+    const userTurns = body.messages.filter((m) => m?.role === "user").length;
+    const refresh = userTurns % REFRESH_TURNS === 1;
+    const acting = wantsAction(question);
+
+    // The notes are read every turn, because writing them back needs to know
+    // what was there; they are only shown on a refresh turn.
+    const [plan, snapshot, memory] = await Promise.all([
+      acting
+        ? planTurn({
+          question,
+          dialect: resolvedDialect,
+          screen: [seedEnglish, seedArabic, clip(page.title, MAX_TITLE_CHARS), clip(page.content, MAX_CONTENT_CHARS)]
+            .filter(Boolean)
+            .join("\n"),
+          previousReply,
+        })
+        : EMPTY_PLAN,
+      refresh || acting ? readLearnerSnapshot(cap.userId, resolvedDialect) : null,
+      readLearnerMemory(cap.userId, resolvedDialect),
+    ]);
+    const clips = plan.clipQuery ? await findClips(plan.clipQuery) : [];
+    const actions = sanitizeActions(plan.actions, {
+      englishSources: [question, seedEnglish, previousReply, clip(page.title, MAX_TITLE_CHARS), clip(page.content, MAX_CONTENT_CHARS)],
+      clips,
+    });
+    const knowsBlock = [
+      renderSnapshot(snapshot),
+      refresh ? memoryBlock(memory) : "",
+      clipsBlock(plan.clipQuery, clips),
+      actionsPromptBlock(actions),
+    ]
+      .filter(Boolean)
+      .map((block) => `\n${block}\n`)
+      .join("");
+
     // Only the first turn pays for the profile queries: on later turns the
     // same knowledge is already reflected in the visible history.
     let learnerBlock = "";
@@ -131,7 +265,7 @@ ${pageLines.join("\n")}
     }
 
     const systemPromptExtra = `You are Ingleezy's in-app AI tutor: an expert English teacher whose learners are native ${dialectLabel} speakers. The learner can ask about anything they see in the app — a video, a story, a grammar point, a word — or about English in general.
-${seedBlock}${pageBlock}${learnerBlock ? `\n${learnerBlock}\n` : ""}${historyBlock ? `\n${historyBlock}\n` : ""}
+${seedBlock}${pageBlock}${learnerBlock ? `\n${learnerBlock}\n` : ""}${historyBlock ? `\n${historyBlock}\n` : ""}${knowsBlock}
 GROUNDING (critical — the learner is asking about what is on their screen):
 - When the learner says "this", "it", "this phrase", "this sentence", "the phrase of the day", "today's phrase", "this video", "this story", or similar, they mean the exact material shown above — the sentence this chat was opened about and/or the on-screen content. Answer about that exact material, quoting it back so it's clear you're both talking about the same thing.
 - NEVER invent, substitute, or regenerate app content. If they ask about today's phrase/story/video and it appears in the context above, use it verbatim. Do not make up a different phrase or describe the feature in the abstract when the actual content is right there.
@@ -145,9 +279,10 @@ GUIDELINES:
 - When a mistake is one an Arabic speaker predictably makes, say so and name the Arabic habit behind it. That is the explanation that stops it recurring.
 - Connect new words to ones the learner already knows.
 - Keep answers concise but rich. Short paragraphs or bullets. Markdown is rendered.
-- Stay scoped to English learning and this app. Politely decline unrelated topics.`;
+- Stay scoped to English learning and this app. Politely decline unrelated topics.
+- You cannot change anything in the app yourself: never say you saved, added, opened or scheduled something. If no action card is listed above, tell them where to do it in the app instead.`;
 
-    return await streamBrain({
+    const response = await streamBrain({
       purpose: "assistant_chat",
       dialect: resolvedDialect,
       // The learner's L1, not a generation target: this picks the interference
@@ -159,7 +294,19 @@ GUIDELINES:
       maxTokens: 1024,
       responseHeaders: corsHeaders,
       signal: req.signal,
+      onComplete: (reply) => {
+        if (!reply.trim()) return;
+        const update = updateLearnerMemory({
+          userId: cap.userId,
+          dialect: resolvedDialect,
+          messages: [...messages, { role: "assistant", content: reply }],
+          current: memory,
+        });
+        if (typeof EdgeRuntime !== "undefined" && EdgeRuntime?.waitUntil) EdgeRuntime.waitUntil(update);
+        else return update;
+      },
     });
+    return withHeadFrame(response, actions.length ? encodeActionsFrame(actions) : "");
   } catch (err) {
     if (err instanceof BrainHttpError) {
       if (err.status === 429) {
