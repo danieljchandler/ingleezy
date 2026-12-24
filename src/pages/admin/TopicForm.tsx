@@ -7,7 +7,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 const GRADIENT_OPTIONS = [
   { value: 'bg-gradient-green', label: 'Desert Green' },
@@ -33,7 +36,7 @@ const TopicForm = () => {
   const [gradient, setGradient] = useState('bg-gradient-green');
 
   // Fetch existing topic if editing
-  const { data: existingTopic, isLoading: loadingTopic } = useQuery({
+  const { data: existingTopic, isLoading: loadingTopic, error: loadError, refetch: reload } = useQuery({
     queryKey: ['topic', topicId],
     queryFn: async () => {
       if (!topicId) return null;
@@ -123,6 +126,15 @@ const TopicForm = () => {
     mutation.mutate();
   };
 
+  // Never an empty form over a record that could not be read: saving it would wipe the record.
+  if (loadError && !existingTopic) {
+    return (
+      <main className={adminMain("form")}>
+        <AdminLoadFailed what="this topic" error={loadError} onRetry={() => void reload()} />
+      </main>
+    );
+  }
+
   if (loadingTopic) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -133,17 +145,14 @@ const TopicForm = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin/topics')}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <h1 className="text-xl font-bold">{isEditing ? 'Edit Topic' : 'New Topic'}</h1>
-        </div>
-      </header>
+      <AdminHeader
+        width="form"
+        back="/admin/topics"
+        backLabel="Topics"
+        title={isEditing ? 'Edit Topic' : 'New Topic'}
+      />
 
-      <main className="container mx-auto px-4 py-8 max-w-2xl">
+      <main className={adminMain("form")}>
         <Card>
           <CardHeader>
             <CardTitle>Topic Details</CardTitle>

@@ -1,12 +1,11 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { useDialect } from "@/contexts/DialectContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Loader2, Sparkles, ArrowLeft, Plus, Pencil, Trash2, Save, X, Check } from "lucide-react";
+import { Loader2, Sparkles, Plus, Pencil, Trash2, Save, X, Check } from "lucide-react";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,17 +21,27 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { AdminRequestSituationCard } from "@/components/admin/AdminRequestSituationCard";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 const sb = supabase as any;
 
+type PhraseFilter = "all" | "draft" | "published";
+const FILTERS: { key: PhraseFilter; label: string }[] = [
+  { key: "all", label: "All" },
+  { key: "draft", label: "To review" },
+  { key: "published", label: "Published" },
+];
+
 const AdminSetPhrases = () => {
-  const navigate = useNavigate();
   const { activeDialect } = useDialect();
   const [seeding, setSeeding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<PhraseFilter>("all");
   const [draft, setDraft] = useState<any>({});
 
-  const { data: occasions } = useQuery({
+  const { data: occasions, isLoading: occasionsLoading, error: occasionsError, refetch: refetchOccasions } = useQuery({
     queryKey: ["admin-occasions", activeDialect],
     queryFn: async () => {
       const { data, error } = await sb.from("set_phrase_occasions").select("*").eq("dialect", activeDialect).order("display_order");
@@ -41,7 +50,7 @@ const AdminSetPhrases = () => {
     },
   });
 
-  const { data: phrases, refetch } = useQuery({
+  const { data: phrases, isLoading: phrasesLoading, error: phrasesError, refetch } = useQuery({
     queryKey: ["admin-phrases", activeDialect],
     queryFn: async () => {
       const { data, error } = await sb.from("set_phrases").select("*, set_phrase_occasions(name)").eq("dialect", activeDialect).order("created_at", { ascending: false });
@@ -68,7 +77,11 @@ const AdminSetPhrases = () => {
 
   const togglePublish = async (id: string, current: string) => {
     const next = current === "published" ? "draft" : "published";
-    await sb.from("set_phrases").update({ status: next }).eq("id", id);
+    const { error } = await sb.from("set_phrases").update({ status: next }).eq("id", id);
+    if (error) {
+      toast.error(error.message);
+      return;
+    }
     toast.success(next === "published" ? "Approved & published" : "Moved back to draft");
     refetch();
   };
@@ -119,18 +132,25 @@ const AdminSetPhrases = () => {
     toast.success(`Added ${name}`);
   };
 
+  const inFilter = (p: { status: string }, key: PhraseFilter) =>
+    key === "all" || (p.status === "published") === (key === "published");
+  const shown = phrases?.filter((p: any) => inFilter(p, filter));
+
   return (
-    <div className="container mx-auto p-4 max-w-3xl">
-      <div className="flex items-center gap-2 mb-4">
-        <Button variant="ghost" size="icon" onClick={() => navigate("/admin/dashboard")}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
-        <h1 className="text-xl font-bold">Set Phrases ({activeDialect})</h1>
-      </div>
+    <div className="min-h-screen bg-background">
+      <AdminHeader
+        title={`Set Phrases (${activeDialect})`}
+        subtitle="Approving a phrase publishes it to learners. Sending it back to draft hides it again."
+      />
+      <main className={adminMain()}>
 
       <Card className="p-4 mb-4 space-y-3">
-        <h2 className="font-semibold">Occasions ({occasions?.length ?? 0})</h2>
-        {!occasions?.length && (
+        <h2 className="text-lg font-semibold">Occasions{occasions ? ` (${occasions.length})` : ""}</h2>
+        {occasionsError && !occasions && (
+          <AdminLoadFailed what="the occasions" error={occasionsError} onRetry={() => void refetchOccasions()} />
+        )}
+        {occasionsLoading && <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />}
+        {occasions?.length === 0 && (
           <div className="space-y-2">
             <p className="text-sm text-muted-foreground">No occasions yet. Quick-add starter set:</p>
             <Button
@@ -150,11 +170,17 @@ const AdminSetPhrases = () => {
                   ["health", "Health & Sneeze"],
                   ["compliments", "Compliments"],
                 ];
+                let added = 0;
+                let failure = "";
                 for (const [slug, name] of starter) {
-                  await sb.from("set_phrase_occasions").insert({ slug, name, dialect: activeDialect, status: "published" }).then(() => {});
+                  const { error } = await sb.from("set_phrase_occasions").insert({ slug, name, dialect: activeDialect, status: "published" });
+                  if (error) failure = error.message;
+                  else added++;
                 }
+                void refetchOccasions();
                 refetch();
-                toast.success("Starter occasions added");
+                if (failure) toast.error(`Added ${added} of ${starter.length} occasions`, { description: failure });
+                else toast.success("Starter occasions added");
               }}
             >
               <Plus className="h-4 w-4 me-1" /> Add 12 starter occasions
@@ -180,9 +206,27 @@ const AdminSetPhrases = () => {
       />
 
       <Card className="p-4">
-        <h2 className="font-semibold mb-3">Phrases ({phrases?.length ?? 0})</h2>
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-lg font-semibold">Phrases{phrases ? ` (${phrases.length})` : ""}</h2>
+          {!!phrases?.length && (
+            <div className="flex flex-wrap gap-1">
+              {FILTERS.map(({ key, label }) => (
+                <Button
+                  key={key}
+                  size="sm"
+                  aria-pressed={filter === key}
+                  variant={filter === key ? "default" : "outline"}
+                  onClick={() => setFilter(key)}
+                >
+                  {label}
+                  {key !== "all" && ` ${phrases.filter((p: any) => inFilter(p, key)).length}`}
+                </Button>
+              ))}
+            </div>
+          )}
+        </div>
         <div className="space-y-2">
-          {phrases?.map((p: any) => (
+          {shown?.map((p: any) => (
             <div key={p.id} className="p-3 border rounded-lg space-y-2">
               {editingId === p.id ? (
                 <div className="space-y-2">
@@ -212,8 +256,8 @@ const AdminSetPhrases = () => {
               ) : (
                 <div className="flex items-center justify-between gap-2">
                   <div className="flex-1 min-w-0">
-                    <p className="font-semibold truncate" dir="rtl">{p.phrase_arabic}</p>
-                    <p className="text-xs text-muted-foreground truncate">{p.phrase_english}</p>
+                    <p className="font-semibold break-words" dir="rtl">{p.phrase_arabic}</p>
+                    <p className="text-sm text-muted-foreground break-words">{p.phrase_english}</p>
                     {p.reply_arabic && (
                       <p className="text-xs text-muted-foreground truncate" dir="rtl">↳ {p.reply_arabic}</p>
                     )}
@@ -226,12 +270,7 @@ const AdminSetPhrases = () => {
                   <div className="flex flex-col gap-1 shrink-0">
                     <Button
                       size="sm"
-                      variant={p.status === "published" ? "default" : "outline"}
-                      className={
-                        p.status === "published"
-                          ? "bg-emerald-600 hover:bg-emerald-700 text-white border-emerald-600"
-                          : "border-emerald-600 text-emerald-700 hover:bg-emerald-50"
-                      }
+                      variant={p.status === "published" ? "secondary" : "default"}
                       onClick={() => togglePublish(p.id, p.status)}
                     >
                       {p.status === "published" ? (
@@ -247,12 +286,12 @@ const AdminSetPhrases = () => {
                       )}
                     </Button>
                     <div className="flex gap-1">
-                      <Button size="icon" variant="ghost" className="h-8 w-8" onClick={() => startEdit(p)}>
+                      <Button size="icon" variant="ghost" className="h-10 w-10" aria-label={`Edit ${p.phrase_english ?? "phrase"}`} onClick={() => startEdit(p)}>
                         <Pencil className="h-4 w-4" />
                       </Button>
                       <AlertDialog>
                         <AlertDialogTrigger asChild>
-                          <Button size="icon" variant="ghost" className="h-8 w-8 text-destructive">
+                          <Button size="icon" variant="ghost" className="h-10 w-10 text-destructive" aria-label={`Delete ${p.phrase_english ?? "phrase"}`}>
                             <Trash2 className="h-4 w-4" />
                           </Button>
                         </AlertDialogTrigger>
@@ -275,9 +314,20 @@ const AdminSetPhrases = () => {
               )}
             </div>
           ))}
-          {!phrases?.length && <p className="text-sm text-muted-foreground text-center py-6">No phrases yet.</p>}
+          {phrasesLoading && (
+            <Loader2 className="mx-auto my-6 h-5 w-5 animate-spin text-muted-foreground" />
+          )}
+          {phrasesError && !phrases && (
+            <AdminLoadFailed what="the phrases" error={phrasesError} onRetry={() => void refetch()} />
+          )}
+          {phrases && !shown?.length && (
+            <p className="text-sm text-muted-foreground text-center py-6">
+              {phrases.length ? "None in this group." : "No phrases yet."}
+            </p>
+          )}
         </div>
       </Card>
+      </main>
     </div>
   );
 };

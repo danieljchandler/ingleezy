@@ -1,18 +1,117 @@
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useLessons } from '@/hooks/useLessons';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
-import { Loader2, LogOut, BookOpen, Plus, Settings, Mic, PlayCircle, Upload, GraduationCap, Sparkles, BookMarked, TrendingUp, Image as ImageIcon, Laugh, MessageCircle, Languages, Activity, AlertTriangle, Ticket } from 'lucide-react';
+import { Activity, AlertTriangle, BookMarked, BookOpen, GraduationCap, Languages, Laugh, LayoutGrid, Loader2, LogOut, MessageCircle, PlayCircle, Plus, Settings, Sparkles, Ticket, TrendingUp, Upload, type LucideIcon } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useQuery } from '@tanstack/react-query';
 import { useDialect } from '@/contexts/DialectContext';
+import { AdminLoadFailed } from '@/components/admin/AdminLoadFailed';
+import { ADMIN_WIDTHS, adminMain } from '@/components/admin/adminPage';
+
+interface Tool {
+  title: string;
+  body: string;
+  to: string;
+  icon: LucideIcon;
+  /** How many items are waiting there. Null when it could not be counted. */
+  waiting?: number | null;
+}
+
+const ADMIN_GROUPS: { title: string; tools: Tool[] }[] = [
+  {
+    title: 'Check and publish',
+    tools: [
+      { title: 'Manage Videos', body: 'Add, review and publish Discover videos', to: '/admin/videos', icon: PlayCircle },
+      { title: 'Set Phrases', body: 'Situational phrases: greetings, eid, condolences', to: '/admin/set-phrases', icon: MessageCircle },
+      { title: 'Beta Feedback', body: 'Bugs, ideas and praise from beta testers', to: '/admin/feedback', icon: MessageCircle },
+    ],
+  },
+  {
+    title: 'Lessons',
+    tools: [
+      { title: 'Curriculum Builder', body: 'Chat with AI to create lessons, vocabulary and flashcards', to: '/admin/curriculum-builder', icon: Sparkles },
+      { title: 'Import Lesson Plan', body: 'Upload an xlsx lesson plan to create lessons with vocabulary', to: '/admin/lessons/import', icon: Upload },
+      { title: 'Curriculum', body: 'Stages, lessons and vocabulary', to: '/admin/curriculum', icon: GraduationCap },
+      { title: 'Curriculum Coverage', body: 'What the AI has already taught, to avoid duplicates', to: '/admin/coverage', icon: LayoutGrid },
+      { title: 'Manage Topics', body: 'Legacy topic management', to: '/admin/topics', icon: Settings },
+    ],
+  },
+  {
+    title: 'Stories and clips',
+    tools: [
+      { title: 'Interactive Stories', body: 'Choose-your-adventure stories', to: '/admin/stories', icon: BookMarked },
+      { title: 'Reading Library', body: 'Authentic stories for reading practice', to: '/admin/reading-library', icon: BookOpen },
+      { title: 'Trending Videos', body: 'Find trending YouTube videos to add', to: '/admin/trending', icon: TrendingUp },
+      { title: 'Memes', body: 'Curate memes, with their text and audio', to: '/admin/memes', icon: Laugh },
+    ],
+  },
+  {
+    title: 'Language rules',
+    tools: [
+      { title: 'Dialect Rulebook', body: 'Review AI-drafted dialect rules that steer every generation', to: '/admin/dialect-rules', icon: Languages },
+      { title: 'Interference Rulebook', body: "How Arabic shapes learners' English", to: '/admin/interference-rules', icon: Languages },
+    ],
+  },
+  {
+    title: 'App health and people',
+    tools: [
+      { title: 'Feature Metrics', body: 'Error rates and leak scores per feature and dialect', to: '/admin/metrics', icon: Activity },
+      { title: 'Error Log', body: 'App and edge function exceptions with stack traces', to: '/admin/errors', icon: AlertTriangle },
+      { title: 'Beta Invite Codes', body: 'One-time or multi-use codes for closed-beta signups', to: '/admin/invite-codes', icon: Ticket },
+    ],
+  },
+];
+
+const REVIEWER_TOOLS: Tool[] = [
+  { title: 'Manage Video Content', body: 'Edit transcripts, translations and cultural context', to: '/admin/videos', icon: PlayCircle },
+  { title: 'Set Phrases', body: 'Review translations and cultural notes', to: '/admin/set-phrases', icon: MessageCircle },
+  { title: 'Dialect Rulebook', body: 'Review and update dialect rules', to: '/admin/dialect-rules', icon: Languages },
+];
+
+const ToolGroup = ({ title, tools }: { title: string; tools: Tool[] }) => (
+  <section>
+    <h2 className="border-b border-foreground pb-1.5 font-heading text-lg font-bold">{title}</h2>
+    <ul>
+      {tools.map(({ title: name, body, to, icon: Icon, waiting }) => (
+        <li key={to} className="border-b border-border">
+          <Link
+            to={to}
+            className="group flex min-h-[60px] items-center gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+          >
+            <Icon className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+            <span className="min-w-0 flex-1">
+              <h3 className="text-base font-medium leading-snug underline-offset-4 group-hover:underline">{name}</h3>
+              <span className="block text-sm text-muted-foreground">{body}</span>
+            </span>
+            {!!waiting && <span className="shrink-0 rounded-full bg-muted px-2.5 py-0.5 text-sm font-medium">{waiting} waiting</span>}
+          </Link>
+        </li>
+      ))}
+    </ul>
+  </section>
+);
+
+const RoleNote = ({ title, children }: { title: string; children: string }) => (
+  <div className="border-s-4 border-foreground ps-4">
+    <h3 className="text-base font-medium">{title}</h3>
+    <p className="text-sm text-muted-foreground">{children}</p>
+  </div>
+);
+
+const Stat = ({ label, value, note }: { label: string; value: number | string; note?: string }) => (
+  <div>
+    <p className="text-sm text-muted-foreground">{label}</p>
+    <p className="font-heading text-2xl font-bold tabular-nums">{value}</p>
+    {note && <p className="text-xs text-muted-foreground">{note}</p>}
+  </div>
+);
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const { activeDialect } = useDialect();
   const { user, isAdmin, isContentReviewer, isRecorder, role, signOut, loading: authLoading } = useAdminAuth();
-  const { data: lessons, isLoading: lessonsLoading } = useLessons();
+  const { data: lessons, isLoading: lessonsLoading, error: lessonsError, refetch: refetchLessons } = useLessons();
 
   // Get total word count for the active dialect
   const { data: totalWords } = useQuery({
@@ -35,7 +134,7 @@ const Dashboard = () => {
 
   // The flywheel's north-star numbers: corrections banked, and minutes of
   // gold (native-corrected) audio per the improvement plan. Resilient by
-  // design — on any error the card shows zeros rather than failing the page.
+  // design — on any error the figure shows a dash rather than failing the page.
   const { data: flywheel } = useQuery({
     queryKey: ['flywheel-stats'],
     enabled: isAdmin,
@@ -44,7 +143,7 @@ const Dashboard = () => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any -- training_examples is service-role-first and absent from the generated types
       const te = () => supabase.from('training_examples' as any) as any;
       try {
-        const [{ count: total }, { count: gold }, { data: goldAudio }] = await Promise.all([
+        const [all, goldRows, audio] = await Promise.all([
           te().select('id', { count: 'exact', head: true }),
           te().select('id', { count: 'exact', head: true }).eq('tier', 'gold'),
           te()
@@ -53,14 +152,47 @@ const Dashboard = () => {
             .not('audio_path', 'is', null)
             .limit(10000),
         ]);
-        const ms = ((goldAudio ?? []) as Array<{ audio_start_ms: number | null; audio_end_ms: number | null }>)
+        if (all.error || goldRows.error || audio.error) return null;
+        const ms = ((audio.data ?? []) as Array<{ audio_start_ms: number | null; audio_end_ms: number | null }>)
           .reduce((sum, row) => sum + Math.max(0, (row.audio_end_ms ?? 0) - (row.audio_start_ms ?? 0)), 0);
-        return { total: total ?? 0, gold: gold ?? 0, goldAudioMinutes: Math.round(ms / 60_000) };
+        return { total: all.count ?? 0, gold: goldRows.count ?? 0, goldAudioMinutes: Math.round(ms / 60_000) };
       } catch {
-        return { total: 0, gold: 0, goldAudioMinutes: 0 };
+        return null;
       }
     },
   });
+
+  // What is waiting for a person. A count that fails shows no figure at all,
+  // because "0 waiting" would be a claim.
+  const { data: queues } = useQuery({
+    queryKey: ['admin-waiting', activeDialect, isAdmin],
+    enabled: isAdmin || isContentReviewer,
+    retry: false,
+    queryFn: async () => {
+      const [videos, phrases, feedback] = await Promise.all([
+        supabase
+          .from('discover_videos')
+          .select('id', { count: 'exact', head: true })
+          .eq('published', false)
+          .eq('transcription_status', 'completed'),
+        supabase
+          .from('set_phrases')
+          .select('id', { count: 'exact', head: true })
+          .eq('dialect', activeDialect)
+          .neq('status', 'published'),
+        isAdmin
+          ? supabase.from('beta_feedback').select('id', { count: 'exact', head: true }).eq('status', 'new')
+          : null,
+      ]);
+      const read = (r: { count: number | null; error: unknown } | null) => (r && !r.error ? r.count : null);
+      return {
+        '/admin/videos': read(videos),
+        '/admin/set-phrases': read(phrases),
+        '/admin/feedback': read(feedback),
+      } as Record<string, number | null>;
+    },
+  });
+  const withWaiting = (tools: Tool[]) => tools.map((tool) => ({ ...tool, waiting: queues?.[tool.to] }));
 
   if (authLoading || lessonsLoading) {
     return (
@@ -70,8 +202,10 @@ const Dashboard = () => {
     );
   }
 
-  const wordCount = totalWords || 0;
-  const lessonCount = lessons?.length || 0;
+  const wordCount = totalWords ?? '—';
+  const lessonCount = lessons?.length ?? '—';
+  const average =
+    totalWords === undefined || !lessons ? '—' : lessons.length ? Math.round(totalWords / lessons.length) : 0;
   const roleLabel = isAdmin
     ? 'Admin'
     : isContentReviewer
@@ -82,27 +216,18 @@ const Dashboard = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <img src="/brand/ingleezy-icon.svg" alt="Ingleezy" className="h-10 w-10" />
-            <div>
-              <div className="flex items-center gap-2">
-                <h1 className="text-xl font-bold font-heading">{roleLabel} Dashboard</h1>
-                <span className={`text-xs px-2 py-0.5 rounded-full ${isAdmin ? 'bg-primary/20 text-primary' : 'bg-accent/20 text-accent-foreground'}`}>
-                  {roleLabel}
-                </span>
-              </div>
-              <p className="text-sm text-muted-foreground">{user?.email}</p>
-            </div>
+      <header className={`${ADMIN_WIDTHS.wide} pt-6`}>
+        <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3 border-b border-foreground pb-4">
+          <div className="min-w-0">
+            <h1 className="font-heading text-2xl font-bold leading-tight sm:text-3xl">{roleLabel} Dashboard</h1>
+            <p className="mt-1 truncate text-sm text-muted-foreground">{user?.email}</p>
           </div>
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => navigate('/')}>
               <BookOpen className="h-4 w-4 me-2" />
               View App
             </Button>
-            <Button variant="outline" onClick={handleSignOut}>
+            <Button variant="ghost" onClick={handleSignOut}>
               <LogOut className="h-4 w-4 me-2" />
               Sign Out
             </Button>
@@ -110,428 +235,93 @@ const Dashboard = () => {
         </div>
       </header>
 
-      <main className="container mx-auto px-4 py-8">
-        {/* Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Total Lessons</CardDescription>
-              <CardTitle className="text-4xl">{lessonCount}</CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Total Words</CardDescription>
-              <CardTitle className="text-4xl">{wordCount}</CardTitle>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="pb-2">
-              <CardDescription>Average Words/Lesson</CardDescription>
-              <CardTitle className="text-4xl">
-                {lessonCount ? Math.round(wordCount / lessonCount) : 0}
-              </CardTitle>
-            </CardHeader>
-          </Card>
-          {isAdmin && (
-            <Card>
-              <CardHeader className="pb-2">
-                <CardDescription>Flywheel · gold audio</CardDescription>
-                <CardTitle className="text-4xl">
-                  {flywheel?.goldAudioMinutes ?? 0}
-                  <span className="text-lg font-normal text-muted-foreground"> min</span>
-                </CardTitle>
-                <p className="text-xs text-muted-foreground">
-                  {flywheel?.gold ?? 0} gold of {flywheel?.total ?? 0} banked corrections
-                </p>
-              </CardHeader>
-            </Card>
-          )}
-        </div>
-
-        {/* Quick Actions - Different for admin vs recorder */}
-        <div className={`grid grid-cols-1 ${isAdmin ? 'md:grid-cols-2' : ''} gap-4 mb-8`}>
-          {isAdmin && (
-            <>
-              <Card
-                className="cursor-pointer hover:shadow-lg transition-shadow border-primary/50 bg-primary/5"
-                role="button"
-                tabIndex={0}
-                aria-label="Curriculum Builder"
-                onClick={() => navigate('/admin/curriculum-builder')}
-                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') navigate('/admin/curriculum-builder'); }}
-              >
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-primary/20 rounded-full p-4">
-                      <Sparkles className="h-8 w-8 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Curriculum Builder</h3>
-                      <p className="text-muted-foreground">Chat with AI to create lessons, vocabulary, and flashcards</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-primary/30" onClick={() => navigate('/admin/lessons/import')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-primary/10 rounded-full p-4">
-                      <Upload className="h-8 w-8 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Import Lesson Plan</h3>
-                      <p className="text-muted-foreground">Upload an xlsx lesson plan to auto-create lessons with vocabulary</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow" onClick={() => navigate('/admin/curriculum')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-primary/10 rounded-full p-4">
-                      <GraduationCap className="h-8 w-8 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Curriculum</h3>
-                      <p className="text-muted-foreground">View stages, lessons, and vocabulary</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow" onClick={() => navigate('/admin/topics')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-primary/10 rounded-full p-4">
-                      <Settings className="h-8 w-8 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Manage Topics</h3>
-                      <p className="text-muted-foreground">Legacy topic management</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow" onClick={() => navigate('/admin/videos')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-primary/10 rounded-full p-4">
-                      <PlayCircle className="h-8 w-8 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Manage Videos</h3>
-                      <p className="text-muted-foreground">Add and manage Discover videos</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-pink-500/30" onClick={() => navigate('/admin/memes')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-pink-500/10 rounded-full p-4">
-                      <Laugh className="h-8 w-8 text-pink-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Memes</h3>
-                      <p className="text-muted-foreground">Curate Arabic memes (OCR + smart audio)</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-emerald-500/30" onClick={() => navigate('/admin/set-phrases')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-emerald-500/10 rounded-full p-4">
-                      <MessageCircle className="h-8 w-8 text-emerald-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Set Phrases</h3>
-                      <p className="text-muted-foreground">Curate situational phrases (greetings, eid, condolences)</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-purple-500/30" onClick={() => navigate('/admin/dialect-rules')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-purple-500/10 rounded-full p-4">
-                      <Languages className="h-8 w-8 text-purple-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Dialect Rulebook</h3>
-                      <p className="text-muted-foreground">Review AI-drafted dialect rules that steer every generation</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-primary/30" onClick={() => navigate('/admin/interference-rules')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-primary/10 rounded-full p-4">
-                      <Languages className="h-8 w-8 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Interference Rulebook</h3>
-                      <p className="text-muted-foreground">How Arabic shapes learners' English — steers every English generation</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-accent/30" onClick={() => navigate('/admin/stories')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-accent/10 rounded-full p-4">
-                      <BookMarked className="h-8 w-8 text-accent-foreground" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Interactive Stories</h3>
-                      <p className="text-muted-foreground">Create choose-your-adventure stories</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-accent/30" onClick={() => navigate('/admin/reading-library')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-accent/10 rounded-full p-4">
-                      <BookOpen className="h-8 w-8 text-accent-foreground" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Reading Library</h3>
-                      <p className="text-muted-foreground">Import authentic Arabic stories for reading practice</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-primary/30" onClick={() => navigate('/admin/trending')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-primary/10 rounded-full p-4">
-                      <TrendingUp className="h-8 w-8 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Trending Videos</h3>
-                      <p className="text-muted-foreground">Discover & curate trending Arabic YouTube videos</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-emerald-500/30" onClick={() => navigate('/admin/coverage')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-emerald-500/10 rounded-full p-4">
-                      <ImageIcon className="h-8 w-8 text-emerald-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Curriculum Coverage</h3>
-                      <p className="text-muted-foreground">What the AI has already taught — prevents duplicates, plans reinforcement</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-amber-500/30" onClick={() => navigate('/admin/metrics')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-amber-500/10 rounded-full p-4">
-                      <Activity className="h-8 w-8 text-amber-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Feature Metrics</h3>
-                      <p className="text-muted-foreground">Souq News, AI Brain & dialect health — error rates and leak scores per dialect</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-rose-500/30" onClick={() => navigate('/admin/errors')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-rose-500/10 rounded-full p-4">
-                      <AlertTriangle className="h-8 w-8 text-rose-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Error Log</h3>
-                      <p className="text-muted-foreground">Client & edge function exceptions with stack traces</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-indigo-500/30" onClick={() => navigate('/admin/invite-codes')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-indigo-500/10 rounded-full p-4">
-                      <Ticket className="h-8 w-8 text-indigo-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Beta Invite Codes</h3>
-                      <p className="text-muted-foreground">Generate one-time or multi-use codes for closed-beta signups</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-pink-500/30" onClick={() => navigate('/admin/feedback')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-pink-500/10 rounded-full p-4">
-                      <MessageCircle className="h-8 w-8 text-pink-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Beta Feedback</h3>
-                      <p className="text-muted-foreground">Bugs, ideas, and praise sent in from beta testers</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </>
-          )}
-
-          {isRecorder && !isAdmin && (
-            <Card className="bg-accent/5 border-accent/20">
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-4">
-                  <div className="bg-accent/10 rounded-full p-4">
-                    <Mic className="h-8 w-8 text-accent" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-lg">Recorder Access</h3>
-                    <p className="text-muted-foreground">
-                      You can add new words and record audio. Click any topic below to add or edit words.
-                    </p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {isContentReviewer && !isAdmin && !isRecorder && (
-            <>
-              <Card className="bg-accent/5 border-accent/20">
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-accent/10 rounded-full p-4">
-                      <Mic className="h-8 w-8 text-accent" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Content Reviewer Access</h3>
-                      <p className="text-muted-foreground">
-                        You can update transcripts, translations, cultural notes, and dialect rules.
-                      </p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow" onClick={() => navigate('/admin/videos')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-primary/10 rounded-full p-4">
-                      <PlayCircle className="h-8 w-8 text-primary" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Manage Video Content</h3>
-                      <p className="text-muted-foreground">Edit transcripts, translations, and cultural context</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-emerald-500/30" onClick={() => navigate('/admin/set-phrases')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-emerald-500/10 rounded-full p-4">
-                      <MessageCircle className="h-8 w-8 text-emerald-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Set Phrases</h3>
-                      <p className="text-muted-foreground">Review translations and cultural notes</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="cursor-pointer hover:shadow-lg transition-shadow border-purple-500/30" onClick={() => navigate('/admin/dialect-rules')}>
-                <CardContent className="pt-6">
-                  <div className="flex items-center gap-4">
-                    <div className="bg-purple-500/10 rounded-full p-4">
-                      <Languages className="h-8 w-8 text-purple-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-semibold text-lg">Dialect Rulebook</h3>
-                      <p className="text-muted-foreground">Review and update dialect rules</p>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </>
-          )}
-        </div>
-
-        {/* Lessons List */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Lessons Overview</CardTitle>
-            <CardDescription>
-              {isAdmin 
-                ? 'Click a lesson to manage its vocabulary words' 
-                : 'Click a lesson to add words or record audio'}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            {lessons && lessons.length > 0 ? (
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                {lessons.map((lesson) => (
-                  <Card
-                    key={lesson.id}
-                    className="cursor-pointer hover:shadow-md transition-shadow"
-                    onClick={() => navigate(`/admin/lessons/${lesson.id}/words`)}
-                  >
-                    <CardContent className="pt-4">
-                      <div className="flex items-center gap-3">
-                        <span className="text-3xl">{lesson.icon}</span>
-                        <div>
-                          <h4 className="font-semibold">{lesson.name}</h4>
-                          <p className="text-sm text-muted-foreground font-arabic">{lesson.name_arabic}</p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {lesson.word_count || 0} words
-                          </p>
-                        </div>
-                      </div>
-                    </CardContent>
-                  </Card>
+      <main className={`${adminMain('wide')} space-y-10`}>
+        {isAdmin && (
+          <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-2">
+            {[ADMIN_GROUPS.filter((_, i) => i % 2 === 0), ADMIN_GROUPS.filter((_, i) => i % 2 === 1)].map((column, i) => (
+              <div key={i} className="space-y-8">
+                {column.map((group) => (
+                  <ToolGroup key={group.title} title={group.title} tools={withWaiting(group.tools)} />
                 ))}
               </div>
-            ) : (
-              <div className="text-center py-8 text-muted-foreground">
-                {isAdmin ? (
-                  <>
-                    <p>No lessons yet. Use the Curriculum Builder or import a lesson plan to get started.</p>
-                    <Button className="mt-4" onClick={() => navigate('/admin/curriculum-builder')}>
-                      <Plus className="h-4 w-4 me-2" />
-                      Create Lesson
-                    </Button>
-                  </>
-                ) : (
-                  <p>No lessons available. Ask an admin to create lessons first.</p>
-                )}
-              </div>
+            ))}
+          </div>
+        )}
+
+        {isRecorder && !isAdmin && (
+          <RoleNote title="Recorder Access">
+            You can add new words and record audio. Click any topic below to add or edit words.
+          </RoleNote>
+        )}
+
+        {isContentReviewer && !isAdmin && !isRecorder && (
+          <>
+            <RoleNote title="Content Reviewer Access">
+              You can update transcripts, translations, cultural notes, and dialect rules.
+            </RoleNote>
+            <ToolGroup title="Yours to check" tools={withWaiting(REVIEWER_TOOLS)} />
+          </>
+        )}
+
+        <section>
+          <h2 className="border-b border-foreground pb-1.5 font-heading text-lg font-bold">Lessons Overview</h2>
+          <div className="grid grid-cols-2 gap-x-4 gap-y-5 border-b border-border py-4 sm:grid-cols-4">
+            <Stat label="Total Lessons" value={lessonCount} />
+            <Stat label="Total Words" value={wordCount} />
+            <Stat label="Average Words/Lesson" value={average} />
+            {isAdmin && (
+              <Stat
+                label="Flywheel · gold audio"
+                value={flywheel ? `${flywheel.goldAudioMinutes} min` : '—'}
+                note={flywheel ? `${flywheel.gold} gold of ${flywheel.total} banked corrections` : undefined}
+              />
             )}
-          </CardContent>
-        </Card>
+          </div>
+          {lessonsError && !lessons ? (
+            <AdminLoadFailed what="the lessons" error={lessonsError} onRetry={() => void refetchLessons()} />
+          ) : lessons && lessons.length > 0 ? (
+            <>
+              <p className="pt-3 text-sm text-muted-foreground">
+                {isAdmin
+                  ? 'Click a lesson to manage its vocabulary words'
+                  : 'Click a lesson to add words or record audio'}
+              </p>
+              <ul className="grid gap-x-10 sm:grid-cols-2">
+                {lessons.map((lesson) => (
+                  <li key={lesson.id} className="border-b border-border">
+                    <Link
+                      to={`/admin/lessons/${lesson.id}/words`}
+                      className="group flex min-h-[60px] items-center gap-3 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                    >
+                      <span className="w-8 shrink-0 text-center text-2xl">{lesson.icon}</span>
+                      <span className="min-w-0 flex-1">
+                        <h4 className="text-base font-medium leading-snug underline-offset-4 group-hover:underline">{lesson.name}</h4>
+                        <span className="block text-sm text-muted-foreground">{lesson.word_count || 0} words</span>
+                      </span>
+                      <span className="max-w-[45%] font-arabic text-muted-foreground" lang="ar" dir="rtl">
+                        {lesson.name_arabic}
+                      </span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </>
+          ) : (
+            <div className="py-8 text-center text-muted-foreground">
+              {isAdmin ? (
+                <>
+                  <p>No lessons yet. Use the Curriculum Builder or import a lesson plan to get started.</p>
+                  <Button className="mt-4" onClick={() => navigate('/admin/curriculum-builder')}>
+                    <Plus className="h-4 w-4 me-2" />
+                    Create Lesson
+                  </Button>
+                </>
+              ) : (
+                <p>No lessons available. Ask an admin to create lessons first.</p>
+              )}
+            </div>
+          )}
+        </section>
       </main>
     </div>
   );

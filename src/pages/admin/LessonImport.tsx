@@ -1,12 +1,13 @@
 import { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQueryClient } from '@tanstack/react-query';
 import { useLessonImport } from '@/hooks/useLessonImport';
 import type { ParsedLessonPlan } from '@/lib/parseLessonXlsx';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Upload, FileSpreadsheet, Check, BookOpen } from 'lucide-react';
+import { Loader2, Upload, FileSpreadsheet, Check, BookOpen } from 'lucide-react';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
 
 const LessonImport = () => {
   const navigate = useNavigate();
@@ -73,19 +74,13 @@ const LessonImport = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/admin')}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div>
-            <h1 className="text-xl font-bold">Import Lesson Plan</h1>
-            <p className="text-sm text-muted-foreground">Upload an xlsx lesson plan to auto-create a lesson with vocabulary</p>
-          </div>
-        </div>
-      </header>
+      <AdminHeader
+        width="form"
+        title="Import Lesson Plan"
+        subtitle="Upload an xlsx lesson plan to auto-create a lesson with vocabulary"
+      />
 
-      <main className="container mx-auto px-4 py-8 max-w-3xl space-y-6">
+      <main className={`${adminMain("form")} space-y-6`}>
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">

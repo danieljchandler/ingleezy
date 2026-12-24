@@ -3,6 +3,10 @@ import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Loader2, RefreshCw, Trash2 } from "lucide-react";
 import { toast } from "sonner";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
+import { Input } from "@/components/ui/input";
 
 interface ErrorRow {
   id: string;
@@ -20,6 +24,8 @@ interface ErrorRow {
 const AdminErrors = () => {
   const [rows, setRows] = useState<ErrorRow[]>([]);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState<{ message: string } | null>(null);
+  const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<"all" | "client" | "edge">("all");
 
   const load = async () => {
@@ -31,9 +37,8 @@ const AdminErrors = () => {
       .limit(200);
     if (filter !== "all") q = q.eq("source", filter);
     const { data, error } = await q;
-    if (error) {
-      toast.error("Failed to load errors", { description: error.message });
-    } else {
+    setFailed(error);
+    if (!error) {
       setRows((data ?? []) as unknown as ErrorRow[]);
     }
     setLoading(false);
@@ -55,48 +60,71 @@ const AdminErrors = () => {
     }
   };
 
+  const needle = search.trim().toLowerCase();
+  const shown = needle
+    ? rows.filter((r) =>
+        [r.message, r.function_name, r.route].some((field) => field?.toLowerCase().includes(needle)),
+      )
+    : rows;
+
   return (
-    <div className="p-6 max-w-6xl mx-auto">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold">Error Log</h1>
-        <div className="flex gap-2">
+    <div className="min-h-screen bg-background">
+      <AdminHeader
+        width="wide"
+        title="Error Log"
+        subtitle="The last 200 exceptions from the app and the edge functions, newest first."
+        actions={
+          <>
           <Button variant="outline" size="sm" onClick={() => void load()}>
             <RefreshCw className="h-4 w-4 me-1" /> Refresh
           </Button>
           <Button variant="outline" size="sm" onClick={() => void clearOlderThan(7)}>
             <Trash2 className="h-4 w-4 me-1" /> Clear &gt;7d
           </Button>
-        </div>
-      </div>
+          </>
+        }
+      />
+      <main className={adminMain("wide")}>
 
-      <div className="flex gap-2 mb-4">
+      <div className="mb-4 flex flex-wrap items-center gap-2">
         {(["all", "client", "edge"] as const).map((f) => (
           <Button
             key={f}
             size="sm"
+            aria-pressed={filter === f}
             variant={filter === f ? "default" : "outline"}
             onClick={() => setFilter(f)}
           >
             {f}
           </Button>
         ))}
+        <Input
+          type="search"
+          aria-label="Search errors"
+          placeholder="Search message, function or route"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          className="w-full sm:ms-auto sm:w-72"
+        />
       </div>
 
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin" />
         </div>
+      ) : failed ? (
+        <AdminLoadFailed what="errors" error={failed} onRetry={() => void load()} />
       ) : rows.length === 0 ? (
         <p className="text-muted-foreground text-sm">No errors logged.</p>
+      ) : shown.length === 0 ? (
+        <p className="text-muted-foreground text-sm">Nothing matches “{search.trim()}”.</p>
       ) : (
         <div className="space-y-2">
-          {rows.map((r) => (
+          {shown.map((r) => (
             <details key={r.id} className="border rounded-lg p-3 bg-card">
-              <summary className="cursor-pointer flex items-center gap-3 text-sm">
+              <summary className="flex cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                 <span
-                  className={`text-xs px-2 py-0.5 rounded ${
-                    r.source === "edge" ? "bg-amber-100 text-amber-900" : "bg-blue-100 text-blue-900"
-                  }`}
+                  className="rounded bg-muted px-2 py-0.5 text-xs"
                 >
                   {r.source}
                   {r.function_name ? `:${r.function_name}` : ""}
@@ -104,7 +132,7 @@ const AdminErrors = () => {
                 <span className="text-muted-foreground text-xs">
                   {new Date(r.created_at).toLocaleString()}
                 </span>
-                <span className="flex-1 truncate font-medium">{r.message}</span>
+                <span className="min-w-0 flex-1 basis-full break-words font-medium line-clamp-2 sm:basis-0">{r.message}</span>
               </summary>
               <div className="mt-3 space-y-2 text-xs">
                 {r.route && <div><strong>Route:</strong> {r.route}</div>}
@@ -125,6 +153,7 @@ const AdminErrors = () => {
           ))}
         </div>
       )}
+      </main>
     </div>
   );
 };

@@ -130,19 +130,18 @@ test.describe("occasions", () => {
   });
 
   test(
-    "reports the starter set as added even when every insert was rejected",
+    "says so when the starter set was rejected",
     async ({ page, db }) => {
-      // Pinned, not fixed. The loop is `await sb...insert(...).then(() => {})`,
-      // and a PostgREST error resolves rather than throws — so twelve failed
-      // writes produce the same green toast as twelve successful ones, and the
-      // admin is left believing the set exists.
+      // A PostgREST error resolves rather than throws, so each insert's error
+      // has to be read: twelve failed writes once gave the success toast.
       db.seed("set_phrase_occasions", []);
       await page.goto("/admin/set-phrases");
 
       db.failWrites("set_phrase_occasions", 403);
       await page.getByRole("button", { name: /add 12 starter occasions/i }).click();
 
-      await expect(page.getByText(/starter occasions added/i)).toBeVisible();
+      await expect(page.getByText("Added 0 of 12 occasions")).toBeVisible();
+      await expect(page.getByText(/starter occasions added/i)).toHaveCount(0);
       expect(db.rows("set_phrase_occasions")).toHaveLength(0);
       await expect(page.getByText(/no occasions yet/i)).toBeVisible();
     },
@@ -276,17 +275,15 @@ test.describe("the phrase queue", () => {
     expect(db.lastWriteTo("set_phrases")?.payload[0]).toMatchObject({ status: "draft" });
   });
 
-  test("claims a publish succeeded even when the update was rejected", async ({ page, db }) => {
-    // Pinned, not fixed. `togglePublish` never looks at the error — it toasts
-    // and refetches regardless, so a phrase that stayed draft reads as approved
-    // until the refetch lands and silently flips the button back.
+  test("does not claim a publish that was rejected", async ({ page, db }) => {
     db.seed("set_phrases", [aSetPhrase({ status: "draft" })]);
     await page.goto("/admin/set-phrases");
 
     db.failWrites("set_phrases", 403);
     await page.getByRole("button", { name: /^Approve$/ }).click();
 
-    await expect(page.getByText(/approved & published/i)).toBeVisible();
+    await expect(page.getByText(/injected failure/i)).toBeVisible();
+    await expect(page.getByText(/approved & published/i)).toHaveCount(0);
     expect(db.rows("set_phrases")[0].status).toBe("draft");
   });
 
@@ -679,10 +676,7 @@ test.describe("who can open it", () => {
 });
 
 test.describe("the back arrow", () => {
-  test("leads to a route that does not exist", async ({ page, signInAs, db }) => {
-    // Pinned, not fixed. The dashboard is the index route of /admin; there is
-    // no /admin/dashboard, so the only navigation control on this page lands
-    // the admin on the 404 screen.
+  test("leads to the dashboard, which is the index of /admin", async ({ page, signInAs, db }) => {
     await signInAs("admin");
     db.seed("set_phrase_occasions", []);
     db.seed("set_phrases", []);
@@ -690,7 +684,7 @@ test.describe("the back arrow", () => {
 
     await page.locator("button:has(svg.lucide-arrow-left)").click();
 
-    await expect(page).toHaveURL(/\/admin\/dashboard$/);
-    await expect(page.getByText(/404/)).toBeVisible();
+    await expect(page).toHaveURL(/\/admin$/);
+    await expect(page.getByRole("heading", { name: "Admin Dashboard" })).toBeVisible();
   });
 });

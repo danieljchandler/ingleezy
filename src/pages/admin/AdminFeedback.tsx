@@ -8,6 +8,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Loader2, Trash2, ExternalLink, ImageIcon } from "lucide-react";
 import { toast } from "sonner";
 import { formatDistanceToNow } from "date-fns";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 function ScreenshotPreview({ path }: { path: string }) {
   const [url, setUrl] = useState<string | null>(null);
@@ -51,10 +54,10 @@ interface FeedbackRow {
 
 const STATUSES: Status[] = ["new", "triaged", "in_progress", "resolved", "wont_fix"];
 const TYPE_COLORS: Record<FbType, string> = {
-  bug: "bg-red-500/10 text-red-600",
-  idea: "bg-amber-500/10 text-amber-600",
-  confusing: "bg-blue-500/10 text-blue-600",
-  praise: "bg-pink-500/10 text-pink-600",
+  bug: "bg-destructive/10 text-destructive",
+  idea: "bg-muted text-foreground",
+  confusing: "bg-muted text-foreground",
+  praise: "bg-success/10 text-success",
   other: "bg-muted text-muted-foreground",
 };
 
@@ -64,7 +67,7 @@ const AdminFeedback = () => {
   const [expanded, setExpanded] = useState<string | null>(null);
   const [notesDraft, setNotesDraft] = useState<Record<string, string>>({});
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, error: loadError, refetch } = useQuery({
     queryKey: ["admin-feedback", filter],
     queryFn: async () => {
       let q = supabase
@@ -102,22 +105,20 @@ const AdminFeedback = () => {
   }, {});
 
   return (
-    <div className="container mx-auto px-4 py-6">
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h1 className="text-2xl font-bold">Beta Feedback</h1>
-          <p className="text-sm text-muted-foreground">
-            {data?.length ?? 0} {filter === "all" ? "total" : filter} items
-          </p>
-        </div>
-      </div>
+    <div className="min-h-screen bg-background">
+      <AdminHeader
+        title="Beta Feedback"
+        subtitle={data && <>{data.length} {filter === "all" ? "total" : filter.replace("_", " ")} items</>}
+      />
+      <main className={adminMain()}>
 
       <div className="flex flex-wrap gap-2 mb-4">
         {(["all", ...STATUSES] as const).map((s) => (
           <button
             key={s}
             onClick={() => setFilter(s)}
-            className={`px-3 py-1.5 rounded-full text-xs font-medium border transition ${
+            aria-pressed={filter === s}
+            className={`min-h-9 px-3 py-1.5 rounded-full text-xs font-medium border transition ${
               filter === s ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:bg-muted"
             }`}
           >
@@ -131,6 +132,8 @@ const AdminFeedback = () => {
         <div className="py-20 text-center">
           <Loader2 className="h-6 w-6 animate-spin mx-auto text-muted-foreground" />
         </div>
+      ) : isError && !data ? (
+        <AdminLoadFailed what="the feedback" error={loadError} onRetry={() => void refetch()} />
       ) : (data?.length ?? 0) === 0 ? (
         <Card>
           <CardContent className="py-12 text-center text-muted-foreground">No feedback yet.</CardContent>
@@ -166,7 +169,7 @@ const AdminFeedback = () => {
                         {formatDistanceToNow(new Date(row.created_at), { addSuffix: true })}
                       </span>
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => deleteRow(row.id)}>
+                    <Button variant="ghost" size="icon" aria-label="Delete this feedback" onClick={() => deleteRow(row.id)}>
                       <Trash2 className="h-4 w-4 text-destructive" />
                     </Button>
                   </div>
@@ -175,9 +178,10 @@ const AdminFeedback = () => {
 
                   <div className="flex flex-wrap items-center gap-2">
                     <select
+                      aria-label="Status"
                       value={row.status}
                       onChange={(e) => updateRow(row.id, { status: e.target.value as Status })}
-                      className="text-xs border rounded-md px-2 py-1 bg-background"
+                      className="min-h-9 text-sm border rounded-md px-2 py-1 bg-background"
                     >
                       {STATUSES.map((s) => (
                         <option key={s} value={s}>
@@ -237,6 +241,7 @@ const AdminFeedback = () => {
           })}
         </div>
       )}
+      </main>
     </div>
   );
 };

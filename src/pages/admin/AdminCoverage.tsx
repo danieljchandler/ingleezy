@@ -8,6 +8,9 @@ import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from "@/components/ui/select";
 import CoverageHeatmap from "@/components/admin/CoverageHeatmap";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 interface ConceptRow {
   id: string;
@@ -32,7 +35,7 @@ export default function AdminCoverage() {
   const [kind, setKind] = useState<string>("all");
   const [search, setSearch] = useState("");
 
-  const { data: concepts = [], isLoading } = useQuery({
+  const { data: concepts = [], isLoading, isError, error, refetch } = useQuery({
     queryKey: ["coverage-concepts", dialect, kind],
     queryFn: async () => {
       let q = supabase
@@ -80,13 +83,13 @@ export default function AdminCoverage() {
   });
 
   return (
-    <div className="container max-w-6xl py-6 space-y-4">
-      <div>
-        <h1 className="text-2xl font-bold">Curriculum Coverage</h1>
-        <p className="text-sm text-muted-foreground">
-          Every concept the AI has introduced into the curriculum, used to prevent duplicates and plan reinforcement.
-        </p>
-      </div>
+    <div className="min-h-screen bg-background">
+      <AdminHeader
+        width="wide"
+        title="Curriculum Coverage"
+        subtitle="Every concept the AI has introduced into the curriculum, used to prevent duplicates and plan reinforcement."
+      />
+      <main className={`${adminMain("wide")} space-y-4`}>
 
       <CoverageHeatmap />
 
@@ -114,7 +117,8 @@ export default function AdminCoverage() {
           placeholder="Search…"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="max-w-xs"
+          aria-label="Search concepts"
+          className="w-full sm:max-w-xs"
         />
         <div className="ms-auto text-sm text-muted-foreground self-center">
           {filtered.length} concepts
@@ -123,6 +127,10 @@ export default function AdminCoverage() {
 
       {isLoading ? (
         <div className="text-sm text-muted-foreground">Loading…</div>
+      ) : isError ? (
+        <AdminLoadFailed what="the concepts" error={error} onRetry={() => void refetch()} />
+      ) : filtered.length === 0 && concepts.length > 0 ? (
+        <p className="py-6 text-sm text-muted-foreground">Nothing matches “{search}”.</p>
       ) : filtered.length === 0 ? (
         <Card className="p-6 text-sm text-muted-foreground">
           No concepts logged yet for {dialect}. They'll appear automatically as you approve generated content.
@@ -154,6 +162,7 @@ export default function AdminCoverage() {
           })}
         </div>
       )}
+      </main>
     </div>
   );
 }

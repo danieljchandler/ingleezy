@@ -242,9 +242,9 @@ test.describe("the concept ledger", () => {
     await page.getByPlaceholder("Search…").fill("nothing-like-this");
 
     await expect(page.getByText("0 concepts")).toBeVisible();
-    // The empty card claims nothing is logged for the dialect, which is not
-    // what happened — the filter is what emptied the list.
-    await expect(page.getByText(/no concepts logged yet for Gulf/i)).toBeVisible();
+    // The filter emptied the list, not the dialect, and the page says which.
+    await expect(page.getByText(/nothing matches/i)).toBeVisible();
+    await expect(page.getByText(/no concepts logged yet/i)).toHaveCount(0);
   });
 });
 
@@ -400,7 +400,9 @@ test.describe("the coverage heatmap", () => {
     await page.goto("/admin/coverage");
 
     await expect(heatmapCell(page, 0, 0)).toContainText("1L");
-    await expect(page.getByText(/error|failed/i)).toHaveCount(0);
+    // The concept list under it does say so, rather than reading as empty.
+    await expect(page.getByText("Failed to load the concepts")).toBeVisible();
+    await expect(page.getByText(/no concepts logged yet/i)).toHaveCount(0);
   });
 });
 

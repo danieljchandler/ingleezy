@@ -8,8 +8,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Plus, Trash2, Check, X, Play, Pause, Upload, FileSpreadsheet, ClipboardPaste } from 'lucide-react';
+import { Loader2, Plus, Trash2, Check, Upload, FileSpreadsheet, ClipboardPaste } from 'lucide-react';
 import { InlineAudioRecorder } from '@/components/admin/InlineAudioRecorder';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
 
 interface WordEntry {
   id: string;
@@ -325,49 +327,37 @@ const BulkWordImport = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card sticky top-0 z-10">
-        <div className="container mx-auto px-4 py-4 flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => navigate(`/admin/topics/${topicId}/words`)}
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">{topic?.icon}</span>
-              <div>
-                <h1 className="text-xl font-bold">Bulk Import</h1>
-                <p className="text-sm text-muted-foreground">{topic?.name}</p>
-              </div>
-            </div>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">
-              {validCount} valid {validCount === 1 ? 'word' : 'words'}
-            </span>
-            <Button
-              onClick={() => mutation.mutate()}
-              disabled={mutation.isPending || validCount === 0 || isUploading}
-            >
-              {mutation.isPending || isUploading ? (
-                <>
-                  <Loader2 className="me-2 h-4 w-4 animate-spin" />
-                  {isUploading ? 'Uploading...' : 'Saving...'}
-                </>
-              ) : (
-                <>
-                  <Check className="me-2 h-4 w-4" />
-                  Save All ({validCount})
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-      </header>
+      <AdminHeader
+        back={`/admin/topics/${topicId}/words`}
+        backLabel="Words"
+        title="Bulk Import"
+        subtitle={topic && `${topic.icon} ${topic.name}`}
+        actions={
+          <>
+          <span className="text-sm text-muted-foreground">
+            {validCount} valid {validCount === 1 ? 'word' : 'words'}
+          </span>
+          <Button
+            onClick={() => mutation.mutate()}
+            disabled={mutation.isPending || validCount === 0 || isUploading}
+          >
+            {mutation.isPending || isUploading ? (
+              <>
+                <Loader2 className="me-2 h-4 w-4 animate-spin" />
+                {isUploading ? 'Uploading...' : 'Saving...'}
+              </>
+            ) : (
+              <>
+                <Check className="me-2 h-4 w-4" />
+                Save All ({validCount})
+              </>
+            )}
+          </Button>
+          </>
+        }
+      />
 
-      <main className="container mx-auto px-4 py-6 max-w-4xl">
+      <main className={adminMain("default")}>
         <Card className="mb-6">
           <CardHeader>
             <CardTitle>Import Words</CardTitle>

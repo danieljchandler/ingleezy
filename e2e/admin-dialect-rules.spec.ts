@@ -514,7 +514,7 @@ test.describe("the violations digest", () => {
     await expect(page.getByText("أريد أن أذهب الآن")).toBeVisible();
   });
 
-  test("celebrates an empty rulebook rather than showing an empty table", async ({
+  test("says plainly that nothing leaked rather than showing an empty table", async ({
     page,
     backend,
   }) => {
@@ -527,7 +527,7 @@ test.describe("the violations digest", () => {
     });
     await openViolations(page);
 
-    await expect(page.getByText("None 🎉")).toBeVisible();
+    await expect(page.getByText("None", { exact: true }).first()).toBeVisible();
     await expect(page.getByText(/no samples in this window/i)).toBeVisible();
   });
 

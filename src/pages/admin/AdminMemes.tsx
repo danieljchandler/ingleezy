@@ -7,6 +7,9 @@ import { Badge } from '@/components/ui/badge';
 import { Plus, Laugh, Loader2, Trash2, Edit, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import { useDialect } from '@/contexts/DialectContext';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 interface MemeVideo {
   id: string;
@@ -24,6 +27,7 @@ const AdminMemes = () => {
   const navigate = useNavigate();
   const { activeDialect } = useDialect();
   const [memes, setMemes] = useState<MemeVideo[]>([]);
+  const [failed, setFailed] = useState<{ message: string } | null>(null);
   const [loading, setLoading] = useState(true);
 
   const load = async () => {
@@ -34,7 +38,7 @@ const AdminMemes = () => {
       .eq('is_meme', true)
       .eq('dialect', activeDialect)
       .order('created_at', { ascending: false });
-    if (error) toast.error('Failed to load memes', { description: error.message });
+    setFailed(error);
     setMemes((data ?? []) as MemeVideo[]);
     setLoading(false);
   };
@@ -50,23 +54,22 @@ const AdminMemes = () => {
   };
 
   return (
-    <div className="container mx-auto max-w-5xl p-4">
-      <div className="flex items-center justify-between mb-6">
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <Laugh className="h-7 w-7 text-primary" /> Memes ({activeDialect})
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Paste a TikTok/YouTube link or upload a video. Memes are displayed like Discover videos with synced transcripts.
-          </p>
-        </div>
-        <Button onClick={() => navigate('/admin/videos/new?meme=1')} className="gap-2">
-          <Plus className="h-4 w-4" /> New Meme
-        </Button>
-      </div>
+    <div className="min-h-screen bg-background">
+      <AdminHeader
+        title={`Memes (${activeDialect})`}
+        subtitle="Paste a TikTok or YouTube link, or upload a video. Memes play like Discover videos, with synced transcripts."
+        actions={
+          <Button onClick={() => navigate('/admin/videos/new?meme=1')} className="gap-2">
+            <Plus className="h-4 w-4" /> New Meme
+          </Button>
+        }
+      />
+      <main className={adminMain()}>
 
       {loading ? (
         <div className="flex justify-center py-12"><Loader2 className="h-6 w-6 animate-spin text-muted-foreground" /></div>
+      ) : failed ? (
+        <AdminLoadFailed what="memes" error={failed} onRetry={() => void load()} />
       ) : memes.length === 0 ? (
         <Card className="p-12 text-center text-muted-foreground">
           No memes yet. Click "New Meme" to start.
@@ -74,7 +77,7 @@ const AdminMemes = () => {
       ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           {memes.map((m) => (
-            <Card key={m.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+            <Card key={m.id} className="overflow-hidden">
               <div
                 className="aspect-video bg-muted relative cursor-pointer"
                 onClick={() => navigate(`/admin/videos/${m.id}/edit?meme=1`)}
@@ -96,7 +99,8 @@ const AdminMemes = () => {
                 </div>
                 <button
                   onClick={(e) => { e.stopPropagation(); handleDelete(m.id); }}
-                  className="absolute top-2 right-2 p-1.5 rounded-full bg-black/60 text-white hover:bg-destructive"
+                  aria-label={`Delete ${m.title || "meme"}`}
+                  className="absolute top-2 right-2 flex h-11 w-11 items-center justify-center rounded-full bg-black/60 text-white hover:bg-destructive"
                 >
                   <Trash2 className="h-3.5 w-3.5" />
                 </button>
@@ -124,6 +128,7 @@ const AdminMemes = () => {
           ))}
         </div>
       )}
+      </main>
     </div>
   );
 };

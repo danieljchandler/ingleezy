@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import { useParams } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
@@ -8,7 +8,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useToast } from '@/hooks/use-toast';
 import { RootChip } from '@/components/vocab/RootChip';
-import { Loader2, ArrowLeft, Trash2, Volume2, ImagePlus, RefreshCw, Pencil, Sparkles } from 'lucide-react';
+import { Loader2, Trash2, Volume2, ImageOff, ImagePlus, RefreshCw, Sparkles } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import {
   AlertDialog,
@@ -20,6 +20,10 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { isMissingRowError } from "@/lib/queryErrors";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 interface VocabWord {
   id: string;
@@ -45,7 +49,6 @@ interface LessonDetail {
 }
 
 const LessonWords = () => {
-  const navigate = useNavigate();
   const { lessonId } = useParams();
   const { toast } = useToast();
   const queryClient = useQueryClient();
@@ -57,7 +60,7 @@ const LessonWords = () => {
   const [findingRoots, setFindingRoots] = useState(false);
   const [customInstructions, setCustomInstructions] = useState<Record<string, string>>({});
 
-  const { data: lesson, isLoading: lessonLoading } = useQuery({
+  const { data: lesson, isLoading: lessonLoading, error: lessonError, refetch: refetchLesson } = useQuery({
     queryKey: ['admin-lesson', lessonId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -71,7 +74,7 @@ const LessonWords = () => {
     enabled: !!lessonId,
   });
 
-  const { data: words, isLoading: wordsLoading } = useQuery({
+  const { data: words, isLoading: wordsLoading, error: wordsError, refetch: refetchWords } = useQuery({
     queryKey: ['lesson-vocab', lessonId],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -200,6 +203,21 @@ const LessonWords = () => {
     );
   }
 
+  if ((lessonError && !isMissingRowError(lessonError) && !lesson) || (wordsError && !words)) {
+    return (
+      <main className={adminMain("wide")}>
+        <AdminLoadFailed
+          what="this lesson"
+          error={lessonError ?? wordsError}
+          onRetry={() => {
+            void refetchLesson();
+            void refetchWords();
+          }}
+        />
+      </main>
+    );
+  }
+
   if (!lesson) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -210,71 +228,64 @@ const LessonWords = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/admin/curriculum')}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <div className="flex items-center gap-2">
-              <span className="text-2xl">{lesson.icon}</span>
-              <div>
-                <h1 className="text-xl font-bold">{lesson.title}</h1>
-                {lesson.title_arabic && (
-                  <p className="text-sm text-muted-foreground font-arabic">{lesson.title_arabic}</p>
-                )}
-              </div>
-            </div>
-            <Badge variant={lesson.status === 'published' ? 'default' : 'secondary'}>
-              {lesson.status}
-            </Badge>
-          </div>
-          <div className="flex items-center gap-2">
-            {isAdmin && missingImageCount > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={bulkGenerating}
-                onClick={generateAllImages}
-              >
-                {bulkGenerating ? (
-                  <Loader2 className="h-4 w-4 animate-spin me-1" />
-                ) : (
-                  <ImagePlus className="h-4 w-4 me-1" />
-                )}
-                Generate All Images ({missingImageCount})
-              </Button>
-            )}
-            {isAdmin && missingRootCount > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={findingRoots}
-                onClick={findRoots}
-              >
-                {findingRoots ? (
-                  <Loader2 className="h-4 w-4 animate-spin me-1" />
-                ) : (
-                  <Sparkles className="h-4 w-4 me-1" />
-                )}
-                Find Roots ({missingRootCount})
-              </Button>
-            )}
+      <AdminHeader
+        width="wide"
+        back="/admin/curriculum"
+        backLabel="Curriculum"
+        title={<><span aria-hidden>{lesson.icon}</span> {lesson.title}</>}
+        subtitle={lesson.title_arabic}
+        badge={
+          <>
+            <Badge variant={lesson.status === 'published' ? 'default' : 'secondary'}>{lesson.status}</Badge>
             <Badge variant="outline">{lesson.dialect_module}</Badge>
-          </div>
-        </div>
-      </header>
+          </>
+        }
+        actions={
+          <>
+          {isAdmin && missingImageCount > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={bulkGenerating}
+              onClick={generateAllImages}
+            >
+              {bulkGenerating ? (
+                <Loader2 className="h-4 w-4 animate-spin me-1" />
+              ) : (
+                <ImagePlus className="h-4 w-4 me-1" />
+              )}
+              Generate All Images ({missingImageCount})
+            </Button>
+          )}
+          {isAdmin && missingRootCount > 0 && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={findingRoots}
+              onClick={findRoots}
+            >
+              {findingRoots ? (
+                <Loader2 className="h-4 w-4 animate-spin me-1" />
+              ) : (
+                <Sparkles className="h-4 w-4 me-1" />
+              )}
+              Find Roots ({missingRootCount})
+            </Button>
+          )}
+          </>
+        }
+      />
 
-      <main className="container mx-auto px-4 py-8">
+      <main className={adminMain("wide")}>
         {words && words.length > 0 ? (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {words.map((word) => {
               const isGenerating = generatingIds.has(word.id);
               return (
                 <Card key={word.id} className="overflow-hidden">
-                  <div className={`aspect-square bg-gradient-to-br ${lesson.gradient} flex items-center justify-center relative`}>
+                  <div className="relative flex aspect-square items-center justify-center bg-muted">
                     {isGenerating ? (
-                      <Loader2 className="h-10 w-10 animate-spin text-primary-foreground" />
+                      <Loader2 className="h-10 w-10 animate-spin text-muted-foreground" />
                     ) : word.image_url ? (
                       <>
                         <img src={word.image_url} alt={word.word_english} className="w-full h-full object-cover" />
@@ -294,7 +305,7 @@ const LessonWords = () => {
                       </>
                     ) : (
                       <div className="flex flex-col items-center gap-2">
-                        <span className="text-6xl opacity-50">📷</span>
+                        <ImageOff className="h-10 w-10 text-muted-foreground" aria-label="No picture" />
                         {isAdmin && (
                           <Button
                             variant="secondary"
