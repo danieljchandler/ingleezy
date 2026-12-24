@@ -73,17 +73,17 @@ export const SiblingWordsPanel = ({
   };
 
   return (
-    <div className="mt-6 pt-3 border-t border-border/60 text-left animate-in fade-in duration-300">
+    <div className="rounded-2xl bg-card px-4 py-1 text-start animate-in fade-in duration-300">
       <button
         type="button"
         onClick={toggle}
         aria-expanded={open}
-        className="flex w-full items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+        className="flex w-full items-center min-h-11 gap-2 text-[13px] text-muted-foreground hover:text-foreground transition-colors"
       >
         <span className="font-english text-sm">
           {rootDisplay}
         </span>
-        <span className="text-left">
+        <span className="text-start">
           {total === 1
             ? "كلمة واحدة تعرفها من نفس العائلة"
             : total === 2
@@ -96,7 +96,7 @@ export const SiblingWordsPanel = ({
       </button>
 
       {open && (
-        <ul className="mt-2 space-y-1 animate-in fade-in duration-200">
+        <ul className="space-y-1 pb-3 animate-in fade-in duration-200">
           {siblings.map((sibling) => (
             <li key={sibling.id} className="flex items-center gap-2 py-1">
               <span
@@ -119,7 +119,7 @@ export const SiblingWordsPanel = ({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  className="h-7 w-7 shrink-0"
+                  className="h-11 w-11 shrink-0"
                   onClick={() => onPlayAudio(sibling.word_audio_url!)}
                   aria-label={`شغّل ${sibling.word_english}`}
                 >

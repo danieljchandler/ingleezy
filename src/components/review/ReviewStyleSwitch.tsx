@@ -17,7 +17,7 @@ export const ReviewStyleSwitch = ({ className }: { className?: string }) => {
     <div
       role="radiogroup"
       aria-label="طريقة المراجعة"
-      className={cn("inline-flex items-center rounded-xl border border-border bg-card p-0.5", className)}
+      className={cn("inline-flex items-center rounded-xl bg-muted p-1", className)}
     >
       {OPTIONS.map(({ value, label, icon: Icon, title }) => {
         const active = style === value;
@@ -30,9 +30,9 @@ export const ReviewStyleSwitch = ({ className }: { className?: string }) => {
             title={title}
             onClick={() => setStyle(value)}
             className={cn(
-              "flex items-center gap-1.5 rounded-lg px-2.5 py-1 coarse:min-h-11 text-sm font-medium transition-colors",
+              "flex min-h-11 flex-1 items-center justify-center gap-1.5 rounded-lg px-2.5 text-sm font-medium transition-colors",
               active
-                ? "bg-primary/10 text-primary"
+                ? "bg-primary text-primary-foreground"
                 : "text-muted-foreground hover:text-foreground",
             )}
           >

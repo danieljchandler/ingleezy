@@ -38,6 +38,22 @@ describe("SessionFrame — the top bar", () => {
   });
 });
 
+describe("SessionFrame — cards coming round again", () => {
+  it("counts them in the length, so the bar is not full while questions remain", () => {
+    render(<SessionFrame {...base} position={12} total={12} retrying={4} />);
+
+    const bar = screen.getByRole("progressbar");
+    expect(bar).toHaveAttribute("aria-valuemax", "16");
+    expect(bar.firstElementChild).toHaveStyle({ width: "75%" });
+  });
+
+  it("keeps a held-answers notice in the header", () => {
+    render(<SessionFrame {...base} status={<p role="status">held</p>} />);
+
+    expect(screen.getByRole("banner")).toContainElement(screen.getByRole("status"));
+  });
+});
+
 describe("SessionFrame — the bottom slot", () => {
   it("shows the action when there is no verdict", () => {
     render(<SessionFrame {...base} action={<button type="button">تحقّق</button>} />);

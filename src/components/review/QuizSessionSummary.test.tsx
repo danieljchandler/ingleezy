@@ -17,15 +17,16 @@ describe("QuizSessionSummary", () => {
     expect(screen.queryByRole("list", { name: "ملخص جلسة الاختبار" })).not.toBeInTheDocument();
   });
 
-  it("renders accuracy, best combo, promotions, and demotions", () => {
+  it("renders the best combo, promotions, and demotions", () => {
     const harness = renderWithProviders(
       <QuizSessionSummary
         stats={{ answered: 4, correct: 3, combo: 2, bestCombo: 3, promotions: 2, demotions: 1 }}
       />,
     );
     cleanup = harness.cleanup;
-    expect(screen.getByText("75%")).toBeInTheDocument();
-    expect(screen.getByText("إجابات صحيحة")).toBeInTheDocument();
+    // Accuracy is SessionSummary's: one figure, for both review styles.
+    expect(screen.queryByText("إجابات صحيحة")).not.toBeInTheDocument();
+    expect(screen.getByText("3")).toBeInTheDocument();
     expect(screen.getByText("أطول سلسلة")).toBeInTheDocument();
     expect(screen.getByText("ارتقت")).toBeInTheDocument();
     expect(screen.getByText("تراجعت")).toBeInTheDocument();

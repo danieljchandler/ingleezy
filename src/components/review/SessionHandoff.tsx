@@ -1,5 +1,5 @@
 import { useNavigate } from "react-router-dom";
-import { Trophy } from "lucide-react";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import type { ReviewDeckId, ReviewSession } from "@/hooks/useReviewSession";
 import { arCount } from "@/lib/strings";
@@ -36,28 +36,56 @@ export const SessionHandoff = ({
 }: SessionHandoffProps) => {
   const navigate = useNavigate();
   const next = session.nextDeck(deckId);
+  // The other decks read as empty until their counts arrive, and for good if
+  // they never do. Neither is "all done".
+  const unsure = !next && (session.isLoading || !!session.isError);
 
   return (
-    <div className="text-center max-w-sm mx-auto py-12">
-      <Trophy className="h-14 w-14 mx-auto mb-6 text-primary" />
-      <h1 className="text-xl font-bold text-foreground mb-3">
-        {next ? "أنهيت هذه المجموعة" : "أنجزت كل المراجعات!"}
-      </h1>
-      <p className="text-muted-foreground mb-8">
-        {next
-          ? `${message} ${countCards(next.due)} ما زالت مستحقة في ${next.label}.`
-          : message}
-      </p>
+    <div>
+      <PageHeader
+        section="مراجعة"
+        word={next ? "Next" : "Done"}
+        title={next || unsure ? "أنهيت هذه المجموعة" : "أنجزت كل المراجعات!"}
+        subtitle={
+          next
+            ? `${message} ${countCards(next.due)} ما زالت مستحقة في ${next.label}.`
+            : message
+        }
+      />
 
-      {children}
+      <div className="space-y-6">
+        {children}
 
-      {next ? (
-        <Button onClick={() => navigate(next.route)}>
-          تابع مع {countCards(next.due)} في {next.label}
-        </Button>
-      ) : (
-        <Button onClick={() => navigate(fallbackRoute)}>{fallbackLabel}</Button>
-      )}
+        {unsure && !session.isLoading && (
+          <div role="alert" className="flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-card p-4">
+            <p className="text-sm text-foreground">تعذّر التحقق من المجموعات الأخرى، وقد تكون فيها بطاقات مستحقة.</p>
+            {session.retry && (
+              <Button variant="outline" onClick={session.retry} className="h-11">
+                تحقّق من جديد
+              </Button>
+            )}
+          </div>
+        )}
+        {unsure && session.isLoading && (
+          <p role="status" className="text-sm text-muted-foreground">
+            نتحقق من المجموعات الأخرى...
+          </p>
+        )}
+
+        {next ? (
+          <Button onClick={() => navigate(next.route)} className="h-14 w-full text-base">
+            تابع مع {countCards(next.due)} في {next.label}
+          </Button>
+        ) : (
+          <Button
+            variant={unsure ? "outline" : "default"}
+            onClick={() => navigate(fallbackRoute)}
+            className="h-14 w-full text-base"
+          >
+            {fallbackLabel}
+          </Button>
+        )}
+      </div>
     </div>
   );
 };

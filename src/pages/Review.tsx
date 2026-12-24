@@ -21,17 +21,23 @@ import { RootChip } from "@/components/vocab/RootChip";
 import { PronunciationButton } from "@/components/review/PronunciationButton";
 import { RatingButtons } from "@/components/review/RatingButtons";
 import { SessionHandoff } from "@/components/review/SessionHandoff";
-import { ReviewStyleSwitch } from "@/components/review/ReviewStyleSwitch";
+import { DeckLoading, DeckSignedOut } from "@/components/review/DeckNotice";
+import { HeadWord } from "@/components/review/HeadWord";
+import { HeldWriteSign } from "@/components/review/HeldWriteSign";
+import { MnemonicPicture } from "@/components/review/MnemonicPicture";
+import { CardPicture, ReviewCard } from "@/components/review/ReviewCard";
+import { MenuAction, NewCardCapPicker, ReviewMenu } from "@/components/review/ReviewMenu";
+import { RevealButton, ReviewStage } from "@/components/review/ReviewStage";
+import { MoreAction, ReviewTool, ReviewTools } from "@/components/review/ReviewTools";
+import { SessionSummary } from "@/components/review/SessionSummary";
 import { QuizCardFrame, type QuizGraded, type QuizItem } from "@/components/review/QuizCardFrame";
 import { QuizSessionSummary } from "@/components/review/QuizSessionSummary";
 import { LightningRound } from "@/components/review/LightningRound";
 import { DeckLoadFailed } from "@/components/review/DeckLoadFailed";
 import { OfflineDeck } from "@/components/review/OfflineDeck";
-import { cn } from "@/lib/utils";
 import { SessionMeta } from "@/components/session/SessionMeta";
 import { SessionFrame } from "@/components/session/SessionFrame";
 import { PageCorner } from "@/components/shell/PageCorner";
-import { Button } from "@/components/ui/button";
 import { AppShell } from "@/components/layout/AppShell";
 import { useDialect } from "@/contexts/DialectContext";
 import { DIALECT_FLAGS, DIALECT_LABELS, dialectModuleOf } from "@/config";
@@ -51,8 +57,11 @@ import {
 } from "@/lib/quizSession";
 import { ReviewAudioCard } from "@/components/review/ReviewAudioCard";
 import { LeechHelperPanel } from "@/components/review/LeechHelperPanel";
+import { useAzureTTS } from "@/hooks/useAzureTTS";
+import { useNewCardCap } from "@/hooks/useNewCardCap";
+import { recordAnswer, startTally, type SessionTally } from "@/lib/sessionTally";
 import { useLeechPrefs } from "@/hooks/useLeechPrefs";
-import { Loader2, Trophy, Brain, Sparkles, LogIn, Shuffle, Eye, Volume2, ImagePlus, PenLine, BookOpen } from "lucide-react";
+import { ImagePlus, Loader2, Shuffle, Volume2 } from "lucide-react";
 import { GenerateImageDialog } from "@/components/mywords/GenerateImageDialog";
 import { useReviewKeyboard } from "@/hooks/useKeyboardShortcuts";
 
@@ -96,6 +105,12 @@ const Review = () => {
   const [quizStats, setQuizStats] = useState<QuizSessionStats>(EMPTY_QUIZ_SESSION);
   const [bankedBonuses, setBankedBonuses] = useState<BankedBonuses>([]);
   const [lightningWords, setLightningWords] = useState<LightningWord<QuizItem>[]>([]);
+  const [tally, setTally] = useState<SessionTally>(() => startTally());
+  /** Pictures drawn in this visit, so a card shows its own without a refetch reshuffling the deck. */
+  const [madePictures, setMadePictures] = useState<Record<string, string>>({});
+  /** The card whose missing audio the learner asked to hear. */
+  const [speakWord, setSpeakWord] = useState<string | null>(null);
+  const { cap: newCap, setCap: setNewCap } = useNewCardCap();
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
   useEffect(() => {
@@ -140,6 +155,16 @@ const Review = () => {
     }
   }, [activeWord, activeDialect]);
 
+  const { ttsUrl: wordTtsUrl, isLoading: wordTtsLoading } = useAzureTTS({
+    text: activeWord?.word_english ?? "",
+    skip: !activeWord || !!activeWord.audio_url || speakWord !== activeWord.id,
+    voice: "en-US-JennyNeural",
+    persist: persistCurriculumAudio,
+  });
+  useEffect(() => {
+    if (wordTtsUrl) playAudio(wordTtsUrl);
+  }, [wordTtsUrl]);
+
   const handleRate = (rating: Rating, asked?: QuizAsked | null) => {
     if (!activeWord || !dueWords) return;
     const word = activeWord;
@@ -155,6 +180,16 @@ const Review = () => {
       direction,
       asked: asked ?? null,
     });
+
+    setTally((prev) =>
+      recordAnswer(prev, {
+        key: word.id,
+        english: word.word_english,
+        arabic: word.word_arabic,
+        rating,
+        at: now.getTime(),
+      }),
+    );
 
     const isMissed = rating === "again" || (rating === "hard" && word.repetitions === 0);
     let updatedRelearn = servingRelearn
@@ -271,38 +306,21 @@ const Review = () => {
     setMainExhausted(false);
   };
 
+  const menu = (
+    <ReviewMenu answered={sessionCount}>
+      <NewCardCapPicker value={newCap} onChange={setNewCap} />
+      <MenuAction icon={Shuffle} onClick={handleToggleMix} aria-pressed={mixAll}>
+        {mixAll ? "إلغاء الخلط" : "خلط الكل"}
+      </MenuAction>
+    </ReviewMenu>
+  );
+
   if (authLoading || wordsLoading) {
-    return (
-      <AppShell compact>
-        <div className="flex items-center justify-center py-24">
-          <div className="text-center">
-            <Loader2 className="h-10 w-10 animate-spin text-primary mx-auto mb-4" />
-            <p className="text-muted-foreground">جارٍ تحميل مراجعاتك...</p>
-          </div>
-        </div>
-      </AppShell>
-    );
+    return <DeckLoading />;
   }
 
   if (!isAuthenticated) {
-    return (
-      <AppShell compact>
-        <div className="mb-6">
-          <PageCorner />
-        </div>
-        <div className="text-center max-w-sm mx-auto py-12">
-          <div className="w-14 h-14 rounded-xl bg-muted flex items-center justify-center mx-auto mb-6">
-            <LogIn className="h-7 w-7 text-muted-foreground" />
-          </div>
-          <h1 className="text-xl font-bold text-foreground mb-3">تسجيل الدخول مطلوب</h1>
-          <p className="text-muted-foreground mb-8">سجّل الدخول لتتبع تقدّمك بالتكرار المتباعد.</p>
-          <Button onClick={() => navigate("/auth")}>
-            <LogIn className="h-4 w-4 me-2" />
-            سجّل الدخول للمراجعة
-          </Button>
-        </div>
-      </AppShell>
-    );
+    return <DeckSignedOut body="سجّل الدخول لتتبع تقدّمك بالتكرار المتباعد." />;
   }
 
   if (wordsError && (!dueWords || dueWords.length === 0)) {
@@ -318,13 +336,7 @@ const Review = () => {
     // 0 until they arrive — deciding now would flash "All caught up" before
     // forwarding. Wait for real numbers first.
     if (session.isLoading) {
-      return (
-        <AppShell compact>
-          <div className="flex items-center justify-center py-24">
-            <Loader2 className="h-10 w-10 animate-spin text-primary" />
-          </div>
-        </AppShell>
-      );
+      return <DeckLoading />;
     }
 
     // "/review" is the single entry point for the daily session, so arriving
@@ -339,30 +351,10 @@ const Review = () => {
 
     return (
       <AppShell compact>
-        <div className="flex items-center justify-between mb-6">
+        <div className="mb-4 flex items-center justify-between">
           <PageCorner />
-          <div className="flex items-center gap-2">
-            <ReviewStyleSwitch />
-            <button
-              onClick={handleToggleMix}
-              className={`flex items-center gap-1.5 px-3 py-1.5 coarse:min-h-11 rounded-lg border text-sm font-medium transition-colors ${
-                mixAll
-                  ? "bg-primary/10 border-primary/30 text-primary"
-                  : "bg-card border-border text-muted-foreground hover:text-foreground"
-              }`}
-            >
-              <Shuffle className="h-3.5 w-3.5" />
-              خلط الكل
-            </button>
-            {sessionCount > 0 && (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-card shadow-soft">
-                <Trophy className="h-4 w-4 text-primary" />
-                <span className="text-sm font-medium text-foreground">{sessionCount}</span>
-              </div>
-            )}
-          </div>
+          {menu}
         </div>
-
         <SessionHandoff
           deckId="curriculum"
           session={session}
@@ -370,21 +362,21 @@ const Review = () => {
           fallbackLabel="العودة إلى الرئيسية"
           fallbackRoute="/"
         >
+          <SessionSummary tally={tally} />
           <QuizSessionSummary stats={quizStats} />
           <LightningRound words={lightningWords} pool={quizPool ?? []} />
           {stats && (
-            <div className="grid grid-cols-2 gap-3 mb-8">
-              <div className="rounded-3xl bg-card p-4 shadow-card">
-                <Brain className="h-6 w-6 text-primary mx-auto mb-2" />
-                <p className="text-xl font-bold text-foreground">{stats.learnedCount}</p>
-                <p className="text-xs text-muted-foreground">قيد التعلم</p>
-              </div>
-              <div className="rounded-3xl bg-card p-4 shadow-card">
-                <Sparkles className="h-6 w-6 text-accent mx-auto mb-2" />
-                <p className="text-xl font-bold text-foreground">{stats.masteredCount}</p>
-                <p className="text-xs text-muted-foreground">متقنة</p>
-              </div>
-            </div>
+            <dl className="grid grid-cols-2 gap-2 text-center">
+              {[
+                { value: stats.learnedCount, label: "قيد التعلم" },
+                { value: stats.masteredCount, label: "متقنة" },
+              ].map(({ value, label }) => (
+                <div key={label} className="flex flex-col rounded-2xl bg-card p-4">
+                  <dt className="order-2 text-[13px] leading-5 text-muted-foreground">{label}</dt>
+                  <dd className="text-2xl font-bold tabular-nums text-foreground">{value}</dd>
+                </div>
+              ))}
+            </dl>
           )}
         </SessionHandoff>
       </AppShell>
@@ -436,211 +428,169 @@ const Review = () => {
         lapses: (review?.lapses ?? 0) + (review?.production_lapses ?? 0),
         direction: isProduction ? "production" : "recognition",
         mnemonic: review?.mnemonic ?? null,
-        pictureUrl: currentWord.image_url,
+        pictureUrl: madePictures[currentWord.id] ?? review?.mnemonic_image_url ?? currentWord.image_url,
       },
     }),
   };
 
-  const renderFlashcardBody = () => (
-    <div className="mx-auto w-full max-w-sm">
-      {isAudio ? (
-        <ReviewAudioCard
-          wordArabic={currentWord.word_arabic}
-          wordEnglish={currentWord.word_english}
-          audioUrl={currentWord.audio_url}
-          dialect={currentWord.dialect_module ?? activeDialect}
-          showAnswer={showAnswer}
-          onAudioGenerated={persistCurriculumAudio}
-        />
-      ) : (
-        <section aria-label="بطاقة الكلمة" className="rounded-[32px] bg-card px-6 pb-6 pt-5 text-center shadow-elegant">
-          <div className="mb-5 inline-flex items-center justify-center gap-1.5 rounded-full bg-tint-firoza px-3 py-1 text-xs font-semibold leading-[18px] text-primary dark:text-foreground">
-            {isProduction ? (
-              <>
-                <PenLine className="h-3.5 w-3.5" />
-                قلها بالإنجليزية
-              </>
-            ) : (
-              <>
-                <BookOpen className="h-3.5 w-3.5" />
-                ما معناها؟
-              </>
-            )}
-          </div>
-          {!isProduction && currentWord.image_url && (
-            <div className="mb-4 rounded-2xl overflow-hidden bg-muted aspect-[4/3] flex items-center justify-center">
-              <img
-                src={currentWord.image_url}
-                alt=""
-                className="w-full h-full object-contain"
-                style={currentWord.image_position ? {
-                  objectPosition: currentWord.image_position.replace(' ', '% ') + '%',
-                } : undefined}
-              />
-            </div>
-          )}
-          {!isProduction && (
-            <div className="mb-6 flex justify-center">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setImageDialogOpen(true)}
-                className="gap-1.5 text-muted-foreground"
-              >
-                <ImagePlus className="h-4 w-4" />
-                {currentWord.image_url ? "أعد توليد الصورة" : "ولّد صورة"}
-              </Button>
-            </div>
-          )}
+  const pictureUrl = madePictures[currentWord.id] ?? review?.mnemonic_image_url ?? null;
+  const cardPicture = pictureUrl ?? currentWord.image_url;
+  const askLabel = isProduction ? "قلها بالإنجليزية" : "ما معناها؟";
+  const wordAudio = currentWord.audio_url || wordTtsUrl;
 
-          {isProduction ? (
-            <p className="mb-5 max-w-full break-words font-naskh text-[34px] leading-[52px] text-foreground">
-              {currentWord.word_arabic}
-            </p>
-          ) : (
-            <p dir="ltr" className="mb-5 max-w-full break-words font-heading text-[50px] leading-[62px] text-foreground">
-              {currentWord.word_english}
-            </p>
-          )}
+  const hearWord = () => {
+    if (wordAudio) playAudio(wordAudio);
+    // No recording: made now, on the learner's request, and kept for next time.
+    else setSpeakWord(currentWord.id);
+  };
 
-          <div className="mb-6 flex flex-wrap items-center justify-center gap-2">
-            {currentWord.audio_url && (!isProduction || showAnswer) && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => playAudio(currentWord.audio_url!)}
-                className="gap-1.5"
-              >
-                <Volume2 className="h-4 w-4" />
-                الكلمة
-              </Button>
-            )}
-          </div>
-
-          {(!isProduction || showAnswer) && (
-            <div className="mb-6">
-              <PronunciationButton word={currentWord.word_english} gloss={currentWord.word_arabic} />
-            </div>
-          )}
-
-          {showAnswer && (
-            <div className="animate-in fade-in border-t-[1.5px] border-dashed border-border pt-4 duration-200">
-              {isProduction ? (
-                <p dir="ltr" className="break-words font-heading text-[36px] leading-[48px] text-foreground">
-                  {currentWord.word_english}
-                </p>
-              ) : (
-                <p className="font-naskh text-[30px] leading-[46px] text-foreground">
-                  {currentWord.word_arabic}
-                </p>
-              )}
-              <RootChip root={currentWord.word_family} className="mt-2" />
-            </div>
-          )}
-        </section>
+  const cardExtras = (
+    <>
+      {cardPicture && (
+        <CardPicture src={cardPicture} position={cardPicture === currentWord.image_url ? currentWord.image_position : null} />
       )}
-
-      {leechTrackingEnabled && review?.is_leech && review?.id && (
-        <LeechHelperPanel
-          kind="curriculum"
-          rowId={review.id}
-          arabic={currentWord.word_arabic}
-          english={currentWord.word_english}
-          dialect={currentWord.dialect_module ?? activeDialect}
-          mnemonic={review.mnemonic ?? null}
-          invalidateKeys={[["due-words"]]}
-        />
-      )}
-    </div>
+      <RootChip root={currentWord.word_family} />
+    </>
   );
 
-  const flashcardAction = showAnswer ? (
-    <RatingButtons
-      onRate={(rating) => handleRate(rating)}
-      stability={stability}
-      difficulty={difficulty}
-      intervalDays={intervalDays}
-      repetitions={repetitions}
-      elapsedDays={elapsedDays}
-      disabled={false}
+  const flashcard = (
+    <ReviewStage
+      card={
+        isAudio ? (
+          <ReviewAudioCard
+            wordArabic={currentWord.word_arabic}
+            wordEnglish={currentWord.word_english}
+            audioUrl={currentWord.audio_url}
+            dialect={currentWord.dialect_module ?? activeDialect}
+            showAnswer={showAnswer}
+            onAudioGenerated={persistCurriculumAudio}
+            detail="المنهج"
+            onReveal={handleFlip}
+            answerExtra={cardExtras}
+          />
+        ) : (
+          <ReviewCard
+            aria-label="بطاقة الكلمة"
+            label={askLabel}
+            detail="المنهج"
+            onReveal={showAnswer ? undefined : handleFlip}
+            answer={
+              showAnswer && (
+                <>
+                  <HeadWord as="p" size="sm" text={isProduction ? currentWord.word_english : currentWord.word_arabic} />
+                  {cardExtras}
+                </>
+              )
+            }
+          >
+            <HeadWord
+              text={isProduction ? currentWord.word_arabic : currentWord.word_english}
+              size={showAnswer && cardPicture ? "md" : "lg"}
+            />
+          </ReviewCard>
+        )
+      }
+      tools={
+        <ReviewTools
+          key={`${currentWord.id}:${currentWord.card_type}`}
+          arabic={currentWord.word_arabic}
+          english={currentWord.word_english}
+          revealed={showAnswer}
+          more={
+            <>
+              <MoreAction icon={ImagePlus} onClick={() => setImageDialogOpen(true)}>
+                {currentWord.image_url ? "أعد توليد الصورة" : "ولّد صورة"}
+              </MoreAction>
+              <MnemonicPicture
+                deck="word_reviews"
+                id={currentWord.id}
+                english={currentWord.word_english}
+                imageUrl={pictureUrl}
+                onMade={(url) => setMadePictures((made) => ({ ...made, [currentWord.id]: url }))}
+              />
+            </>
+          }
+        >
+          {!isAudio && (
+            <ReviewTool
+              icon={wordTtsLoading ? Loader2 : Volume2}
+              spin={wordTtsLoading}
+              label="اسمعها"
+              onClick={hearWord}
+              // On a production card the sound is the answer.
+              disabled={wordTtsLoading || (isProduction && !showAnswer)}
+            />
+          )}
+          {(isAudio || isProduction) && !showAnswer ? null : (
+            <PronunciationButton word={currentWord.word_english} gloss={currentWord.word_arabic} asTool />
+          )}
+        </ReviewTools>
+      }
+      details={
+        leechTrackingEnabled && review?.is_leech && review?.id ? (
+          <LeechHelperPanel
+            kind="curriculum"
+            rowId={review.id}
+            arabic={currentWord.word_arabic}
+            english={currentWord.word_english}
+            dialect={currentWord.dialect_module ?? activeDialect}
+            mnemonic={review.mnemonic ?? null}
+            invalidateKeys={[["due-words"]]}
+          />
+        ) : null
+      }
+      action={
+        showAnswer ? (
+          <RatingButtons
+            onRate={(rating) => handleRate(rating)}
+            stability={stability}
+            difficulty={difficulty}
+            intervalDays={intervalDays}
+            repetitions={repetitions}
+            elapsedDays={elapsedDays}
+            disabled={false}
+          />
+        ) : (
+          <RevealButton onClick={handleFlip}>{isProduction ? "أظهر الإنجليزية" : "أظهر المعنى"}</RevealButton>
+        )
+      }
     />
-  ) : (
-    <div className="mx-auto w-full max-w-sm">
-      <Button
-        size="lg"
-        onClick={() => setShowAnswer(true)}
-        className="h-14 w-full gap-2 text-base"
-      >
-        <Eye className="h-5 w-5" />
-        {isProduction ? "أظهر الإنجليزية" : "أظهر المعنى"}
-      </Button>
-    </div>
   );
 
   return (
-    <AppShell compact>
+    <AppShell compact wide>
       <SessionFrame
+        fill
         onExit={() => navigate("/")}
         position={safeIndex + 1}
         total={dueWords.length}
-        trailing={
-          <div className="flex items-center gap-2">
-            <ReviewStyleSwitch />
-            <span className="inline-flex items-center gap-1.5 text-body-sm font-bold text-primary">
-              <Trophy className="h-4 w-4" />
-              {sessionCount}
-            </span>
-          </div>
-        }
+        retrying={relearn.length}
+        trailing={menu}
+        status={pendingCount > 0 && !isOnline && <HeldWriteSign count={pendingCount} />}
         meta={
           <SessionMeta
             deckId="curriculum"
             session={session}
             position={safeIndex + 1}
             total={dueWords.length}
+            retrying={relearn.length}
           >
-            {mixAll && (
-              <span className="ms-1.5">
-                · {dialectFlag} {dialectLabel}
-              </span>
-            )}
-            {pendingCount > 0 && (
-              <span className={cn("ms-1.5", isOnline ? "" : "text-accent")}>
-                · {isOnline ? `جارٍ حفظ ${pendingCount}` : `${pendingCount} بانتظار الحفظ`}
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={handleToggleMix}
-              className={cn(
-                "ms-2 underline underline-offset-2 transition-colors hover:text-foreground",
-                mixAll && "text-primary",
-              )}
-            >
-              {mixAll ? "إلغاء الخلط" : "خلط الكل"}
-            </button>
+            {mixAll && ` · ${dialectFlag} ${dialectLabel}`}
+            {pendingCount > 0 && isOnline && ` · جارٍ حفظ ${pendingCount}`}
           </SessionMeta>
         }
-        action={style === "flashcards" ? flashcardAction : undefined}
       >
         {style === "quiz" ? (
-          <div className="mx-auto w-full max-w-sm">
-            <QuizCardFrame
-              item={quizItem}
-              pool={quizPool ?? []}
-              ready={!poolLoading}
-              combo={quizStats.combo}
-              onGraded={handleQuizGraded}
-              renderFlashcard={() => (
-                <div className="space-y-6">
-                  {renderFlashcardBody()}
-                  {flashcardAction}
-                </div>
-              )}
-            />
-          </div>
+          <QuizCardFrame
+            item={quizItem}
+            pool={quizPool ?? []}
+            ready={!poolLoading}
+            combo={quizStats.combo}
+            onGraded={handleQuizGraded}
+            renderFlashcard={() => flashcard}
+          />
         ) : (
-          renderFlashcardBody()
+          flashcard
         )}
       </SessionFrame>
 

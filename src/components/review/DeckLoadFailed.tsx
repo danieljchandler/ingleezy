@@ -1,4 +1,4 @@
-import { AppShell } from "@/components/layout/AppShell";
+import { DeckNotice } from "@/components/review/DeckNotice";
 import { Button } from "@/components/ui/button";
 
 interface DeckLoadFailedProps {
@@ -8,22 +8,22 @@ interface DeckLoadFailedProps {
 
 /**
  * Shown when the initial due list fetch failed and no cached cards exist.
+ * It must never look like a finished deck.
  */
 export const DeckLoadFailed = ({ onRetry, onHome }: DeckLoadFailedProps) => (
-  <AppShell compact>
-    <div className="max-w-md mx-auto text-center pt-24" role="alert">
-      <h1 className="text-xl font-bold text-foreground mb-3">لم تتحمّل مراجعاتك</h1>
-      <p className="text-muted-foreground mb-8">
-        تحقّق من اتصالك وأعد المحاولة — بطاقاتك وتقدّمك محفوظان.
-      </p>
-      <div className="flex items-center justify-center gap-3">
-        <Button onClick={onRetry}>أعد المحاولة</Button>
-        {onHome && (
-          <Button variant="outline" onClick={onHome}>
-            الرئيسية
-          </Button>
-        )}
-      </div>
-    </div>
-  </AppShell>
+  <DeckNotice
+    role="alert"
+    word="Again"
+    title="لم تتحمّل مراجعاتك"
+    body="تحقّق من اتصالك وأعد المحاولة — بطاقاتك وتقدّمك محفوظان."
+  >
+    <Button onClick={onRetry} className="h-12 px-6">
+      أعد المحاولة
+    </Button>
+    {onHome && (
+      <Button variant="outline" onClick={onHome} className="h-12 px-6">
+        العودة إلى الرئيسية
+      </Button>
+    )}
+  </DeckNotice>
 );

@@ -127,21 +127,21 @@ export function LeechHelperPanel({
   };
 
   return (
-    <div className="mt-6 rounded-xl border border-[hsl(var(--primary))]/40 bg-[hsl(var(--primary))]/5 p-4 text-left">
-      <div className="flex items-start gap-2 mb-3">
-        <AlertTriangle className="h-4 w-4 text-[hsl(var(--primary))] mt-0.5 shrink-0" />
+    <div className="rounded-2xl bg-card p-4 text-start">
+      <div className="flex items-start gap-2 mb-2">
+        <AlertTriangle className="h-4 w-4 text-destructive mt-0.5 shrink-0" />
         <div className="flex-1">
-          <p className="text-xs font-semibold text-[hsl(var(--primary))]">
+          <p className="text-sm font-semibold text-foreground">
             متعثر مع هذه البطاقة؟
           </p>
-          <p className="text-xs text-muted-foreground mt-0.5">
+          <p className="text-[13px] leading-5 text-muted-foreground mt-0.5">
             أخطأت فيها عدة مرات. دع الذكاء الاصطناعي يساعدك على تثبيتها.
           </p>
         </div>
         <Button
           variant="ghost"
           size="icon"
-          className="h-6 w-6 shrink-0"
+          className="-me-2 -mt-2 h-11 w-11 shrink-0"
           onClick={dismissLeech}
           title="لست متعثراً — أزل العلامة"
         >
@@ -151,15 +151,15 @@ export function LeechHelperPanel({
 
       {/* Mnemonic */}
       {mnemonic ? (
-        <div className="mb-3 rounded-2xl bg-card p-3 shadow-soft">
+        <div className="rounded-xl bg-muted p-3">
           <div className="flex items-center justify-between gap-2 mb-1.5">
-            <span className="text-[10px] font-semibold text-muted-foreground inline-flex items-center gap-1">
+            <span className="text-xs font-semibold text-muted-foreground inline-flex items-center gap-1">
               <Brain className="h-3 w-3" /> وسيلة تذكّر
             </span>
             <Button
               variant="ghost"
               size="icon"
-              className="h-6 w-6"
+              className="-my-2 -me-2 h-11 w-11"
               onClick={generateMnemonic}
               disabled={mnLoading}
               title="أعد التوليد"
@@ -173,7 +173,7 @@ export function LeechHelperPanel({
         <Button
           variant="outline"
           size="sm"
-          className="w-full mb-2 gap-1.5"
+          className="h-11 w-full gap-1.5"
           onClick={generateMnemonic}
           disabled={mnLoading}
         >
