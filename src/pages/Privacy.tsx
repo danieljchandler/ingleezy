@@ -1,16 +1,15 @@
 import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { Footer } from "@/components/Footer";
 
 const Privacy = () => {
   return (
     <AppShell>
-      <div className="mb-6">
-        <PageCorner />
-      </div>
-      <article className="prose prose-sm sm:prose max-w-none">
-        <h1>Privacy Policy</h1>
-        <p className="text-sm text-muted-foreground">Last updated: May 29, 2026</p>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader title="سياسة الخصوصية" word="Privacy" section="Ingleezy" subtitle="آخر تحديث: 29 مايو 2026. النص بالإنجليزية." />
+      {/* The text is in English, so it reads left to right. */}
+      <article dir="ltr" lang="en" className="max-w-none font-english text-[15px] leading-7 [&_h2]:mb-1 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_li]:mt-1 [&_p]:mt-2 [&_ul]:list-disc [&_ul]:ps-5">
 
         <p>
           We respect your privacy. This page explains what we collect, why, and who
