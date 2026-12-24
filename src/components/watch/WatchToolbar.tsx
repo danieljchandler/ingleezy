@@ -11,8 +11,8 @@ import { cn } from "@/lib/utils";
  * each is one thumb-reach button, labelled in words, and the two that are
  * modes say whether they are on (`aria-pressed`).
  *
- * It floats like the dock it replaces on this screen: a white bar inset from
- * the edges, with a mode that is on shown as a firoza pill.
+ * On a phone it floats like the dock it replaces on this screen. From `lg` it
+ * sits under the video, which stays put beside the lines.
  */
 
 interface Props {
@@ -44,10 +44,10 @@ export function WatchToolbar({
   return (
     <nav
       aria-label="أدوات المقطع"
-      className="fixed inset-x-3 z-40 mx-auto max-w-md sm:inset-x-4"
+      className="fixed inset-x-3 z-40 mx-auto max-w-md sm:inset-x-4 lg:static lg:mt-3 lg:max-w-none"
       style={{ bottom: "calc(env(safe-area-inset-bottom) + 12px)" }}
     >
-      <div className="grid h-[68px] grid-cols-4 gap-1 rounded-[28px] bg-card p-2 shadow-elegant ring-1 ring-border/60">
+      <div className="grid h-[68px] grid-cols-4 gap-1 rounded-[28px] bg-card p-2 shadow-elegant ring-1 ring-border/60 lg:shadow-none lg:ring-0">
         <ToolButton label="كرّر السطر" onClick={onRepeat} disabled={!canRepeat}>
           <Repeat className="h-5 w-5" aria-hidden />
         </ToolButton>

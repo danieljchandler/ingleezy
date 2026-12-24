@@ -1,10 +1,11 @@
 import { safeEmbedUrl, safeExternalHttpsUrl } from "@/lib/safeEmbedUrl";
 import { useState, useEffect, useRef, useCallback, useMemo, type ReactNode } from "react";
-import { usePageAiContext } from "@/contexts/AiAssistantContext";
-import { useParams, useNavigate, useLocation } from "react-router-dom";
+import { useAiAssistant, usePageAiContext } from "@/contexts/AiAssistantContext";
+import { useParams, useNavigate, useLocation, useSearchParams } from "react-router-dom";
 import { useDiscoverVideo, type DiscoverVideo as DiscoverVideoType } from "@/hooks/useDiscoverVideos";
 import { useAuth } from "@/hooks/useAuth";
 import { useAddUserVocabulary } from "@/hooks/useUserVocabulary";
+import { useAddUserPhrase } from "@/hooks/useUserPhrases";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
@@ -55,6 +56,11 @@ import { VideoDebriefCard } from "@/components/discover/VideoDebriefCard";
 import { OnScreenTextPanel } from "@/components/discover/OnScreenTextPanel";
 import { SlowListenControl } from "@/components/discover/SlowListenControl";
 import { ChunkCapture } from "@/components/discover/ChunkCapture";
+import { LoadError } from "@/components/discover/LoadError";
+import { SaveLineButton } from "@/components/discover/SaveLineButton";
+import { isAlreadySaved, lineIndexAtMs, momentFields, parseStartParam } from "@/lib/clipMoment";
+import { isMissingRowError } from "@/lib/queryErrors";
+import { createDriftGuard, frameTimeSeconds } from "@/lib/tiktokFrameSync";
 import { screenTextFor, splitTranscriptLines } from "@/lib/onScreenText";
 import { recordContinue } from "@/lib/continueProgress";
 import { useUserLevel } from "@/hooks/useUserLevel";
@@ -295,6 +301,9 @@ const TranscriptRow = ({
       }}
       className={cn(
         "flex cursor-pointer flex-col gap-1 rounded-[20px] px-3.5 py-3 transition-colors",
+        // Room for the picture held above the lines on a phone and the bar below
+        // them, so a line scrolled to is one that can be read.
+        "scroll-mb-24 scroll-mt-[46dvh] lg:scroll-mb-4 lg:scroll-mt-4",
         // The line being spoken lifts off the page as a white card, as the
         // design has it; the rest sit flat on the ground.
         isCurrent ? "bg-card shadow-card" : "hover:bg-muted/60",
@@ -336,6 +345,7 @@ const TranscriptRow = ({
           <p
             dir="rtl"
             lang="ar"
+            data-no-translate
             className={cn(
               "min-w-0 flex-1",
               isCurrent ? "text-lg font-medium leading-8 text-foreground" : "text-base leading-8 text-foreground/85",
@@ -365,13 +375,13 @@ const TranscriptRow = ({
       {showSupport && view.support && (
         isEnglish ? (
           <>
-            <p dir="rtl" lang="ar" className="text-sm leading-6 text-muted-foreground">
+            <p dir="rtl" lang="ar" data-no-translate className="text-sm leading-6 text-muted-foreground">
               {view.support}
             </p>
             {showLiteral && line.literal && (
               <p dir="rtl" lang="ar" className="text-xs leading-5 text-muted-foreground/80">
                 <span className="me-1.5 text-[11px] font-semibold">حرفي</span>
-                {line.literal}
+                <span data-no-translate>{line.literal}</span>
               </p>
             )}
           </>
@@ -619,7 +629,7 @@ const GrammarNotesSection = ({
 };
 
 /* ── Main Page ────────────────────────────────────────────── */
-const DiscoverVideo = () => {
+const VideoPage = () => {
   const { videoId } = useParams<{ videoId: string }>();
   const navigate = useNavigate();
   const location = useLocation();
@@ -629,14 +639,21 @@ const DiscoverVideo = () => {
     if (location.key !== "default") navigate(-1);
     else navigate("/library");
   }, [location.key, navigate]);
-  const { data: video, isLoading } = useDiscoverVideo(videoId);
+  const [searchParams] = useSearchParams();
+  // `?t=<seconds>`: a saved card's link to the moment it came from.
+  const [openAtMs] = useState(() => parseStartParam(searchParams.get("t")));
+  const { isOpen: askOpen } = useAiAssistant();
+  const { data: video, isLoading, error: loadError, isFetching, refetch } = useDiscoverVideo(videoId);
   const { user, isAuthenticated } = useAuth();
   const addUserVocabulary = useAddUserVocabulary();
+  const addUserPhrase = useAddUserPhrase();
   const recordLookup = useRecordWordLookup(video?.id);
   const recordView = useRecordVideoView();
 
   const [currentTimeMs, setCurrentTimeMs] = useState(0);
   const [savedWords, setSavedWords] = useState<Set<string>>(new Set());
+  const [savedLines, setSavedLines] = useState<Set<string>>(new Set());
+  const [savingLineId, setSavingLineId] = useState<string | null>(null);
   // On by default: the support line is how a learner new to a clip follows it.
   const [showTranslations, setShowTranslations] = useState(true);
   const [showLiteral, setShowLiteral] = useState(false);
@@ -676,6 +693,8 @@ const DiscoverVideo = () => {
   // tap the video's own play button. Non-blocking hint — see render below.
   const [tiktokNeedsManualPlay, setTiktokNeedsManualPlay] = useState(false);
   const tiktokAudioRef = useRef<HTMLAudioElement | null>(null);
+  // Whether the learner has the hidden audio playing, which outlives an error.
+  const wantsAudioRef = useRef(false);
   const phraseEndMsRef = useRef<number | null>(null);
   const phraseStartMsRef = useRef<number | null>(null);
   // Set when "pause after each line" stopped the clip at a line's end, so that
@@ -700,7 +719,8 @@ const DiscoverVideo = () => {
     const ss = (totalSec % 60).toString().padStart(2, "0");
     recordContinue({
       kind: "video",
-      route: `/discover/${video.id}`,
+      // The card says where the learner stopped, so it opens there.
+      route: `/discover/${video.id}?t=${totalSec}`,
       title,
       subtitle: `at ${mm}:${ss}`,
       dialect,
@@ -743,7 +763,13 @@ const DiscoverVideo = () => {
       if (cancelled || playerRef.current || !iframeRef.current) return;
       playerRef.current = new window.YT.Player(iframeRef.current, {
         videoId: ytVideoId,
-        playerVars: { enablejsapi: 1, modestbranding: 1, rel: 0 },
+        playerVars: {
+          enablejsapi: 1,
+          modestbranding: 1,
+          rel: 0,
+          playsinline: 1,
+          ...(openAtMs ? { start: Math.floor(openAtMs / 1000) } : {}),
+        },
         events: {
           onStateChange: (event: any) => {
             if (event.data === 1) {
@@ -779,7 +805,10 @@ const DiscoverVideo = () => {
       cancelled = true;
       if (intervalRef.current) clearInterval(intervalRef.current);
     };
-  }, [video]);
+    // The clip's own fields, not the row: a refetched row is a new object, and
+    // cleaning up for it stopped the clock under a playing video.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video?.id, video?.platform, video?.embed_url, openAtMs]);
 
   // Apply speed changes to YouTube player
   useEffect(() => {
@@ -815,9 +844,12 @@ const DiscoverVideo = () => {
     }
   }, [playTikTokAudio, tiktokAudioReady]);
 
-  // Resolve hidden audio source for TikTok videos (from video-audio bucket)
+  // Resolve hidden audio source for TikTok videos (from video-audio bucket).
+  // Keyed on the clip and its processing state, not on the row object: a
+  // refetched row must not swap the source under a playing clip.
+  const isTikTokVideo = video?.platform === "tiktok";
   useEffect(() => {
-    if (!video || video.platform !== "tiktok") {
+    if (!video || !isTikTokVideo) {
       setTiktokAudioUrl(null);
       setTiktokAudioReady(false);
       return;
@@ -827,6 +859,24 @@ const DiscoverVideo = () => {
       if (!cancelled) setTiktokAudioUrl(url);
     });
     return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [video?.id, video?.transcription_status, isTikTokVideo]);
+
+  // The signed address lasts an hour. When it runs out under a learner, the
+  // audio stops with an error while the muted picture rolls on: ask for a new
+  // one and go on from the same second. Once per failure, so a file that is
+  // really broken does not ask forever.
+  const resumeAudioRef = useRef<{ seconds: number; play: boolean } | null>(null);
+  const audioRefreshedAtRef = useRef(0);
+  const refreshTikTokAudio = useCallback(() => {
+    const audio = tiktokAudioRef.current;
+    if (!video || !audio || Date.now() - audioRefreshedAtRef.current < 60_000) return;
+    audioRefreshedAtRef.current = Date.now();
+    resumeAudioRef.current = { seconds: audio.currentTime, play: wantsAudioRef.current };
+    setTiktokAudioReady(false);
+    void resolveDiscoverVideoAudioUrl(video).then((url) => {
+      if (url) setTiktokAudioUrl(url);
+    });
   }, [video]);
 
   // The hidden TikTok audio always runs at 1x. Its player/v1 iframe takes no
@@ -923,11 +973,12 @@ const DiscoverVideo = () => {
           // Which video it came from, so the debrief can quiz "the words you
           // saved from this clip".
           source_video_id: video?.id,
+          ...momentFields(video, word.startMs, word.endMs),
         });
         setSavedWords((prev) => new Set(prev).add(savedKey));
         toast.success("حُفظت في كلماتي");
-      } catch (err: any) {
-        if (err?.code === "23505") {
+      } catch (err) {
+        if (isAlreadySaved(err)) {
           setSavedWords((prev) => new Set(prev).add(savedKey));
           toast.info("موجودة في كلماتي");
         } else {
@@ -939,6 +990,33 @@ const DiscoverVideo = () => {
   );
   const handleSaveToMyWords = useCallback((word: VocabItem) => saveWord(word, "ar"), [saveWord]);
   const handleSaveEnglishWord = useCallback((word: VocabItem) => saveWord(word, "en"), [saveWord]);
+  /** Keep a whole line as a phrase, with the moment it was said. */
+  const saveLine = async (line: TranscriptLine) => {
+    const view = lineView(line);
+    const english = view.spokenLang === "en" ? view.spoken : view.support;
+    const arabic = view.spokenLang === "en" ? view.support : view.spoken;
+    if (!english || !arabic || savedLines.has(line.id)) return;
+    setSavingLineId(line.id);
+    try {
+      await addUserPhrase.mutateAsync({
+        phrase_arabic: arabic,
+        phrase_english: english,
+        source: "discover",
+        ...momentFields(video, line.startMs, line.endMs),
+      });
+      setSavedLines((prev) => new Set(prev).add(line.id));
+      toast.success("حُفظ السطر في عباراتك");
+    } catch (err) {
+      if (isAlreadySaved(err)) {
+        setSavedLines((prev) => new Set(prev).add(line.id));
+        toast.info("هذا السطر في عباراتك");
+      } else {
+        toast.error("تعذّر حفظ السطر");
+      }
+    } finally {
+      setSavingLineId(null);
+    }
+  };
   // Which line has the phrase picker open (chunk capture).
   const [chunkLineId, setChunkLineId] = useState<string | null>(null);
   const translateChunk = useCallback(
@@ -958,6 +1036,7 @@ const DiscoverVideo = () => {
   // Overlays are shown above the transcript, never played as speech.
   const lines = useMemo(() => splitTranscriptLines(allLines).spoken, [allLines]);
   const screenText = useMemo(() => screenTextFor(video), [video]);
+
   // Shown under the on-screen text instead of at the foot of the page when
   // there is a caption for it to explain, or the clip is a meme.
   const contextBesideScreenText =
@@ -974,8 +1053,10 @@ const DiscoverVideo = () => {
   // For YouTube: find active line by time. For others: use manual index.
   const isYouTube = video?.platform === "youtube";
   const isTikTok = video?.platform === "tiktok";
-  const horizontalVideoMaxHeightClass = "max-h-[min(45vh,calc(100dvh-15rem))]";
-  const verticalVideoMaxHeightClass = "max-h-[min(72vh,calc(100dvh-13rem))]";
+  // On a phone the picture stays on screen over the lines, so it leaves them
+  // half the height; on a wide screen it has a side to itself.
+  const horizontalVideoMaxHeightClass = "max-h-[min(45vh,calc(100dvh-15rem))] lg:max-h-[calc(100dvh-14rem)]";
+  const verticalVideoMaxHeightClass = "max-h-[40dvh] lg:max-h-[calc(100dvh-19rem)]";
 
   const playLineByIndex = useCallback(
     (index: number) => {
@@ -1187,6 +1268,20 @@ const DiscoverVideo = () => {
     }
   }, [activeLine, lines, playbackMode]);
 
+  // `?t=`: stand on the line it falls in, in view, before anything plays.
+  // After the effect above, which would put a clip that has not started on line one.
+  const openedAtRef = useRef(false);
+  useEffect(() => {
+    if (openAtMs === null || openedAtRef.current || lines.length === 0) return;
+    openedAtRef.current = true;
+    const index = lineIndexAtMs(lines, openAtMs);
+    setLineControlIndex(index);
+    setManualLineIndex(index);
+    phraseStartMsRef.current = lines[index].startMs ?? null;
+    phraseEndMsRef.current = lines[index].endMs ?? null;
+    if (index > 0) requestAnimationFrame(() => lineRefs.current.get(lines[index].id)?.scrollIntoView({ block: "center" }));
+  }, [openAtMs, lines]);
+
   // Turning "pause after each line" on: aim it at the line playing now. It does
   // not stop the clip here — it stops at that line's end, as its name says.
   useEffect(() => {
@@ -1377,6 +1472,20 @@ const DiscoverVideo = () => {
   // play run. Guards against re-seeking on every "playing" event — buffering
   // recovery (state 3 → 1) mid-clip otherwise re-seeks and makes motion choppy.
   const tiktokAlignedRef = useRef(false);
+  // The frame's own clock against the audio's: when a report of it is a reason
+  // to seek (src/lib/tiktokFrameSync.ts has the rule and its history).
+  const tiktokDriftGuardRef = useRef(createDriftGuard());
+  // The player refused muted autoplay (its error 3002): no command will start
+  // it until the learner taps inside the frame.
+  const tiktokAutoplayRefusedRef = useRef(false);
+  /** Seek the frame to the audio, and leave the guard alone while it settles. */
+  const alignTikTokFrame = useCallback(
+    (seconds: number) => {
+      sendTikTokCommand("seekTo", seconds);
+      tiktokDriftGuardRef.current.noteAligned(Date.now());
+    },
+    [sendTikTokCommand],
+  );
   const tiktokObservedStateRef = useRef<number | null>(null);
   const tiktokVideoSyncTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const ensureTikTokVideoPlaying = useCallback((desired: boolean) => {
@@ -1400,11 +1509,15 @@ const DiscoverVideo = () => {
       if (desired) setTiktokNeedsManualPlay(false);
       return;
     }
+    if (desired && tiktokAutoplayRefusedRef.current) {
+      setTiktokNeedsManualPlay(true);
+      return;
+    }
     // Align the muted video to the hidden audio (our master clock) before we
     // start it, so the frame and the sound begin from the same position.
     if (desired) {
       const audio = tiktokAudioRef.current;
-      if (audio) sendTikTokCommand("seekTo", audio.currentTime);
+      if (audio) alignTikTokFrame(audio.currentTime);
     }
     const attempt = () => {
       // Re-assert mute (defense in depth) then drive to the desired state.
@@ -1441,7 +1554,7 @@ const DiscoverVideo = () => {
       }
       attempt();
     }, 300);
-  }, [sendTikTokCommand, resolvedTikTokVideoId]);
+  }, [sendTikTokCommand, alignTikTokFrame, resolvedTikTokVideoId]);
 
   // Stop any pending retry loop when the video changes or the page unmounts,
   // so a stray timer never posts commands to a torn-down iframe.
@@ -1450,6 +1563,8 @@ const DiscoverVideo = () => {
     tiktokPrimedRef.current = false;
     tiktokMountedAtRef.current = Date.now();
     tiktokAlignedRef.current = false;
+    tiktokAutoplayRefusedRef.current = false;
+    tiktokDriftGuardRef.current.reset();
     return () => {
       if (tiktokVideoSyncTimerRef.current) {
         clearInterval(tiktokVideoSyncTimerRef.current);
@@ -1490,7 +1605,10 @@ const DiscoverVideo = () => {
             // retry loop can stop once the video actually reaches the target.
             tiktokObservedStateRef.current = state;
             // The frame is actually playing now — clear any manual-tap hint.
-            if (state === 1) setTiktokNeedsManualPlay(false);
+            if (state === 1) {
+              setTiktokNeedsManualPlay(false);
+              tiktokAutoplayRefusedRef.current = false;
+            }
           }
           // "Playing" = an explicit state 1, or a bare onPlay/play with no value.
           const startedPlaying = state === 1 || state === null;
@@ -1522,14 +1640,14 @@ const DiscoverVideo = () => {
             if (audio.paused) {
               // Started from inside the iframe (a direct tap): align the frame
               // to the audio and start the audio so the two run together.
-              sendTikTokCommand("seekTo", audio.currentTime);
+              alignTikTokFrame(audio.currentTime);
               audio.play().catch(() => {});
               tiktokAlignedRef.current = true;
             } else if (!tiktokAlignedRef.current) {
               // First "playing" of this run after a red-button start: align the
               // frame to the audio ONCE. Do NOT repeat on buffering recovery
               // (state 3 → 1) — re-seeking mid-clip is what makes motion choppy.
-              sendTikTokCommand("seekTo", audio.currentTime);
+              alignTikTokFrame(audio.currentTime);
               tiktokAlignedRef.current = true;
             }
           }
@@ -1541,19 +1659,30 @@ const DiscoverVideo = () => {
           break;
         case "onCurrentTime":
         case "currentTime":
-          // Intentionally no continuous re-seeking. The frame and the hidden
-          // audio are the same media at 1x, so aligning once when playback
-          // starts (and on explicit scrubs via the audio's onSeeked handler)
-          // keeps them together. Seeking the iframe on every tick to shave
-          // sub-second drift made the video visibly choppy — and tended to feed
-          // itself, since a fresh seek briefly reports a transitional position
-          // that reads as more drift.
+          // Not a seek per tick: that made the picture choppy, and fed itself.
+          // But a frame that stalled to buffer comes back behind the audio and
+          // stayed there for the rest of the clip, so its own clock is watched
+          // and it is seeked again only once the two clearly disagree.
+          if (!audio || audio.paused || !tiktokAudioReady) break;
+          if (tiktokObservedStateRef.current !== 1 || !tiktokAlignedRef.current) break;
+          {
+            const seconds = frameTimeSeconds(data.value);
+            if (seconds !== null && tiktokDriftGuardRef.current.shouldRealign(seconds, audio.currentTime, Date.now())) {
+              alignTikTokFrame(audio.currentTime);
+            }
+          }
+          break;
+        case "onPlayerError":
+          if (Number(data.value?.errorCode) === 3002) {
+            tiktokAutoplayRefusedRef.current = true;
+            if (audio && !audio.paused) setTiktokNeedsManualPlay(true);
+          }
           break;
       }
     };
     window.addEventListener("message", onMessage);
     return () => window.removeEventListener("message", onMessage);
-  }, [isTikTok, tiktokIframeUrl, tiktokAudioReady, sendTikTokCommand]);
+  }, [isTikTok, tiktokIframeUrl, tiktokAudioReady, sendTikTokCommand, alignTikTokFrame]);
 
   // Keep the TikTok iframe visual-only. Sound is driven exclusively by our
   // hidden <audio> element via the extracted source track. (The legacy
@@ -1613,6 +1742,17 @@ const DiscoverVideo = () => {
     );
   }
 
+  if (!video && loadError && !isMissingRowError(loadError)) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-background">
+        <div className="flex flex-col items-center">
+          <LoadError title="تعذّر تحميل الفيديو" onRetry={() => void refetch()} retrying={isFetching} />
+          <Button variant="ghost" onClick={goBack}>رجوع</Button>
+        </div>
+      </div>
+    );
+  }
+
   if (!video) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-6 text-center">
@@ -1629,29 +1769,48 @@ const DiscoverVideo = () => {
   const imitating = !!displayLine && shadowLineId === displayLine.id;
 
   return (
-    <div className="flex min-h-[100dvh] flex-col bg-background">
-      {/* Header and video. Sticky for YouTube so the transcript scrolls under a
-          picture that stays put; static for TikTok, whose upright frame would
-          otherwise leave no room to read. */}
-      <div className={cn(isYouTube ? "sticky top-0 z-30" : "relative z-30", "bg-background pb-2")}>
-        <header className="flex items-center gap-2 px-3 py-2.5">
+    <div
+      className={cn(
+        "min-h-[100dvh] bg-background transition-[padding] duration-300 motion-reduce:transition-none",
+        // The Ask panel sits beside the page rather than over it, as in AppShell.
+        askOpen && "lg:pe-[28rem]",
+      )}
+    >
+    <div
+      className={cn(
+        "mx-auto w-full max-w-2xl lg:grid lg:max-w-[88rem] lg:items-start lg:gap-10 lg:px-10",
+        isTikTok
+          ? "lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)]"
+          : askOpen
+            ? "lg:grid-cols-2 lg:gap-6"
+            : "lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]",
+      )}
+    >
+      {/* The video stays put and the lines move: under it on a phone, beside it
+          on a wide screen. An upright clip takes more of a phone, so there the
+          title row scrolls away and only the picture stays. */}
+      <div className={isTikTok ? "contents lg:sticky lg:top-0 lg:block lg:py-5" : "sticky top-0 z-30 bg-background pb-2 lg:py-5"}>
+        <header className="flex min-h-16 items-center gap-2 px-3 py-2 lg:px-0">
           <button
             type="button"
             onClick={goBack}
             aria-label="رجوع"
-            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-muted"
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-muted lg:-ms-2.5"
           >
             <IconBack className="h-6 w-6" />
           </button>
           <div className="min-w-0 flex-1">
-            <h1
-              dir={hasArabic(video.title) ? undefined : "ltr"}
-              className="line-clamp-2 text-right font-heading text-[17px] font-normal leading-6 text-foreground [unicode-bidi:isolate]"
-            >
-              {video.title}
+            <h1 className="line-clamp-2 text-start text-[17px] font-semibold leading-6 text-foreground lg:text-xl lg:leading-7">
+              <bdi className={hasArabic(video.title) ? undefined : "font-english"}>{video.title}</bdi>
             </h1>
             <p className="truncate text-[13px] leading-5 text-muted-foreground">
-              {[video.title_arabic, dialectName(video.dialect)].filter(Boolean).join(" · ")}
+              {video.title_arabic && (
+                <>
+                  <bdi data-no-translate>{video.title_arabic}</bdi>
+                  {" · "}
+                </>
+              )}
+              <span>{dialectName(video.dialect)}</span>
               {level && (
                 <>
                   {" · "}
@@ -1663,10 +1822,8 @@ const DiscoverVideo = () => {
           <LikeButton videoId={video.id} isAuthenticated={isAuthenticated} />
         </header>
 
-        {/* Video embed: a rounded dark panel inset from the edges, after the
-            design's lesson screen. The dark is the ink-teal, not pure black,
-            so the panel belongs to the page around it. */}
-        <div className="relative mx-3 overflow-hidden rounded-[26px] bg-[#102326] shadow-elegant sm:mx-4">
+        <div className={cn(isTikTok && "sticky top-0 z-30 bg-background py-2 lg:static lg:py-0")}>
+        <div className="relative mx-3 overflow-hidden rounded-[26px] bg-black sm:mx-4 lg:mx-0">
           {video.platform === "youtube" ? (
             <div className={cn("aspect-video mx-auto", horizontalVideoMaxHeightClass)}>
               <div ref={iframeRef} className="w-full h-full" />
@@ -1737,15 +1894,22 @@ const DiscoverVideo = () => {
                 preload="auto"
                 crossOrigin="anonymous"
                 className="hidden"
-                onLoadedMetadata={() => {
+                onLoadedMetadata={(e) => {
+                  const audio = e.currentTarget;
+                  const resume = resumeAudioRef.current;
+                  resumeAudioRef.current = null;
+                  if (resume) audio.currentTime = resume.seconds;
+                  else if (openAtMs && audio.currentTime === 0) audio.currentTime = openAtMs / 1000;
                   setTiktokAudioReady(true);
                   sendTikTokCommand("mute");
+                  if (resume?.play) audio.play().catch(() => {});
                 }}
+                onError={refreshTikTokAudio}
                 onTimeUpdate={(e) => setCurrentTimeMs((e.currentTarget.currentTime || 0) * 1000)}
-                onPlay={() => { setIsTiktokAudioPlaying(true); ensureTikTokVideoPlaying(true); }}
-                onPause={() => { setIsTiktokAudioPlaying(false); ensureTikTokVideoPlaying(false); }}
-                onSeeked={(e) => { sendTikTokCommand("mute"); sendTikTokCommand("seekTo", e.currentTarget.currentTime); }}
-                onEnded={() => { setIsTiktokAudioPlaying(false); sendTikTokCommand("pause"); }}
+                onPlay={() => { wantsAudioRef.current = true; setIsTiktokAudioPlaying(true); ensureTikTokVideoPlaying(true); }}
+                onPause={(e) => { if (!e.currentTarget.error) wantsAudioRef.current = false; setIsTiktokAudioPlaying(false); ensureTikTokVideoPlaying(false); }}
+                onSeeked={(e) => { sendTikTokCommand("mute"); alignTikTokFrame(e.currentTarget.currentTime); }}
+                onEnded={() => { wantsAudioRef.current = false; setIsTiktokAudioPlaying(false); sendTikTokCommand("pause"); }}
               />
               {lines.length > 0 && (
                 <div dir="ltr" className="flex items-center gap-3 px-3 pb-2 pt-1 text-white">
@@ -1790,11 +1954,9 @@ const DiscoverVideo = () => {
           {/* Legacy TikTok fallback (no uploaded source audio) */}
           {isTikTok && !tiktokAudioUrl && lines.length > 0 && (
             <div className="flex flex-col items-center gap-1 px-3 pb-2 pt-1 text-white">
-              {isAuthenticated && (
-                <p className="px-2 text-center text-[11px] text-white/70">
-                  Source audio missing — auto-sync unavailable. Re-upload the audio in Admin → Edit Video to enable it.
-                </p>
-              )}
+              <p className="px-2 text-center text-xs text-white/75">
+                صوت هذا المقطع غير متاح لدينا، فالنص لا يتبعه وحده. شغّل الفيديو ثم ابدأ المزامنة.
+              </p>
               <div className="flex items-center justify-center gap-2">
                 <Button
                   variant={timerPlaying ? "secondary" : "default"}
@@ -1825,11 +1987,31 @@ const DiscoverVideo = () => {
             </div>
           )}
         </div>
+        </div>
+
+        <WatchToolbar
+          speed={playbackSpeed}
+          onSpeed={() => {
+            // TikTok's player takes no rate command: slow one line instead.
+            if (isTikTok && tiktokAudioUrl) {
+              toast.info("في تيك توك استعمل «استمع ببطء» تحت السطر");
+              return;
+            }
+            setPlaybackSpeed((s) => nextSpeed(s));
+          }}
+          pauseAfterLine={playbackMode === "line"}
+          onPauseAfterLine={() => setPlaybackMode((m) => (m === "line" ? "continuous" : "line"))}
+          onRepeat={() => playLineByIndex(lineControlIndex)}
+          canRepeat={lines.length > 0}
+          imitating={imitating}
+          onImitate={() => displayLine && handleToggleShadow(displayLine.id)}
+          canImitate={!!displayLineShadowClip}
+        />
       </div>
 
-      {/* Clearance for the toolbar, which is fixed to the bottom. */}
-      <main className="flex-1 pb-[calc(5.5rem+env(safe-area-inset-bottom))]">
-        <section aria-labelledby="watch-transcript" className="px-3 pt-2">
+      {/* Clearance on a phone for the toolbar, which is fixed to the bottom there. */}
+      <main className="min-w-0 pb-[calc(5.5rem+env(safe-area-inset-bottom))] lg:pb-10 lg:pt-7">
+        <section aria-labelledby="watch-transcript" className="px-3 pt-2 lg:px-0">
           <div className="flex items-center justify-between gap-2 px-2">
             <h2 id="watch-transcript" className="font-sans text-[17px] font-semibold leading-6">
               النص
@@ -1931,7 +2113,7 @@ const DiscoverVideo = () => {
                           arabic={line.arabic}
                           english={view.spokenLang === "en" ? view.spoken : line.translation}
                           variant="chip"
-                          className="h-8 bg-card px-3 text-primary hover:bg-card hover:text-primary"
+                          className="h-9 bg-muted px-3 text-sm text-foreground hover:bg-muted/70 hover:text-foreground coarse:min-h-11"
                         />
                         {isTikTok && tiktokAudioUrl && (
                           <SlowListenControl
@@ -1941,11 +2123,18 @@ const DiscoverVideo = () => {
                             onBeforePlay={stopTikTokAudio}
                           />
                         )}
+                        {isAuthenticated && view.support && (
+                          <SaveLineButton
+                            saved={savedLines.has(line.id)}
+                            saving={savingLineId === line.id}
+                            onSave={() => void saveLine(line)}
+                          />
+                        )}
                         {isAuthenticated && view.spokenLang === "en" && chunkLineId !== line.id && (
                           <button
                             type="button"
                             onClick={() => setChunkLineId(line.id)}
-                            className="flex h-8 items-center rounded-full bg-card px-3 text-sm text-primary shadow-card coarse:min-h-11"
+                            className="flex h-9 items-center rounded-full bg-muted px-3 text-sm text-foreground transition-colors hover:bg-muted/70 coarse:min-h-11"
                           >
                             احفظ عبارة
                           </button>
@@ -1986,7 +2175,7 @@ const DiscoverVideo = () => {
             the session quizzes the English the learner heard, and a bridged
             Arabic clip has none. */}
         {lines.some((line) => lineView(line).spokenLang === "en") && (
-          <div className="mx-3 mt-2">
+          <div className="mx-3 mt-2 lg:mx-0">
             <VideoDebriefCard videoId={video.id} savedCount={savedWords.size} />
           </div>
         )}
@@ -1994,7 +2183,7 @@ const DiscoverVideo = () => {
         {/* What the clip teaches, under the transcript rather than competing
             with it. Collapsed except the grammar notes, which are levelled to
             the learner. */}
-        <section aria-label="عن المقطع" className="mx-3 mt-2 space-y-4 rounded-[28px] bg-card px-4 py-4 shadow-card">
+        <section aria-label="عن المقطع" className="mx-3 mt-2 space-y-4 rounded-[28px] bg-card px-4 py-4 lg:mx-0">
           {vocabulary.length > 0 && (
             <details className="group">
               <summary className="flex min-h-11 cursor-pointer items-center gap-2 text-sm font-semibold text-foreground">
@@ -2005,7 +2194,7 @@ const DiscoverVideo = () => {
                 {vocabulary.map((v, i) => (
                   <div
                     key={i}
-                    className="flex items-center justify-between gap-2 rounded-2xl bg-tint-firoza/60 px-3 py-2.5"
+                    className="flex items-center justify-between gap-2 rounded-2xl bg-muted px-3 py-2.5"
                   >
                     <span dir="auto" className="font-naskh text-base text-foreground">
                       {v.arabic}
@@ -2039,27 +2228,15 @@ const DiscoverVideo = () => {
           <VideoRating videoId={video.id} userId={user?.id} />
         </section>
       </main>
-
-      <WatchToolbar
-        speed={playbackSpeed}
-        onSpeed={() => {
-          // TikTok's player takes no rate command: slow one line instead.
-          if (isTikTok && tiktokAudioUrl) {
-            toast.info("في تيك توك استعمل «استمع ببطء» تحت السطر");
-            return;
-          }
-          setPlaybackSpeed((s) => nextSpeed(s));
-        }}
-        pauseAfterLine={playbackMode === "line"}
-        onPauseAfterLine={() => setPlaybackMode((m) => (m === "line" ? "continuous" : "line"))}
-        onRepeat={() => playLineByIndex(lineControlIndex)}
-        canRepeat={lines.length > 0}
-        imitating={imitating}
-        onImitate={() => displayLine && handleToggleShadow(displayLine.id)}
-        canImitate={!!displayLineShadowClip}
-      />
+    </div>
     </div>
   );
+};
+
+/** One player per clip: moving from one clip to another starts afresh, with no state of the last one. */
+const DiscoverVideo = () => {
+  const { videoId } = useParams<{ videoId: string }>();
+  return <VideoPage key={videoId} />;
 };
 
 export default DiscoverVideo;
