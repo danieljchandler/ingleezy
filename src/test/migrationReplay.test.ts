@@ -879,6 +879,43 @@ describe.skipIf(!DATABASE_URL)("security audit hardening", () => {
   });
 });
 
+/** 20261224100300: the board read other learners' XP through a policy that could not see their profile. */
+describe.skipIf(!DATABASE_URL)("public progress visibility", () => {
+  it("shows a learner the XP and streak of those who opted in, and of nobody else", () => {
+    const reader = "00000000-0000-4000-8000-0000000000e1";
+    const open = "00000000-0000-4000-8000-0000000000e2";
+    const hidden = "00000000-0000-4000-8000-0000000000e3";
+    const out = runSql(`
+      BEGIN;
+      SET LOCAL session_replication_role = replica;
+      INSERT INTO public.profiles (user_id, display_name, show_on_leaderboard)
+        VALUES ('${reader}', 'Reader', false), ('${open}', 'Open', true), ('${hidden}', 'Hidden', false);
+      INSERT INTO public.user_xp (user_id, total_xp) VALUES ('${reader}', 1), ('${open}', 2), ('${hidden}', 3);
+      INSERT INTO public.review_streaks (user_id, current_streak) VALUES ('${reader}', 1), ('${open}', 2), ('${hidden}', 3);
+      SET LOCAL session_replication_role = origin;
+      GRANT SELECT ON public.user_xp, public.review_streaks TO anon, authenticated;
+
+      SET LOCAL ROLE authenticated;
+      ${asAuthUser(reader)}
+      SELECT 'learner-xp:' || string_agg(total_xp::text, ',' ORDER BY total_xp) FROM public.user_xp WHERE user_id IN ('${reader}', '${open}', '${hidden}');
+      SELECT 'learner-streaks:' || string_agg(current_streak::text, ',' ORDER BY current_streak) FROM public.review_streaks WHERE user_id IN ('${reader}', '${open}', '${hidden}');
+      RESET ROLE;
+      SET LOCAL ROLE anon;
+      ${setClaims({ role: "anon" })}
+      SELECT 'visitor-xp:' || string_agg(total_xp::text, ',' ORDER BY total_xp) FROM public.user_xp WHERE user_id IN ('${reader}', '${open}', '${hidden}');
+      SELECT 'visitor-streaks:' || count(*) FROM public.review_streaks WHERE user_id IN ('${reader}', '${open}', '${hidden}');
+      RESET ROLE;
+      ROLLBACK;
+    `);
+    expect(sqlLines(out).filter((line) => /^(learner|visitor)-/.test(line))).toEqual([
+      "learner-xp:1,2",
+      "learner-streaks:1,2",
+      "visitor-xp:2",
+      "visitor-streaks:0",
+    ]);
+  });
+});
+
 describe.skipIf(!DATABASE_URL)("review_log, FSRS weights and review_style", () => {
   it("logs word_reviews, user_set_phrases and saved decks via triggers, handles undo, and enforces RLS/CHECKs", () => {
     const me = "00000000-0000-4000-8000-0000000000e1";

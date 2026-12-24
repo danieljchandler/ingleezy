@@ -1,6 +1,6 @@
-import { Eye } from "lucide-react";
-import { Switch } from "@/components/ui/switch";
 import { useDisplayPrefs } from "@/hooks/useDisplayPrefs";
+import { Switch } from "@/components/ui/switch";
+import { SettingDisclosure } from "./SettingsGroup";
 
 const ROWS: Array<{
   key: "showArabic" | "showTashkil" | "showFormal" | "showEnglish";
@@ -13,42 +13,33 @@ const ROWS: Array<{
   { key: "showEnglish", label: "النص الإنجليزي", desc: "النص بالإنجليزية، عند توفره" },
 ];
 
-/**
- * Global display preferences editor. Applies across all learning modules
- * (Reading Practice, Stories, Transcripts, etc.) wherever the renderer reads
- * from `useDisplayPrefs`.
- */
+/** What shows by default wherever a renderer reads `useDisplayPrefs`: lessons, transcripts, stories, reading. */
 export function DisplayPrefsEditor() {
   const { prefs, update } = useDisplayPrefs();
+  const shown = ROWS.filter((row) => prefs[row.key]).map((row) => row.label);
 
   return (
-    <section className="space-y-3">
-      <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-        <Eye className="h-4 w-4" />
-        تفضيلات العرض
-      </div>
-      <p className="text-xs text-muted-foreground">
-        اختر ما يظهر افتراضياً في التطبيق — الدروس والتفريغات والقصص والقراءة.
-        أطفئ ما لا تحتاجه لتجهد ذاكرتك أكثر.
-      </p>
-      <div className="space-y-2">
+    <SettingDisclosure
+      title="ما يظهر مع النصوص"
+      value={shown.length === ROWS.length ? "كل شيء" : `${shown.length} من ${ROWS.length}`}
+      help="اختر ما يظهر تلقائياً في الدروس والقصص والقراءة. كلما أطفأت أكثر، تدرّبت ذاكرتك أكثر."
+    >
+      <ul>
         {ROWS.map((row) => (
-          <div
-            key={row.key}
-            className="flex items-center justify-between p-3 rounded-2xl bg-card shadow-soft"
-          >
-            <div className="min-w-0 pe-3">
-              <p className="font-medium text-foreground text-sm">{row.label}</p>
-              <p className="text-xs text-muted-foreground">{row.desc}</p>
+          <li key={row.key} className="flex items-center justify-between gap-4 border-t border-border py-3">
+            <div className="min-w-0">
+              <p className="text-sm font-medium leading-6">{row.label}</p>
+              <p className="text-[13px] leading-5 text-muted-foreground">{row.desc}</p>
             </div>
             <Switch
               checked={prefs[row.key]}
-              onCheckedChange={(v) => update({ [row.key]: v } as any)}
+              onCheckedChange={(on) => update({ [row.key]: on })}
               disabled={row.key === "showTashkil" && !prefs.showArabic}
+              aria-label={row.label}
             />
-          </div>
+          </li>
         ))}
-      </div>
-    </section>
+      </ul>
+    </SettingDisclosure>
   );
 }

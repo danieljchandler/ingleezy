@@ -15,6 +15,7 @@ import {
 } from "@/test/support/factories";
 import { useSmartNotifications } from "./useSmartNotifications";
 import type { SupabaseBackend } from "@/test/support/server/handler";
+import { utcWeekStart } from "@/lib/localDate";
 
 /**
  * Everything the app has to say to a learner, assembled in one place.
@@ -420,9 +421,14 @@ describe("ordering what it has to say", () => {
     monday.setDate(monday.getDate() + ((8 - monday.getDay()) % 7 || 7));
     vi.setSystemTime(monday);
 
-    const { result } = render((backend) =>
-      backend.db.seed("user_xp", [aUserXp({ user_id: TEST_USER_ID, xp_this_week: 340 })]),
-    );
+    // The weekly counter has just started again; last week's figure is on its goal row.
+    const lastWeek = utcWeekStart(new Date(monday.getTime() - 7 * 86_400_000));
+    const { result } = render((backend) => {
+      backend.db.seed("user_xp", [aUserXp({ user_id: TEST_USER_ID, xp_this_week: 0 })]);
+      backend.db.seed("weekly_goals", [
+        { id: "wg-1", user_id: TEST_USER_ID, week_start_date: lastWeek, earned_xp: 340, target_xp: 0, target_reviews: 0, completed_reviews: 0 },
+      ]);
+    });
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
     // A weekly summary on a Wednesday is about a week that is half over.

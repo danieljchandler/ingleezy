@@ -1,9 +1,13 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useCallback, useEffect, useState } from "react";
+import { Link } from "react-router-dom";
+import { BarsChart } from "@/components/progress/BarsChart";
+import { ProgressSection } from "@/components/progress/ProgressSection";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { Button } from "@/components/ui/button";
-import { supabase } from "@/integrations/supabase/client";
 import { useDialect } from "@/contexts/DialectContext";
-import { GraduationCap, TrendingUp } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { dayMonthText, fullDayText } from "@/lib/dayText";
+import { AR } from "@/lib/strings";
 
 interface PlacementRow {
   dialect: string;
@@ -17,6 +21,9 @@ const CEFR_ORDER = ["A1", "A2", "B1", "B2", "C1", "C2"];
 /** Assessments older than this deserve a re-check — levels move. */
 export const RECHECK_AFTER_DAYS = 90;
 
+const checkedText = (days: number) =>
+  days === 0 ? "آخر فحص اليوم." : days === 1 ? "آخر فحص أمس." : `آخر فحص قبل ${AR.streak.days(days)}.`;
+
 /**
  * The learner's assessed-level trajectory for the active dialect: every
  * placement they've completed, oldest to newest, with a re-check nudge once
@@ -24,98 +31,93 @@ export const RECHECK_AFTER_DAYS = 90;
  * learner can show someone else — XP can't do that.
  */
 export function LevelJourneyCard() {
-  const navigate = useNavigate();
   const { activeDialect } = useDialect();
   const [rows, setRows] = useState<PlacementRow[] | null>(null);
+  const [error, setError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => {
+    setError(null);
+    setAttempt((n) => n + 1);
+  }, []);
 
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const { data, error } = await supabase.functions.invoke("placement-quiz", {
+      const { data, error: failure } = await supabase.functions.invoke("placement-quiz", {
         body: { action: "history" },
       });
-      if (!cancelled && !error && Array.isArray(data?.history)) {
-        setRows(data.history as PlacementRow[]);
-      }
+      if (cancelled) return;
+      if (!failure && Array.isArray(data?.history)) setRows(data.history as PlacementRow[]);
+      else setError(failure ?? new Error("placement history came back empty"));
     })();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [attempt]);
 
-  const dialectRows = (rows ?? []).filter((row) => row.dialect === activeDialect);
-  const latest = dialectRows.at(-1);
-  const daysSince = latest
-    ? Math.floor((Date.now() - new Date(latest.taken_at).getTime()) / 86_400_000)
-    : null;
-  const stale = daysSince !== null && daysSince >= RECHECK_AFTER_DAYS;
-  const previous = dialectRows.at(-2);
-  const moved =
-    latest && previous
-      ? CEFR_ORDER.indexOf(latest.cefr_level) - CEFR_ORDER.indexOf(previous.cefr_level)
-      : 0;
-
+  if (error) {
+    return (
+      <ProgressSection title="مستواك في الإنجليزية">
+        <QueryErrorState size="inline" error={error} onRetry={retry} title="تعذّر تحميل سجل مستواك" />
+      </ProgressSection>
+    );
+  }
   if (rows === null) return null; // no card until we know; nothing to skeleton
 
-  return (
-    <div className="rounded-3xl bg-card shadow-card p-4">
-      <div className="mb-3 flex items-center justify-between">
-        <div className="flex items-center gap-2">
-          <GraduationCap className="h-4 w-4 text-primary" />
-          <p className="text-sm font-semibold">Your {activeDialect} level</p>
-        </div>
-        {latest && (
-          <span className="text-2xl font-bold text-primary">{latest.cefr_level}</span>
-        )}
-      </div>
+  const dialectRows = rows.filter((row) => row.dialect === activeDialect);
+  const latest = dialectRows.at(-1);
+  const previous = dialectRows.at(-2);
 
-      {dialectRows.length === 0 ? (
-        <>
-          <p className="mb-3 text-xs text-muted-foreground">
-            Take the placement quiz to get your CEFR level — and retake it as you improve, so
-            the line below has somewhere to go.
-          </p>
-          <Button size="sm" onClick={() => navigate("/placement")}>
-            حدّد مستواي
-          </Button>
-        </>
-      ) : (
-        <>
-          <div className="mb-3 flex items-end gap-1.5" aria-label="سجل المستويات">
-            {dialectRows.slice(-8).map((row, index) => (
-              <div key={`${row.taken_at}-${index}`} className="flex flex-col items-center gap-1">
-                <div
-                  className="w-7 rounded-t bg-primary/70"
-                  style={{ height: `${(CEFR_ORDER.indexOf(row.cefr_level) + 1) * 10}px` }}
-                  title={`${row.cefr_level} — ${new Date(row.taken_at).toLocaleDateString()}`}
-                />
-                <span className="text-[10px] text-muted-foreground">{row.cefr_level}</span>
-              </div>
-            ))}
-          </div>
-          {moved > 0 && (
-            <p className="mb-2 flex items-center gap-1 text-xs font-medium text-success">
-              <TrendingUp className="h-3.5 w-3.5" />
-              Up from {previous!.cefr_level} — measured, not guessed.
-            </p>
-          )}
-          {stale ? (
-            <>
-              <p className="mb-2 text-xs text-muted-foreground">
-                آخر فحص قبل {daysSince} يوم. المستويات تتغيّر، فاعرف أين أنت الآن.
-              </p>
-              <Button size="sm" onClick={() => navigate("/placement")}>
-                أعد تحديد مستواي
-              </Button>
-            </>
-          ) : (
-            <p className="text-xs text-muted-foreground">
-              Checked {daysSince === 0 ? "today" : `${daysSince} day${daysSince === 1 ? "" : "s"} ago`} · next
-              re-check suggested after {RECHECK_AFTER_DAYS} days.
-            </p>
-          )}
-        </>
+  if (!latest) {
+    return (
+      <ProgressSection title="مستواك في الإنجليزية">
+        <p className="text-[15px] leading-7">
+          أجب عن أسئلة قصيرة واعرف مستواك من A1 إلى C2. أعد الاختبار كلما تقدّمت، وترى الفرق هنا.
+        </p>
+        <Button asChild className="mt-3 min-h-11">
+          <Link to="/placement">حدّد مستواي</Link>
+        </Button>
+      </ProgressSection>
+    );
+  }
+
+  const daysSince = Math.max(0, Math.floor((Date.now() - new Date(latest.taken_at).getTime()) / 86_400_000));
+  const stale = daysSince >= RECHECK_AFTER_DAYS;
+  const moved = previous ? CEFR_ORDER.indexOf(latest.cefr_level) - CEFR_ORDER.indexOf(previous.cefr_level) : 0;
+  const shown = dialectRows.slice(-8);
+
+  return (
+    <ProgressSection
+      title="مستواك في الإنجليزية"
+      action={<span className="font-display text-3xl font-bold leading-9">{latest.cefr_level}</span>}
+    >
+      {shown.length > 1 && (
+        <div className="mb-3">
+          <BarsChart
+            label="سجل المستويات"
+            max={CEFR_ORDER.length}
+            format={(value) => CEFR_ORDER[value - 1]}
+            bars={shown.map((row, i) => ({
+              key: `${row.taken_at}-${i}`,
+              value: CEFR_ORDER.indexOf(row.cefr_level) + 1 || null,
+              label: i === 0 || i === shown.length - 1 ? dayMonthText(row.taken_at) : undefined,
+              title: `${fullDayText(row.taken_at)}: ${row.cefr_level}`,
+              strong: i === shown.length - 1,
+            }))}
+          />
+        </div>
       )}
-    </div>
+      {moved > 0 && <p className="font-semibold leading-7">{`كنت في ${previous!.cefr_level}، وصرت في ${latest.cefr_level}.`}</p>}
+      <p className="text-sm leading-6 text-muted-foreground">
+        {stale
+          ? `آخر فحص قبل ${daysSince} يوم. المستويات تتغيّر، فاعرف أين أنت الآن.`
+          : `${checkedText(daysSince)} نقترح فحصاً جديداً كل ${RECHECK_AFTER_DAYS} يوماً.`}
+      </p>
+      {stale && (
+        <Button asChild className="mt-3 min-h-11">
+          <Link to="/placement">أعد تحديد مستواي</Link>
+        </Button>
+      )}
+    </ProgressSection>
   );
 }

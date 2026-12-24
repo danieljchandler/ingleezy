@@ -80,19 +80,24 @@ const Privacy = () => {
         <p>You can at any time:</p>
         <ul>
           <li>Export your data by emailing us.</li>
-          <li>Delete your account and all associated data.</li>
+          <li>
+            Delete your account yourself: Settings → Account and privacy → Delete my account. This
+            cancels any subscription, then permanently removes your account, your learning data,
+            your recordings and your uploads. It can't be undone.
+          </li>
+          <li>Read and clear what the tutor remembers about you, on the same page.</li>
           <li>Ask what data we hold about you.</li>
         </ul>
         <p>
-          Email <a href="mailto:hello@ingleezy.app">hello@ingleezy.app</a> for
-          any of the above. We'll respond within 30 days.
+          For an export, a question, or help with deleting your account, email{" "}
+          <a href="mailto:hello@ingleezy.app">hello@ingleezy.app</a>. We'll respond within 30 days.
         </p>
 
         <h2>Data retention</h2>
         <p>
           We keep your account and learning data until you delete your account.
           Transcriptions, uploaded audio and generated images are retained while
-          they're useful for your account, and deleted on request.
+          they're useful for your account, and deleted with it.
         </p>
 
         <h2>Children</h2>

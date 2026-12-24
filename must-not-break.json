@@ -84,6 +84,21 @@
       "hash": "e77ad9cb9c59836c3d72c1f8fd8f84590ea6485a19c1ab970022fbdfac837241",
       "synced": "2026-12-06",
       "note": "initial fill: rules written 2026-12-06 from a read of each covered file and its tests"
+    },
+    {
+      "id": "account-deletion-order",
+      "rule": "delete-account deletes only the caller's own account, by the id in their verified token and never one named in the request body, and removes only files under that caller's own storage folders (learnerFolders); it does nothing without { confirm: \"DELETE\" }, refuses staff accounts (admin, content_reviewer, recorder) and anyone in curriculum_chat_approvals.approved_by, and cancels every billable Stripe subscription (active, trialing, past_due, unpaid, incomplete, paused) before it removes any file or row, deleting nothing when the lookup or a cancellation fails; the auth user is deleted last, and not at all when an earlier step fails.",
+      "covers": [
+        "supabase/functions/delete-account/index.ts",
+        "supabase/functions/delete-account/storage.ts",
+        "supabase/migrations/20261224100200_account_deletion_cascade.sql"
+      ],
+      "tests": [
+        "supabase/functions/_test/delete_account_test.ts"
+      ],
+      "hash": "e95fdbda7cf9e4c16243bbc771675c24405b9e5a3799d88c280eba450cfb8c03",
+      "synced": "2026-12-24",
+      "note": "new rule 2026-12-24: read index.ts, storage.ts and the cascade migration; delete_account_test.ts covers each clause and passes under Deno"
     }
   ]
 }

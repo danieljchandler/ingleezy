@@ -44,8 +44,8 @@ describe("srsStats helpers", () => {
     );
 
     expect(forecast).toHaveLength(7);
-    expect(forecast[0].label).toBe("Today");
-    expect(forecast[1].label).toBe("Tomorrow");
+    expect(forecast[0].date).toBe("2026-05-24");
+    expect(forecast[1].date).toBe("2026-05-25");
     expect(forecast[0].count).toBe(2);
     expect(forecast[1].count).toBe(1);
     expect(forecast[6].count).toBe(1);

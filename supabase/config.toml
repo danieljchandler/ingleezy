@@ -250,3 +250,8 @@ verify_jwt = true
 # only; each action has its own daily cap inside.
 [functions.learner-tools]
 verify_jwt = true
+
+# A learner deletes their own account. The caller's id is read from the token
+# inside as well, never from the body.
+[functions.delete-account]
+verify_jwt = true

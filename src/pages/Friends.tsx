@@ -1,126 +1,83 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
+import { Flame, Loader2, Search, Swords, User, UserMinus, UserPlus, Users } from "lucide-react";
+import { toast } from "sonner";
+import { VideoRow } from "@/components/discover/VideoCards";
 import { AppShell } from "@/components/layout/AppShell";
-import { PageCorner } from "@/components/shell/PageCorner";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { ProgressSection } from "@/components/progress/ProgressSection";
+import { ChevronBack } from "@/components/shared/DirectionalIcon";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
 import { useAuth } from "@/hooks/useAuth";
-import { InfoHint } from "@/components/InfoHint";
-import { PAGE_HINTS } from "@/lib/pageHints";
 import {
-  useFriendsActivity,
-  useSearchUsers,
-  useFollowUser,
-  useUnfollowUser,
-  useMyChallenges,
-  useCreateChallenge,
   useAcceptChallenge,
+  useCreateChallenge,
   useDeclineChallenge,
-  FriendWithProfile,
-  Challenge,
+  useFollowUser,
+  useFriendsActivity,
+  useMyChallenges,
+  useSearchUsers,
+  useUnfollowUser,
+  type Challenge,
+  type FriendWithProfile,
 } from "@/hooks/useSocial";
 import { useLikedVideos } from "@/hooks/useVideoLikes";
 import { useCreateBattle } from "@/hooks/useVocabBattles";
+import { PAGE_HINTS } from "@/lib/pageHints";
+import { arCount, AR } from "@/lib/strings";
 import { cn } from "@/lib/utils";
-import { toast } from "sonner";
-import {
-  Users,
-  UserPlus,
-  UserMinus,
-  Search,
-  Loader2,
-  User,
-  Flame,
-  Swords,
-  Trophy,
-  Clock,
-  Check,
-  X,
-  Zap,
-  ChevronRight,
-  Heart,
-  Play,
-} from "lucide-react";
-import { formatDuration } from "@/lib/videoEmbed";
-import type { DiscoverVideo } from "@/hooks/useDiscoverVideos";
 
-const LikedVideoCard = ({
-  video,
-  onClick,
-}: {
-  video: DiscoverVideo;
-  onClick: () => void;
-}) => (
-  <button
-    onClick={onClick}
-    className={cn(
-      "w-full rounded-3xl overflow-hidden bg-card shadow-card text-left",
-      "transition-all duration-200 hover:shadow-elegant active:scale-[0.99]",
-      "flex gap-0"
-    )}
-  >
-    {/* Thumbnail */}
-    <div className="relative w-20 shrink-0 bg-muted overflow-hidden">
-      {video.thumbnail_url ? (
-        <img
-          src={video.thumbnail_url}
-          alt={video.title}
-          className="absolute inset-0 w-full h-full object-cover"
-        />
+const UNNAMED = "مجهول";
+const daysText = (n: number) => AR.streak.days(n);
+
+function Face({ url }: { url: string | null }) {
+  return (
+    <span className="grid h-12 w-12 shrink-0 place-items-center overflow-hidden rounded-full bg-muted">
+      {url ? (
+        <img src={url} alt="" loading="lazy" width={48} height={48} className="h-full w-full object-cover" />
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center">
-          <Play className="h-6 w-6 text-muted-foreground/30" />
-        </div>
+        <User className="h-6 w-6 text-muted-foreground" aria-hidden />
       )}
-      {video.duration_seconds && (
-        <div className="absolute bottom-1 right-1">
-          <span className="text-[10px] font-medium text-white bg-black/60 px-1 py-0.5 rounded">
-            {formatDuration(video.duration_seconds)}
-          </span>
-        </div>
-      )}
-    </div>
+    </span>
+  );
+}
 
-    {/* Content */}
-    <div className="flex-1 p-2 min-w-0">
-      <p className="font-medium text-foreground text-xs line-clamp-2">
-        {video.title}
-      </p>
-      <div className="flex gap-1 mt-1">
-        <Badge variant="outline" className="text-[10px] px-1 py-0">{video.dialect}</Badge>
-        <Badge variant="outline" className="text-[10px] px-1 py-0">{video.difficulty}</Badge>
-      </div>
-    </div>
-  </button>
-);
-
-const FriendCard = ({
-  friend,
-  onChallenge,
-}: {
-  friend: FriendWithProfile;
-  onChallenge: (userId: string) => void;
-}) => {
+/** What a friend liked, asked for only when it is opened: one read a friend, not one read a row. */
+function LikedVideos({ userId }: { userId: string }) {
   const navigate = useNavigate();
-  const followUser = useFollowUser();
-  const unfollowUser = useUnfollowUser();
-  const { data: likedVideos, isLoading: videosLoading } = useLikedVideos(friend.user_id);
+  const { data, isPending, isError, error, refetch } = useLikedVideos(userId);
 
-  const handleToggleFollow = async () => {
+  if (isPending) return <LoadingPanel variant="inline" />;
+  if (isError && !data) return <QueryErrorState size="inline" error={error} onRetry={() => void refetch()} />;
+  if (!data || data.length === 0) return <p className="py-3 text-sm leading-6 text-muted-foreground">لا فيديوهات بعد</p>;
+  return (
+    <div>
+      {data.slice(0, 3).map((video) => (
+        <VideoRow key={video.id} beside item={{ video }} onOpen={(id) => navigate(`/discover/${id}`)} />
+      ))}
+    </div>
+  );
+}
+
+function FriendRow({ friend, onChallenge }: { friend: FriendWithProfile; onChallenge: (friend: FriendWithProfile) => void }) {
+  const follow = useFollowUser();
+  const unfollow = useUnfollowUser();
+  const [likesOpen, setLikesOpen] = useState(false);
+  const name = friend.display_name?.trim();
+  const pending = follow.isPending || unfollow.isPending;
+
+  const toggle = async () => {
     try {
       if (friend.is_following) {
-        await unfollowUser.mutateAsync(friend.user_id);
+        await unfollow.mutateAsync(friend.user_id);
         toast.success("ألغيت المتابعة");
       } else {
-        await followUser.mutateAsync(friend.user_id);
+        await follow.mutateAsync(friend.user_id);
         toast.success("تتابعه الآن!");
       }
     } catch {
@@ -128,304 +85,165 @@ const FriendCard = ({
     }
   };
 
-  const isPending = followUser.isPending || unfollowUser.isPending;
-
   return (
-    <div className="bg-card rounded-3xl shadow-soft p-4">
+    <li className="border-b border-border py-4 last:border-0">
       <div className="flex items-center gap-3">
-        <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center shrink-0 overflow-hidden">
-          {friend.avatar_url ? (
-            <img
-              src={friend.avatar_url}
-              alt=""
-              className="w-full h-full object-cover"
-            />
-          ) : (
-            <User className="h-6 w-6 text-muted-foreground" />
-          )}
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <p className="font-semibold text-foreground truncate">
-            {friend.display_name || "مجهول"}
-          </p>
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            <span>Level {friend.level}</span>
+        <Face url={friend.avatar_url} />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-semibold leading-6">{name ? <bdi data-no-translate>{name}</bdi> : UNNAMED}</p>
+          <p className="flex items-center gap-2 text-[13px] leading-5 text-muted-foreground">
+            <span>{`المستوى ${friend.level}`}</span>
             {friend.current_streak > 0 && (
-              <>
-                <span>·</span>
-                <span className="flex items-center gap-0.5 text-accent">
-                  <Flame className="h-3 w-3" />
-                  {friend.current_streak}
-                </span>
-              </>
+              <span className="inline-flex items-center gap-0.5" title={AR.today.streakAlive(daysText(friend.current_streak))}>
+                <Flame className="h-3.5 w-3.5" aria-hidden />
+                {friend.current_streak}
+              </span>
             )}
-          </div>
+          </p>
         </div>
-
-        <div className="text-end shrink-0">
-          <p className="font-bold text-primary">{friend.xp_this_week}</p>
-          <p className="text-xs text-muted-foreground">نقاط هذا الأسبوع</p>
+        <div className="shrink-0 text-end">
+          <p className="font-display text-xl font-bold leading-7 tabular-nums">{friend.xp_this_week}</p>
+          <p className="text-xs leading-5 text-muted-foreground">نقاط هذا الأسبوع</p>
         </div>
       </div>
 
-      <div className="flex gap-2 mt-3">
-        <Button
-          variant={friend.is_following ? "outline" : "default"}
-          size="sm"
-          className="flex-1"
-          onClick={handleToggleFollow}
-          disabled={isPending}
-        >
-          {isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <Button variant={friend.is_following ? "outline" : "default"} className="min-h-11 gap-1.5" onClick={() => void toggle()} disabled={pending}>
+          {pending ? (
+            <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
           ) : friend.is_following ? (
-            <>
-              <UserMinus className="h-4 w-4 me-1.5" />إلغاء المتابعة</>
+            <UserMinus className="h-4 w-4" aria-hidden />
           ) : (
-            <>
-              <UserPlus className="h-4 w-4 me-1.5" />متابعة</>
+            <UserPlus className="h-4 w-4" aria-hidden />
           )}
+          {friend.is_following ? "إلغاء المتابعة" : "متابعة"}
         </Button>
         {friend.is_following && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => onChallenge(friend.user_id)}
-          >
-            <Swords className="h-4 w-4" />
-          </Button>
+          <>
+            <Button variant="outline" className="min-h-11 gap-1.5" onClick={() => onChallenge(friend)}>
+              <Swords className="h-4 w-4" aria-hidden />
+              تحدَّه
+            </Button>
+            <Button variant="ghost" className="min-h-11" aria-expanded={likesOpen} onClick={() => setLikesOpen((open) => !open)}>
+              فيديوهات أعجبته
+            </Button>
+          </>
         )}
       </div>
-
-      {/* Liked Videos Section */}
-      {friend.is_following && (
-        <div className="mt-4 pt-4 border-t border-border">
-          <div className="flex items-center gap-2 mb-2">
-            <Heart className="h-4 w-4 text-primary fill-primary/30" />
-            <span className="text-sm font-medium text-muted-foreground">
-              Liked Videos {likedVideos && likedVideos.length > 0 ? `(${likedVideos.length})` : ""}
-            </span>
-          </div>
-          {videosLoading ? (
-            <div className="flex items-center justify-center py-4">
-              <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-            </div>
-          ) : likedVideos && likedVideos.length > 0 ? (
-            <div className="space-y-2">
-              {likedVideos.slice(0, 3).map((video) => (
-                <LikedVideoCard
-                  key={video.id}
-                  video={video}
-                  onClick={() => navigate(`/discover/${video.id}`)}
-                />
-              ))}
-              {likedVideos.length > 3 && (
-                <p className="text-xs text-muted-foreground text-center pt-1">
-                  +{likedVideos.length - 3} more
-                </p>
-              )}
-            </div>
-          ) : (
-            <p className="text-xs text-muted-foreground py-2">لا فيديوهات بعد</p>
-          )}
+      {likesOpen && friend.is_following && (
+        <div className="mt-2">
+          <LikedVideos userId={friend.user_id} />
         </div>
       )}
+    </li>
+  );
+}
+
+function RaceBar({ label, value, target, mine }: { label: string; value: number; target: number; mine?: boolean }) {
+  return (
+    <div>
+      <div className="flex justify-between gap-3 text-sm leading-6">
+        <span className={cn("truncate", mine && "font-semibold")}>{label}</span>
+        <span className="shrink-0 tabular-nums text-muted-foreground">{`${value} من ${target}`}</span>
+      </div>
+      <div aria-hidden className="mt-1 h-2 overflow-hidden rounded-full bg-muted">
+        <div
+          className={cn("h-full rounded-full", mine ? "bg-foreground" : "bg-foreground/45")}
+          style={{ width: `${Math.min(100, target > 0 ? (value / target) * 100 : 0)}%` }}
+        />
+      </div>
     </div>
   );
-};
+}
 
-const ChallengeCard = ({
-  challenge,
-  currentUserId,
-  friendsMap,
-}: {
-  challenge: Challenge;
-  currentUserId: string;
-  friendsMap: Record<string, FriendWithProfile>;
-}) => {
-  const acceptChallenge = useAcceptChallenge();
-  const declineChallenge = useDeclineChallenge();
+function ChallengeRow({ challenge, userId, friends }: { challenge: Challenge; userId: string; friends: FriendWithProfile[] }) {
+  const accept = useAcceptChallenge();
+  const decline = useDeclineChallenge();
+  const sent = challenge.challenger_id === userId;
+  const opponentId = sent ? challenge.challenged_id : challenge.challenger_id;
+  const opponent = friends.find((friend) => friend.user_id === opponentId)?.display_name?.trim() || "متعلّم آخر";
+  const incoming = challenge.status === "pending" && !sent;
+  const daysLeft = Math.max(0, Math.ceil((new Date(challenge.expires_at).getTime() - Date.now()) / 86_400_000));
+  const busy = accept.isPending || decline.isPending;
 
-  const isChallenger = challenge.challenger_id === currentUserId;
-  const opponentId = isChallenger
-    ? challenge.challenged_id
-    : challenge.challenger_id;
-  const opponent = friendsMap[opponentId];
-  const opponentName = opponent?.display_name || "أحدهم";
-
-  const myProgress = isChallenger
-    ? challenge.challenger_progress
-    : challenge.challenged_progress;
-  const theirProgress = isChallenger
-    ? challenge.challenged_progress
-    : challenge.challenger_progress;
-
-  const progressPercent = Math.min(
-    100,
-    (myProgress / challenge.target_xp) * 100
-  );
-  const theirPercent = Math.min(
-    100,
-    (theirProgress / challenge.target_xp) * 100
-  );
-
-  const expiresAt = new Date(challenge.expires_at);
-  const now = new Date();
-  const daysLeft = Math.max(
-    0,
-    Math.ceil((expiresAt.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
-  );
-
-  const isPending = challenge.status === "pending";
-  const isActive = challenge.status === "active";
-  const needsResponse = isPending && !isChallenger;
-
-  const handleAccept = async () => {
+  const answer = async (yes: boolean) => {
     try {
-      await acceptChallenge.mutateAsync(challenge.id);
-      toast.success("قبلت التحدي!");
+      await (yes ? accept : decline).mutateAsync(challenge.id);
+      if (yes) toast.success("قبلت التحدي!");
+      else toast("رفضت التحدي");
     } catch {
-      toast.error("تعذّر قبول التحدي");
-    }
-  };
-
-  const handleDecline = async () => {
-    try {
-      await declineChallenge.mutateAsync(challenge.id);
-      toast("رفضت التحدي");
-    } catch {
-      toast.error("تعذّر رفض التحدي");
+      toast.error(yes ? "تعذّر قبول التحدي" : "تعذّر رفض التحدي");
     }
   };
 
   return (
-    <div
-      className={cn(
-        "rounded-xl p-4 border",
-        isPending && needsResponse
-          ? "bg-primary/5 border-primary/30"
-          : "bg-card border-border"
-      )}
-    >
-      <div className="flex items-center justify-between mb-3">
-        <div className="flex items-center gap-2">
-          <Swords className="h-5 w-5 text-primary" />
-          <span className="font-semibold text-foreground">
-            {isPending
-              ? needsResponse
-                ? `${opponentName} challenged you!`
-                : `Waiting for ${opponentName}`
-              : isActive
-              ? `vs ${opponentName}`
-              : challenge.winner_id === currentUserId
-              ? "فزت!"
-              : "انتهى التحدي"}
-          </span>
+    <li className="border-b border-border py-4 last:border-0">
+      <p className="font-semibold leading-7">{incoming ? `${opponent} يتحدّاك` : `أنت و${opponent}`}</p>
+      <p className="text-[13px] leading-5 text-muted-foreground">
+        {`أول من يجمع ${challenge.target_xp} نقطة يفوز. الوقت الباقي: ${daysText(daysLeft)}`}
+      </p>
+      {incoming ? (
+        <div className="mt-3 flex gap-2">
+          <Button className="min-h-11" onClick={() => void answer(true)} disabled={busy}>قبول</Button>
+          <Button variant="outline" className="min-h-11" onClick={() => void answer(false)} disabled={busy}>رفض</Button>
         </div>
-        <Badge
-          variant={
-            isPending ? "secondary" : isActive ? "default" : "outline"
-          }
-        >
-          {isPending ? "بانتظار الرد" : isActive ? `باقٍ ${daysLeft} يوم` : challenge.status}
-        </Badge>
+      ) : (
+        <div className="mt-3 space-y-3">
+          <RaceBar mine label="أنت" value={sent ? challenge.challenger_progress : challenge.challenged_progress} target={challenge.target_xp} />
+          <RaceBar label={opponent} value={sent ? challenge.challenged_progress : challenge.challenger_progress} target={challenge.target_xp} />
+        </div>
+      )}
+    </li>
+  );
+}
+
+function Choice<T extends string | number>({ label, options, value, onChange }: {
+  label: string;
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <div role="group" aria-label={label}>
+      <p className="mb-2 text-sm font-semibold leading-6">{label}</p>
+      <div className="flex flex-wrap gap-2">
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            aria-pressed={option.value === value}
+            onClick={() => onChange(option.value)}
+            className={cn(
+              "min-h-11 rounded-xl px-4 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              option.value === value ? "bg-primary text-primary-foreground" : "bg-muted text-foreground hover:bg-muted/70",
+            )}
+          >
+            {option.label}
+          </button>
+        ))}
       </div>
-
-      {isActive && (
-        <div className="space-y-2 mb-3">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">أنت</span>
-            <span className="font-semibold text-primary">
-              {myProgress} / {challenge.target_xp} XP
-            </span>
-          </div>
-          <div className="h-2 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full bg-primary transition-all"
-              style={{ width: `${progressPercent}%` }}
-            />
-          </div>
-
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">{opponentName}</span>
-            <span className="font-semibold text-muted-foreground">
-              {theirProgress} / {challenge.target_xp} XP
-            </span>
-          </div>
-          <div className="h-2 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full bg-muted-foreground/50 transition-all"
-              style={{ width: `${theirPercent}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {needsResponse && (
-        <div className="flex gap-2">
-          <Button
-            onClick={handleAccept}
-            className="flex-1"
-            disabled={acceptChallenge.isPending}
-          >
-            {acceptChallenge.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <>
-                <Check className="h-4 w-4 me-1.5" />قبول</>
-            )}
-          </Button>
-          <Button
-            variant="outline"
-            onClick={handleDecline}
-            disabled={declineChallenge.isPending}
-          >
-            {declineChallenge.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <X className="h-4 w-4" />
-            )}
-          </Button>
-        </div>
-      )}
     </div>
   );
-};
+}
 
-const CreateChallengeDialog = ({
-  friendId,
-  friendName,
-  onClose,
-}: {
-  friendId: string;
-  friendName: string;
-  onClose: () => void;
-}) => {
+function ChallengeDialogBody({ friend, onClose }: { friend: FriendWithProfile; onClose: () => void }) {
   const navigate = useNavigate();
-  const [challengeType, setChallengeType] = useState<'xp' | 'vocab'>('vocab');
+  const [kind, setKind] = useState<"vocab" | "xp">("vocab");
   const [targetXp, setTargetXp] = useState(100);
   const [durationDays, setDurationDays] = useState(7);
   const createChallenge = useCreateChallenge();
   const createBattle = useCreateBattle();
+  const pending = createChallenge.isPending || createBattle.isPending;
 
-  const handleCreate = async () => {
+  const send = async () => {
     try {
-      if (challengeType === 'vocab') {
-        const battle = await createBattle.mutateAsync({
-          opponentId: friendId,
-          questionCount: 10,
-          timeLimitSeconds: 60,
-        });
+      if (kind === "vocab") {
+        const battle = await createBattle.mutateAsync({ opponentId: friend.user_id, questionCount: 10, timeLimitSeconds: 60 });
         toast.success("أُنشئت معركة المفردات! العب دورك الآن.");
         onClose();
         navigate(`/battles/${battle.id}`);
       } else {
-        await createChallenge.mutateAsync({
-          challengedId: friendId,
-          targetXp,
-          durationDays,
-        });
+        await createChallenge.mutateAsync({ challengedId: friend.user_id, targetXp, durationDays });
         toast.success("أُرسل التحدي!");
         onClose();
       }
@@ -434,281 +252,144 @@ const CreateChallengeDialog = ({
     }
   };
 
-  const isPending = createChallenge.isPending || createBattle.isPending;
-
   return (
     <DialogContent>
       <DialogHeader>
-        <DialogTitle>Challenge {friendName}</DialogTitle>
+        <DialogTitle>{`تحدَّ ${friend.display_name?.trim() || "صديقك"}`}</DialogTitle>
+        <DialogDescription>
+          {kind === "vocab"
+            ? "10 أسئلة في 60 ثانية. تلعب أنت أولاً، ثم يأتي دوره. صاحب أعلى نتيجة يفوز."
+            : `أول من يجمع ${targetXp} نقطة خلال ${daysText(durationDays)} يفوز.`}
+        </DialogDescription>
       </DialogHeader>
-      <div className="space-y-4 pt-4">
-        {/* Challenge Type Selector */}
-        <div className="space-y-2">
-          <label className="text-sm font-medium">نوع التحدي</label>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              onClick={() => setChallengeType('vocab')}
-              className={cn(
-                "p-3 rounded-xl border-2 text-left transition-all",
-                challengeType === 'vocab'
-                  ? "border-primary bg-primary/5"
-                  : "border-border hover:border-primary/40"
-              )}
-            >
-              <Swords className="h-5 w-5 text-primary mb-1" />
-              <p className="font-semibold text-sm">معركة مفردات</p>
-              <p className="text-xs text-muted-foreground">اختبار مفردات موقوت</p>
-            </button>
-            <button
-              onClick={() => setChallengeType('xp')}
-              className={cn(
-                "p-3 rounded-xl border-2 text-left transition-all",
-                challengeType === 'xp'
-                  ? "border-primary bg-primary/5"
-                  : "border-border hover:border-primary/40"
-              )}
-            >
-              <Zap className="h-5 w-5 text-accent mb-1" />
-              <p className="font-semibold text-sm">سباق النقاط</p>
-              <p className="text-xs text-muted-foreground">من يبلغ النقاط أولاً يفوز</p>
-            </button>
-          </div>
-        </div>
-
-        {challengeType === 'xp' && (
+      <div className="space-y-5 pt-2">
+        <Choice<"vocab" | "xp">
+          label="نوع التحدي"
+          value={kind}
+          onChange={setKind}
+          options={[
+            { value: "vocab", label: "معركة مفردات" },
+            { value: "xp", label: "سباق النقاط" },
+          ]}
+        />
+        {kind === "xp" && (
           <>
-            <div className="space-y-2">
-              <label className="text-sm font-medium">النقاط المستهدفة</label>
-              <div className="flex gap-2">
-                {[50, 100, 200, 500].map((xp) => (
-                  <Button
-                    key={xp}
-                    variant={targetXp === xp ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setTargetXp(xp)}
-                  >
-                    {xp}
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <label className="text-sm font-medium">المدة</label>
-              <div className="flex gap-2">
-                {[3, 7, 14].map((days) => (
-                  <Button
-                    key={days}
-                    variant={durationDays === days ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setDurationDays(days)}
-                  >
-                    {days} days
-                  </Button>
-                ))}
-              </div>
-            </div>
-
-            <div className="bg-muted rounded-xl p-4 text-sm text-muted-foreground">أول من يجمع<strong className="text-foreground">{targetXp} XP</strong> within{" "}
-              <strong className="text-foreground">{durationDays} days</strong> wins!
-            </div>
+            <Choice<number> label="النقاط المستهدفة" value={targetXp} onChange={setTargetXp} options={[50, 100, 200, 500].map((n) => ({ value: n, label: String(n) }))} />
+            <Choice<number> label="المدة" value={durationDays} onChange={setDurationDays} options={[3, 7, 14].map((n) => ({ value: n, label: daysText(n) }))} />
           </>
         )}
-
-        {challengeType === 'vocab' && (
-          <div className="bg-muted rounded-xl p-4 text-sm text-muted-foreground">
-            <strong className="text-foreground">10 questions</strong> · <strong className="text-foreground">60 seconds</strong>
-            <br />
-            أجب عن أسئلة الكلمات بأسرع ما يمكنك. صاحب أعلى نتيجة يفوز!
-          </div>
-        )}
-
-        <Button
-          onClick={handleCreate}
-          className="w-full"
-          disabled={isPending}
-        >
-          {isPending ? (
-            <Loader2 className="h-4 w-4 me-2 animate-spin" />
-          ) : (
-            <Swords className="h-4 w-4 me-2" />
-          )}
-          {challengeType === 'vocab' ? 'ابدأ معركة المفردات' : 'أرسل تحدي النقاط'}
+        <Button onClick={() => void send()} className="min-h-11 w-full gap-2" disabled={pending}>
+          {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          {kind === "vocab" ? "ابدأ معركة المفردات" : "أرسل تحدي النقاط"}
         </Button>
       </div>
     </DialogContent>
   );
-};
+}
 
+/** The people a learner follows, how their week is going, and a way to challenge them. */
 const Friends = () => {
-  const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuth();
+  const { user } = useAuth();
   const [searchTerm, setSearchTerm] = useState("");
-  const [challengeTarget, setChallengeTarget] = useState<{
-    id: string;
-    name: string;
-  } | null>(null);
+  const [target, setTarget] = useState<FriendWithProfile | null>(null);
+  const friendsQuery = useFriendsActivity();
+  const search = useSearchUsers(searchTerm);
+  const challenges = useMyChallenges();
 
-  const { data: friends, isLoading: friendsLoading } = useFriendsActivity();
-  const { data: searchResults, isLoading: searchLoading } =
-    useSearchUsers(searchTerm);
-  const { data: challenges } = useMyChallenges();
-
-  const friendsMap: Record<string, FriendWithProfile> = {};
-  (friends || []).forEach((f) => {
-    friendsMap[f.user_id] = f;
-  });
-
-  const pendingChallenges =
-    challenges?.filter(
-      (c) => c.status === "pending" && c.challenged_id === user?.id
-    ) || [];
-  const activeChallenges =
-    challenges?.filter((c) => c.status === "active") || [];
-
-  const handleChallenge = (userId: string) => {
-    const friend = friendsMap[userId];
-    setChallengeTarget({
-      id: userId,
-      name: friend?.display_name || "صديق",
-    });
-  };
-
-  if (!isAuthenticated) {
-    return (
-      <AppShell>
-        <PageCorner />
-        <div className="py-12 text-center">
-          <Users className="h-12 w-12 text-muted-foreground/30 mx-auto mb-4" />
-          <h2 className="text-lg font-semibold text-foreground mb-2">سجّل الدخول لرؤية الأصدقاء</h2>
-          <p className="text-muted-foreground mb-4">تابع متعلمين آخرين وتحدَّهم!</p>
-          <Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>
-        </div>
-      </AppShell>
-    );
-  }
+  const friends = friendsQuery.data ?? [];
+  const incoming = challenges.data?.filter((c) => c.status === "pending" && c.challenged_id === user?.id) ?? [];
+  const running = challenges.data?.filter((c) => c.status === "active") ?? [];
+  const searching = searchTerm.trim().length >= 2;
+  const list = (rows: FriendWithProfile[]) => (
+    <ul className="-mt-1">{rows.map((friend) => <FriendRow key={friend.user_id} friend={friend} onChallenge={setTarget} />)}</ul>
+  );
+  const hasChallenges = incoming.length > 0 || running.length > 0 || (challenges.isError && !challenges.data);
 
   return (
-    <AppShell>
-      <PageCorner />
+    <AppShell wide>
+      <PageHeader
+        title="الأصدقاء"
+        word="Friends"
+        section={
+          <Link to="/me" className="inline-flex items-center gap-0.5 text-muted-foreground no-underline hover:text-foreground">
+            <ChevronBack className="h-3.5 w-3.5" aria-hidden />
+            أنا
+          </Link>
+        }
+        subtitle="تابع متعلمين آخرين وتحدَّهم"
+        hint={PAGE_HINTS["friends"]}
+      />
 
-      <div className="py-4 space-y-6">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <Users className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-foreground inline-flex items-center gap-2">الأصدقاء<InfoHint {...PAGE_HINTS["friends"]} /></h1>
-            <p className="text-sm text-muted-foreground">تابع متعلمين آخرين وتحدَّهم</p>
-          </div>
-        </div>
-
-        {/* Pending Challenges */}
-        {pendingChallenges.length > 0 && (
-          <div className="space-y-2">
-            <h2 className="text-sm font-semibold text-muted-foreground">تحديات واردة</h2>
-            {pendingChallenges.map((challenge) => (
-              <ChallengeCard
-                key={challenge.id}
-                challenge={challenge}
-                currentUserId={user!.id}
-                friendsMap={friendsMap}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Active Challenges */}
-        {activeChallenges.length > 0 && (
-          <div className="space-y-2">
-            <h2 className="text-sm font-semibold text-muted-foreground">تحديات جارية</h2>
-            {activeChallenges.map((challenge) => (
-              <ChallengeCard
-                key={challenge.id}
-                challenge={challenge}
-                currentUserId={user!.id}
-                friendsMap={friendsMap}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute start-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input
-            placeholder="ابحث عن مستخدمين بالاسم..."
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            className="ps-10"
-          />
-        </div>
-
-        {/* Search Results */}
-        {searchTerm.length >= 2 && (
-          <div className="space-y-2">
-            <h2 className="text-sm font-semibold text-muted-foreground">نتائج البحث</h2>
-            {searchLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              </div>
-            ) : searchResults && searchResults.length > 0 ? (
-              searchResults.map((user) => (
-                <FriendCard
-                  key={user.user_id}
-                  friend={user}
-                  onChallenge={handleChallenge}
-                />
-              ))
-            ) : (
-              <p className="text-center text-muted-foreground py-4">لم نجد مستخدمين</p>
+      <div className={cn("grid items-start gap-x-12 gap-y-9", hasChallenges && "lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]")}>
+        {hasChallenges && (
+          <div className="space-y-9 lg:order-2">
+            {challenges.isError && !challenges.data && (
+              <QueryErrorState size="inline" error={challenges.error} onRetry={() => void challenges.refetch()} title="تعذّر تحميل تحدياتك" />
+            )}
+            {incoming.length > 0 && (
+              <ProgressSection title="تحديات واردة">
+                <ul className="-mt-3">{incoming.map((c) => <ChallengeRow key={c.id} challenge={c} userId={user!.id} friends={friends} />)}</ul>
+              </ProgressSection>
+            )}
+            {running.length > 0 && (
+              <ProgressSection title="تحديات جارية">
+                <ul className="-mt-3">{running.map((c) => <ChallengeRow key={c.id} challenge={c} userId={user!.id} friends={friends} />)}</ul>
+              </ProgressSection>
             )}
           </div>
         )}
 
-        {/* Friends List */}
-        {!searchTerm && (
-          <div className="space-y-2">
-            <h2 className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">
-              Following ({friends?.length || 0})
-            </h2>
-            {friendsLoading ? (
-              <div className="flex items-center justify-center py-8">
-                <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              </div>
-            ) : friends && friends.length > 0 ? (
-              friends.map((friend) => (
-                <FriendCard
-                  key={friend.user_id}
-                  friend={friend}
-                  onChallenge={handleChallenge}
-                />
-              ))
-            ) : (
-              <div className="text-center py-8">
-                <UserPlus className="h-10 w-10 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="text-muted-foreground">لا تتابع أحداً بعد</p>
-                <p className="text-sm text-muted-foreground/70">ابحث عن مستخدمين بالأعلى لتبدأ المتابعة!</p>
-              </div>
-            )}
-          </div>
-        )}
-
-        {/* Challenge Dialog */}
-        <Dialog
-          open={!!challengeTarget}
-          onOpenChange={(open) => !open && setChallengeTarget(null)}
-        >
-          {challengeTarget && (
-            <CreateChallengeDialog
-              friendId={challengeTarget.id}
-              friendName={challengeTarget.name}
-              onClose={() => setChallengeTarget(null)}
+        <div className="min-w-0">
+          <div className="relative mb-6">
+            <Search className="pointer-events-none absolute start-4 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden />
+            <Input
+              type="search"
+              aria-label="ابحث عن مستخدمين بالاسم"
+              placeholder="ابحث عن مستخدمين بالاسم..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="h-12 ps-11 text-base"
             />
+          </div>
+
+          {searching ? (
+            <ProgressSection title="نتائج البحث">
+              {search.isError && !search.data ? (
+                <QueryErrorState size="inline" error={search.error} onRetry={() => void search.refetch()} title="تعذّر البحث" />
+              ) : search.isLoading ? (
+                <LoadingPanel variant="inline" />
+              ) : search.data && search.data.length > 0 ? (
+                list(search.data)
+              ) : (
+                <p className="py-4 text-sm leading-6 text-muted-foreground">
+                  <span>لم نجد مستخدمين</span>. <span>يظهر في البحث من اختار أن يظهر في لوحة الصدارة.</span>
+                </p>
+              )}
+            </ProgressSection>
+          ) : friendsQuery.isPending ? (
+            <LoadingPanel variant="page" />
+          ) : friendsQuery.isError && !friendsQuery.data ? (
+            <QueryErrorState error={friendsQuery.error} onRetry={() => void friendsQuery.refetch()} title="تعذّر تحميل أصدقائك" />
+          ) : friends.length > 0 ? (
+            <ProgressSection
+              title="تتابعهم"
+              action={
+                <span className="text-[13px] leading-6 text-muted-foreground">
+                  {arCount(friends.length, { one: "متعلّم واحد", two: "متعلّمان", few: "متعلّمين", many: "متعلّماً" })}
+                </span>
+              }
+            >
+              {list(friends)}
+            </ProgressSection>
+          ) : (
+            <EmptyState icon={Users} title="لا تتابع أحداً بعد" body="اكتب اسم متعلّم في خانة البحث، ثم اضغط متابعة لترى أسبوعه هنا." />
           )}
-        </Dialog>
+        </div>
       </div>
+
+      <Dialog open={!!target} onOpenChange={(open) => !open && setTarget(null)}>
+        {target && <ChallengeDialogBody friend={target} onClose={() => setTarget(null)} />}
+      </Dialog>
     </AppShell>
   );
 };

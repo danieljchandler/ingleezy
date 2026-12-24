@@ -217,6 +217,27 @@ describe("a learner's own rank", () => {
     await waitFor(() => expect(result.current.data).toEqual({ weeklyRank: 3, allTimeRank: 2 }));
   });
 
+  it("gives no weekly place for last week's points", async () => {
+    const { result } = render(() => useMyRank(), (backend) => {
+      seedBoard(backend);
+      backend.db.seed("user_xp", [
+        aUserXp({ user_id: TEST_USER_ID, total_xp: 500, xp_this_week: 300, week_start_date: "2026-01-05" }),
+        aUserXp({ user_id: RIVAL, total_xp: 100, xp_this_week: 90 }),
+      ]);
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual({ weeklyRank: null, allTimeRank: 1 }));
+  });
+
+  it("is an error when the points cannot be read, not a missing rank", async () => {
+    const { result } = render(() => useMyRank(), (backend) => {
+      seedBoard(backend);
+      backend.db.failAlways("user_xp", 500);
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+
   it("answers with nulls for a learner who has no XP row yet", async () => {
     const { result } = render(() => useMyRank(), (backend) => {
       seedBoard(backend);

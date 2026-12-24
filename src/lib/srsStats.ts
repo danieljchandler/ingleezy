@@ -8,8 +8,8 @@ export interface SRSStageBreakdown {
 }
 
 export interface SRSForecastPoint {
+  /** The UTC day, "2026-12-24". Its name is the screen's to write, in its language. */
   date: string;
-  label: string;
   count: number;
 }
 
@@ -17,15 +17,6 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 const toUTCDateStartMs = (date: Date): number =>
   Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
-
-const getDateLabel = (dateMs: number, index: number): string => {
-  if (index === 0) return "Today";
-  if (index === 1) return "Tomorrow";
-  return new Date(dateMs).toLocaleDateString("en-US", {
-    weekday: "short",
-    timeZone: "UTC",
-  });
-};
 
 export const createEmptyStageBreakdown = (): SRSStageBreakdown => ({
   new: 0,
@@ -71,7 +62,6 @@ export const buildSRSForecast = (
     const dateMs = startMs + index * DAY_MS;
     return {
       date: new Date(dateMs).toISOString().split("T")[0],
-      label: getDateLabel(dateMs, index),
       count: 0,
     };
   });

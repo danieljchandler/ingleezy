@@ -1,15 +1,20 @@
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "@/hooks/useAuth";
-import { supabase } from "@/integrations/supabase/client";
-import { Avatar, AvatarImage, AvatarFallback } from "@/components/ui/avatar";
-import { Button } from "@/components/ui/button";
-import { Skeleton } from "@/components/ui/skeleton";
-import { useUserXP, useUserAchievements, calculateLevel, xpProgressInLevel } from "@/hooks/useGamification";
-import { Flame, Sparkles, BookOpen, Trophy, Settings as SettingsIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
-import { ReferralCard } from "@/components/social/ReferralCard";
+import { Link } from "react-router-dom";
+import { useQuery } from "@tanstack/react-query";
+import { StatBand } from "@/components/caption";
+import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { Figures, ProgressSection } from "@/components/progress/ProgressSection";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { LevelJourneyCard } from "@/components/social/LevelJourneyCard";
+import { ReferralCard } from "@/components/social/ReferralCard";
+import { GoalBar } from "@/components/today/DailyGoal";
+import { TodayWeek } from "@/components/today/TodayWeek";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useAuth } from "@/hooks/useAuth";
+import { calculateLevel, useUserAchievements, useUserXP, xpProgressInLevel } from "@/hooks/useGamification";
+import { supabase } from "@/integrations/supabase/client";
+import { achievementGoal, achievementName } from "@/lib/achievementText";
+import { dayMonthText, monthYearText } from "@/lib/dayText";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { effectiveStreak, STREAK_COLUMNS } from "@/lib/streak";
 
 interface DialectStudy {
@@ -18,282 +23,193 @@ interface DialectStudy {
   matureCount: number;
 }
 
-interface ProfileData {
-  display_name: string | null;
-  avatar_url: string | null;
-  created_at: string | null;
-  preferred_dialect: string | null;
+/** A word whose next review is a week or more away has settled. */
+const SETTLED_DAYS = 7;
+const BADGES_SHOWN = 6;
+
+const DIALECT_NAMES: Record<string, string> = { Gulf: "خليجي", Egyptian: "مصري", Yemeni: "يمني" };
+
+async function loadProfile(userId: string) {
+  const [profileRes, vocab, streakRes] = await Promise.all([
+    supabase.from("profiles").select("display_name, avatar_url, created_at").eq("user_id", userId).maybeSingle(),
+    fetchAllRows<{ dialect: string | null; interval_days: number | null }>((from, to) =>
+      supabase.from("user_vocabulary").select("dialect, interval_days").eq("user_id", userId).order("id").range(from, to),
+    ),
+    supabase.from("review_streaks").select(STREAK_COLUMNS).eq("user_id", userId).maybeSingle(),
+  ]);
+  if (profileRes.error) throw profileRes.error;
+  if (streakRes.error) throw streakRes.error;
+
+  const byDialect = new Map<string, DialectStudy>();
+  for (const { dialect, interval_days } of vocab) {
+    // Words saved before the column existed carry no dialect.
+    const name = dialect ?? "Gulf";
+    const entry = byDialect.get(name) ?? { dialect: name, wordCount: 0, matureCount: 0 };
+    entry.wordCount += 1;
+    if ((interval_days ?? 0) >= SETTLED_DAYS) entry.matureCount += 1;
+    byDialect.set(name, entry);
+  }
+  return {
+    profile: profileRes.data,
+    dialects: [...byDialect.values()].sort((a, b) => b.wordCount - a.wordCount),
+    streak: effectiveStreak(streakRes.data),
+    longest: streakRes.data?.longest_streak ?? 0,
+  };
 }
 
-const DIALECT_META: Record<string, { label: string; arabic: string; color: string; emoji: string }> = {
-  Gulf:     { label: "Gulf",     arabic: "خليجي", color: "12 68% 32%", emoji: "🗺️" },
-  Egyptian: { label: "Egyptian", arabic: "مصري",  color: "38 85% 45%",  emoji: "🌅" },
-  Yemeni:   { label: "Yemeni",   arabic: "يمني",  color: "0 70% 42%",   emoji: "🏔️" },
-};
-
+/** The first tab of Progress: who you are here, and how far you have come. */
 const Profile = () => {
-  const navigate = useNavigate();
-  const { user, isAuthenticated, loading: authLoading } = useAuth();
-  const { data: xpRow } = useUserXP();
-  const { data: achievements } = useUserAchievements();
+  const { user } = useAuth();
+  const xp = useUserXP();
+  const badges = useUserAchievements();
+  const { data, isPending, error, refetch } = useQuery({
+    queryKey: ["profile", user?.id, "passport"],
+    queryFn: () => loadProfile(user!.id),
+    enabled: !!user,
+  });
 
-  const [profile, setProfile] = useState<ProfileData | null>(null);
-  const [dialectStudy, setDialectStudy] = useState<DialectStudy[]>([]);
-  const [streak, setStreak] = useState<{ current: number; longest: number } | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  if (isPending) return <LoadingPanel variant="page" />;
+  if (!data) return <QueryErrorState error={error} onRetry={() => void refetch()} title="تعذّر تحميل بيانات الملف الشخصي" />;
 
-  useEffect(() => {
-    if (!authLoading && !isAuthenticated) navigate("/auth");
-  }, [authLoading, isAuthenticated, navigate]);
-
-  const loadProfile = async () => {
-    if (!user) return;
-    setLoading(true);
-    setError(null);
-    try {
-      const [{ data: prof }, { data: vocab }, { data: streakRow }] = await Promise.all([
-        (supabase.from("profiles" as never) as any)
-          .select("display_name, avatar_url, created_at, preferred_dialect")
-          .eq("user_id", user.id)
-          .maybeSingle(),
-        (supabase.from("user_vocabulary" as never) as any)
-          .select("dialect, interval_days")
-          .eq("user_id", user.id),
-        (supabase.from("review_streaks" as never) as any)
-          .select(STREAK_COLUMNS)
-          .eq("user_id", user.id)
-          .maybeSingle(),
-      ]);
-
-      setProfile(prof ?? null);
-
-      const buckets: Record<string, DialectStudy> = {};
-      (vocab ?? []).forEach((row: any) => {
-        const d = row.dialect ?? "Gulf";
-        if (!buckets[d]) buckets[d] = { dialect: d, wordCount: 0, matureCount: 0 };
-        buckets[d].wordCount += 1;
-        if ((row.interval_days ?? 0) >= 7) buckets[d].matureCount += 1;
-      });
-      setDialectStudy(Object.values(buckets).sort((a, b) => b.wordCount - a.wordCount));
-
-      setStreak({
-        current: effectiveStreak(streakRow),
-        longest: streakRow?.longest_streak ?? 0,
-      });
-    } catch (e) {
-      setError("تعذّر تحميل بيانات الملف الشخصي. حاول من جديد.");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  useEffect(() => {
-    loadProfile();
-  }, [user]); // eslint-disable-line react-hooks/exhaustive-deps
-
-  const totalXp = xpRow?.total_xp ?? 0;
-  const level = calculateLevel(totalXp);
-  const progress = xpProgressInLevel(totalXp);
-  const totalWords = dialectStudy.reduce((s, d) => s + d.wordCount, 0);
-  const totalMature = dialectStudy.reduce((s, d) => s + d.matureCount, 0);
-  const memberSince = profile?.created_at
-    ? new Date(profile.created_at).toLocaleDateString("ar-u-nu-latn", { month: "short", year: "numeric" })
-    : "—";
-  const initial = (profile?.display_name?.[0] ?? user?.email?.[0] ?? "?").toUpperCase();
+  const { profile, dialects, streak, longest } = data;
+  const totalXp = xp.data?.total_xp;
+  const level = totalXp === undefined ? null : calculateLevel(totalXp);
+  const progress = xpProgressInLevel(totalXp ?? 0);
+  const words = dialects.reduce((sum, d) => sum + d.wordCount, 0);
+  const settled = dialects.reduce((sum, d) => sum + d.matureCount, 0);
+  const name = profile?.display_name?.trim();
+  const initial = (name?.[0] ?? user?.email?.[0] ?? "?").toUpperCase();
+  const earned = badges.data ?? [];
 
   return (
-    <>
-      <div className="pb-8">
-        {/* Top bar. The back button went when this became a tab of Progress:
-            the tab row and the dock are the way out now. */}
-        <div className="flex items-center justify-end mb-4">
-          <Button variant="ghost" size="sm" onClick={() => navigate("/settings")} className="gap-1.5">
-            <SettingsIcon className="h-4 w-4" /> الإعدادات
-          </Button>
+    <div className="pb-10">
+      <div className="mb-5 flex items-center gap-4">
+        <Avatar className="h-16 w-16">
+          <AvatarImage src={profile?.avatar_url ?? undefined} alt="" />
+          <AvatarFallback className="font-heading text-2xl" data-no-translate>{initial}</AvatarFallback>
+        </Avatar>
+        <div className="min-w-0 flex-1">
+          <h2 className="truncate font-heading text-2xl font-semibold leading-9" data-no-translate={name ? true : undefined}>
+            {name ? <bdi>{name}</bdi> : "مسافر"}
+          </h2>
+          <p className="text-[13px] leading-5 text-muted-foreground">
+            {`عضو منذ ${profile?.created_at ? monthYearText(profile.created_at) : "—"}`}
+          </p>
         </div>
-
-        {error && (
-          <div className="rounded-2xl border-2 border-destructive/40 bg-destructive/5 p-6 text-center mb-4">
-            <p className="text-sm text-destructive font-medium">{error}</p>
-            <Button variant="outline" size="sm" className="mt-3" onClick={loadProfile}>
-              أعد المحاولة
-            </Button>
-          </div>
-        )}
-
-        {/* ── Passport cover ── a white card over a gold-and-teal wash. The Sadu
-            watermark that sat behind it was heritage ornament the brand has
-            dropped. */}
-        <div className="relative overflow-hidden rounded-[28px] bg-card shadow-card">
-          <div aria-hidden className="absolute inset-x-0 top-0 h-28 bg-wash-panel" />
-          <span className="absolute top-3 end-3 rounded-full bg-tint-gold px-2.5 py-0.5 text-xs font-semibold text-accent-ink">
-            جوازك
-          </span>
-
-          <div className="relative p-5 flex flex-col items-center text-center">
-            <div className="relative">
-              <Avatar className="h-24 w-24 ring-4 ring-card">
-                <AvatarImage src={profile?.avatar_url ?? undefined} />
-                <AvatarFallback className="text-2xl font-heading bg-muted">{initial}</AvatarFallback>
-              </Avatar>
-              <div className="absolute -bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-primary px-2.5 py-0.5 text-[11px] font-semibold text-primary-foreground shadow-button">
-                LV {level}
-              </div>
-            </div>
-
-            <h2 className="mt-5 text-[28px] font-normal leading-10 text-foreground">
-              {loading ? <Skeleton className="h-7 w-40 mx-auto" /> : (profile?.display_name ?? "مسافر")}
-            </h2>
-            <p className="text-overline mt-1">عضو منذ {memberSince}</p>
-
-            {/* XP rail */}
-            <div className="mt-4 w-full max-w-xs">
-              <div className="flex justify-between text-caption mb-1">
-                <span>{progress.current} XP</span>
-                <span>{progress.needed} للمستوى {level + 1}</span>
-              </div>
-              <div className="h-2 rounded-full bg-muted overflow-hidden">
-                <div
-                  className="h-full rounded-full bg-accent transition-all"
-                  style={{ width: `${progress.percent}%` }}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* ── Headline stats ── */}
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-3">
-          <StatCard icon={<Flame className="h-4 w-4" />} label="السلسلة" value={streak?.current ?? 0} sub={`الأفضل ${streak?.longest ?? 0}`} />
-          <StatCard icon={<BookOpen className="h-4 w-4" />} label="الكلمات" value={totalWords} sub={`${totalMature} متقنة`} />
-          <StatCard icon={<Trophy className="h-4 w-4" />} label="الأوسمة" value={achievements?.length ?? 0} sub="مكتسبة" />
-        </div>
-
-        {/* ── Assessed level ── */}
-        <section className="mt-6">
-          <LevelJourneyCard />
-        </section>
-
-        {/* ── Referrals ── */}
-        <section className="mt-6">
-          <ReferralCard />
-        </section>
-
-        {/* ── Dialect stamps ── */}
-        <section className="mt-6">
-          <div className="flex items-baseline justify-between mb-3 px-1">
-            <h2 className="text-subtitle font-heading font-bold">كلماتك حسب اللهجة</h2>
-            <span className="text-caption">{dialectStudy.length === 1 ? "طابع واحد" : dialectStudy.length === 2 ? "طابعان" : `${dialectStudy.length} طوابع`}</span>
-          </div>
-
-          {loading ? (
-            <div className="grid grid-cols-2 gap-3">
-              <Skeleton className="h-32 rounded-2xl" />
-              <Skeleton className="h-32 rounded-2xl" />
-            </div>
-          ) : dialectStudy.length === 0 ? (
-            <div className="rounded-3xl border-[1.5px] border-dashed border-border bg-card/60 p-8 text-center">
-              <p className="text-body-strong font-heading">لا طوابع بعد</p>
-              <p className="text-caption mt-1">احفظ كلمة لتكسب أول طابع.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {dialectStudy.map((d) => {
-                const meta = DIALECT_META[d.dialect] ?? { label: d.dialect, arabic: d.dialect, color: "8 45% 38%", emoji: "✦" };
-                return (
-                  <div
-                    key={d.dialect}
-                    className="relative rounded-2xl border-2 bg-card-cream p-4 overflow-hidden shadow-soft"
-                    style={{ borderColor: `hsl(${meta.color} / 0.6)` }}
-                  >
-                    {/* Faux postage perforation */}
-                    <div
-                      className="absolute inset-y-0 left-0 w-1"
-                      style={{
-                        background: `repeating-linear-gradient(to bottom, hsl(${meta.color}) 0 4px, transparent 4px 8px)`,
-                      }}
-                    />
-                    <div className="flex items-start justify-between">
-                      <div className="text-2xl leading-none">{meta.emoji}</div>
-                      <span
-                        className="text-overline rounded-full px-2 py-0.5"
-                        style={{
-                          color: `hsl(${meta.color})`,
-                          background: `hsl(${meta.color} / 0.1)`,
-                        }}
-                      >
-                        {d.matureCount}/{d.wordCount}
-                      </span>
-                    </div>
-                    <div className="mt-3">
-                      <div className="text-arabic-display text-xl">{meta.arabic}</div>
-                    </div>
-                    <div className="mt-3 h-1 rounded-full bg-muted overflow-hidden">
-                      <div
-                        className="h-full transition-all"
-                        style={{
-                          width: `${d.wordCount === 0 ? 0 : Math.round((d.matureCount / d.wordCount) * 100)}%`,
-                          background: `hsl(${meta.color})`,
-                        }}
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          )}
-        </section>
-
-        {/* ── Recent badges ── */}
-        <section className="mt-6">
-          <div className="flex items-baseline justify-between mb-3 px-1">
-            <h2 className="text-subtitle font-heading font-bold">أحدث الأوسمة</h2>
-            {(achievements?.length ?? 0) > 6 && (
-              <button onClick={() => navigate("/leaderboard")} className="text-caption underline">
-                عرض الكل
-              </button>
-            )}
-          </div>
-          {(achievements?.length ?? 0) === 0 ? (
-            <div className="rounded-3xl border-[1.5px] border-dashed border-border bg-card/60 p-6 text-center">
-              <Sparkles className="h-5 w-5 mx-auto text-muted-foreground" />
-              <p className="text-caption mt-2">اكسب أول وسام بإكمال تحدي اليوم.</p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-              {(achievements ?? []).slice(0, 6).map((ua) => (
-                <div
-                  key={ua.id}
-                  className={cn(
-                    "rounded-3xl bg-card p-3 text-center shadow-soft",
-                  )}
-                >
-                  <div className="text-2xl">{ua.achievement?.icon ?? "🏅"}</div>
-                  <div className="text-caption mt-1 font-medium text-foreground truncate">
-                    {ua.achievement?.name ?? "وسام"}
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
+        <Link to="/settings" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 hover:text-accent-ink">
+          الإعدادات
+        </Link>
       </div>
-    </>
+
+      <StatBand
+        stats={[
+          { value: level ?? "—", label: "المستوى" },
+          { value: streak, label: "السلسلة" },
+          { value: words, label: "الكلمات", to: "/my-words" },
+          { value: badges.data ? earned.length : "—", label: "الأوسمة" },
+        ]}
+      />
+
+      {level !== null && (
+        <div className="mt-5">
+          <p className="text-sm leading-6">{`بقي ${progress.needed - progress.current} نقطة إلى المستوى ${level + 1}`}</p>
+          <GoalBar value={progress.current} target={progress.needed} className="mt-1.5 h-1.5 [&>span]:bg-foreground" />
+        </div>
+      )}
+
+      <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
+        <div className="space-y-5">
+          <TodayWeek />
+          <Figures
+            items={[
+              { value: longest, label: "أطول سلسلة بالأيام" },
+              { value: settled, label: "كلمات ثابتة" },
+              { value: totalXp === undefined ? "—" : totalXp.toLocaleString("en-US"), label: "كل النقاط" },
+            ]}
+          />
+        </div>
+
+        <LevelJourneyCard />
+
+        <ProgressSection title="كلماتك حسب اللهجة" note="الكلمة الثابتة هي التي لا تحتاج مراجعتها إلا بعد أسبوع أو أكثر.">
+          {dialects.length === 0 ? (
+            <p className="py-3 text-sm leading-6 text-muted-foreground">
+              لا كلمات بعد.{" "}
+              <Link to="/discover" className="font-semibold text-foreground underline underline-offset-4">شاهد مقطعاً واحفظ أول كلمة</Link>
+            </p>
+          ) : (
+            <ul>
+              {dialects.map(({ dialect, wordCount, matureCount }) => (
+                <li key={dialect} className="border-b border-border py-3 last:border-0">
+                  <div className="flex items-baseline justify-between gap-3">
+                    <span className="font-semibold leading-7">{DIALECT_NAMES[dialect] ?? dialect}</span>
+                    <span className="text-sm tabular-nums text-muted-foreground">{`${matureCount} ثابتة من ${wordCount}`}</span>
+                  </div>
+                  <GoalBar value={matureCount} target={wordCount} className="mt-1.5 [&>span]:bg-foreground" />
+                </li>
+              ))}
+            </ul>
+          )}
+        </ProgressSection>
+
+        <ProgressSection
+          title="أحدث الأوسمة"
+          action={
+            earned.length > BADGES_SHOWN ? (
+              <span className="text-[13px] leading-6 text-muted-foreground">{`${BADGES_SHOWN} من ${earned.length}`}</span>
+            ) : undefined
+          }
+        >
+          {badges.isError && !badges.data ? (
+            <QueryErrorState size="inline" error={badges.error} onRetry={() => void badges.refetch()} title="تعذّر تحميل أوسمتك" />
+          ) : earned.length === 0 && !badges.isPending ? (
+            <p className="py-3 text-sm leading-6 text-muted-foreground">
+              لا أوسمة بعد.{" "}
+              <Link to="/review" className="font-semibold text-foreground underline underline-offset-4">راجع كلماتك واكسب أول وسام</Link>
+            </p>
+          ) : (
+            <BadgeList badges={earned} />
+          )}
+        </ProgressSection>
+
+        <div className="lg:col-span-2">
+          <ReferralCard />
+        </div>
+      </div>
+    </div>
   );
 };
 
-const StatCard = ({
-  icon, label, value, sub,
-}: { icon: React.ReactNode; label: string; value: number | string; sub: string }) => (
-  <div className="rounded-3xl bg-card px-3 py-3 text-center shadow-soft">
-    <div className="flex items-center justify-center gap-1 text-primary dark:text-periwinkle">
-      {icon}
-      <span className="text-overline">{label}</span>
-    </div>
-    <div className="mt-1 text-title font-heading font-bold tabular-nums">{value}</div>
-    <div className="text-caption">{sub}</div>
-  </div>
-);
+type Badges = NonNullable<ReturnType<typeof useUserAchievements>["data"]>;
+
+function BadgeRow({ badge }: { badge: Badges[number] }) {
+  const goal = achievementGoal(badge.achievement);
+  return (
+    <li className="flex min-h-14 items-center gap-3 border-b border-border py-2 last:border-0">
+      <span aria-hidden className="w-8 shrink-0 text-center text-2xl leading-none">{badge.achievement?.icon ?? ""}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-semibold leading-6" data-no-translate>{achievementName(badge.achievement)}</span>
+        {goal && <span className="block text-[13px] leading-5 text-muted-foreground">{goal}</span>}
+      </span>
+      {badge.earned_at && <span className="shrink-0 text-[13px] text-muted-foreground">{dayMonthText(badge.earned_at)}</span>}
+    </li>
+  );
+}
+
+/** The newest six; the rest open in place, since no other page lists them. */
+function BadgeList({ badges }: { badges: Badges }) {
+  const rest = badges.slice(BADGES_SHOWN);
+  return (
+    <>
+      <ul aria-label="أوسمتك">{badges.slice(0, BADGES_SHOWN).map((badge) => <BadgeRow key={badge.id} badge={badge} />)}</ul>
+      {rest.length > 0 && (
+        <details>
+          <summary className="flex min-h-11 cursor-pointer items-center text-sm font-semibold underline underline-offset-4">عرض الكل</summary>
+          <ul>{rest.map((badge) => <BadgeRow key={badge.id} badge={badge} />)}</ul>
+        </details>
+      )}
+    </>
+  );
+}
 
 export default Profile;

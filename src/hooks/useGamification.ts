@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useToast } from "@/hooks/use-toast";
 import { localDateKey, utcWeekStart } from "@/lib/localDate";
 import { effectiveStreak } from "@/lib/streak";
+import { achievementName } from "@/lib/achievementText";
 
 export interface UserXP {
   id: string;
@@ -88,7 +89,7 @@ export function useUserXP() {
           total_xp: 0,
           level: 1,
           xp_this_week: 0,
-          week_start_date: localDateKey(),
+          week_start_date: utcWeekStart(),
           xp_today: 0,
           xp_today_date: localDateKey(),
         } as UserXP;
@@ -230,8 +231,8 @@ export function useAddXP() {
 
       if (result.awarded > 0) {
         toast({
-          title: `+${result.awarded} XP`,
-          description: reason === "review" ? "Review completed!" : "Keep it up!",
+          title: `+${result.awarded} نقطة`,
+          description: reason === "review" ? "سُجّلت مراجعتك" : "أحسنت، واصل",
           duration: 2000,
         });
       }
@@ -239,8 +240,8 @@ export function useAddXP() {
       if (result.levelUp) {
         setTimeout(() => {
           toast({
-            title: `🎉 Level Up!`,
-            description: `You've reached Level ${result.newLevel}!`,
+            title: "مستوى جديد",
+            description: `وصلت إلى المستوى ${result.newLevel}`,
           });
         }, 500);
       }
@@ -324,18 +325,23 @@ export function useCheckAchievements() {
       if (!achievements) return [];
 
       const earnedIds = new Set(userAchievements?.map((ua) => ua.achievement_id) || []);
-      const newlyEarned: Achievement[] = [];
+      const newlyEarned: { achievement: Achievement; xp: number }[] = [];
 
-      const { count: totalReviews } = await supabase
-        .from("word_reviews")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", user.id);
-
-      const { count: wordsLearned } = await supabase
-        .from("word_reviews")
-        .select("*", { count: "exact", head: true })
-        .eq("user_id", user.id)
-        .gte("repetitions", 1);
+      // The same counts as grant_achievement(): curriculum words, and what the
+      // learner saved and really reviewed (an import can carry repetitions for
+      // a card nobody has seen here). A count that failed is 0, which only
+      // means asking again after the next review.
+      const own = (table: "word_reviews" | "user_vocabulary" | "user_phrases") =>
+        supabase.from(table).select("id", { count: "exact", head: true }).eq("user_id", user.id);
+      const [curriculum, savedWords, savedPhrases, curriculumLearned, savedLearned] = await Promise.all([
+        own("word_reviews"),
+        own("user_vocabulary").not("last_result_at", "is", null),
+        own("user_phrases").not("last_result_at", "is", null),
+        own("word_reviews").gte("repetitions", 1),
+        own("user_vocabulary").not("last_result_at", "is", null).gte("repetitions", 1),
+      ]);
+      const totalReviews = (curriculum.count ?? 0) + (savedWords.count ?? 0) + (savedPhrases.count ?? 0);
+      const wordsLearned = (curriculumLearned.count ?? 0) + (savedLearned.count ?? 0);
 
       // The same derivation the display uses, so an achievement cannot be
       // awarded off a run that ended days ago and was never written down.
@@ -349,10 +355,10 @@ export function useCheckAchievements() {
 
         switch (achievement.requirement_type) {
           case "reviews_completed":
-            likelyEligible = (totalReviews || 0) >= value;
+            likelyEligible = totalReviews >= value;
             break;
           case "words_learned":
-            likelyEligible = (wordsLearned || 0) >= value;
+            likelyEligible = wordsLearned >= value;
             break;
           case "streak_days":
             likelyEligible = currentStreak >= value;
@@ -365,9 +371,14 @@ export function useCheckAchievements() {
           _achievement_id: achievement.id,
         });
         if (error) continue;
-        const result = (data ?? {}) as { granted?: boolean; already_earned?: boolean };
+        const result = (data ?? {}) as { granted?: boolean; already_earned?: boolean; xp_awarded?: number };
         if (result.granted) {
-          newlyEarned.push(achievement as Achievement);
+          // What was really paid: the daily cap can hold some of it back. A
+          // server without the figure paid the badge's full price.
+          newlyEarned.push({
+            achievement: achievement as Achievement,
+            xp: result.xp_awarded ?? achievement.xp_reward,
+          });
         }
       }
 
@@ -378,10 +389,10 @@ export function useCheckAchievements() {
         queryClient.invalidateQueries({ queryKey: ["user-achievements"] });
         queryClient.invalidateQueries({ queryKey: ["user-xp"] });
 
-        newlyEarned.forEach((achievement) => {
+        newlyEarned.forEach(({ achievement, xp }) => {
           toast({
-            title: `${achievement.icon} Achievement Unlocked!`,
-            description: `${achievement.name} — +${achievement.xp_reward} XP`,
+            title: "وسام جديد",
+            description: xp > 0 ? `${achievementName(achievement)}، +${xp} نقطة` : achievementName(achievement),
           });
         });
       }

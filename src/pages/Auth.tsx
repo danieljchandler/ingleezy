@@ -11,6 +11,7 @@ import { IngleezyLogo } from "@/components/brand/IngleezyLogo";
 import { IngleezyLoading } from "@/components/brand/IngleezyMark";
 import { Loader2, Mail, Lock, UserPlus, LogIn, Ticket } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { savePendingInvite } from "@/lib/pendingInvite";
 
 // Lightweight inline validators — dropping `zod` here saves ~12 kB gz on the Auth chunk.
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,6 +26,22 @@ const validateAuthInput = (
   if (password.length < 6) errors.password = "يجب ألا تقل كلمة المرور عن 6 أحرف";
   if (isSignup && inviteCode.trim().length < 4) errors.inviteCode = "رمز الدعوة مطلوب";
   return errors;
+};
+
+/**
+ * What a sign-in or sign-up failure says. Supabase's own English text is for
+ * the console; a message we recognise is translated, the rest get a plain line.
+ */
+const friendlyAuthError = (error: unknown, fallback: string): string => {
+  const raw = (error as { message?: string } | null)?.message ?? String(error ?? "");
+  if (raw) console.warn("[auth]", error);
+  if (/invalid login credentials/i.test(raw)) return "البريد الإلكتروني أو كلمة المرور غير صحيحة. حاول من جديد.";
+  if (/email not confirmed/i.test(raw)) return "أكّد بريدك أولاً: افتح الرابط الذي أرسلناه إليك، ثم سجّل الدخول.";
+  if (/already registered/i.test(raw)) return "هذا البريد مسجّل من قبل. جرّب تسجيل الدخول.";
+  if (/rate limit|too many|only request this after/i.test(raw)) return "محاولات كثيرة. انتظر دقيقة وحاول من جديد.";
+  if (/password should be|weak password/i.test(raw)) return "اختر كلمة مرور أطول وأصعب تخميناً.";
+  if (/failed to fetch|network|load failed/i.test(raw)) return "تعذّر الوصول إلى الخادم. تأكد من اتصالك وحاول من جديد.";
+  return fallback;
 };
 
 const Auth = () => {
@@ -43,6 +60,10 @@ const Auth = () => {
   const [inviteCode, setInviteCode] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errors, setErrors] = useState<{ email?: string; password?: string; inviteCode?: string }>({});
+  // The address a confirmation link went to. While set, a panel that stays
+  // takes the form's place, so nobody presses sign up a second time.
+  const [sentTo, setSentTo] = useState<string | null>(null);
+  const [resend, setResend] = useState<"idle" | "sending" | "sent" | "failed">("idle");
 
   useEffect(() => {
     if (isAuthenticated && !loading) {
@@ -82,9 +103,7 @@ const Auth = () => {
         if (error) {
           toast({
             title: "فشل تسجيل الدخول",
-            description: error.message === "Invalid login credentials"
-              ? "البريد الإلكتروني أو كلمة المرور غير صحيحة. حاول من جديد."
-              : error.message,
+            description: friendlyAuthError(error, "تعذّر تسجيل دخولك. حاول من جديد."),
             variant: "destructive",
           });
         } else {
@@ -104,30 +123,36 @@ const Auth = () => {
         if (verifyError) {
           toast({
             title: "تعذّر التحقق من رمز الدعوة",
-            description: verifyError.message,
+            description: friendlyAuthError(verifyError, "حاول من جديد بعد لحظات."),
             variant: "destructive",
           });
           return;
         }
         if (!codeOk) {
-          setErrors((prev) => ({ ...prev, inviteCode: "رمز غير صالح أو منتهٍ أو مستنفد" }));
+          // Said once, under the field it is about.
+          setErrors((prev) => ({ ...prev, inviteCode: "رمز غير صالح أو منتهٍ أو مستنفد. تأكد منه أو اطلب رمزاً جديداً." }));
+          return;
+        }
+
+        const { error, hasSession, alreadyRegistered } = await signUp(email, password);
+        if (error || alreadyRegistered) {
           toast({
-            title: "لم يُقبل رمز الدعوة",
-            description: "تأكد من الرمز أو اطلب رمزاً جديداً.",
+            title: "فشل إنشاء الحساب",
+            description: alreadyRegistered
+              ? "هذا البريد مسجّل من قبل. جرّب تسجيل الدخول."
+              : friendlyAuthError(error, "تعذّر إنشاء حسابك. حاول من جديد."),
             variant: "destructive",
           });
           return;
         }
 
-        const { error } = await signUp(email, password);
-        if (error) {
-          toast({
-            title: "فشل إنشاء الحساب",
-            description: error.message.includes("already registered")
-              ? "هذا البريد مسجّل من قبل. جرّب تسجيل الدخول."
-              : error.message,
-            variant: "destructive",
-          });
+        // The address has to be confirmed first. Redeeming needs a signed-in
+        // caller, so the code waits for the first visit (pendingInvite.ts).
+        if (!hasSession) {
+          savePendingInvite(email, trimmedCode);
+          setSentTo(email.trim());
+          setResend("idle");
+          setPassword("");
           return;
         }
 
@@ -141,7 +166,7 @@ const Auth = () => {
           await supabase.auth.signOut();
           toast({
             title: "تعذّر استخدام رمز الدعوة",
-            description: redeemError.message || "حاول برمز آخر.",
+            description: "حاول برمز آخر.",
             variant: "destructive",
           });
           return;
@@ -187,8 +212,59 @@ const Auth = () => {
           </p>
         </div>
 
+        {sentTo && (
+          <div role="status" className="space-y-4 rounded-3xl bg-card p-6 text-center">
+            <Mail className="mx-auto h-10 w-10" aria-hidden />
+            <div className="space-y-1.5">
+              <h2 className="font-sans text-lg font-semibold leading-7">تفقّد بريدك</h2>
+              <p className="text-sm leading-6 text-muted-foreground">
+                أرسلنا رابطاً إلى بريدك. افتحه لتكمل إنشاء حسابك.
+              </p>
+              <p dir="ltr" className="break-all text-sm font-semibold">{sentTo}</p>
+            </div>
+            <Button
+              type="button"
+              variant="outline"
+              className="w-full"
+              disabled={resend === "sending" || resend === "sent"}
+              onClick={async () => {
+                setResend("sending");
+                const { error } = await supabase.auth.resend({
+                  type: "signup",
+                  email: sentTo,
+                  options: { emailRedirectTo: `${window.location.origin}/` },
+                });
+                if (error) console.warn("[auth] resend", error);
+                setResend(error ? "failed" : "sent");
+              }}
+            >
+              {resend === "sending" ? (
+                <Loader2 className="h-4 w-4 animate-spin" aria-label="جارٍ الإرسال" />
+              ) : resend === "sent" ? (
+                "أرسلناه مرة أخرى"
+              ) : (
+                "أعد إرسال الرابط"
+              )}
+            </Button>
+            {resend === "failed" && (
+              <p role="alert" className="text-sm text-destructive">تعذّر إرساله مرة أخرى. انتظر دقيقة وحاول من جديد.</p>
+            )}
+            <p className="text-xs text-muted-foreground">لم يصلك شيء؟ ابحث في الرسائل غير المرغوبة.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setSentTo(null);
+                setEmail("");
+              }}
+              className="min-h-11 text-sm font-semibold underline underline-offset-4"
+            >
+              استخدم بريداً آخر
+            </button>
+          </div>
+        )}
+
         {/* Form Card */}
-        <div className="bg-card rounded-3xl p-6 shadow-soft">
+        <div className={sentTo ? "hidden" : "rounded-3xl bg-card p-6"}>
           <form onSubmit={handleSubmit} className="space-y-5">
             {/* Email */}
             <div className="space-y-2">
@@ -247,7 +323,7 @@ const Auth = () => {
                         if (error) {
                           toast({
                             title: "تعذّر إرسال رابط إعادة التعيين",
-                            description: error.message,
+                            description: friendlyAuthError(error, "حاول من جديد بعد لحظات."),
                             variant: "destructive",
                           });
                         } else {
@@ -348,7 +424,7 @@ const Auth = () => {
                 if (error) {
                   toast({
                     title: "فشل تسجيل الدخول عبر Google",
-                    description: String(error),
+                    description: friendlyAuthError(error, "حاول من جديد، أو استخدم بريدك وكلمة المرور."),
                     variant: "destructive",
                   });
                 }

@@ -13,10 +13,12 @@ import { AiAssistantProvider } from "@/contexts/AiAssistantContext";
 import { AssistantMount } from "@/components/assistant/AssistantMount";
 import { InterfaceLanguageMount } from "@/components/i18n/InterfaceLanguageMount";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
+import { SessionStalledNotice } from "@/components/shared/SessionStalledNotice";
 import { RecapNudge } from "@/components/recap/RecapNudge";
 import { lazyRetry } from "@/lib/lazyRetry";
 import { PageSkeleton } from "@/components/ui/skeleton-page";
 import { logClientError } from "@/lib/errorLog";
+import { describeCrash, isBenignRejection } from "@/lib/crashFilter";
 
 // ─── Lazy-loaded page components ─────────────────────────────────────────────
 // Each page is loaded on-demand so the initial bundle stays small.
@@ -151,11 +153,12 @@ const App = () => {
   useEffect(() => {
     const CRASH_KEY = "__app_last_crash";
 
-    const persistCrash = (payload: unknown) => {
+    const persistCrash = (reason: unknown) => {
       try {
         sessionStorage.setItem(
           CRASH_KEY,
-          JSON.stringify({ at: new Date().toISOString(), url: window.location.href, payload }),
+          // An Error stringifies to `{}`, so its name and message are kept by hand.
+          JSON.stringify({ at: new Date().toISOString(), url: window.location.href, payload: describeCrash(reason) }),
         );
       } catch {
         // ignore
@@ -168,12 +171,7 @@ const App = () => {
       if (raw) {
         sessionStorage.removeItem(CRASH_KEY);
         const parsed = JSON.parse(raw) as { at?: string; url?: string; payload?: unknown };
-        const msg =
-          parsed?.payload instanceof Error
-            ? parsed.payload.message
-            : typeof parsed?.payload === "string"
-              ? parsed.payload
-              : "";
+        const msg = describeCrash(parsed?.payload).message;
 
         toast.error("توقّف التطبيق فجأة قبل قليل", {
           description: msg || "سجّلنا التفاصيل في وحدة التحكم. حاول مرة أخرى.",
@@ -185,6 +183,11 @@ const App = () => {
     }
 
     const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      // An aborted request or a skipped transition is a cancellation, not a crash.
+      if (isBenignRejection(event.reason)) {
+        event.preventDefault();
+        return;
+      }
       console.error("Unhandled promise rejection:", event.reason);
       persistCrash(event.reason);
       void logClientError({
@@ -207,6 +210,10 @@ const App = () => {
         return;
       }
       if (!event.error && !event.message) {
+        return;
+      }
+      if (isBenignRejection(event.error ?? event.message)) {
+        event.preventDefault();
         return;
       }
       console.error("Global error:", event.error ?? event.message);
@@ -535,6 +542,7 @@ const App = () => {
               which does not use AppShell at all. Mounting it here is what
               makes the first-run tour reachable from the front door. It gates
               itself on a localStorage flag, so it costs nothing elsewhere. */}
+          <SessionStalledNotice />
           <OnboardingTour />
           {/* The strip offering the day's recap: app-wide for the same reason
               as the tour, and it gates itself on route and sign-in. */}
