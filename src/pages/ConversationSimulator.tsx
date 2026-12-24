@@ -2,6 +2,7 @@ import { Fragment, useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAuth } from "@/hooks/useAuth";
+import { useConversationMistakes } from "@/hooks/useConversationMistakes";
 import { useUserLevel } from "@/hooks/useUserLevel";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -98,6 +99,22 @@ export default function ConversationSimulator() {
   // ── Persistence ──────────────────────────────────────────────────────────
   const storageKey = user?.id ? `${FREECHAT_KEY_PREFIX}:${user.id}` : null;
 
+  // What the learner got wrong here reaches their Mistakes page. A call and a
+  // typed chat share the thread, so each is read as it gives way to the other.
+  const mistakes = useConversationMistakes({
+    messages,
+    dialect: activeDialect,
+    cefr,
+    source: liveMode ? "voice" : "conversation",
+    enabled: !!user,
+    storageKey,
+  });
+  const { resume: resumeMistakes, finish: finishMistakes } = mistakes;
+  const switchMode = (live: boolean) => {
+    mistakes.flush();
+    setLiveMode(live);
+  };
+
   useEffect(() => {
     if (!storageKey) return;
     try {
@@ -106,11 +123,14 @@ export default function ConversationSimulator() {
       const parsed = JSON.parse(raw);
       if (parsed?.dialect !== activeDialect) return;
       if (Date.now() - (parsed.savedAt ?? 0) > STORAGE_TTL_MS) return;
-      if (Array.isArray(parsed.messages)) setMessages(parsed.messages);
+      if (Array.isArray(parsed.messages)) {
+        setMessages(parsed.messages);
+        resumeMistakes(parsed.messages);
+      }
       if (typeof parsed.topic === "string") setTopic(parsed.topic);
     } catch {/* ignore */}
      
-  }, [activeDialect, storageKey]);
+  }, [activeDialect, storageKey, resumeMistakes]);
 
   useEffect(() => {
     if (!storageKey) return;
@@ -212,12 +232,13 @@ export default function ConversationSimulator() {
     (seed: (typeof TOPIC_SEEDS)[number]) => {
       audioRef.current?.pause();
       ttsCache.current.clear();
+      finishMistakes();
       setMessages([]);
       setTopic(seed.label);
       // Send an empty history so the AI opens the conversation.
       streamReply([], seed.hint);
     },
-    [streamReply],
+    [streamReply, finishMistakes],
   );
 
   // ── Mic (push-to-talk) ───────────────────────────────────────────────────
@@ -342,6 +363,7 @@ export default function ConversationSimulator() {
   const hasThread = messages.length > 0;
   const clearThread = () => {
     audioRef.current?.pause();
+    finishMistakes();
     setMessages([]);
     setTopic(DEFAULT_TOPIC);
     try { if (storageKey) localStorage.removeItem(storageKey); } catch {/* ignore */}
@@ -393,7 +415,7 @@ export default function ConversationSimulator() {
             onTurnFinalized={(turn) => {
               setMessages((prev) => [...prev, { role: turn.role, content: turn.text }]);
             }}
-            onExitLive={() => setLiveMode(false)}
+            onExitLive={() => switchMode(false)}
           />
         ) : !hasThread ? (
           <>
@@ -403,7 +425,7 @@ export default function ConversationSimulator() {
               word="Call"
               title="مكالمة صوتية مع المعلّم"
               subtitle="تحدّث وهو يستمع إليك، دون أن تضغط أي زر."
-              onClick={() => setLiveMode(true)}
+              onClick={() => switchMode(true)}
             />
             <section aria-labelledby="chat-topics" className="mt-8">
               <h2 id="chat-topics" className="text-lg font-semibold leading-8">
@@ -528,7 +550,7 @@ export default function ConversationSimulator() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLiveMode(true)}
+                  onClick={() => switchMode(true)}
                   disabled={sending}
                   className="flex h-9 items-center gap-1.5 rounded-full bg-muted px-3 coarse:min-h-11 text-[13px] font-semibold text-foreground transition-colors hover:bg-tint-firoza disabled:opacity-40"
                 >

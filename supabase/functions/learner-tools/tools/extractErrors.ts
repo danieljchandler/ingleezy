@@ -10,14 +10,12 @@ import {
   type ConversationSource,
   learnerWordCount,
   MAX_CONVERSATION_ERRORS,
+  MIN_LEARNER_WORDS,
   normalizeConversationErrors,
 } from "../../_shared/learnerErrorExtractionCore.ts";
 import { recordLearnerErrors } from "../../_shared/learnerErrors.ts";
 import { DEFAULT_FAST } from "../../_shared/modelRegistry.ts";
 import { type LearnerTool, ToolError } from "../types.ts";
-
-/** Less than this is "yes" and "I'm fine": nothing to correct. */
-const MIN_WORDS = 6;
 
 export const extractErrors: LearnerTool = {
   cap: { feature: "extract-errors", free: 5, standard: 20, allin: 60 },
@@ -27,7 +25,7 @@ export const extractErrors: LearnerTool = {
       throw new ToolError("bad_source", "تعذّرت قراءة المحادثة.");
     }
     const turns = lastTurns(body.turns, 40, 1000);
-    if (learnerWordCount(turns) < MIN_WORDS) return { errors: [] };
+    if (learnerWordCount(turns) < MIN_LEARNER_WORDS) return { errors: [] };
 
     const arabic = getDialectLabel(dialect);
     const { output } = await askBrain({

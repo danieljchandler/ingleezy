@@ -572,6 +572,27 @@ test.describe("the conversation between visits", () => {
     await expect(page.getByText("اختر موضوعاً للبدء")).toBeVisible();
   });
 
+  test("is read for mistakes once, when it is over", async ({ page, backend }) => {
+    const said = "Yesterday I go to beach with my friend";
+    backend.stubFunction("free-chat", () => streaming(OPENER));
+    backend.stubFunction("learner-tools", { errors: [] });
+    await page.goto("/conversation");
+    await exitLive(page);
+    await startTopic(page);
+    await expectSaid(page, OPENER);
+    await send(page, said);
+    await expect.poll(() => backend.callsTo("free-chat").length).toBe(2);
+    await expect(page.getByRole("button", { name: "محادثة جديدة" })).toBeEnabled();
+    expect(backend.callsTo("learner-tools")).toHaveLength(0);
+
+    await page.getByRole("button", { name: "محادثة جديدة" }).click();
+
+    await expect.poll(() => backend.callsTo("learner-tools").length).toBe(1);
+    const body = backend.lastCallTo("learner-tools")?.body as { turns: Array<{ role: string; content: string }> };
+    expect(body).toMatchObject({ action: "extract_errors", source: "conversation", dialect: "Gulf" });
+    expect(body.turns.filter((t) => t.role === "user")).toEqual([{ role: "user", content: said }]);
+  });
+
   test("is cleared by New", async ({ page }) => {
     await page.goto("/conversation");
     await exitLive(page);

@@ -26,6 +26,8 @@ export interface ConversationError {
 }
 
 export const MAX_CONVERSATION_ERRORS = 5;
+/** Less than this is "yes" and "I am fine": nothing to correct, so nothing is sent. */
+export const MIN_LEARNER_WORDS = 6;
 const MAX_WORDS = 14;
 
 /** Kinds the Mistakes page can name. The last is about writing, so a call never yields it. */
