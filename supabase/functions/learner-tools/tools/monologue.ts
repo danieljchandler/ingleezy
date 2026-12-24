@@ -4,7 +4,7 @@
  * monologue_prompts { count? }: questions about what this learner likes, at
  * their level. The page has a bank of its own, so this is an extra and never
  * stands between a learner and the record button.
- * → { prompts: [{ topic_ar, question_en, question_ar, starters }] }
+ * → { prompts: [{ topic_ar, topic_en, question_en, question_ar, starters }] }
  *
  * score_monologue { audioBase64, mimeType?, durationMs, question? }: one take
  * transcribed, measured, corrected and stored in monologue_attempts.
@@ -31,6 +31,8 @@ const MAX_PROMPTS = 3;
 const MAX_CORRECTIONS = 3;
 /** Longest take the page records, with room for a slow stop. */
 const MAX_TAKE_MS = 75_000;
+/** The page reads the better version aloud, and the voices take 1,000 characters. */
+const MAX_VERSION = 1000;
 /** Under this there is nothing to say about how it was said. */
 const MIN_WORDS_FOR_FEEDBACK = 5;
 
@@ -52,6 +54,7 @@ const PROMPTS_TOOL = {
           type: "object",
           properties: {
             topic_ar: { type: "string", description: "The topic in two or three simple Arabic words." },
+            topic_en: { type: "string", description: "The topic as one short English word." },
             question_en: { type: "string", description: "One or two short sentences of spoken English that invite a long answer." },
             question_ar: { type: "string", description: "What the question means, in the learner's dialect." },
             starters: {
@@ -61,7 +64,7 @@ const PROMPTS_TOOL = {
               description: "Two or three short English sentence openings that fit this question, each ending in three dots.",
             },
           },
-          required: ["topic_ar", "question_en", "question_ar", "starters"],
+          required: ["topic_ar", "topic_en", "question_en", "question_ar", "starters"],
           additionalProperties: false,
         },
       },
@@ -110,7 +113,7 @@ ${profile}`,
         const question_ar = arabicLine(p.question_ar, 300);
         if (!topic_ar || !question_en || !question_ar) return [];
         const starters = (Array.isArray(p.starters) ? p.starters : []).flatMap((s) => englishLine(s, 80) ?? []).slice(0, 3);
-        return [{ topic_ar, question_en, question_ar, starters }];
+        return [{ topic_ar, topic_en: englishLine(p.topic_en, 12) ?? "Talk", question_en, question_ar, starters }];
       })
       .slice(0, count);
     if (prompts.length === 0) throw new ToolError("no_prompts", "لم نجد أسئلة جديدة الآن. اختر من الأسئلة الموجودة.", 502);
@@ -181,7 +184,7 @@ export function checkFeedback(raw: unknown, transcript: string): MonologueFeedba
       return [{ said, better, kind, note_ar }];
     })
     .slice(0, MAX_CORRECTIONS);
-  const better_version = englishLine(out.better_version, 1500);
+  const better_version = englishLine(out.better_version, MAX_VERSION);
   return {
     praise_ar,
     corrections,

@@ -100,7 +100,7 @@ Deno.test("score_monologue refuses silence, no audio, broken audio and too much 
 });
 
 Deno.test("monologue_prompts keeps complete questions and drops the rest", async () => {
-  const good = { topic_ar: "الأكل", question_en: "What do you cook at home?", question_ar: "شنو تطبخ في البيت؟", starters: ["I usually cook...", "بالعربي", "My favourite..."] };
+  const good = { topic_ar: "الأكل", topic_en: "Food", question_en: "What do you cook at home?", question_ar: "شنو تطبخ في البيت؟", starters: ["I usually cook...", "بالعربي", "My favourite..."] };
   const r = await tool(
     { action: "monologue_prompts" },
     answers({ prompts: [good, { ...good, question_en: "سؤال بالعربي" }, { ...good, question_ar: "English" }] }),
