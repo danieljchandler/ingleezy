@@ -1,19 +1,17 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useLocation } from "react-router-dom";
-import { Bookmark, BookmarkCheck, History, Loader2, MessageSquare, Mic, Plus, Sparkles, X } from "lucide-react";
-import { toast } from "sonner";
+import { useLocation } from "react-router-dom";
+import { ArrowLeft, History, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAiAssistant, type AssistantTab } from "@/contexts/AiAssistantContext";
 import { useAuth } from "@/hooks/useAuth";
-import { useDialect } from "@/contexts/DialectContext";
 import { useKeyboardInset } from "@/hooks/useKeyboardInset";
-import { useSaveConversation } from "@/hooks/useSavedConversations";
 import { buildPagePayload } from "@/lib/pageAiContext";
 import { cn } from "@/lib/utils";
 import { AskAiContextCard } from "./AskAiContextCard";
 import { ChatTab } from "./ChatTab";
+import { ConversationList } from "./ConversationList";
 import { VoiceTab } from "./VoiceTab";
 
 /**
@@ -24,7 +22,8 @@ import { VoiceTab } from "./VoiceTab";
  * Deliberately non-modal: the learner has to keep seeing (and using) the thing
  * they're asking about. On mobile it's a bottom sheet that peeks at 56dvh so
  * the video or passage stays visible above it, expandable to 92dvh for long
- * answers; on desktop it's a right rail with no scrim over the page. The
+ * answers; on desktop it's a rail at the inline end (the dock's rail is at the
+ * start) with no scrim over the page. The
  * mobile/desktop split is pure CSS — branching on a JS breakpoint would remount
  * the subtree on rotation and drop a live voice call.
  */
@@ -43,13 +42,9 @@ export function AskAiPanel() {
     newChat,
     messages,
     pageContext,
-    conversationId,
-    setConversationId,
   } = useAiAssistant();
   const { pathname } = useLocation();
   const { user } = useAuth();
-  const { activeDialect } = useDialect();
-  const saveConversation = useSaveConversation();
 
   const pagePayload = useMemo(
     () => buildPagePayload(pathname, pageContext),
@@ -60,7 +55,21 @@ export function AskAiPanel() {
   // rest of the session, so the choice already survives close/reopen.
   const [snap, setSnap] = useState<Snap>("peek");
   const promoteToFull = useCallback(() => setSnap("full"), []);
+  // An action card opened a page: step down so the learner can see it.
+  const showPage = useCallback(() => setSnap("peek"), []);
+  const [showHistory, setShowHistory] = useState(false);
   const kbInset = useKeyboardInset(isOpen);
+
+  // An answer needs reading room. Once, when the conversation starts: after
+  // that the height is the learner's.
+  const talking = messages.length > 0;
+  useEffect(() => {
+    if (talking) setSnap("full");
+  }, [talking]);
+
+  useEffect(() => {
+    if (!isOpen) setShowHistory(false);
+  }, [isOpen]);
 
   // A live call needs the transcript and the call controls; peek can't hold both.
   useEffect(() => {
@@ -98,27 +107,9 @@ export function AskAiPanel() {
     setSnap((s) => (s === "full" ? "peek" : "full"));
   };
 
-  const canSave = !!user && messages.some((m) => m.role === "assistant" && m.content);
-
-  const handleSave = () => {
-    saveConversation.mutate(
-      {
-        id: conversationId,
-        dialect: activeDialect,
-        seed,
-        pageContext: { route: pagePayload.route, title: pagePayload.title },
-        messages,
-      },
-      {
-        onSuccess: (row) => {
-          setConversationId(row.id);
-          toast.success(conversationId ? "حُدّثت المحادثة" : "حُفظت المحادثة", {
-            description: "ستجدها في «المحادثات المحفوظة».",
-          });
-        },
-        onError: () => toast.error("تعذّر حفظ المحادثة"),
-      },
-    );
+  const startNew = () => {
+    newChat();
+    setShowHistory(false);
   };
 
   return (
@@ -146,119 +137,77 @@ export function AskAiPanel() {
         }
         className={cn(
           "flex flex-col gap-0 p-0 focus:outline-none",
-          "bg-background supports-[backdrop-filter]:bg-background/95 supports-[backdrop-filter]:backdrop-blur-xl",
+          "bg-background",
           "transition-[height] duration-300 ease-lahja motion-reduce:transition-none",
           "data-[state=open]:duration-300 data-[state=closed]:duration-300",
           // Mobile: a bottom sheet that leaves the page visible above it.
           "max-sm:inset-x-0 max-sm:bottom-0 max-sm:top-auto max-sm:w-full",
-          "max-sm:rounded-t-2xl max-sm:border-t max-sm:shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.35)]",
+          "max-sm:rounded-t-[28px] max-sm:border-t max-sm:shadow-[0_-8px_30px_-12px_rgba(0,0,0,0.35)]",
           "max-sm:data-[state=open]:slide-in-from-bottom max-sm:data-[state=closed]:slide-out-to-bottom",
           // Static literals so Tailwind's scanner emits both heights.
           snap === "full" ? "max-sm:h-[92dvh]" : "max-sm:h-[56dvh]",
-          // Desktop: a right rail, no scrim over the page.
-          "sm:inset-y-0 sm:right-0 sm:left-auto sm:h-full sm:w-full sm:max-w-md",
-          "sm:rounded-none sm:border-l sm:shadow-2xl",
-          "sm:data-[state=open]:slide-in-from-right sm:data-[state=closed]:slide-out-to-right",
+          // Desktop: a rail at the inline end, no scrim over the page.
+          "sm:inset-y-0 sm:end-0 sm:h-full sm:w-full sm:max-w-md",
+          "sm:rounded-none sm:border-s sm:shadow-2xl",
+          "sm:ltr:data-[state=open]:slide-in-from-right sm:ltr:data-[state=closed]:slide-out-to-right",
+          "sm:rtl:data-[state=open]:slide-in-from-left sm:rtl:data-[state=closed]:slide-out-to-left",
         )}
       >
-        <div className="flex shrink-0 items-center gap-1 px-2 pt-1 sm:pt-2">
-          <button
-            type="button"
-            aria-expanded={snap === "full"}
-            aria-controls="ask-ai-body"
-            aria-label={snap === "full" ? "صغّر اللوحة" : "كبّر اللوحة"}
-            onClick={onHandleClick}
-            onPointerDown={onHandlePointerDown}
-            onPointerUp={onHandlePointerUp}
-            className="group flex flex-1 touch-none items-center justify-center py-2.5 sm:hidden"
-          >
-            <span className="h-1.5 w-10 rounded-full bg-muted-foreground/30 transition-colors group-active:bg-muted-foreground/60" />
-          </button>
-          <button
-            type="button"
-            aria-label="أغلق اسأل الذكاء"
-            onClick={close}
-            className="ms-auto rounded-full p-2 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-4 w-4" />
-          </button>
-        </div>
+        <button
+          type="button"
+          aria-expanded={snap === "full"}
+          aria-controls="ask-ai-body"
+          aria-label={snap === "full" ? "صغّر اللوحة" : "كبّر اللوحة"}
+          onClick={onHandleClick}
+          onPointerDown={onHandlePointerDown}
+          onPointerUp={onHandlePointerUp}
+          className="group flex h-8 w-full shrink-0 touch-none items-center justify-center sm:hidden"
+        >
+          <span className="h-1.5 w-10 rounded-full bg-muted-foreground/40 transition-colors group-active:bg-muted-foreground" />
+        </button>
 
-        <SheetHeader className="shrink-0 space-y-2 border-b px-4 pb-3 pt-0 text-start">
-          {/* Title and its actions share a row — the context card below is the
-              part worth the vertical space at the peek height. */}
-          <div className="flex items-center gap-1.5">
-            <SheetTitle className="me-auto flex items-center gap-2 text-base">
-              <Sparkles className="h-4 w-4 text-primary" />
-              اسأل الذكاء
-            </SheetTitle>
-            {messages.length > 0 && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-6 gap-1 px-2 text-xs text-muted-foreground"
-                onClick={newChat}
-              >
-                <Plus className="h-3 w-3" />
-                محادثة جديدة
-              </Button>
-            )}
-            {canSave && (
-              <Button
-                type="button"
-                variant="ghost"
-                size="sm"
-                className="h-6 gap-1 px-2 text-xs text-muted-foreground"
-                onClick={handleSave}
-                disabled={saveConversation.isPending}
-              >
-                {saveConversation.isPending ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
-                ) : conversationId ? (
-                  <BookmarkCheck className="h-3 w-3" />
-                ) : (
-                  <Bookmark className="h-3 w-3" />
-                )}
-                {conversationId ? "محفوظة" : "احفظ"}
+        <SheetHeader className="shrink-0 space-y-2 border-b border-border px-4 pb-3 text-start sm:pt-3 sm:text-start">
+          <div className="flex items-center">
+            <SheetTitle className="me-auto text-xl font-semibold leading-8">اسأل الذكاء</SheetTitle>
+            {talking && (
+              <Button type="button" variant="ghost" size="icon" aria-label="محادثة جديدة" onClick={startNew}>
+                <Plus />
               </Button>
             )}
             {user && (
               <Button
-                asChild
                 type="button"
                 variant="ghost"
-                size="sm"
-                className="h-6 gap-1 px-2 text-xs text-muted-foreground"
+                size="icon"
+                aria-label="المحادثات السابقة"
+                aria-expanded={showHistory}
+                onClick={() => {
+                  setShowHistory((open) => !open);
+                  promoteToFull();
+                }}
               >
-                <Link to="/saved-chats" onClick={close} aria-label="المحادثات المحفوظة">
-                  <History className="h-3 w-3" />
-                </Link>
+                <History />
               </Button>
             )}
+            <Button type="button" variant="ghost" size="icon" aria-label="أغلق اسأل الذكاء" className="-me-2" onClick={close}>
+              <X />
+            </Button>
           </div>
 
-          <SheetDescription className="sr-only">
-            Chat with the AI tutor about anything you see in the app — by text or live voice.
-          </SheetDescription>
+          <SheetDescription className="sr-only">تحدّث مع المعلّم عن أي شيء تراه في التطبيق، كتابةً أو بصوتك.</SheetDescription>
 
-          <AskAiContextCard
-            seed={seed}
-            payload={pagePayload}
-            pageKind={pageContext?.kind}
-            onClearSeed={clearSeed}
-          />
+          <AskAiContextCard seed={seed} payload={pagePayload} pageKind={pageContext?.kind} onClearSeed={clearSeed} />
 
-          <Tabs value={activeTab} onValueChange={(v) => setActiveTab(v as AssistantTab)}>
-            <TabsList className="grid h-8 w-full grid-cols-2">
-              <TabsTrigger value="chat" className="h-6 gap-1 text-xs">
-                <MessageSquare className="h-3 w-3" />
-                Chat
-              </TabsTrigger>
-              <TabsTrigger value="voice" className="h-6 gap-1 text-xs">
-                <Mic className="h-3 w-3" />
-                مكالمة مباشرة
-              </TabsTrigger>
+          <Tabs
+            value={activeTab}
+            onValueChange={(v) => {
+              setShowHistory(false);
+              setActiveTab(v as AssistantTab);
+            }}
+          >
+            <TabsList className="grid h-11 w-full grid-cols-2">
+              <TabsTrigger value="chat">محادثة</TabsTrigger>
+              <TabsTrigger value="voice">مكالمة مباشرة</TabsTrigger>
             </TabsList>
           </Tabs>
         </SheetHeader>
@@ -268,8 +217,23 @@ export function AskAiPanel() {
           around the tab body remounts it, and remounting VoiceTab runs its
           cleanup — which hangs up a live call.
         */}
-        <div id="ask-ai-body" className="flex min-h-0 flex-1 flex-col">
-          {activeTab === "chat" ? <ChatTab onComposerFocus={promoteToFull} /> : <VoiceTab />}
+        <div id="ask-ai-body" className="relative flex min-h-0 flex-1 flex-col">
+          {activeTab === "chat" ? <ChatTab onComposerFocus={promoteToFull} onNavigate={showPage} /> : <VoiceTab />}
+
+          {/* Over the body, never in place of it, for the same reason. */}
+          {showHistory && (
+            <section aria-label="المحادثات السابقة" className="absolute inset-0 z-10 flex flex-col bg-background">
+              <div className="flex shrink-0 items-center gap-1 px-2 pt-2">
+                <Button type="button" variant="ghost" size="icon" aria-label="ارجع إلى المحادثة" onClick={() => setShowHistory(false)}>
+                  <ArrowLeft />
+                </Button>
+                <h2 className="text-base font-semibold">المحادثات السابقة</h2>
+              </div>
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+                <ConversationList onOpened={() => setShowHistory(false)} />
+              </div>
+            </section>
+          )}
         </div>
       </SheetContent>
     </Sheet>

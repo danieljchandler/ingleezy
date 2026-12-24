@@ -14,8 +14,10 @@ import { showCapToastIfLimited } from "@/lib/handleCapResponse";
  * recogniser would turn it into script noise. The transcript is appended to
  * whatever is typed rather than sent: a recogniser's guess at a learner's
  * English is worth a glance before it goes to the tutor.
+ *
+ * The Ask composer also takes questions in Arabic, so `language` can be set.
  */
-export function useVoiceAnswer(onText: (text: string) => void) {
+export function useVoiceAnswer(onText: (text: string) => void, language: "en" | "ar" = "en") {
   const [recording, setRecording] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -57,7 +59,7 @@ export function useVoiceAnswer(onText: (text: string) => void) {
       try {
         const form = new FormData();
         form.append("audio", blob, "answer.webm");
-        form.append("language", "en");
+        form.append("language", language);
         const { data, error } = await supabase.functions.invoke("deepgram-transcribe", { body: form });
         if (showCapToastIfLimited(error, data)) return;
         const text = (data as { text?: string } | null)?.text?.trim();
@@ -75,7 +77,7 @@ export function useVoiceAnswer(onText: (text: string) => void) {
     recorderRef.current = recorder;
     recorder.start();
     setRecording(true);
-  }, [onText, recording, transcribing]);
+  }, [onText, language, recording, transcribing]);
 
   const stop = useCallback(() => {
     if (recorderRef.current?.state === "recording") recorderRef.current.stop();

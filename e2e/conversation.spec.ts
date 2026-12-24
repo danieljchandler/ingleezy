@@ -22,7 +22,7 @@ import type { Page } from "@playwright/test";
  * is not a reachable action from a cold page.
  */
 
-const OPENER = "أهلاً! كيف حالك اليوم؟";
+const OPENER = "Hey! How are you today?";
 
 /**
  * Token mints only. The page also asks the same function which engine the
@@ -65,10 +65,8 @@ function tolerateLiveDial(
 /**
  * Assert the tutor said something.
  *
- * The reply goes through `TappableArabicText`, which renders one tappable span
- * per word inside a flex container with `gap-1`. The spacing is CSS, not text,
- * so the paragraph's own textContent is the words run together and no locator
- * matches the sentence as written. Asserting word by word is what is actually
+ * The reply goes through `TappableEnglishText`, which renders one tappable button
+ * per word, so no single element holds the sentence as written. Asserting word by word is what is actually
  * on screen — and it still catches a broken accumulation, because a reply that
  * lost its earlier deltas is missing those words.
  */
@@ -125,7 +123,7 @@ test.describe("starting a conversation", () => {
 
     // A blank chat box in a language the learner cannot yet write is a dead
     // start; the tutor opens the conversation instead.
-    for (const topic of ["حديث حر", "قهوة ☕", "العائلة 👨‍👩‍👧", "العمل 💼", "السفر ✈️", "الطعام 🍽️"]) {
+    for (const topic of ["حديث حر", "قهوة", "العائلة", "العمل", "السفر", "الطعام"]) {
       await expect(page.getByRole("button", { name: topic })).toBeVisible();
     }
     await expectPhoneSafe(page);
@@ -161,7 +159,7 @@ test.describe("starting a conversation", () => {
   test("passes the chosen topic as a hint", async ({ page, backend }) => {
     await page.goto("/conversation");
     await exitLive(page);
-    await startTopic(page, "قهوة ☕");
+    await startTopic(page, "قهوة");
 
     await expectSaid(page, OPENER);
     expect(backend.lastCallTo("free-chat")?.body).toMatchObject({
@@ -380,7 +378,7 @@ test.describe("when the chat fails", () => {
 
     // A learner who is going too fast can wait; one whose tutor is down cannot.
     // The 429 message overrides whatever the body said.
-    await expect(page.getByText(/Slow down/)).toBeVisible();
+    await expect(page.getByText("تمهّل قليلاً، ثم حاول من جديد.")).toBeVisible();
   });
 
   test("names exhausted credits as its own thing", async ({
@@ -414,14 +412,19 @@ test.describe("what a learner can keep", () => {
     await expectSaid(page, OPENER);
 
     await page.getByRole("button", { name: /احفظ العبارة/ }).click();
+    // The tutor's line is the English half. Its meaning is looked up, and the
+    // learner can change it before keeping the card.
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel("الإنجليزية")).toHaveValue(OPENER);
+    await expect(dialog.getByLabel("المعنى بالعربية")).toHaveValue("translated");
+    await dialog.getByLabel("المعنى بالعربية").fill("هلا، كيفك اليوم؟");
+    await dialog.getByRole("button", { name: "احفظ" }).click();
 
     await expect.poll(() => db.rows("user_phrases").length).toBe(1);
-    // Saved with an empty English on purpose — the tutor's reply has no
-    // translation attached, and My Phrases is where it gets filled in.
     expect(db.rows("user_phrases")[0]).toMatchObject({
       user_id: TEST_USER_ID,
-      phrase_arabic: OPENER,
-      phrase_english: "",
+      phrase_english: OPENER,
+      phrase_arabic: "هلا، كيفك اليوم؟",
       source: "free-chat",
     });
   });
@@ -436,12 +439,14 @@ test.describe("what a learner can keep", () => {
     await startTopic(page);
     await expectSaid(page, OPENER);
 
-    db.failWrites("user_phrases", 400, { message: "هذه العبارة موجودة بالفعل" });
+    db.failWrites("user_phrases", 409, { code: "23505", message: "duplicate key" });
     await page.getByRole("button", { name: /احفظ العبارة/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel("المعنى بالعربية")).toHaveValue("translated");
+    await dialog.getByRole("button", { name: "احفظ" }).click();
 
-    // The duplicate is detected server-side and reported in Arabic; the page
-    // matches on that Arabic substring to tell "already there" from "failed".
-    await expect(page.getByText("محفوظة من قبل")).toBeVisible();
+    // A duplicate is told apart from a failure.
+    await expect(page.getByText("هذه العبارة موجودة بالفعل في قائمتك")).toBeVisible();
   });
 
   test("offers no save controls while the reply is still streaming", async ({
@@ -578,7 +583,7 @@ test.describe("the conversation between visits", () => {
     await expect(page.getByText("اختر موضوعاً للبدء")).toBeVisible();
     await page.reload();
     // New clears the stored copy too, otherwise the next visit resurrects it.
-    await expect(page.getByText("حالك", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("today?", { exact: true })).toHaveCount(0);
   });
 });
 

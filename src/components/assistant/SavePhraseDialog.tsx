@@ -12,32 +12,55 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useDialect } from "@/contexts/DialectContext";
 import { useAddUserPhrase } from "@/hooks/useUserPhrases";
+import { supabase } from "@/integrations/supabase/client";
 
 /**
- * Save a sentence out of an assistant reply into My Phrases. The Arabic is
- * pre-filled from the message but editable — replies often carry more than
- * one candidate sentence and the learner picks what they actually want.
+ * Save English the tutor said into My Phrases. The English is pre-filled but
+ * editable: replies often carry more than one candidate, and the learner picks
+ * what they actually want. The meaning is looked up for them and can be
+ * changed; a card with no meaning on its back cannot be reviewed.
  */
 export function SavePhraseDialog({
   open,
   onOpenChange,
-  initialArabic,
+  initialEnglish,
+  source = "ask-ai",
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  initialArabic: string;
+  initialEnglish: string;
+  source?: string;
 }) {
+  const { activeDialect } = useDialect();
   const addPhrase = useAddUserPhrase();
-  const [arabic, setArabic] = useState(initialArabic);
-  const [english, setEnglish] = useState("");
+  const [english, setEnglish] = useState(initialEnglish);
+  const [arabic, setArabic] = useState("");
+  const [looking, setLooking] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setArabic(initialArabic);
-      setEnglish("");
-    }
-  }, [open, initialArabic]);
+    if (!open) return;
+    setEnglish(initialEnglish);
+    setArabic("");
+    const phrase = initialEnglish.trim();
+    if (!phrase || phrase.length > 300) return;
+    let current = true;
+    setLooking(true);
+    void supabase.functions
+      .invoke("translate-phrase", { body: { phrase, dialect: activeDialect, mode: "auto", direction: "en_to_ar" } })
+      .then(({ data }) => {
+        const meaning = (data as { translation?: unknown } | null)?.translation;
+        // Never over something the learner has started to type.
+        if (current && typeof meaning === "string") setArabic((typed) => typed || meaning.trim());
+      })
+      // No meaning found: the box is empty and theirs to fill.
+      .catch(() => undefined)
+      .finally(() => current && setLooking(false));
+    return () => {
+      current = false;
+    };
+  }, [open, initialEnglish, activeDialect]);
 
   const save = () => {
     if (!arabic.trim() || !english.trim()) {
@@ -45,14 +68,13 @@ export function SavePhraseDialog({
       return;
     }
     addPhrase.mutate(
-      { phrase_arabic: arabic.trim(), phrase_english: english.trim(), source: "ask-ai" },
+      { phrase_arabic: arabic.trim(), phrase_english: english.trim(), source },
       {
         onSuccess: () => {
           toast.success("حُفظت في عباراتي");
           onOpenChange(false);
         },
-        onError: (err) =>
-          toast.error(err instanceof Error ? err.message : "Couldn't save the phrase"),
+        onError: (err) => toast.error(err instanceof Error ? err.message : "تعذّر حفظ العبارة"),
       },
     );
   };
@@ -62,35 +84,36 @@ export function SavePhraseDialog({
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="text-base">احفظ العبارة</DialogTitle>
-          <DialogDescription>
-            احفظ الجملة في «عباراتي» للمراجعة المتباعدة.
-          </DialogDescription>
+          <DialogDescription>احفظ الجملة في «عباراتي» للمراجعة المتباعدة.</DialogDescription>
         </DialogHeader>
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="save-phrase-arabic">الإنجليزية</Label>
+            <Label htmlFor="save-phrase-english">الإنجليزية</Label>
             <Input
-              id="save-phrase-arabic"
-              dir="rtl"
-              className="font-arabic"
-              value={arabic}
-              onChange={(e) => setArabic(e.target.value)}
+              id="save-phrase-english"
+              dir="ltr"
+              lang="en"
+              className="font-english"
+              value={english}
+              onChange={(e) => setEnglish(e.target.value)}
             />
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="save-phrase-english">المعنى بالعربية</Label>
+            <Label htmlFor="save-phrase-arabic">المعنى بالعربية</Label>
             <Input
-              id="save-phrase-english"
-              value={english}
-              onChange={(e) => setEnglish(e.target.value)}
-              placeholder="ما معناها؟"
+              id="save-phrase-arabic"
+              dir="rtl"
+              value={arabic}
+              onChange={(e) => setArabic(e.target.value)}
+              placeholder={looking ? "نبحث عن معناها…" : "ما معناها؟"}
+              aria-busy={looking}
             />
           </div>
         </div>
         <DialogFooter>
           <Button onClick={save} disabled={addPhrase.isPending} className="gap-2">
             {addPhrase.isPending && <Loader2 className="h-4 w-4 animate-spin" />}
-            Save phrase
+            احفظ
           </Button>
         </DialogFooter>
       </DialogContent>

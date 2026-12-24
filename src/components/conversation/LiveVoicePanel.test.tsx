@@ -153,7 +153,7 @@ describe("opening the call", () => {
   it("names the dialect being spoken", () => {
     render({ dialect: "Yemeni" });
 
-    expect(screen.getByText("مكالمة مباشرة • Yemeni")).toBeInTheDocument();
+    expect(screen.getByText("مكالمة مباشرة • يمني")).toBeInTheDocument();
   });
 });
 
