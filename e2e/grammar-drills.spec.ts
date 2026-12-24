@@ -191,12 +191,11 @@ test.describe("where the questions come from", () => {
     await expect(page.getByRole("button", { name: new RegExp("Verb Tenses") })).toBeVisible();
     await expect(page.getByText(/سؤال 1 من/)).toHaveCount(0);
 
-    // The toast title is `e.message || "Failed to generate drill"`, and a
-    // failed `functions.invoke` supplies a message — so the learner is shown
-    // supabase-js's wording ("non-2xx status code") rather than the app's.
-    // Pinned as-is: the fallback string is only reachable for an error with no
-    // message at all.
-    await expect(page.getByText(/non-2xx status code/i)).toBeVisible();
+    // In the app's own words, with the retry beside it: the library's message
+    // ("non-2xx status code") used to be shown as it came.
+    await expect(page.getByText("تعذّرت كتابة التمرين")).toBeVisible();
+    await expect(page.getByText(/non-2xx status code/i)).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "حاول مرة أخرى" })).toBeVisible();
   });
 });
 
@@ -259,7 +258,7 @@ test.describe("answering", () => {
     await expect(page.getByText("سؤال 1 من 5")).toBeVisible();
 
     await expect(page.getByText(/^اختر الشكل الصحيح/)).toHaveCount(0);
-    await page.getByRole("button", { name: "ع" }).click();
+    await page.getByRole("button", { name: "أظهر العربية" }).click();
     await expect(page.getByText(/^اختر الشكل الصحيح/)).toBeVisible();
   });
 });
@@ -281,7 +280,7 @@ test.describe("finishing a round", () => {
 
     await expect(page.getByText("أنهيت التمرين!")).toBeVisible();
     await expect(page.getByText("67%")).toBeVisible();
-    await expect(page.getByText("2 / 3 صحيحة")).toBeVisible();
+    await expect(page.getByText("2 من 3 صحيحة")).toBeVisible();
   });
 
   test("sends the round's hits and misses in order", async ({ page, backend }) => {
