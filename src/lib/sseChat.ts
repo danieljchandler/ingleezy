@@ -29,6 +29,8 @@ export interface StreamChatArgs {
   signal?: AbortSignal;
   /** Called for every token; `accumulated` is the full reply so far. */
   onDelta: (delta: string, accumulated: string) => void;
+  /** A frame the app added to the stream itself (no `choices`), parsed but unchecked. */
+  onFrame?: (frame: unknown) => void;
 }
 
 /** Stream a chat completion from an edge function; resolves to the full reply. */
@@ -37,6 +39,7 @@ export async function streamChat({
   body,
   signal,
   onDelta,
+  onFrame,
 }: StreamChatArgs): Promise<string> {
   const { data: { session } } = await supabase.auth.getSession();
   const anonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -92,7 +95,8 @@ export async function streamChat({
       }
       try {
         const frame = JSON.parse(json);
-        const delta = frame.choices?.[0]?.delta?.content as string | undefined;
+        if (frame && !frame.choices) onFrame?.(frame);
+        const delta = frame?.choices?.[0]?.delta?.content as string | undefined;
         if (delta) {
           accumulated += delta;
           onDelta(delta, accumulated);

@@ -79,6 +79,41 @@ describe("starting from the Ask page's question", () => {
   });
 });
 
+describe("when the translator fails", () => {
+  it("says so where the answer would be, keeps the text and asks again on a tap", async () => {
+    const { backend } = renderMode();
+    backend.stubFunctionFailure("translate-text");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "How are you today?" } });
+    submit();
+
+    const retry = await screen.findByRole("button", { name: "أعد المحاولة" });
+    expect(screen.getByRole("textbox")).toHaveValue("How are you today?");
+
+    backend.stubFunction("translate-text", TRANSLATION);
+    fireEvent.click(retry);
+    expect(await screen.findByText("شخبارك اليوم؟")).toBeInTheDocument();
+  });
+
+  it("offers the plan, not a retry, once the day's allowance is used", async () => {
+    const { backend } = renderMode();
+    backend.stubFunctionCapped("translate-text");
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "How are you today?" } });
+    submit();
+
+    expect(await screen.findByRole("link", { name: "رقِّ اشتراكك" })).toHaveAttribute("href", "/pricing");
+    expect(screen.queryByRole("button", { name: "أعد المحاولة" })).not.toBeInTheDocument();
+  });
+
+  it("does not show a reply without sentences as an empty answer", async () => {
+    const { backend } = renderMode();
+    backend.stubFunction("translate-text", { detected_dialect: "Gulf", sentences: [] });
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "How are you today?" } });
+    submit();
+
+    expect(await screen.findByRole("button", { name: "أعد المحاولة" })).toBeInTheDocument();
+  });
+});
+
 describe("working the box itself", () => {
   it("translates what is typed and takes the answer back when cleared", async () => {
     const onAnswered = vi.fn();
@@ -118,7 +153,7 @@ describe("working the box itself", () => {
   it("fills the box from an example", () => {
     renderMode();
 
-    fireEvent.click(screen.getByRole("button", { name: /رسالة example/ }));
+    fireEvent.click(screen.getByRole("button", { name: "رسالة" }));
 
     expect(screen.getByRole("textbox")).not.toHaveValue("");
   });

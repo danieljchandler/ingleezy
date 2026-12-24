@@ -47,7 +47,7 @@ describe("the Saved tab", () => {
     await waitFor(() =>
       expect(backend.db.reads.filter((read) => read.table === "saved_text_translations").length).toBeGreaterThan(0),
     );
-    expect(await screen.findByText("لم تحفظ أي ترجمة بعد.")).toBeInTheDocument();
+    expect(await screen.findByText("لم تحفظ أي ترجمة بعد")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "ترجم شيئاً" })).toHaveAttribute("href", "/translate");
   });
 
@@ -71,7 +71,26 @@ describe("the Saved tab", () => {
     expect(await screen.findByText("هل تريد حذف هذه الترجمة؟")).toBeInTheDocument();
     expect(backend.db.rows("saved_text_translations")).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Delete" }));
+    fireEvent.click(screen.getByRole("button", { name: "احذف" }));
     await waitFor(() => expect(backend.db.rows("saved_text_translations")).toHaveLength(0));
+  });
+
+  it("says a failed load is one, and loads again on asking", async () => {
+    const harness = renderWithProviders(<SavedMode />, {
+      persona: "free",
+      seed: (b) => {
+        b.db.seed("saved_text_translations", [row()]);
+        b.db.failAlways("saved_text_translations", 500);
+      },
+    });
+    cleanup = harness.cleanup;
+    const { backend } = harness;
+
+    expect(await screen.findByText("تعذّر تحميل ترجماتك")).toBeInTheDocument();
+    expect(screen.queryByText("لم تحفظ أي ترجمة بعد")).not.toBeInTheDocument();
+
+    backend.db.clearFailure("saved_text_translations");
+    fireEvent.click(screen.getByRole("button", { name: "أعد المحاولة" }));
+    expect(await screen.findByText("A message from Sam")).toBeInTheDocument();
   });
 });

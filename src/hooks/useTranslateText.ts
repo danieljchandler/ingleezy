@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { aiFailure, invokeFailure, type AiFailure } from "@/lib/aiFailure";
 
 export interface TranslatedSentence {
   /** The English sentence, verbatim from the pasted text. */
@@ -24,35 +25,25 @@ type DialectOpt = "auto" | "Gulf" | "Egyptian" | "Yemeni";
 export function useTranslateText() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<TranslateTextResult | null>(null);
-  const [error, setError] = useState<string | null>(null);
+  const [failure, setFailure] = useState<AiFailure | null>(null);
 
   const translate = useCallback(async (text: string, dialect: DialectOpt = "auto") => {
     setLoading(true);
-    setError(null);
-    try {
-      const { data, error: err } = await supabase.functions.invoke("translate-text", {
-        body: { text, dialect },
-      });
-      if (err) throw err;
-      if ((data as { error?: string })?.error) {
-        throw new Error((data as { error: string; message?: string }).message
-          ?? (data as { error: string }).error);
-      }
-      setResult(data as TranslateTextResult);
-      return data as TranslateTextResult;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Translation failed";
-      setError(msg);
-      throw e;
-    } finally {
-      setLoading(false);
-    }
+    setFailure(null);
+    setResult(null);
+    const { data, error } = await supabase.functions.invoke("translate-text", { body: { text, dialect } });
+    // A reply without sentences is a failure too: shown as a result it would
+    // read as "your text had nothing in it".
+    if (error) setFailure(await invokeFailure(error));
+    else if (!Array.isArray(data?.sentences) || data.sentences.length === 0) setFailure(aiFailure(0));
+    else setResult(data as TranslateTextResult);
+    setLoading(false);
   }, []);
 
   const reset = useCallback(() => {
     setResult(null);
-    setError(null);
+    setFailure(null);
   }, []);
 
-  return { translate, loading, result, error, reset };
+  return { translate, loading, result, failure, reset };
 }

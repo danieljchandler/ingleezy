@@ -34,7 +34,8 @@ export const useSavedConversations = () => {
         .from("saved_chat_conversations")
         .select("*")
         .eq("user_id", user.id)
-        .order("created_at", { ascending: false });
+        // The one last talked in first: a chat is kept as it goes, so an old one can be the latest.
+        .order("updated_at", { ascending: false });
       if (error) throw error;
       return (data ?? []) as unknown as SavedConversation[];
     },

@@ -8,12 +8,15 @@ import {
   useState,
   type ReactNode,
 } from "react";
+import type { AssistantAction } from "@/lib/assistantActions";
 import type { PageAiContext } from "@/lib/pageAiContext";
+import type { SceneRun } from "@/lib/roleplayScenes";
 
 /**
- * Global state for the Ask AI assistant: one conversation at a time, held in
- * memory only (ephemeral — survives closing the panel and navigating, resets
- * on reload). Pages publish what they're showing via usePageAiContext, and
+ * Global state for the Ask AI assistant: one conversation at a time. It
+ * survives closing the panel and navigating; ChatTab writes each finished turn
+ * to the learner's history, so after a reload it is picked up from there.
+ * Pages publish what they're showing via usePageAiContext, and
  * anything (the FAB, the Ask AI chips) can open the panel via useAiAssistant.
  */
 
@@ -29,6 +32,13 @@ export interface AssistantMsg {
 
 export type AssistantTab = "chat" | "voice";
 
+/** Which history row the open conversation is written to. */
+export interface HistoryTarget {
+  /** Bumped whenever the panel moves to another conversation. */
+  epoch: number;
+  id: string | null;
+}
+
 interface AiAssistantValue {
   isOpen: boolean;
   activeTab: AssistantTab;
@@ -37,9 +47,21 @@ interface AiAssistantValue {
   clearSeed: () => void;
   messages: AssistantMsg[];
   setMessages: React.Dispatch<React.SetStateAction<AssistantMsg[]>>;
+  /** Action cards, by the index of the reply they sit under. Not kept in history. */
+  actions: Readonly<Record<number, readonly AssistantAction[]>>;
+  setActions: React.Dispatch<React.SetStateAction<Readonly<Record<number, readonly AssistantAction[]>>>>;
+  /** Role-play scenes in this conversation, oldest first. Not kept in history. */
+  scenes: readonly SceneRun[];
+  setScenes: React.Dispatch<React.SetStateAction<readonly SceneRun[]>>;
   /** Set when the current conversation has been saved (row id). */
   conversationId: string | null;
   setConversationId: (id: string | null) => void;
+  /**
+   * The same id, readable by a write already in flight. A slow save must not
+   * hand its row to whatever conversation is in the panel by then: that would
+   * overwrite one chat with the next, so it compares epochs first.
+   */
+  historyRef: React.MutableRefObject<HistoryTarget>;
   pageContext: PageAiContext | null;
   openChat: (seed?: AssistantSeed) => void;
   openVoice: () => void;
@@ -70,7 +92,11 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
   const [activeTab, setActiveTab] = useState<AssistantTab>("chat");
   const [seed, setSeed] = useState<AssistantSeed | null>(null);
   const [messages, setMessages] = useState<AssistantMsg[]>([]);
-  const [conversationId, setConversationId] = useState<string | null>(null);
+  const [actions, setActions] = useState<Readonly<Record<number, readonly AssistantAction[]>>>({});
+  const [scenes, setScenes] = useState<readonly SceneRun[]>([]);
+  const [conversationId, setConversationIdState] = useState<string | null>(null);
+  const historyRef = useRef<HistoryTarget>({ epoch: 0, id: null });
+  const seedRef = useRef<AssistantSeed | null>(null);
   const [pageContext, setPageContext] = useState<PageAiContext | null>(null);
   const registrationRef = useRef<number | null>(null);
 
@@ -88,21 +114,35 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const setConversationId = useCallback((id: string | null) => {
+    historyRef.current = { ...historyRef.current, id };
+    setConversationIdState(id);
+  }, []);
+
+  /** Put another conversation in the panel, leaving nothing of the last one. */
+  const switchTo = useCallback((next: { id: string | null; seed: AssistantSeed | null; messages: AssistantMsg[] }) => {
+    historyRef.current = { epoch: historyRef.current.epoch + 1, id: next.id };
+    seedRef.current = next.seed;
+    setConversationIdState(next.id);
+    setSeed(next.seed);
+    setMessages(next.messages);
+    setActions({});
+    setScenes([]);
+  }, []);
+
   const openChat = useCallback((newSeed?: AssistantSeed) => {
     if (newSeed) {
-      setSeed((prev) => {
-        // A different sentence starts a fresh conversation about it; the same
-        // sentence resumes what's there.
-        if (prev?.arabic !== newSeed.arabic) {
-          setMessages([]);
-          setConversationId(null);
-        }
-        return newSeed;
-      });
+      const prev = seedRef.current;
+      // A different sentence starts a fresh conversation about it; the same
+      // sentence resumes what's there. Compared on both halves: two English
+      // lines can share a gloss, and a seed may have no gloss at all.
+      if (prev?.arabic !== newSeed.arabic || prev?.english !== newSeed.english) {
+        switchTo({ id: null, seed: newSeed, messages: [] });
+      }
     }
     setActiveTab("chat");
     setIsOpen(true);
-  }, []);
+  }, [switchTo]);
 
   const openVoice = useCallback(() => {
     setActiveTab("voice");
@@ -111,23 +151,20 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
 
   const close = useCallback(() => setIsOpen(false), []);
 
-  const newChat = useCallback(() => {
-    setMessages([]);
-    setSeed(null);
-    setConversationId(null);
-  }, []);
+  const newChat = useCallback(() => switchTo({ id: null, seed: null, messages: [] }), [switchTo]);
 
-  const clearSeed = useCallback(() => setSeed(null), []);
+  const clearSeed = useCallback(() => {
+    seedRef.current = null;
+    setSeed(null);
+  }, []);
 
   const loadConversation = useCallback(
     (args: { id: string; seed: AssistantSeed | null; messages: AssistantMsg[] }) => {
-      setSeed(args.seed);
-      setMessages(args.messages);
-      setConversationId(args.id);
+      switchTo(args);
       setActiveTab("chat");
       setIsOpen(true);
     },
-    [],
+    [switchTo],
   );
 
   const value = useMemo<AiAssistantValue>(
@@ -139,8 +176,13 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
       clearSeed,
       messages,
       setMessages,
+      actions,
+      setActions,
+      scenes,
+      setScenes,
       conversationId,
       setConversationId,
+      historyRef,
       pageContext,
       openChat,
       openVoice,
@@ -154,7 +196,10 @@ export function AiAssistantProvider({ children }: { children: ReactNode }) {
       seed,
       clearSeed,
       messages,
+      actions,
+      scenes,
       conversationId,
+      setConversationId,
       pageContext,
       openChat,
       openVoice,
