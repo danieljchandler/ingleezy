@@ -5,7 +5,7 @@ import {
   comprehensionBarClass,
   comprehensionLabel,
   MIN_TOKENS,
-  tokenizeArabic,
+  tokenizeEnglish,
   transcriptComprehension,
 } from "./comprehension";
 
@@ -16,34 +16,31 @@ import {
  * to guess when the transcript is too small to measure.
  */
 
-const line = (arabic: string) => ({ arabic, translation: "…" });
+const line = (english: string) => ({ english, arabic: "سطر مترجم إلى العربية" });
 
-/** Enough filler lines of knowable text to clear MIN_TOKENS. */
-function filler(known: string, count: number) {
-  return Array.from({ length: count }, () => line(known));
-}
+/** Enough repeats of one line to clear MIN_TOKENS. */
+const repeat = (english: string, count: number) => Array.from({ length: count }, () => line(english));
 
-describe("tokenizeArabic", () => {
-  it("splits on punctuation and drops Latin, digits and single letters", () => {
-    expect(tokenizeArabic("وش تبي، يا 123 friend؟")).toEqual(["وش", "تبي", "يا"]);
+describe("tokenizeEnglish", () => {
+  it("drops punctuation, digits and Arabic, and lowers case", () => {
+    expect(tokenizeEnglish("Hey, 3 Friends! يا صديقي")).toEqual(["hey", "friends"]);
   });
 
-  it("normalizes spelling variants so deck and transcript compare equal", () => {
-    // alef variants and ta-marbuta fold together (msaLeakDetector rules).
-    expect(tokenizeArabic("أكلة")).toEqual(tokenizeArabic("اكله"));
+  it("opens contractions, so they're counts as they", () => {
+    expect(tokenizeEnglish("They\u2019re sure Sam's dog won't bite, don't worry")).toEqual([
+      "they", "sure", "sam", "dog", "will", "bite", "do", "worry",
+    ]);
   });
 
-  it("returns nothing for empty or non-Arabic text", () => {
-    expect(tokenizeArabic("")).toEqual([]);
-    expect(tokenizeArabic("English only")).toEqual([]);
+  it("returns nothing for empty or non-English text", () => {
+    expect(tokenizeEnglish("")).toEqual([]);
+    expect(tokenizeEnglish("كلام عربي فقط")).toEqual([]);
   });
 });
 
 describe("buildKnownTokenSet", () => {
-  it("contributes every content token of a saved phrase", () => {
-    const known = buildKnownTokenSet(["وش تبي تسوي"]);
-    expect(known.has(tokenizeArabic("تسوي")[0])).toBe(true);
-    expect(known.size).toBe(3);
+  it("contributes every meaningful word of a saved phrase, and not the everyday ones", () => {
+    expect([...buildKnownTokenSet(["catch the early train"])]).toEqual(["catch", "early", "train"]);
   });
 
   it("skips null and empty entries", () => {
@@ -52,51 +49,39 @@ describe("buildKnownTokenSet", () => {
 });
 
 describe("transcriptComprehension", () => {
-  it("counts saved words and dialect function words as known", () => {
-    // كبسه saved; وش/تبي are not Gulf ALWAYS_ALLOWED function words… تبي is
-    // not, وش is not — انا/في are. Build a line that isolates the cases.
-    const known = buildKnownTokenSet(["كبسه"]);
-    const lines = filler("كبسه", MIN_TOKENS).concat([line("مطعم")]); // 20 known + 1 unknown
-    const result = transcriptComprehension(lines, known, "Gulf")!;
+  it("measures the English that is spoken, not its Arabic translation", () => {
+    // The learner reads every Arabic word here; that says nothing about the English.
+    const lines = repeat("volcano erupted overnight", 10).map((l) => ({ ...l, arabic: "انا في البيت" }));
+    expect(transcriptComprehension(lines, new Set())!.coverage).toBe(0);
+    expect(transcriptComprehension(lines, buildKnownTokenSet(["volcano"]))!.coverage).toBeCloseTo(1 / 3, 5);
+  });
 
-    expect(result.totalTokens).toBe(MIN_TOKENS + 1);
+  it("counts saved words, in any regular form, and everyday words as known", () => {
+    const known = buildKnownTokenSet(["run"]);
+    const result = transcriptComprehension([...repeat("she runs and he is running", 4), line("volcano")], known)!;
+    expect(result.totalTokens).toBe(25);
     expect(result.unknownTokens).toBe(1);
-    expect(result.coverage).toBeCloseTo(MIN_TOKENS / (MIN_TOKENS + 1), 5);
-  });
-
-  it("treats function words as known so beginners aren't shown 5% everywhere", () => {
-    const lines = filler("انا في البيت", 10); // all Gulf function words / allowed
-    const result = transcriptComprehension(lines, new Set(), "Gulf")!;
-    expect(result.coverage).toBe(1);
-  });
-
-  it("sees through the definite article and the waw prefix", () => {
-    const known = buildKnownTokenSet(["بيت", "قال"]);
-    // البيت → بيت, وقال → قال: the two clitics that most often hide a known word.
-    const lines = filler("البيت وقال", MIN_TOKENS / 2);
-    const result = transcriptComprehension(lines, known, "Gulf")!;
-    expect(result.unknownTokens).toBe(0);
+    expect(result.coverage).toBeCloseTo(24 / 25, 5);
   });
 
   it("refuses to score a transcript below the token floor", () => {
-    expect(transcriptComprehension([line("كلمه وحده")], new Set(), "Gulf")).toBeNull();
+    expect(transcriptComprehension([line("just two")], new Set())).toBeNull();
+    expect(transcriptComprehension(repeat("word", MIN_TOKENS), new Set())).not.toBeNull();
+  });
+
+  it("makes no claim about a clip spoken in Arabic", () => {
+    const lines = Array.from({ length: 30 }, () => ({ arabic: "انا في البيت", translation: "I am at home" }));
+    expect(transcriptComprehension(lines, new Set())).toBeNull();
   });
 
   it("returns null for a missing or empty transcript", () => {
-    expect(transcriptComprehension(null, new Set(), "Gulf")).toBeNull();
-    expect(transcriptComprehension([], new Set(), "Gulf")).toBeNull();
-    expect(transcriptComprehension("not lines", new Set(), "Gulf")).toBeNull();
+    expect(transcriptComprehension(null, new Set())).toBeNull();
+    expect(transcriptComprehension([], new Set())).toBeNull();
+    expect(transcriptComprehension("not lines", new Set())).toBeNull();
   });
 
   it("skips malformed lines rather than crashing on them", () => {
-    const lines = [null, { arabic: 42 }, ...filler("انا في البيت", 10)];
-    expect(transcriptComprehension(lines, new Set(), "Gulf")).not.toBeNull();
-  });
-
-  it("falls back to the Gulf function-word list for a regional dialect label", () => {
-    const lines = filler("انا في البيت", 10);
-    const result = transcriptComprehension(lines, new Set(), "Saudi")!;
-    expect(result.coverage).toBe(1);
+    expect(transcriptComprehension([null, { english: 42 }, ...repeat("you and me", 10)], new Set())!.coverage).toBe(1);
   });
 });
 

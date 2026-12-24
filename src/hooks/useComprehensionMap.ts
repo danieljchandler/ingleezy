@@ -10,7 +10,6 @@ import {
 
 interface VideoLike {
   id: string;
-  dialect?: string | null;
   transcript_lines?: unknown;
 }
 
@@ -30,14 +29,14 @@ export function useComprehensionMap(
   return useMemo(() => {
     const map = new Map<string, Comprehension>();
     const entries = [
-      ...(words ?? []).map((w) => w.word_arabic),
-      ...(phrases ?? []).map((p) => p.phrase_arabic),
+      ...(words ?? []).map((w) => w.word_english),
+      ...(phrases ?? []).map((p) => p.phrase_english),
     ];
     const known = buildKnownTokenSet(entries);
     if (known.size < MIN_KNOWN_WORDS) return map;
 
     for (const video of videos ?? []) {
-      const result = transcriptComprehension(video.transcript_lines, known, video.dialect);
+      const result = transcriptComprehension(video.transcript_lines, known);
       if (result) map.set(video.id, result);
     }
     return map;

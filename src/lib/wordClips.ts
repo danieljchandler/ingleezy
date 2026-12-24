@@ -59,7 +59,7 @@ export const SESSION_WORDS = 8;
 export const MIN_CLIP_WORDS = 3;
 
 /** Words every learner here already has, or that mean nothing on their own. */
-const COMMON = new Set(
+export const COMMON_ENGLISH = new Set(
   (
     "a an the and or but if so as at by for from in into of off on onto out over to up down with without about after before " +
     "i you he she it we they me him her us them my your his its our their mine yours this that these those there here " +
@@ -264,7 +264,7 @@ export function pickClipWords(
       const seen = new Set<string>();
       words.forEach((surface, i) => {
         const word = surface.toLowerCase();
-        if (!/^[a-z]{3,}$/.test(word) || COMMON.has(word) || seen.has(word)) return;
+        if (!/^[a-z]{3,}$/.test(word) || COMMON_ENGLISH.has(word) || seen.has(word)) return;
         const span = momentSpan(line.startMs!, line.endMs!, i, words.length);
         if (!span) return;
         seen.add(word);
