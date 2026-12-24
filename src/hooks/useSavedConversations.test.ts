@@ -14,7 +14,7 @@ import {
  * Saved Ask AI conversations. The assistant chat is ephemeral by design, so
  * this hook is the entire persistence story: an explicit save (insert), a
  * re-save that updates in place rather than forking a duplicate, and the list
- * ordered newest-first for /saved-chats. The title is derived from the first
+ * ordered latest-first for /saved-chats. The title is derived from the first
  * user message because at save time nobody wants to name a chat.
  */
 
@@ -53,13 +53,13 @@ function render<T>(hook: () => T, seed?: (backend: SupabaseBackend) => void) {
 }
 
 describe("useSavedConversations", () => {
-  it("lists the learner's saved chats, newest first", async () => {
+  it("lists the learner's saved chats, the one last talked in first", async () => {
     const { result } = render(
       () => useSavedConversations(),
       (backend) =>
         backend.db.seed("saved_chat_conversations", [
-          aConversation({ title: "older", created_at: "2026-08-01T10:00:00Z" }),
-          aConversation({ title: "newer", created_at: "2026-08-10T10:00:00Z" }),
+          aConversation({ title: "older", created_at: "2026-08-05T10:00:00Z", updated_at: "2026-08-05T10:00:00Z" }),
+          aConversation({ title: "newer", created_at: "2026-08-01T10:00:00Z", updated_at: "2026-08-10T10:00:00Z" }),
         ]),
     );
 

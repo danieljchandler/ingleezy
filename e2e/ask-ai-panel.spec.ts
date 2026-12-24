@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "./support/fixtures";
 import { aProfile, aUserXp } from "../src/test/support/factories";
+import { streaming } from "../src/test/support/server/functions";
 
 /**
  * The Ask AI panel has to leave the learner looking at whatever they asked
@@ -139,5 +140,86 @@ test.describe("Ask AI panel", () => {
     await expect(page.getByRole("heading", { name: /تمرين القراءة/ })).toBeInViewport();
 
     await page.screenshot({ path: "/tmp/ask-ai-desktop.png" });
+  });
+});
+
+test.describe("what the tutor offers to do", () => {
+  const ANSWER = {
+    success: true,
+    result: {
+      phrase: "تعبان",
+      inputMode: "translation",
+      translations: [{ english: "I'm worn out", arabic: "تعبان", phonetic_ar: "", context: "", naturalness: 5, isPreferred: true }],
+      vocabulary: [],
+    },
+  };
+
+  const reply = (actions: unknown[]) => () => ({
+    status: 200,
+    body: null,
+    stream: [{ ingleezy: { type: "actions", actions } }, { choices: [{ delta: { content: "جرّب هذه." } }] }],
+  });
+
+  const say = async (page: Page, text: string) => {
+    await page.getByRole("textbox", { name: "سؤالك للمعلّم" }).fill(text);
+    await page.getByRole("button", { name: "أرسل", exact: true }).click();
+  };
+
+  test.beforeEach(async ({ signInAs, backend, db }) => {
+    await signInAs("free");
+    db.seed("profiles", [aProfile()]);
+    db.seed("user_xp", [aUserXp()]);
+    db.seed("user_vocabulary", []);
+    db.seed("user_phrases", []);
+    db.seed("saved_chat_conversations", []);
+    backend.stubFunction("how-do-i-say", ANSWER);
+  });
+
+  test("@phone saves a word only when its card is tapped", async ({ page, backend, db }) => {
+    backend.stubFunction("assistant-chat", reply([{ type: "save_word", english: "exhausted", arabic: "منهك" }]));
+    await page.goto("/ask");
+    await openPanel(page);
+    await say(page, "احفظ لي exhausted");
+
+    const save = page.getByRole("button", { name: "احفظ: exhausted" });
+    await expect(save).toBeVisible();
+    expect(db.rows("user_vocabulary")).toHaveLength(0);
+    await save.click();
+
+    await expect(page.getByRole("button", { name: "محفوظة: exhausted" })).toBeDisabled();
+    expect(db.rows("user_vocabulary")[0]).toMatchObject({ word_english: "exhausted", word_arabic: "منهك" });
+    // Nothing in the panel runs off the side of a small phone.
+    const dialog = page.getByRole("dialog");
+    expect(await dialog.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThanOrEqual(1);
+  });
+
+  test("asks an Ask page a question even while that page is already open", async ({ page, backend }) => {
+    backend.stubFunction(
+      "assistant-chat",
+      reply([{ type: "open_tool", to: "/how-do-i-say", query: "تعبان مرة" }]),
+    );
+    await page.goto("/how-do-i-say");
+    await openPanel(page);
+    await say(page, "كيف أقول تعبان مرة؟");
+    await page.getByRole("button", { name: "افتح: كيف أقول؟" }).click();
+
+    await expect(page.getByText("I'm worn out")).toBeVisible();
+    expect(backend.callsTo("how-do-i-say").map((c) => c.body)).toEqual([{ phrase: "تعبان مرة", dialect: "Gulf" }]);
+  });
+
+  test("keeps the chat, and reopens it from the panel after a reload", async ({ page, backend, db }) => {
+    backend.stubFunction("assistant-chat", () => streaming("To walk with ", "no plan."));
+    await page.goto("/ask");
+    await openPanel(page);
+    await say(page, "ما معنى wander؟");
+    await expect(page.getByRole("dialog")).toContainText("To walk with no plan.");
+    await expect.poll(() => db.rows("saved_chat_conversations").length).toBe(1);
+
+    await page.reload();
+    await openPanel(page);
+    await page.getByRole("button", { name: "المحادثات السابقة" }).click();
+    await page.getByRole("region", { name: "المحادثات السابقة" }).getByText("ما معنى wander؟").click();
+
+    await expect(page.getByRole("dialog")).toContainText("To walk with no plan.");
   });
 });

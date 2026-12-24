@@ -85,10 +85,9 @@ const Ask = ({ mode }: AskProps) => {
     useMemo(
       () => ({
         kind: "page" as const,
-        title: "Ask",
-        summary:
-          "One page for asking about English: how to say something from Arabic, what an English text means, and what is polite where.",
-        content: mode ? `Open mode: ${MODE_SUMMARY[mode]}` : "No mode chosen yet; the learner has not asked anything.",
+        title: "اسأل",
+        // Not `content`: the panel shows that to the learner as what is on screen.
+        summary: `A page for asking about English. ${mode ? `Open mode: ${MODE_SUMMARY[mode]}` : "No mode chosen yet."}`,
       }),
       [mode],
     ),

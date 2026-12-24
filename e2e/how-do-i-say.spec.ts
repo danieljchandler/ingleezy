@@ -331,7 +331,12 @@ test.describe("when it cannot answer", () => {
     await page.getByPlaceholder(/اكتب عبارة/).fill("how are you");
     await page.getByRole("button", { name: "اسأل", exact: true }).click();
 
-    await expect(page.getByText("تعذّرت الترجمة")).toBeVisible();
+    await expect(page.getByText(/لم يصل الرد/)).toBeVisible();
+    // The question is still in the box, and one tap asks it again.
+    await expect(page.getByPlaceholder(/اكتب عبارة/)).toHaveValue("how are you");
+    backend.stubFunction("how-do-i-say", { success: true, result: aResult() });
+    await page.getByRole("button", { name: "أعد المحاولة" }).click();
+    await expect(page.getByText("How's it going?")).toBeVisible();
   });
 
   test("reports an in-band failure as one", async ({ page, backend, expectConsoleErrors }) => {
@@ -344,7 +349,8 @@ test.describe("when it cannot answer", () => {
 
     // The function answers 200 with `success: false`, so the status alone
     // would look like a result with no translations in it.
-    await expect(page.getByText("Could not classify input")).toBeVisible();
+    await expect(page.getByText(/لم يصل الرد/)).toBeVisible();
+    await expect(page.getByText("Could not classify input")).toHaveCount(0);
   });
 
   test("shows the daily cap message when the allowance is spent", async ({
@@ -361,6 +367,7 @@ test.describe("when it cannot answer", () => {
 
     // A 429 carrying `daily_limit_reached` is a different situation from an
     // outage, and the learner can act on it.
-    await expect(page.getByText("تعذّرت الترجمة")).toBeVisible();
+    await expect(page.getByText("بلغت حدّك المجاني اليوم")).toBeVisible();
+    await expect(page.getByRole("link", { name: "رقِّ اشتراكك" })).toBeVisible();
   });
 });

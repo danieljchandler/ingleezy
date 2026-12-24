@@ -263,8 +263,8 @@ const HowDoISayMode = ({ initialQuery, onAnswered }: HowDoISayModeProps) => {
         <section className="space-y-6">
           <div className="border-t border-foreground/70 pt-2">
             <div className="flex justify-between gap-3 text-xs leading-5 text-muted-foreground">
-              <p>{MODE_LABEL[result.inputMode]}</p>
-              <p>{countLabel(result.inputMode, result.translations.length)}</p>
+              <span>{MODE_LABEL[result.inputMode]}</span>
+              <span>{countLabel(result.inputMode, result.translations.length)}</span>
             </div>
             <h2 className="mt-2 text-xl font-semibold leading-8">{ANSWER_TITLE[result.inputMode]}</h2>
             {result.detectedContext && (
@@ -295,8 +295,10 @@ const HowDoISayMode = ({ initialQuery, onAnswered }: HowDoISayModeProps) => {
                     </span>
                   )}
                   {/* The English: the thing being learned. */}
-                  <p dir="ltr" data-no-translate className="text-start font-english text-2xl font-semibold leading-snug">
-                    {t.english}
+                  <p data-no-translate>
+                    <bdi lang="en" className="font-english text-2xl font-semibold leading-snug">
+                      {t.english}
+                    </bdi>
                   </p>
                   <div data-no-translate className="space-y-1">
                     <p className="text-base leading-7">{t.arabic}</p>

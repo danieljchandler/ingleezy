@@ -15,9 +15,19 @@ export type RenderArabicRun = (text: string, ctx: { block: string }) => ReactNod
 
 export type RenderEnglishRun = (text: string) => ReactNode;
 
-// A stretch of English with its own punctuation and digits, so that "Hi! How are
-// you?" inside an Arabic line is one run and keeps its order.
-const ENGLISH_RUN = /[A-Za-z](?:[A-Za-z0-9'’\-\s.,!?;:$£€%&/()"“”]*[A-Za-z0-9.!?%])?/g;
+// A stretch of English with the punctuation inside it, so that "Hi! How are
+// you?" in an Arabic line is one run and keeps its order. A full stop or a
+// closing quote after it belongs to the Arabic sentence around it.
+const ENGLISH_RUN = /[A-Za-z](?:[A-Za-z0-9'’\-\s.,!?;:$£€%&/()"“”]*[A-Za-z0-9%])?[!?]*/g;
+
+/** The runs of English in `text`, each closing the bracket it opened. */
+function englishRuns(text: string): { index: number; run: string }[] {
+  return [...text.matchAll(ENGLISH_RUN)].map((match) => {
+    const run = match[0];
+    const open = run.split("(").length > run.split(")").length;
+    return { index: match.index, run: open && text[match.index + run.length] === ")" ? `${run})` : run };
+  });
+}
 
 interface RunRenderers {
   arabic?: RenderArabicRun;
@@ -37,17 +47,20 @@ function renderText(
   if (!renderArabicRun && !renderEnglishRun) return { nodes: [text], key };
   const nodes: ReactNode[] = [];
   let last = 0;
-  for (const match of text.matchAll(renderEnglishRun ? ENGLISH_RUN : ARABIC_RUN)) {
-    if (match.index > last) nodes.push(text.slice(last, match.index));
+  const runs = renderEnglishRun
+    ? englishRuns(text)
+    : [...text.matchAll(ARABIC_RUN)].map((match) => ({ index: match.index, run: match[0] }));
+  for (const { index, run } of runs) {
+    if (index > last) nodes.push(text.slice(last, index));
     nodes.push(
       renderEnglishRun ? (
         // Isolated, so the Arabic around it cannot reorder it.
-        <bdi key={key++}>{renderEnglishRun(match[0])}</bdi>
+        <bdi key={key++}>{renderEnglishRun(run)}</bdi>
       ) : (
-        <span key={key++}>{renderArabicRun?.(match[0], { block })}</span>
+        <span key={key++}>{renderArabicRun?.(run, { block })}</span>
       ),
     );
-    last = match.index + match[0].length;
+    last = index + run.length;
   }
   if (last < text.length) nodes.push(text.slice(last));
   return { nodes, key };

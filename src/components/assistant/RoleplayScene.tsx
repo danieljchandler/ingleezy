@@ -49,12 +49,12 @@ export function TutorLine({ line, playing, onPlay }: { line: TutorReply; playing
   return (
     <>
       {line.correction && (
-        <p className="mb-2 flex gap-2 border-b border-border pb-2 text-[13px] leading-6">
+        <div className="mb-2 flex gap-2 border-b border-border pb-2 text-[13px] leading-6">
           <Lightbulb className="mt-1 h-4 w-4 shrink-0 text-destructive" aria-hidden />
-          <span data-no-translate dir="auto">
+          <div data-no-translate className="min-w-0 flex-1 [&_p]:my-0">
             <TinyMarkdown source={line.correction} renderEnglishRun={(t) => <span className="font-english font-semibold">{t}</span>} />
-          </span>
-        </p>
+          </div>
+        </div>
       )}
       {line.body && (
         <div data-no-translate className="flex items-start gap-2">
@@ -90,7 +90,7 @@ export function SceneDebriefCard({
   onReplay?: () => void;
 }) {
   return (
-    <section aria-label={`تقييم المشهد: ${scene.title}`} className="rounded-3xl bg-card p-4">
+    <section data-debrief aria-label={`تقييم المشهد: ${scene.title}`} className="scroll-mt-3 rounded-3xl bg-card p-4">
       <h3 className="flex items-center gap-2 text-sm font-semibold leading-6">
         <Theater className="h-4 w-4 shrink-0" aria-hidden />
         {`تقييم المشهد: ${scene.title}`}

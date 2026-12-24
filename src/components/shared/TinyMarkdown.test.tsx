@@ -28,6 +28,11 @@ describe("TinyMarkdown with renderEnglishRun", () => {
     expect(container).toHaveTextContent('قل "Hi! How are you?" لجارك، ثم see you later.');
   });
 
+  it("leaves the Arabic sentence its own full stop and quotes, and closes a bracket it opened", () => {
+    expect(english('أخف من exhausted. وقل "I\'m tired".').runs).toEqual(["exhausted", "I'm tired"]);
+    expect(english("الماضي go (went) وليس goed").runs).toEqual(["go (went)", "goed"]);
+  });
+
   it("lets each paragraph and list item choose its own direction", () => {
     const { container } = english("هذه جملة\n\n- It's raining.\n- الجو ممطر");
 

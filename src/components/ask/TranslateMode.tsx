@@ -171,8 +171,8 @@ const TranslateMode = ({ initialQuery, onAnswered }: TranslateModeProps) => {
       {result && !loading && (
         <section>
           <div className="flex flex-wrap justify-between gap-x-3 border-t border-foreground/70 pt-2 text-xs leading-5 text-muted-foreground">
-            <p>{`الشرح بال${DIALECT_LABELS[dialectModuleOf(result.detected_dialect)]}`}</p>
-            <p>المس أي كلمة إنجليزية لترى معناها وتحفظها</p>
+            <span>{`الشرح بال${DIALECT_LABELS[dialectModuleOf(result.detected_dialect)]}`}</span>
+            <span>المس أي كلمة إنجليزية لترى معناها وتحفظها</span>
           </div>
           <SentenceBreakdown sentences={result.sentences} />
           {isAuthenticated && (

@@ -105,8 +105,21 @@ export function ChatTab({ onComposerFocus, onNavigate }: ChatTabProps = {}) {
 
   useEffect(() => {
     const el = scrollRef.current;
-    if (el && pinnedRef.current) el.scrollTop = el.scrollHeight;
-  }, [messages, actions, scenes, failure, picking]);
+    // Before the first question there is nothing to follow: suggestions read from the top.
+    if (!el || !pinnedRef.current || messages.length === 0) return;
+    const debrief = scenes.some((run) => run.end === messages.length) && el.querySelector("[data-debrief]:last-of-type");
+    // An assessment is longer than the panel and is read from its first line.
+    if (debrief) debrief.scrollIntoView({ block: "start" });
+    else el.scrollTop = el.scrollHeight;
+  }, [messages, actions, scenes, failure]);
+
+  // The scenes open below the suggestions, so make room and bring them up.
+  const pickerRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!picking) return;
+    onComposerFocus?.();
+    pickerRef.current?.scrollIntoView({ block: "nearest" });
+  }, [picking, onComposerFocus]);
 
   const ask = (text: string) => {
     pinnedRef.current = true;
@@ -182,7 +195,11 @@ export function ChatTab({ onComposerFocus, onNavigate }: ChatTabProps = {}) {
                 </button>
               </div>
             )}
-            {!seed && picking && <ScenePicker presets={scenePresets(chat.level)} onPick={beginScene} />}
+            {!seed && picking && (
+              <div ref={pickerRef}>
+                <ScenePicker presets={scenePresets(chat.level)} onPick={beginScene} />
+              </div>
+            )}
           </div>
         )}
 

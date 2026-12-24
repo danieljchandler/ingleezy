@@ -110,10 +110,7 @@ test.describe("asking the guide", () => {
   test("offers no send button until there is something to send", async ({ page }) => {
     await page.goto("/culture-guide");
 
-    // Located by icon: the send button is icon-only and carries no accessible
-    // name, so a screen reader announces it as "button". Counted against the
-    // app-wide icon-button baseline.
-    await expect(page.locator("button:has(svg.lucide-send)")).toBeDisabled();
+    await expect(page.getByRole("button", { name: "أرسل" })).toBeDisabled();
   });
 });
 
@@ -130,9 +127,14 @@ test.describe("when the stream goes wrong", () => {
     await page.goto("/culture-guide");
     await ask(page);
 
-    // The error body is read before the stream is touched, so the message the
-    // function chose is the one shown rather than a generic status.
-    await expect(page.getByText("Guide unavailable")).toBeVisible();
+    // The function explains itself in English, for the log. The learner is told
+    // in Arabic, in the thread, and can ask again without retyping.
+    await expect(page.getByText(/لم يصل الرد/)).toBeVisible();
+    await expect(page.getByText("Guide unavailable")).toHaveCount(0);
+
+    backend.stubFunction("culture-guide", () => streaming("Say hello."));
+    await page.getByRole("button", { name: "أعد المحاولة" }).click();
+    await expect(page.getByText("Say hello.")).toBeVisible();
   });
 
   test("reports a daily cap as its own thing", async ({
@@ -148,7 +150,8 @@ test.describe("when the stream goes wrong", () => {
 
     // A learner who has used their allowance can act on that; an outage they
     // cannot. The two must not read the same.
-    await expect(page.getByText(/limit|upgrade|daily/i).first()).toBeVisible();
+    await expect(page.getByText("بلغت حدّك المجاني اليوم")).toBeVisible();
+    await expect(page.getByRole("button", { name: "أعد المحاولة" })).toHaveCount(0);
   });
 
   test("ends the turn when the stream terminates", async ({ page, backend }) => {

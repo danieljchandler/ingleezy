@@ -53,8 +53,8 @@ const SavedMode = () => {
           <IconBack /> رجوع
         </Button>
         <div className="flex justify-between gap-3 border-t border-foreground/70 pt-2 text-xs leading-5 text-muted-foreground">
-          <p>{shortDay(active.created_at)}</p>
-          {active.detected_dialect && <p>{`الشرح بال${DIALECT_LABELS[dialectModuleOf(active.detected_dialect)]}`}</p>}
+          <span>{shortDay(active.created_at)}</span>
+          {active.detected_dialect && <span>{`الشرح بال${DIALECT_LABELS[dialectModuleOf(active.detected_dialect)]}`}</span>}
         </div>
         <SentenceBreakdown sentences={active.sentences} />
       </section>

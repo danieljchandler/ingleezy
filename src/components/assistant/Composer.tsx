@@ -90,7 +90,8 @@ export const Composer = forwardRef<HTMLTextAreaElement, ComposerProps>(function 
     <div className="rounded-[28px] border border-input bg-card p-2 focus-within:border-foreground/60">
       <textarea
         ref={ref}
-        dir="auto"
+        // Empty, it takes the page's direction, or an Arabic placeholder reads from the left.
+        dir={value ? "auto" : undefined}
         value={value}
         rows={size === "page" ? 4 : 1}
         maxLength={maxLength}

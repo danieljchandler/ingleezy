@@ -18,7 +18,9 @@
 import { hasArabic, type Translator } from "./translate";
 
 const ATTRIBUTES = ["placeholder", "title", "aria-label", "alt"] as const;
-const SKIP_SELECTOR = "[data-no-translate],script,style,noscript,textarea,[contenteditable=''],[contenteditable='true']";
+const OPTED_OUT = "[data-no-translate],script,style,noscript,[contenteditable=''],[contenteditable='true']";
+// A textarea's text is the learner's; its placeholder and label are chrome.
+const SKIP_SELECTOR = `${OPTED_OUT},textarea`;
 
 interface Applied {
   original: string;
@@ -125,7 +127,7 @@ export function startDomTranslation(root: HTMLElement, translator: Translator): 
     const map = attrs.get(el);
     const known = map?.get(name);
     if (known && current === known.applied) return;
-    if (!hasArabic(current) || skipped(el)) return;
+    if (!hasArabic(current) || el.closest(OPTED_OUT)) return;
     const en = translator.translate(current);
     if (en === null) return;
     const next = map ?? new Map<string, Applied>();
@@ -145,12 +147,14 @@ export function startDomTranslation(root: HTMLElement, translator: Translator): 
     }
     if (start.nodeType !== Node.ELEMENT_NODE) return;
     const el = start as Element;
-    if (skipped(el)) return;
     translateElementAttrs(el);
+    if (skipped(el)) return;
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT, {
       acceptNode(node) {
         if (node.nodeType === Node.ELEMENT_NODE) {
-          return (node as Element).matches(SKIP_SELECTOR) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT;
+          if (!(node as Element).matches(SKIP_SELECTOR)) return NodeFilter.FILTER_ACCEPT;
+          translateElementAttrs(node as Element);
+          return NodeFilter.FILTER_REJECT;
         }
         return NodeFilter.FILTER_ACCEPT;
       },
