@@ -120,6 +120,10 @@ export function useSoundProgress() {
   return {
     progress: query.data ?? {},
     isLoading: query.isLoading,
+    /** The read failed: an empty map then means "unknown", not "nothing done". */
+    isError: query.isError,
+    isFetching: query.isFetching,
+    refetch: query.refetch,
     masteredCount,
     isUnlocked,
     completeStep: completeStep.mutateAsync,

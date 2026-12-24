@@ -188,8 +188,8 @@ describe("setting up the take", () => {
   it("shows the line to be repeated", () => {
     render();
 
-    expect(screen.getByText("شلونك اليوم")).toHaveAttribute("dir", "rtl");
-    expect(screen.getByText(/Gulf · Kuwaiti street interview/)).toBeInTheDocument();
+    expect(screen.getByText("شلونك اليوم")).toHaveAttribute("dir", "auto");
+    expect(screen.getByText(/خليجي · Kuwaiti street interview/)).toBeInTheDocument();
   });
 
   it("keeps the English out of the way unless it was asked for", () => {
@@ -319,7 +319,7 @@ describe("the echo window", () => {
     recorder.error = "Microphone blocked";
     render();
 
-    expect(screen.getByText(/enable mic access in your browser/i)).toBeInTheDocument();
+    expect(screen.getByText(/اسمح به من إعدادات المتصفح/)).toBeInTheDocument();
   });
 });
 

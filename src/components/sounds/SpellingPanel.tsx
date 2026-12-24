@@ -22,22 +22,23 @@ interface SpellingPanelProps {
 export const SpellingPanel = ({ sound }: SpellingPanelProps) => {
   return (
     <div className="space-y-3">
-      <p className="text-center text-sm text-muted-foreground">
+      <p className="text-center text-[15px] leading-7 text-muted-foreground">
         نفس الصوت، أكثر من طريقة كتابة
       </p>
-      <div className="grid grid-cols-1 gap-3">
+      <div className="border-t border-border">
         {sound.spellings.map((s) => (
           <div
             key={s.grapheme}
-            className="p-4 rounded-2xl border-2 border-border bg-card flex items-center gap-4"
+            dir="ltr"
+            className="flex min-h-16 items-center gap-4 border-b border-border py-3"
           >
             <span
-              className="font-english shrink-0 text-2xl font-bold text-primary min-w-[3.5rem] text-center"
+              className="font-english shrink-0 text-2xl font-bold text-foreground min-w-[3.5rem] text-center"
               dir="ltr"
             >
               {s.grapheme}
             </span>
-            <span className="font-english text-lg text-foreground" dir="ltr">
+            <span className="font-english text-lg text-muted-foreground" dir="ltr" lang="en">
               {s.example}
             </span>
           </div>

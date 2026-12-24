@@ -1,5 +1,5 @@
 import { useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useDialect } from "@/contexts/DialectContext";
@@ -261,6 +261,9 @@ export default function PlacementQuiz() {
             <div className="flex flex-col gap-3 w-full">
               <Button onClick={startQuiz} disabled={loading} className="w-full h-12 text-base">
                 {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "ابدأ الاختبار"}
+              </Button>
+              <Button asChild variant="outline" className="w-full">
+                <Link to="/placement/c-test">اختبار أطول: أكمل الكلمات في نص</Link>
               </Button>
               <Button variant="ghost" onClick={() => navigate(-1)} className="text-muted-foreground">
                 رجوع

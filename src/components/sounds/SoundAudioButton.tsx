@@ -109,10 +109,10 @@ export const SoundAudioButton = ({
       type="button"
       onClick={handlePlay}
       disabled={isLoading || !text?.trim()}
-      aria-label={label ?? `Play ${text}`}
+      aria-label={label ?? `شغّل ${text}`}
       className={cn(
         "rounded-full bg-primary text-primary-foreground flex items-center justify-center",
-        "shadow-md transition-all duration-200 active:scale-95",
+        "transition-transform duration-200 active:scale-95",
         "disabled:opacity-50 disabled:cursor-not-allowed",
         playing && "ring-2 ring-primary/40 ring-offset-2",
         sizeCls,

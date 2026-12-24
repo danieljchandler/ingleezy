@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from "react";
+import { Check, X } from "lucide-react";
 import { type EnglishSound } from "@/data/englishSounds";
 import { SoundAudioButton } from "./SoundAudioButton";
 import { cn } from "@/lib/utils";
@@ -36,12 +37,10 @@ export const MinimalPairGame = ({ sound, onComplete }: MinimalPairGameProps) => 
 
   const [picked, setPicked] = useState<string | null>(null);
   const [done, setDone] = useState(false);
-  const [shakeWrong, setShakeWrong] = useState(false);
 
   useEffect(() => {
     setPicked(null);
     setDone(false);
-    setShakeWrong(false);
   }, [sound.code]);
 
   const correct = picked === round.spoken;
@@ -51,17 +50,13 @@ export const MinimalPairGame = ({ sound, onComplete }: MinimalPairGameProps) => 
     setPicked(word);
     setDone(true);
     const isCorrect = word === round.spoken;
-    if (!isCorrect) {
-      setShakeWrong(true);
-      window.setTimeout(() => setShakeWrong(false), 500);
-    }
     onComplete(isCorrect ? 100 : 0);
   };
 
   return (
     <div className="space-y-6">
       <div className="text-center space-y-3">
-        <p className="text-sm text-muted-foreground">اضغط على السماعة، ثم اختر الكلمة التي سمعتها</p>
+        <p className="text-[15px] leading-7 text-muted-foreground">اضغط على السماعة، ثم اختر الكلمة التي سمعتها</p>
         <div className="flex justify-center">
           <SoundAudioButton key={sound.code + round.spoken} text={round.spoken} size="lg" autoplay label="شغّل الكلمة" />
         </div>
@@ -69,33 +64,36 @@ export const MinimalPairGame = ({ sound, onComplete }: MinimalPairGameProps) => 
 
       <div className="grid grid-cols-2 gap-3">
         {round.options.map((word) => {
-          const isPicked = picked === word;
-          const showResult = done && isPicked;
+          const isRight = done && word === round.spoken;
+          const isWrong = picked === word && !correct;
           return (
             <button
               key={word}
+              type="button"
+              lang="en"
               onClick={() => choose(word)}
               disabled={!!picked}
               className={cn(
-                "font-english p-6 rounded-2xl border-2 transition-all active:scale-95 text-2xl",
-                !picked && "border-border bg-card hover:border-primary/40",
-                showResult && correct && "border-success bg-success/10 animate-correct-pulse",
-                showResult && !correct && "border-destructive bg-destructive/10",
-                showResult && !correct && shakeWrong && "animate-shake",
-                done && !isPicked && word === round.spoken && "border-success/60 bg-success/5",
+                "relative flex min-h-24 items-center justify-center rounded-[28px] border-2 border-border bg-card px-3 font-english text-2xl font-bold transition-colors",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                !picked && "hover:border-foreground/40",
+                isRight && "border-success",
+                isWrong && "border-destructive",
               )}
               dir="ltr"
             >
               {word}
+              {isRight && <Check className="absolute end-3 top-3 h-5 w-5 text-success-ink" aria-hidden />}
+              {isWrong && <X className="absolute end-3 top-3 h-5 w-5 text-destructive" aria-hidden />}
             </button>
           );
         })}
       </div>
 
       {done && (
-        <p className="text-center text-sm">
+        <p role="status" className="text-center text-lg leading-8">
           {correct ? (
-            <span className="text-success font-semibold">صحيح! 🎉</span>
+            <span className="font-semibold text-success-ink">صحيح!</span>
           ) : (
             <span className="text-muted-foreground">
               الكلمة كانت{" "}

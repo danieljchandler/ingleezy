@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/layout/EmptyState";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { ClipRound } from "@/components/clips/ClipRound";
+import { ChunkCoachSheet } from "@/components/practice/ChunkCoachSheet";
 import { LoadError } from "@/components/discover/LoadError";
 import { Button } from "@/components/ui/button";
 import { useWordClips } from "@/hooks/useWordClips";
@@ -19,6 +20,7 @@ const ClipSession = ({ words, videos }: { words: ClipWord[]; videos: ReadonlyMap
   const [list] = useState(words);
   const [start, setStart] = useState(0);
   const [saved, setSaved] = useState<ClipWord[] | null>(null);
+  const [practising, setPractising] = useState<ClipWord | null>(null);
   const more = list.length - (start + SESSION_WORDS) >= MIN_CLIP_WORDS;
 
   if (!saved) {
@@ -61,9 +63,18 @@ const ClipSession = ({ words, videos }: { words: ClipWord[]; videos: ReadonlyMap
               <span dir="ltr" lang="en" className="font-english text-lg font-semibold">
                 {word.word}
               </span>
-              <span data-no-translate className="text-end text-[17px] leading-8">
+              <span data-no-translate className="flex-1 text-end text-[17px] leading-8">
                 {word.meaning}
               </span>
+              <Button
+                variant="outline"
+                size="sm"
+                className="h-11"
+                aria-label={`استعمل ${word.word} في جملة`}
+                onClick={() => setPractising(word)}
+              >
+                في جملة
+              </Button>
             </li>
           ))}
         </ul>
@@ -88,6 +99,13 @@ const ClipSession = ({ words, videos }: { words: ClipWord[]; videos: ReadonlyMap
           </Button>
         )}
       </div>
+      {practising && (
+        <ChunkCoachSheet
+          key={practising.word}
+          phrase={{ english: practising.word, arabic: practising.meaning, line: practising.moments[0]?.english }}
+          onClose={() => setPractising(null)}
+        />
+      )}
     </section>
   );
 };

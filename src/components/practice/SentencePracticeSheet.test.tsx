@@ -129,7 +129,7 @@ describe("setting the exercise", () => {
 
     // This is a production exercise, not a pronunciation one. A learner who
     // thinks they are being marked on their ع will say less, which defeats it.
-    expect(screen.getByText(/pronunciation doesn't\s+need to be perfect/i)).toBeInTheDocument();
+    expect(screen.getByText(/لا نقيّم نطقك هنا/)).toBeInTheDocument();
   });
 
   it("says how long they have", () => {
@@ -157,7 +157,7 @@ describe("recording", () => {
     recorderState = { ...recorderState, isRecording: true };
     render();
 
-    fireEvent.click(screen.getByRole("button", { name: /stop/i }));
+    fireEvent.click(screen.getByRole("button", { name: "أوقف التسجيل" }));
 
     expect(stop).toHaveBeenCalledWith("manual");
   });
@@ -221,8 +221,8 @@ describe("the coaching", () => {
 
     // Used the word, and understandable. Not a score — a score on a sentence
     // the learner invented would be scoring their imagination.
-    await waitFor(() => expect(screen.getByText("Used target word")).toBeInTheDocument());
-    expect(screen.getByText("Understandable")).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByText("استعملت الكلمة")).toBeInTheDocument());
+    expect(screen.getByText("جملتك مفهومة")).toBeInTheDocument();
   });
 
   it("offers a more natural English phrasing with its Arabic gloss", async () => {
@@ -245,7 +245,7 @@ describe("the coaching", () => {
     // The L1-aware part of the coaching: the pattern is named, and the
     // explanation is in the learner's language, not the one they are learning.
     await waitFor(() => expect(screen.getByText("من العربية إلى الإنجليزية")).toBeInTheDocument());
-    expect(screen.getByText("article")).toBeInTheDocument();
+    expect(screen.getByText("أدوات التعريف")).toBeInTheDocument();
     expect(screen.getByText("لا تنسَ the قبل market")).toBeInTheDocument();
   });
 
@@ -285,10 +285,10 @@ describe("the coaching", () => {
     // A model that always finds three things to correct teaches a learner that
     // their Arabic is always wrong. An empty section is the honest answer when
     // the sentence was simply fine.
-    await waitFor(() => expect(screen.getByText("Used target word")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("استعملت الكلمة")).toBeInTheDocument());
     expect(screen.queryByText("أكثر طبيعية")).not.toBeInTheDocument();
     expect(screen.queryByText("طرق أخرى لقولها")).not.toBeInTheDocument();
-    expect(screen.queryByText("Tips")).not.toBeInTheDocument();
+    expect(screen.queryByText("نصائح")).not.toBeInTheDocument();
     expect(screen.queryByText("من العربية إلى الإنجليزية")).not.toBeInTheDocument();
   });
 
@@ -316,7 +316,7 @@ describe("going again", () => {
     render();
     record();
     await finishRecording({ blob: aTake() });
-    await waitFor(() => expect(screen.getByText("Used target word")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("استعملت الكلمة")).toBeInTheDocument());
 
     // Two ways back to the microphone, because the button at the top has moved
     // off screen by the time the learner has read the coaching.
@@ -328,13 +328,13 @@ describe("going again", () => {
     render();
     record();
     await finishRecording({ blob: aTake() });
-    await waitFor(() => expect(screen.getByText("Used target word")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("استعملت الكلمة")).toBeInTheDocument());
 
     fireEvent.click(screen.getByRole("button", { name: /جرّب جملة أخرى/ }));
 
     // Coaching for the sentence before, sitting under a recording in progress,
     // reads as feedback on what is being said right now.
-    expect(screen.queryByText("Used target word")).not.toBeInTheDocument();
+    expect(screen.queryByText("استعملت الكلمة")).not.toBeInTheDocument();
   });
 });
 

@@ -10,10 +10,15 @@ import { SessionFrame } from "@/components/session/SessionFrame";
 import { PronunciationResultCard } from "@/components/pronunciation/PronunciationResultCard";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Mic, MicOff, RotateCcw, Loader2, Trophy, Headphones } from "lucide-react";
+import { Mic, MicOff, RotateCcw, Loader2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
+import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
+import { LoadError } from "@/components/discover/LoadError";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { arabicMessage } from "@/lib/arabicMessage";
 import { InfoHint } from "@/components/InfoHint";
 import { PAGE_HINTS } from "@/lib/pageHints";
 import { englishSpeechUrl } from "@/lib/englishSpeech";
@@ -24,6 +29,8 @@ import { useDialect } from "@/contexts/DialectContext";
 import { ChevronBack, ChevronOpen, IconNext } from "@/components/shared/DirectionalIcon";
 
 const MAX_DURATION_MS = 5000;
+/** Safari records only MP4, the others only WebM. Either is turned into WAV before scoring. */
+const RECORDING_TYPES = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4"];
 
 interface VocabWord {
   id: string;
@@ -50,6 +57,8 @@ const PronunciationPractice = () => {
   const [mode, setMode] = useState<"word" | "sentence" | "shadow">("word");
   const [sessionScores, setSessionScores] = useState<number[]>([]);
   const [wordsLoading, setWordsLoading] = useState(true);
+  const [wordsFailed, setWordsFailed] = useState(false);
+  const [micProblem, setMicProblem] = useState<string | null>(null);
   const [showMeaning, setShowMeaning] = useState(false);
 
   // The learner's last take, to play back beside the model.
@@ -60,35 +69,46 @@ const PronunciationPractice = () => {
   const recorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<ReturnType<typeof setTimeout>>();
+  const goneRef = useRef(false);
 
-  // Fetch user vocabulary words
+  // Leaving mid-take lets the microphone go and scores nothing.
   useEffect(() => {
-    if (!user) return;
-
-    const fetchWords = async () => {
-      setWordsLoading(true);
-      const { data, error } = await supabase
-        .from("user_vocabulary")
-        .select("id, word_arabic, word_english, word_audio_url, sentence_text, sentence_english")
-        .eq("user_id", user.id)
-        .order("created_at", { ascending: false })
-        .limit(20);
-
-      if (data && !error) {
-        setWords(data);
-      }
-      setWordsLoading(false);
+    goneRef.current = false;
+    return () => {
+      goneRef.current = true;
+      clearTimeout(timerRef.current);
+      if (recorderRef.current?.state === "recording") recorderRef.current.stop();
     };
+  }, []);
 
-    fetchWords();
-  }, [user]);
+  const userId = user?.id;
+  const fetchWords = useCallback(async () => {
+    if (!userId) return;
+    setWordsLoading(true);
+    const { data, error } = await supabase
+      .from("user_vocabulary")
+      .select("id, word_arabic, word_english, word_audio_url, sentence_text, sentence_english")
+      .eq("user_id", userId)
+      .order("created_at", { ascending: false })
+      .limit(20);
+
+    if (error) console.error(error);
+    else setWords(data ?? []);
+    setWordsFailed(!!error);
+    setWordsLoading(false);
+  }, [userId]);
+
+  useEffect(() => {
+    void fetchWords();
+  }, [fetchWords]);
 
   const currentWord = words[currentIndex];
   // The ENGLISH side is what the learner pronounces now; the Arabic is its
   // meaning, behind the reveal.
-  const referenceText = mode === "sentence" && currentWord?.sentence_english
-    ? currentWord.sentence_english
-    : currentWord?.word_english || "";
+  const referenceText =
+    mode === "sentence" && currentWord?.sentence_english
+      ? currentWord.sentence_english
+      : currentWord?.word_english || "";
 
   const stopRecording = useCallback(() => {
     recorderRef.current?.stop();
@@ -98,14 +118,18 @@ const PronunciationPractice = () => {
 
   const startRecording = useCallback(async () => {
     reset();
+    setMicProblem(null);
     chunksRef.current = [];
 
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      const mimeType = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
-        ? "audio/webm;codecs=opus"
-        : "audio/webm";
-      const recorder = new MediaRecorder(stream, { mimeType });
+      // Left the page while the permission prompt was up: let the microphone go.
+      if (goneRef.current) {
+        stream.getTracks().forEach((t) => t.stop());
+        return;
+      }
+      const mimeType = RECORDING_TYPES.find((t) => MediaRecorder.isTypeSupported(t));
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
       recorderRef.current = recorder;
 
       recorder.ondataavailable = (e) => {
@@ -114,7 +138,8 @@ const PronunciationPractice = () => {
 
       recorder.onstop = async () => {
         stream.getTracks().forEach((t) => t.stop());
-        const blob = new Blob(chunksRef.current, { type: mimeType });
+        if (goneRef.current) return;
+        const blob = new Blob(chunksRef.current, { type: recorder.mimeType || mimeType });
         if (blob.size > 0) {
           setTakeUrl((prev) => {
             if (prev) URL.revokeObjectURL(prev);
@@ -136,8 +161,13 @@ const PronunciationPractice = () => {
           setIsRecording(false);
         }
       }, MAX_DURATION_MS);
-    } catch {
-      console.error("Microphone access denied");
+    } catch (err) {
+      console.error(err);
+      setMicProblem(
+        err instanceof Error && err.name === "NotAllowedError"
+          ? "الميكروفون مغلق. اسمح به من إعدادات المتصفح ثم حاول."
+          : "لم نستطع فتح الميكروفون. تأكّد أنه موصول وغير مستعمل.",
+      );
     }
   }, [referenceText, assess, reset, assessLocale, activeDialect]);
 
@@ -145,7 +175,9 @@ const PronunciationPractice = () => {
     playerRef.current?.pause();
     const audio = new Audio(url);
     playerRef.current = audio;
-    audio.play().catch(() => {/* a blocked or failed play just stays silent */});
+    audio.play().catch(() => {
+      /* a blocked or failed play just stays silent */
+    });
   };
 
   const playModel = async () => {
@@ -154,6 +186,7 @@ const PronunciationPractice = () => {
       play(await englishSpeechUrl(referenceText));
     } catch (err) {
       console.warn("Model pronunciation unavailable:", err);
+      toast.error("تعذّر تشغيل الصوت");
     } finally {
       setModelLoading(false);
     }
@@ -168,7 +201,12 @@ const PronunciationPractice = () => {
     },
     [],
   );
-  useEffect(() => () => { if (takeUrl) URL.revokeObjectURL(takeUrl); }, [takeUrl]);
+  useEffect(
+    () => () => {
+      if (takeUrl) URL.revokeObjectURL(takeUrl);
+    },
+    [takeUrl],
+  );
 
   const goToNext = () => {
     reset();
@@ -181,9 +219,7 @@ const PronunciationPractice = () => {
   };
 
   const sessionAverage =
-    sessionScores.length > 0
-      ? Math.round(sessionScores.reduce((a, b) => a + b, 0) / sessionScores.length)
-      : 0;
+    sessionScores.length > 0 ? Math.round(sessionScores.reduce((a, b) => a + b, 0) / sessionScores.length) : 0;
 
   const band = result ? scoreBand(result.overall) : null;
 
@@ -197,16 +233,22 @@ const PronunciationPractice = () => {
     );
   }
 
+  const header = (
+    <>
+      <PageCorner />
+      <PageHeader section="نطق" title="تدريب النطق" word="Say it" hint={PAGE_HINTS["pronunciation"]} />
+    </>
+  );
+
   if (!user) {
     return (
       <AppShell>
-        <div className="mb-8"><PageCorner /></div>
-        <div className="text-center py-16">
-          <Mic className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold mb-2 font-heading">تدريب النطق</h1>
-          <p className="text-muted-foreground mb-6">سجّل الدخول للتدرب على نطقك بالإنجليزية</p>
-          <Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>
-        </div>
+        {header}
+        <EmptyState
+          title="سجّل الدخول للتدرب على نطقك بالإنجليزية"
+          body="تتدرّب على الكلمات التي حفظتها، ونخبرك أي صوت يحتاج تدريباً."
+          action={<Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>}
+        />
       </AppShell>
     );
   }
@@ -214,10 +256,20 @@ const PronunciationPractice = () => {
   if (wordsLoading) {
     return (
       <AppShell>
-        <div className="mb-8"><PageCorner /></div>
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        {header}
+        <div role="status" className="flex justify-center py-20">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden />
+          <span className="sr-only">جارٍ التحميل…</span>
         </div>
+      </AppShell>
+    );
+  }
+
+  if (wordsFailed) {
+    return (
+      <AppShell>
+        {header}
+        <LoadError title="تعذّر تحميل كلماتك" onRetry={() => void fetchWords()} />
       </AppShell>
     );
   }
@@ -225,15 +277,12 @@ const PronunciationPractice = () => {
   if (words.length === 0) {
     return (
       <AppShell>
-        <div className="mb-8"><PageCorner /></div>
-        <div className="text-center py-16">
-          <Mic className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-          <h1 className="text-2xl font-bold mb-2 font-heading">تدريب النطق</h1>
-          <p className="text-muted-foreground mb-6">
-            احفظ بعض الكلمات أولاً، ثم عد للتدرب على نطقها!
-          </p>
-          <Button onClick={() => navigate("/my-words")}>اذهب إلى كلماتي</Button>
-        </div>
+        {header}
+        <EmptyState
+          title="لا كلمات لتنطقها بعد"
+          body="احفظ بعض الكلمات أولاً، ثم عد للتدرب على نطقها!"
+          action={<Button onClick={() => navigate("/my-words")}>اذهب إلى كلماتي</Button>}
+        />
       </AppShell>
     );
   }
@@ -250,17 +299,14 @@ const PronunciationPractice = () => {
         onClick={isRecording ? stopRecording : startRecording}
         aria-label={isRecording ? "أوقف التسجيل" : "سجّل نطقك"}
         className={cn(
-          "grid h-[76px] w-[76px] place-items-center rounded-full text-primary-foreground transition-all duration-200",
-          isRecording
-            ? "scale-105 animate-pulse bg-destructive ring-8 ring-destructive/15"
-            : "bg-primary ring-8 ring-primary/10 hover:scale-105",
+          "grid h-24 w-24 place-items-center rounded-full bg-accent text-accent-foreground transition-transform active:scale-95",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+          isRecording && "motion-safe:animate-pulse",
         )}
       >
-        {isRecording ? <MicOff className="h-8 w-8" /> : <Mic className="h-8 w-8" />}
+        {isRecording ? <MicOff className="h-9 w-9" /> : <Mic className="h-9 w-9" />}
       </button>
-      <p className="text-sm text-muted-foreground">
-        {isRecording ? "المس لإيقاف التسجيل" : "المس لتسجيل نطقك"}
-      </p>
+      <p className="text-sm text-muted-foreground">{isRecording ? "المس لإيقاف التسجيل" : "المس لتسجيل نطقك"}</p>
     </div>
   );
 
@@ -301,11 +347,17 @@ const PronunciationPractice = () => {
         meta={
           sessionScores.length > 0 && (
             <span className="inline-flex items-center gap-1.5">
-              <Trophy className="h-3.5 w-3.5 text-primary" aria-hidden />
               <span>متوسط الجلسة:</span>
               <span className={cn("font-bold", scoreBand(sessionAverage).color)}>{sessionAverage}</span>
               <span>·</span>
-              <span>{arCount(sessionScores.length, { one: "محاولة واحدة", two: "محاولتين", few: "محاولات", many: "محاولة" })}</span>
+              <span>
+                {arCount(sessionScores.length, {
+                  one: "محاولة واحدة",
+                  two: "محاولتين",
+                  few: "محاولات",
+                  many: "محاولة",
+                })}
+              </span>
             </span>
           )
         }
@@ -338,11 +390,10 @@ const PronunciationPractice = () => {
                 disabled={disabled}
                 onClick={() => switchMode(key)}
                 className={cn(
-                  "flex h-10 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition-colors disabled:opacity-40",
-                  mode === key ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground",
+                  "flex h-11 items-center justify-center rounded-full text-[15px] font-semibold transition-colors disabled:opacity-40",
+                  mode === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
                 )}
               >
-                {key === "shadow" && <Headphones className="h-3.5 w-3.5" />}
                 {label}
               </button>
             ))}
@@ -353,18 +404,24 @@ const PronunciationPractice = () => {
           ) : (
             <>
               {/* The English to say, big; its meaning behind the switch. */}
-              <section aria-label="قل هذا" className="rounded-[28px] bg-card px-6 py-8 text-center shadow-card">
+              <section aria-label="قل هذا" className="rounded-[28px] bg-card px-6 py-10 text-center">
                 <p
                   dir="ltr"
+                  lang="en"
+                  data-no-translate
                   className={cn(
-                    "break-words font-heading",
+                    "break-words font-english font-bold",
                     mode === "sentence" ? "text-[28px] leading-10" : "text-[44px] leading-[52px]",
                   )}
                 >
                   {referenceText}
                 </p>
                 {showMeaning && (
-                  <p dir="rtl" className="mt-3 text-lg text-muted-foreground animate-in fade-in duration-200">
+                  <p
+                    dir="rtl"
+                    data-no-translate
+                    className="mt-3 text-lg text-muted-foreground animate-in fade-in duration-200"
+                  >
                     {mode === "sentence" && currentWord?.sentence_text
                       ? currentWord.sentence_text
                       : currentWord?.word_arabic}
@@ -372,11 +429,19 @@ const PronunciationPractice = () => {
                 )}
               </section>
 
-              {error && (
-                <div className="flex items-center justify-center gap-2 rounded-2xl bg-destructive/10 px-4 py-3 text-sm text-destructive">
-                  <span>{error}</span>
-                  <Button variant="ghost" size="sm" onClick={reset}>
-                    <RotateCcw className="me-1 h-3.5 w-3.5" />
+              {(error || micProblem) && (
+                <div
+                  role="alert"
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] border-2 border-destructive px-4 py-3 text-[15px] leading-7"
+                >
+                  <span>{micProblem ?? arabicMessage(error, "لم نستطع تقييم التسجيل.")}</span>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setMicProblem(null);
+                      reset();
+                    }}
+                  >
                     أعد المحاولة
                   </Button>
                 </div>
@@ -394,16 +459,11 @@ const PronunciationPractice = () => {
 
               {!result && (
                 <div className="flex justify-between">
-                  <Button variant="ghost" size="sm" onClick={goToPrev} disabled={currentIndex === 0}>
+                  <Button variant="ghost" onClick={goToPrev} disabled={currentIndex === 0}>
                     <ChevronBack className="me-1 h-4 w-4" />
                     السابق
                   </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={goToNext}
-                    disabled={currentIndex === words.length - 1}
-                  >
+                  <Button variant="ghost" onClick={goToNext} disabled={currentIndex === words.length - 1}>
                     التالي
                     <ChevronOpen className="ms-1 h-4 w-4" />
                   </Button>
@@ -438,39 +498,37 @@ const ShadowMode = ({ showEnglish, onScore }: ShadowModeProps) => {
   }
 
   if (error) {
-    return (
-      <div className="text-center py-8 text-destructive">
-        {error}
-        <Button variant="outline" size="sm" onClick={refresh} className="ms-2">أعد المحاولة</Button>
-      </div>
-    );
+    return <LoadError title="تعذّر تحميل المقاطع" onRetry={refresh} />;
   }
 
   if (clips.length === 0) {
     return (
-      <div className="rounded-[28px] bg-card px-6 py-10 text-center shadow-card">
-        <Headphones className="mx-auto mb-3 h-12 w-12 text-muted-foreground/30" />
-        <h3 className="mb-2 font-semibold">لا توجد مقاطع أصلية بعد</h3>
-        <p className="mb-4 text-sm text-muted-foreground">
-          تشغّل المحاكاة مقاطع بأصوات متحدثين أصليين. تصفح الفيديوهات لبناء قائمة.
-        </p>
-        <div className="flex justify-center gap-2">
-          <Button size="sm" onClick={() => navigate("/discover")}>تصفح الفيديوهات</Button>
-        </div>
-      </div>
+      <EmptyState
+        title="لا توجد مقاطع أصلية بعد"
+        body="تشغّل المحاكاة مقاطع بأصوات متحدثين أصليين. تصفح الفيديوهات لبناء قائمة."
+        action={<Button onClick={() => navigate("/discover")}>تصفح الفيديوهات</Button>}
+      />
     );
   }
 
   if (index >= clips.length) {
     return (
-      <div className="rounded-[28px] bg-card px-6 py-10 text-center shadow-card">
-        <Trophy className="mx-auto mb-3 h-12 w-12 text-primary" />
-        <h3 className="mb-1 text-lg font-semibold">انتهت الجلسة</h3>
-        <p className="mb-4 text-sm text-muted-foreground">
+      <section className="rounded-[28px] bg-primary p-6 text-primary-foreground">
+        <h2 className="text-lg font-semibold leading-8">انتهت الجلسة</h2>
+        <p className="text-[15px] leading-7 text-primary-foreground/80">
           قلّدت {arCount(clips.length, { one: "مقطعاً واحداً", two: "مقطعين", few: "مقاطع", many: "مقطعاً" })}
         </p>
-        <Button onClick={() => { setIndex(0); refresh(); }}>جلسة جديدة</Button>
-      </div>
+        <Button
+          variant="secondary"
+          className="mt-4"
+          onClick={() => {
+            setIndex(0);
+            refresh();
+          }}
+        >
+          جلسة جديدة
+        </Button>
+      </section>
     );
   }
 
@@ -497,7 +555,7 @@ const ShadowMode = ({ showEnglish, onScore }: ShadowModeProps) => {
         onResult={onScore}
         onNext={() => setIndex((i) => i + 1)}
       />
-      <p className="text-center text-xs text-muted-foreground">
+      <p className="text-center text-[13px] leading-5 text-muted-foreground">
         نصيحة: السماعات تحسّن التقييم، لأنها تمنع صوت المقطع من الوصول إلى الميكروفون.
       </p>
     </div>
@@ -505,4 +563,3 @@ const ShadowMode = ({ showEnglish, onScore }: ShadowModeProps) => {
 };
 
 export default PronunciationPractice;
-
