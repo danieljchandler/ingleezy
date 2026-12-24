@@ -148,7 +148,7 @@ export function ChunkCoachSheet({ phrase, onClose }: { phrase: PracticePhrase; o
 
           <section aria-labelledby="coach-use" className="mt-6 border-t border-border pt-5">
             <h3 id="coach-use" className="text-subtitle font-semibold">
-              استعملها في جملة من عندك
+              استعملها في جملة من تأليفك
             </h3>
             {answer ? (
               <div className="mt-3">

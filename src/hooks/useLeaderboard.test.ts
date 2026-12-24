@@ -261,15 +261,16 @@ describe("the learner's own profile", () => {
     await waitFor(() => expect(result.current.data?.display_name).toBe("Sami"));
   });
 
-  it("creates one from the email prefix when there is none", async () => {
+  it("creates one when there is none, without a name made from the email", async () => {
     const { result, backend } = render(() => useMyProfile(), (b) => b.db.seed("profiles", []));
 
     await waitFor(() => expect(result.current.data).toBeTruthy());
     // A learner with no profile row would otherwise be invisible everywhere —
-    // no leaderboard entry, no name on a friend's list — with nothing to
+    // no leaderboard entry, no place on a friend's list — with nothing to
     // explain why.
     expect(backend.db.rows("profiles")).toHaveLength(1);
-    expect(result.current.data?.display_name).toBe("e2e");
+    // Other learners see it, and half an email address is not theirs to see.
+    expect(result.current.data?.display_name).toBeNull();
   });
 
   it("updates only the learner's own row", async () => {

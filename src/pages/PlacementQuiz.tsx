@@ -257,7 +257,7 @@ export default function PlacementQuiz() {
   if (phase === "results" && results) {
     const level = CEFR_DESCRIPTIONS[results.cefr_level];
     const skills = [
-      { title: "أقوى ما عندك", list: results.strengths },
+      { title: "أقوى مهاراتك", list: results.strengths },
       { title: "يحتاج تدريباً", list: results.weaknesses },
     ].filter(({ list }) => list.length > 0);
     return (
