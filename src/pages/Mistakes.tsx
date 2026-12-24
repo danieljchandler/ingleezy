@@ -122,8 +122,10 @@ function MistakeEntry({ group, onDismiss, dismissing }: MistakeEntryProps) {
     // Named by its target, so each entry can be found by what it is about.
     <section aria-label={group.target} className="flex items-start gap-2 border-b border-border py-3.5">
       <div className="min-w-0 flex-1">
-        <p dir="ltr" lang="en" className="text-start font-english text-xl font-semibold leading-8 text-foreground [overflow-wrap:anywhere]">
-          {group.target}
+        <p className="text-xl font-semibold leading-8 text-foreground [overflow-wrap:anywhere]">
+          <bdi dir="ltr" lang="en" className="font-english">
+            {group.target}
+          </bdi>
         </p>
         {said.length > 0 && (
           <p className="text-[15px] leading-7 text-muted-foreground">
@@ -135,7 +137,7 @@ function MistakeEntry({ group, onDismiss, dismissing }: MistakeEntryProps) {
         )}
         {group.why && (
           <p data-no-translate className="mt-0.5 text-[15px] leading-7 text-foreground">
-            {group.why}
+            <bdi dir="rtl">{group.why}</bdi>
           </p>
         )}
         <p className="mt-1 flex flex-wrap gap-x-3 text-xs leading-5 text-muted-foreground">

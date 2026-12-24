@@ -120,11 +120,11 @@ const Prompt = ({ title, card, headingRef }: { title: string; card: DrillCard; h
       {title}
     </h2>
     <p data-no-translate className="mt-1 text-2xl font-semibold leading-10 text-foreground">
-      {card.meaning}
+      <bdi dir="rtl">{card.meaning}</bdi>
     </p>
     {card.situation && (
       <p data-no-translate className="mt-1 text-[15px] leading-7 text-muted-foreground">
-        {card.situation}
+        <bdi dir="rtl">{card.situation}</bdi>
       </p>
     )}
   </>
@@ -140,7 +140,7 @@ const Verdict = ({ right, children, why }: { right: boolean; children?: ReactNod
     {children}
     {why && (
       <p data-no-translate className="mt-1 text-[15px] leading-7 text-foreground">
-        {why}
+        <bdi dir="rtl">{why}</bdi>
       </p>
     )}
   </div>

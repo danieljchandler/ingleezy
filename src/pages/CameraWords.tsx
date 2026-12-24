@@ -57,9 +57,9 @@ const CameraWords = () => {
 type Busy = "preparing" | "naming" | null;
 type SaveState = "saving" | "saved" | "duplicate" | "error";
 
-/** Between a tall phone photo and a wide one; past that the picture gets bars. */
+/** A tall photo sits in a square, so the word under it is on the first screen of a phone. */
 const stageAspect = (photo: { width: number; height: number }) =>
-  Math.min(16 / 9, Math.max(3 / 4, photo.width / photo.height));
+  Math.min(16 / 9, Math.max(1, photo.width / photo.height));
 
 function PhotoWords() {
   const { activeDialect } = useDialect();
@@ -217,8 +217,10 @@ function PhotoWords() {
         <section aria-label="الكلمة" className="mt-4 border-b border-border pb-4">
           <div className="flex items-center gap-2">
             <div className="min-w-0 flex-1">
-              <p dir="ltr" lang="en" className="text-start font-english text-3xl font-semibold leading-10 text-foreground [overflow-wrap:anywhere]">
-                {item.english}
+              <p className="text-3xl font-semibold leading-10 text-foreground [overflow-wrap:anywhere]">
+                <bdi dir="ltr" lang="en" className="font-english">
+                  {item.english}
+                </bdi>
               </p>
               <p data-no-translate className="text-lg leading-8 text-muted-foreground">
                 {item.arabic}
