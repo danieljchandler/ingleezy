@@ -9,6 +9,8 @@ export interface BandTileProps {
   subtitle?: ReactNode;
   /** The English word drawn big where an illustration would sit. */
   word: string;
+  /** What to draw when the chrome is in English; the title unless given. */
+  wordArabic?: string;
   tone?: Tone;
   /** A figure or tag at the top, beside the word: a due count, a duration. */
   badge?: ReactNode;
@@ -32,6 +34,7 @@ export function BandTile({
   title,
   subtitle,
   word,
+  wordArabic,
   tone = "red",
   badge,
   to,
@@ -55,7 +58,7 @@ export function BandTile({
       <span className="flex w-full items-start gap-3">
         {badge && <span className="shrink-0 text-sm font-semibold tabular-nums">{badge}</span>}
         <span className="block min-w-0 flex-1 [container-type:inline-size]">
-          <WordArt word={word} arabic={title} max={size === "lead" ? 5 : 3.75} className="text-end" />
+          <WordArt word={word} arabic={wordArabic ?? title} max={size === "lead" ? 5 : 3.75} className="text-end" />
         </span>
       </span>
       <span className="block">

@@ -133,6 +133,7 @@ const SoundPairs = () => {
                   title={lead.title}
                   subtitle={statusLine(statusOf(rows[lead.id], now)) ?? "اسمع كلمة واختر أي كلمة سمعت"}
                   word={lead.pairs[0].join(" ")}
+                  wordArabic={lead.pairs[0].join(" ")}
                   onClick={() => start(lead)}
                 />
               </section>
@@ -152,12 +153,14 @@ const SoundPairs = () => {
           <div className="border-t border-border">
             {CONTRASTS.map((c) => {
               const status = statusOf(rows[c.id], now);
+              const pair = c.a.startsWith("th") ? c.pairs[0].join(" / ") : `${c.a} / ${c.b}`;
               return (
                 <WordRow
                   key={c.id}
                   title={c.title}
                   subtitle={statusLine(status) ?? c.pairs.slice(1, 3).map((p) => p.join(" / ")).join("، ")}
-                  word={c.a.startsWith("th") ? c.pairs[0].join(" / ") : `${c.a} / ${c.b}`}
+                  word={pair}
+                  wordArabic={pair}
                   done={status.done && !status.recheck}
                   onClick={() => start(c)}
                 />

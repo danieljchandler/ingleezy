@@ -9,6 +9,8 @@ export interface WordRowProps {
   subtitle?: ReactNode;
   /** The row's English name, drawn where an icon would sit. */
   word: string;
+  /** What to draw when the chrome is in English; the title unless given. */
+  wordArabic?: string;
   /** End figure, e.g. "٣ دقائق" or a count. */
   meta?: ReactNode;
   done?: boolean;
@@ -25,7 +27,7 @@ export interface WordRowProps {
  * Put several in a plain container; each draws its own rule. The English word
  * is a picture of the title beside it, so assistive tech gets the title only.
  */
-export function WordRow({ title, subtitle, word, meta, done = false, note, to, onClick, disabled }: WordRowProps) {
+export function WordRow({ title, subtitle, word, wordArabic, meta, done = false, note, to, onClick, disabled }: WordRowProps) {
   const classes = cn(
     "group flex min-h-[68px] w-full items-center gap-3 border-b border-border py-2.5 text-start text-foreground no-underline",
     "transition-colors hover:border-foreground/40",
@@ -43,7 +45,7 @@ export function WordRow({ title, subtitle, word, meta, done = false, note, to, o
       <span className="block w-28 shrink-0 [container-type:inline-size] sm:w-36">
         <WordArt
           word={word}
-          arabic={title}
+          arabic={wordArabic ?? title}
           max={1.6}
           // Its own direction is the opposite of the chrome's, so its start is the row's end.
           className={cn("text-start transition-colors group-hover:text-accent-ink", done && "text-muted-foreground")}

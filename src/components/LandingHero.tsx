@@ -42,7 +42,7 @@ export function LandingHero() {
             <br />
             كلمة كلمة.
           </h1>
-          <p lang="en" dir="ltr" className="mt-1.5 font-heading text-[15px] italic leading-[22px] text-muted-foreground">
+          <p lang="en" dir="ltr" className="mt-1.5 [html[lang=en]_&]:hidden font-heading text-[15px] italic leading-[22px] text-muted-foreground">
             Real spoken English, word by word.
           </p>
 

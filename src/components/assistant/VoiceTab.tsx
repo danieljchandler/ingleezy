@@ -1,3 +1,4 @@
+import { callErrorText } from "@/lib/aiFailure";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Loader2, Mic, MicOff, Phone, PhoneOff } from "lucide-react";
@@ -128,7 +129,7 @@ export function VoiceTab() {
         </div>
 
         {error && (
-          <p className="mt-3 rounded-2xl border border-destructive px-4 py-3 text-[13px] leading-6 text-destructive">{error}</p>
+          <p className="mt-3 rounded-2xl border border-destructive px-4 py-3 text-[13px] leading-6 text-destructive">{callErrorText(error)}</p>
         )}
 
         <div className="mt-3 space-y-4">

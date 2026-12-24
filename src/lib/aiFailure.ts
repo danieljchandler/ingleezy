@@ -12,6 +12,12 @@ export type AiFailure =
 
 export const NO_REPLY = "لم يصل الرد. تحقّق من اتصالك ثم أعد المحاولة.";
 
+/** A live call's error as shown: the browser's own "Failed to fetch" says nothing a learner can use. */
+export const callErrorText = (message: string): string =>
+  /^(?:TypeError: )?(?:failed to fetch|load failed|networkerror\b.*)$/i.test(message.trim())
+    ? "تعذّر الاتصال. تحقّق من الإنترنت وحاول مرة أخرى."
+    : message;
+
 /** A 429 from our own daily cap, as opposed to a provider that is briefly busy. */
 function dailyCap(body: unknown): { signIn: boolean } | null {
   const b = body as { error?: string; limit?: number; upgrade_url?: string } | null | undefined;

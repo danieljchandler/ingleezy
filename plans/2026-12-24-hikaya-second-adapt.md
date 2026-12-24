@@ -55,3 +55,18 @@ and as few check-ins as possible. One branch and one pull request,
 - **Tests:** every new lib module, hook and component with logic has a test; e2e specs for changed pages are updated to say what is now true. Never skip or weaken a test to get green.
 - **Files outside your list** are someone else's. If you need a change there, make the smallest one and say so in your report.
 - Comments say why, briefly.
+
+## Added while building
+
+8. **Deleting an account cancels only subscriptions stamped with that learner's id.** Checkout sells Hikaya's Stripe products from the same Stripe account, so a customer matched by email can hold a Hikaya subscription. One with no stamp stops the deletion.
+9. **A new account's public name is empty until the learner sets one.** It used to be the first half of their email, shown on the leaderboard. Names already saved are unchanged.
+10. **The leaderboard and friend search work again** (`20261224100300`): since May, row security hid every other learner's points.
+11. **Every signed-in chat with the tutor is kept in Past chats**, and the learner can delete it there.
+
+## Still open
+
+- Syllabus questions in `plans/2026-12-05-english-curriculum.md`.
+- A native read of the new Arabic, and a teacher's read of the sound pairs and the C-test passages and cut-offs.
+- One try of each new AI tool against the real Gemini key: tests use stand-ins.
+- The tutor-lesson upload and Transcribe servers still expect Arabic speech.
+- XP race challenges between friends never progress: nothing writes their progress columns.

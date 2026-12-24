@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NO_REPLY, aiFailure, invokeFailure } from "./aiFailure";
+import { callErrorText, NO_REPLY, aiFailure, invokeFailure } from "./aiFailure";
 import { shortDay } from "./shortDay";
 
 const invokeError = (status: number, body: string) => ({ context: new Response(body, { status }) });
@@ -26,6 +26,14 @@ describe("invokeFailure", () => {
   it("treats a request that got no response as one that can be tried again", async () => {
     expect(await invokeFailure(new Error("Failed to fetch"))).toEqual({ kind: "error", text: NO_REPLY });
     expect(await invokeFailure(null)).toEqual({ kind: "error", text: NO_REPLY });
+  });
+});
+
+describe("callErrorText", () => {
+  it("replaces the browser's own network error and keeps what our server said", () => {
+    expect(callErrorText("Failed to fetch")).toMatch(/^تعذّر الاتصال/);
+    expect(callErrorText("Load failed")).toMatch(/^تعذّر الاتصال/);
+    expect(callErrorText("انتهت دقائقك اليوم.")).toBe("انتهت دقائقك اليوم.");
   });
 });
 

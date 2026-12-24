@@ -3,6 +3,7 @@
 // Streams partial transcripts inline; final turns get pushed back to the
 // parent for inclusion in the saved chat log.
 
+import { callErrorText } from "@/lib/aiFailure";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Mic, MicOff, Phone, PhoneOff } from "lucide-react";
@@ -124,7 +125,7 @@ export function LiveVoicePanel({
 
       <div className="flex flex-1 flex-col gap-4">
         {error && (
-          <p className="rounded-2xl border border-destructive px-4 py-3 text-sm leading-6 text-destructive">{error}</p>
+          <p className="rounded-2xl border border-destructive px-4 py-3 text-sm leading-6 text-destructive">{callErrorText(error)}</p>
         )}
 
         {/* Captions */}

@@ -26,14 +26,14 @@ export function WordArt({
 }: {
   /** The English word. */
   word: string;
-  /** Its Arabic name, drawn when the chrome is in English. */
+  /** Its Arabic name, drawn when the chrome is in English. The word itself, where the word is what is being taught. */
   arabic?: string;
   /** Largest size, in rem. */
   max?: number;
   className?: string;
 }) {
   const language = useSyncExternalStore(subscribeInterfaceLanguage, loadInterfaceLanguage, loadInterfaceLanguage);
-  const showArabic = isEnglishChrome(language) && !!arabic;
+  const showArabic = isEnglishChrome(language) && !!arabic && arabic !== word;
   const text = showArabic ? arabic : word;
   const ems = Math.max(text.length * (showArabic ? ARABIC_EM : LATIN_EM), 1);
   return (

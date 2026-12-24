@@ -61,3 +61,15 @@ describe("the other blocks", () => {
     for (let i = 0; i < 6; i++) expect(toneAt(i)).not.toBe(toneAt(i + 1));
   });
 });
+
+describe("a word that is itself the lesson", () => {
+  afterEach(() => localStorage.removeItem("ingleezy:interface-language"));
+
+  it("stays English when the chrome is in English", () => {
+    localStorage.setItem("ingleezy:interface-language", "en");
+    const { container } = render(<WordRow title="صوت p وصوت b" word="p / b" wordArabic="p / b" onClick={() => {}} />);
+    const art = container.querySelector("[data-word-art]")!;
+    expect(art).toHaveAttribute("data-word-art", "p / b");
+    expect(art).toHaveAttribute("lang", "en");
+  });
+});
