@@ -3,6 +3,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { useDialect } from "@/contexts/DialectContext";
 import { toast } from "sonner";
+import type { MomentFields } from "@/lib/clipMoment";
 
 export interface UserVocabularyWord {
   id: string;
@@ -140,7 +141,7 @@ export const useAddUserVocabulary = () => {
       dialect?: string;
       /** The Discover video it was saved from: what the post-video debrief quizzes on. */
       source_video_id?: string;
-    }) => {
+    } & MomentFields) => {
       if (!user) throw new Error("Must be logged in");
 
       const row: Record<string, unknown> = {
@@ -157,6 +158,12 @@ export const useAddUserVocabulary = () => {
         dialect: word.dialect || activeDialect,
       };
       if (word.source_video_id) row.source_video_id = word.source_video_id;
+      if (word.moment_video_id) {
+        row.moment_video_id = word.moment_video_id;
+        row.moment_start_ms = word.moment_start_ms ?? null;
+        row.moment_end_ms = word.moment_end_ms ?? null;
+        row.moment_title = word.moment_title ?? null;
+      }
 
       const insert = (values: Record<string, unknown>) =>
         supabase
@@ -166,12 +173,14 @@ export const useAddUserVocabulary = () => {
           .single();
 
       let { data, error } = await insert(row);
-      // `source_video_id` arrives by migration, and a migration merged on
+      // `source_video_id` and the moment arrive by migration, and a migration merged on
       // GitHub is not live until it is applied to the project. Until then
       // PostgREST rejects the unknown column (PGRST204), and losing the video
       // link is a much smaller failure than losing the word.
-      if (error?.code === "PGRST204" && "source_video_id" in row) {
-        const { source_video_id: _dropped, ...withoutVideo } = row;
+      if (error?.code === "PGRST204" && ("source_video_id" in row || "moment_video_id" in row)) {
+        const withoutVideo = Object.fromEntries(
+          Object.entries(row).filter(([column]) => column !== "source_video_id" && !column.startsWith("moment_")),
+        );
         ({ data, error } = await insert(withoutVideo));
       }
 

@@ -1,8 +1,9 @@
 import { describe, expect, it, afterEach } from "vitest";
-import { waitFor } from "@testing-library/react";
+import { act, waitFor } from "@testing-library/react";
 import { renderHookWithProviders } from "@/test/support/react/harness";
-import { aUserVocabulary, daysAgo, vocabId, TEST_USER_ID } from "@/test/support/factories";
-import { useUserVocabulary } from "./useUserVocabulary";
+import { aUserVocabulary, aDiscoverVideo, daysAgo, videoId, vocabId, TEST_USER_ID } from "@/test/support/factories";
+import { useAuth } from "./useAuth";
+import { useAddUserVocabulary, useUserVocabulary } from "./useUserVocabulary";
 
 /**
  * The saved-vocabulary query.
@@ -133,5 +134,51 @@ describe("useUserVocabulary", () => {
 
     await waitFor(() => expect(rendered.result.current.isSuccess).toBe(true));
     expect(rendered.result.current.data).toEqual([]);
+  });
+});
+
+describe("saving a word with its moment", () => {
+  let cleanup: (() => void) | undefined;
+  afterEach(() => cleanup?.());
+
+  const word = { word_arabic: "زحمة", word_english: "traffic", source: "discover" };
+
+  it("writes the clip and the seconds it was heard in", async () => {
+    const rendered = renderHookWithProviders(() => ({ user: useAuth().user, add: useAddUserVocabulary() }), {
+      persona: "free",
+      seed: (backend) => backend.db.seed("discover_videos", [aDiscoverVideo({ id: videoId(0) })]),
+    });
+    cleanup = rendered.cleanup;
+    await waitFor(() => expect(rendered.result.current.user).toBeTruthy());
+
+    await act(async () => {
+      await rendered.result.current.add.mutateAsync({
+        ...word,
+        moment_video_id: videoId(0),
+        moment_start_ms: 4000,
+        moment_end_ms: 7000,
+        moment_title: "The long drive home",
+      });
+    });
+
+    expect(rendered.backend.db.rows("user_vocabulary")[0]).toMatchObject({
+      word_english: "traffic",
+      moment_video_id: videoId(0),
+      moment_start_ms: 4000,
+      moment_end_ms: 7000,
+      moment_title: "The long drive home",
+    });
+  });
+
+  it("writes no moment for a word that has none", async () => {
+    const rendered = renderHookWithProviders(() => ({ user: useAuth().user, add: useAddUserVocabulary() }), { persona: "free" });
+    cleanup = rendered.cleanup;
+    await waitFor(() => expect(rendered.result.current.user).toBeTruthy());
+
+    await act(async () => {
+      await rendered.result.current.add.mutateAsync(word);
+    });
+
+    expect(rendered.backend.db.rows("user_vocabulary")[0].moment_video_id ?? null).toBeNull();
   });
 });
