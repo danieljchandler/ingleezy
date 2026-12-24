@@ -2,16 +2,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   Sheet,
   SheetContent,
-  SheetHeader,
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
-import { Loader2, Mic, Square, RefreshCw, Sparkles, CheckCircle2, XCircle, Lightbulb } from "lucide-react";
+import { Loader2, Mic, Square, RefreshCw, CheckCircle2, XCircle, Lightbulb } from "lucide-react";
 import { LevelMeter } from "@/components/pronunciation/LevelMeter";
 import { useShadowRecorder } from "@/hooks/useShadowRecorder";
 import { useDialect } from "@/contexts/DialectContext";
 import { supabase } from "@/integrations/supabase/client";
+import { blobToBase64 } from "@/lib/blobToBase64";
+import { labelForKind } from "@/lib/mistakes";
 import { toast } from "sonner";
 
 // The learner speaks ENGLISH here; feedback comes back bilingual — natural
@@ -41,14 +42,24 @@ interface Props {
   targetArabic?: string;
 }
 
-async function blobToBase64(blob: Blob): Promise<string> {
-  const buf = new Uint8Array(await blob.arrayBuffer());
-  let bin = "";
-  const chunk = 0x8000;
-  for (let i = 0; i < buf.length; i += chunk) {
-    bin += String.fromCharCode(...buf.subarray(i, i + chunk));
-  }
-  return btoa(bin);
+/** The coach's names for an Arabic habit that `labelForKind` has no word for. */
+const PATTERN_LABEL: Record<string, string> = {
+  copula: "الفعل be",
+  phonology: "النطق",
+  calque: "ترجمة حرفية",
+  morphology: "شكل الكلمة",
+  register: "أسلوب الكلام",
+};
+
+/** The words carry the verdict; the mark beside them only repeats it. */
+function Verdict({ ok, yes, no }: { ok?: boolean; yes: string; no: string }) {
+  const Icon = ok ? CheckCircle2 : XCircle;
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <Icon className={ok ? "h-5 w-5 text-success-ink" : "h-5 w-5 text-destructive"} aria-hidden />
+      {ok ? yes : no}
+    </span>
+  );
 }
 
 export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targetArabic }: Props) {
@@ -119,29 +130,26 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent side="bottom" className="max-h-[85vh] overflow-y-auto">
-        <SheetHeader className="text-start">
-          <SheetTitle className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />
-            تمرّن على جملة
-          </SheetTitle>
-          <SheetDescription>
-            Say an English sentence using{" "}
-            <span className="font-english font-semibold text-foreground">{targetEnglish}</span>
-            {targetArabic ? (
-              <>
-                {" "}
-                (<span dir="rtl" className="font-arabic">{targetArabic}</span>)
-              </>
-            ) : null}
-            . Speak naturally — pronunciation doesn't need to be perfect.
+        <div>
+          <SheetTitle className="pr-10 text-[15px] font-normal leading-7 text-muted-foreground">تمرّن على جملة</SheetTitle>
+          <p dir="ltr" lang="en" className="font-english text-3xl font-bold leading-tight">
+            {targetEnglish}
+          </p>
+          {targetArabic && (
+            <p data-no-translate className="text-lg leading-8">
+              {targetArabic}
+            </p>
+          )}
+          <SheetDescription className="text-[15px] leading-7">
+            قل جملة بالإنجليزية فيها هذه الكلمة. تكلّم كعادتك، فلا نقيّم نطقك هنا.
           </SheetDescription>
-        </SheetHeader>
+        </div>
 
         <div className="mt-6 space-y-6">
           {/* Recorder */}
           <div className="rounded-3xl bg-card shadow-card p-6 text-center">
             {permissionDenied ? (
-              <p className="text-sm text-destructive">
+              <p role="alert" className="text-[15px] leading-7">
                 الوصول إلى الميكروفون مرفوض. فعّله من إعدادات المتصفح.
               </p>
             ) : (
@@ -156,7 +164,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                 {isRecording && (
                   <Button onClick={() => stop("manual")} size="lg" variant="secondary" className="gap-2">
                     <Square className="h-5 w-5" />
-                    Stop
+                    أوقف التسجيل
                   </Button>
                 )}
                 {loading && (
@@ -175,7 +183,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
           </div>
 
           {error && !loading && (
-            <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
+            <div className="rounded-2xl border-2 border-destructive p-3 text-[15px] leading-7" role="alert">
               {error}
             </div>
           )}
@@ -189,48 +197,34 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                 <>
                   {feedback.transcript && (
                     <div>
-                      <p className="text-[11px] font-semibold text-muted-foreground mb-1">
+                      <p className="text-[13px] text-muted-foreground mb-1">
                         ما قلته
                       </p>
-                      <p className="font-english text-lg leading-relaxed">{feedback.transcript}</p>
+                      <p dir="ltr" lang="en" className="font-english text-lg leading-relaxed">{feedback.transcript}</p>
                     </div>
                   )}
 
-                  <div className="flex items-center gap-3 text-sm">
-                    <span className="inline-flex items-center gap-1.5">
-                      {feedback.used_target_word ? (
-                        <CheckCircle2 className="h-4 w-4 text-success" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-muted-foreground" />
-                      )}
-                      Used target word
-                    </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      {feedback.understandable ? (
-                        <CheckCircle2 className="h-4 w-4 text-success" />
-                      ) : (
-                        <XCircle className="h-4 w-4 text-muted-foreground" />
-                      )}
-                      Understandable
-                    </span>
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[15px] leading-7">
+                    <Verdict ok={feedback.used_target_word} yes="استعملت الكلمة" no="الكلمة ليست في جملتك" />
+                    <Verdict ok={feedback.understandable} yes="جملتك مفهومة" no="جملتك غير واضحة" />
                   </div>
 
                   {feedback.verdict_ar && (
-                    <p dir="rtl" className="font-arabic text-sm text-foreground">
+                    <p dir="rtl" data-no-translate className="font-arabic text-sm text-foreground">
                       {feedback.verdict_ar}
                     </p>
                   )}
 
                   {feedback.natural_rewrite && (
                     <div className="rounded-2xl bg-muted p-3">
-                      <p className="text-[11px] font-semibold text-muted-foreground mb-1">
+                      <p className="text-[13px] text-muted-foreground mb-1">
                         أكثر طبيعية
                       </p>
-                      <p className="font-english text-lg leading-relaxed">
+                      <p dir="ltr" lang="en" className="font-english text-lg leading-relaxed">
                         {feedback.natural_rewrite}
                       </p>
                       {feedback.natural_rewrite_arabic && (
-                        <p dir="rtl" className="mt-1.5 font-arabic text-sm text-muted-foreground">
+                        <p dir="rtl" data-no-translate className="mt-1.5 font-arabic text-sm text-muted-foreground">
                           {feedback.natural_rewrite_arabic}
                         </p>
                       )}
@@ -238,18 +232,18 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                   )}
 
                   {feedback.interference_notes && feedback.interference_notes.length > 0 && (
-                    <div className="rounded-lg border border-accent/40 bg-accent/5 p-3">
-                      <p className="text-[11px] font-semibold text-muted-foreground mb-1.5 flex items-center gap-1">
-                        <Lightbulb className="h-3.5 w-3.5 text-accent" />
+                    <div className="rounded-2xl bg-muted p-3">
+                      <p className="text-[13px] text-muted-foreground mb-1.5 flex items-center gap-1">
+                        <Lightbulb className="h-3.5 w-3.5" aria-hidden />
                         من العربية إلى الإنجليزية
                       </p>
                       <ul className="space-y-1.5 text-sm">
                         {feedback.interference_notes.map((note, i) => (
-                          <li key={i} className="flex gap-2 items-baseline">
-                            <span className="text-[10px] uppercase tracking-wide text-muted-foreground shrink-0">
-                              {note.category}
+                          <li key={i}>
+                            <span className="block text-[13px] leading-6 text-muted-foreground">
+                              {PATTERN_LABEL[note.category] ?? labelForKind(note.category)}
                             </span>
-                            <span dir="rtl" className="font-arabic flex-1 text-right">
+                            <span dir="rtl" data-no-translate className="font-arabic flex-1 text-right">
                               {note.note_ar}
                             </span>
                           </li>
@@ -260,7 +254,7 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
 
                   {feedback.alternatives && feedback.alternatives.length > 0 && (
                     <div>
-                      <p className="text-[11px] font-semibold text-muted-foreground mb-1.5">
+                      <p className="text-[13px] text-muted-foreground mb-1.5">
                         طرق أخرى لقولها
                       </p>
                       <div className="space-y-2">
@@ -269,9 +263,9 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
                             key={i}
                             className="rounded-2xl bg-muted p-2.5"
                           >
-                            <p className="font-english text-base leading-relaxed">{alt.english}</p>
+                            <p dir="ltr" lang="en" className="font-english text-base leading-relaxed">{alt.english}</p>
                             {alt.arabic && (
-                              <p dir="rtl" className="mt-1 font-arabic text-xs text-muted-foreground">
+                              <p dir="rtl" data-no-translate className="mt-1 font-arabic text-xs text-muted-foreground">
                                 {alt.arabic}
                               </p>
                             )}
@@ -283,14 +277,14 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
 
                   {feedback.tips_ar && feedback.tips_ar.length > 0 && (
                     <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground mb-1.5">
-                        Tips
+                      <p className="text-[13px] text-muted-foreground mb-1.5">
+                        نصائح
                       </p>
                       <ul className="space-y-1 text-sm text-foreground">
                         {feedback.tips_ar.map((tip, i) => (
                           <li key={i} className="flex gap-2 flex-row-reverse">
                             <span className="text-primary">•</span>
-                            <span dir="rtl" className="font-arabic flex-1 text-right">{tip}</span>
+                            <span dir="rtl" data-no-translate className="font-arabic flex-1 text-right">{tip}</span>
                           </li>
                         ))}
                       </ul>

@@ -126,7 +126,7 @@ test("a wrong answer shows the right one, and nothing is kept unless asked", asy
   expect(db.rows("user_vocabulary")).toHaveLength(0);
 });
 
-test("ends on what was kept", async ({ page, db }) => {
+test("ends on what was kept, and lets the learner use it in a sentence", async ({ page, db, backend }) => {
   seedClips(db);
   await page.goto("/clips");
 
@@ -142,6 +142,21 @@ test("ends on what was kept", async ({ page, db }) => {
   await expect(page.getByRole("heading", { name: "انتهت الجولة" })).toBeVisible();
   await expect(page.getByText("كلمة واحدة محفوظة")).toBeVisible();
   await expect(page.getByRole("listitem").filter({ hasText: "traffic" })).toBeVisible();
+
+  backend.stubFunction("learner-tools", {
+    transcript: "The traffic is very bad in my city",
+    used: true,
+    understandable: true,
+    verdict_ar: "جملة واضحة",
+    better: null,
+    better_ar: null,
+    note_ar: "traffic ما تنجمع",
+  });
+  await page.getByRole("button", { name: "استعمل traffic في جملة" }).click();
+  await page.getByRole("textbox", { name: "جملتك بالإنجليزية" }).fill("The traffic is very bad in my city");
+  await page.getByRole("button", { name: "صحّح جملتي" }).click();
+  await expect(page.getByText("جملة واضحة")).toBeVisible();
+  expect(backend.lastCallTo("learner-tools")?.body).toMatchObject({ action: "chunk_coach", phrase: "traffic", meaning: "زحمة" });
 });
 
 test("keeps the word on screen when it could not be saved", async ({ page, db, expectConsoleErrors }) => {
