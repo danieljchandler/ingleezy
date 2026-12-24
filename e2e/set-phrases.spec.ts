@@ -235,7 +235,13 @@ test.describe("a practice session", () => {
 
     await page.goto("/set-phrases/practice");
 
-    await expect(page.getByText("لا توجد عبارات جاهزة بعد.")).toBeVisible();
+    // A failed request is not an empty list, and it can be tried again.
+    await expect(page.getByRole("heading", { name: "تعذّر تحميل التمرين" })).toBeVisible();
+    await expect(page.getByText("لا توجد عبارات جاهزة بعد.")).toHaveCount(0);
+
+    backend.stubFunction("generate-set-phrase-quiz", { items: [aQuizItem()] });
+    await page.getByRole("button", { name: "حاول مجدداً" }).click();
+    await expect(page.getByText("وصلت عرس صديقك")).toBeVisible();
   });
 
   test("keeps the choices hidden until the learner asks for them", async ({ page }) => {

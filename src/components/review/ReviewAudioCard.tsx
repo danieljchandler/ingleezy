@@ -1,6 +1,8 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Eye, Headphones, Loader2, Volume2 } from "lucide-react";
+import { Loader2, Volume2 } from "lucide-react";
+import { HeadWord } from "@/components/review/HeadWord";
+import { ReviewCard } from "@/components/review/ReviewCard";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
 import { useDialect } from "@/contexts/DialectContext";
@@ -24,6 +26,12 @@ interface Props {
    * caller can persist it and skip the synthesis on later reviews.
    */
   onAudioGenerated?: (blob: Blob) => Promise<void> | void;
+  /** The other end of the card's top line. */
+  detail?: ReactNode;
+  /** A tap on the card turns it. */
+  onReveal?: () => void;
+  /** Under the answer: the picture, the word family. */
+  answerExtra?: ReactNode;
 }
 
 /**
@@ -41,6 +49,9 @@ export const ReviewAudioCard = ({
   dialect,
   showAnswer,
   onAudioGenerated,
+  detail,
+  onReveal,
+  answerExtra,
 }: Props) => {
   const { activeDialect } = useDialect();
   const voiceDialect = dialect ?? activeDialect;
@@ -81,66 +92,68 @@ export const ReviewAudioCard = ({
   }, [playableUrl, autoPlayKey, play]);
 
   return (
-    <div className="rounded-3xl bg-card p-8 text-center shadow-soft">
-      <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground mb-6">
-        <Headphones className="h-3.5 w-3.5" />
-        استمع
-      </div>
-
+    <ReviewCard
+      label="استمع"
+      detail={detail}
+      onReveal={showAnswer ? undefined : onReveal}
+      answer={
+        showAnswer && (
+          <>
+            <HeadWord as="p" size="sm" text={wordArabic} />
+            {answerExtra}
+          </>
+        )
+      }
+    >
+      {showAnswer && <HeadWord as="p" size="md" text={wordEnglish} />}
       <button
         type="button"
-        onClick={playWord}
+        onClick={(event) => {
+          // The card behind it turns on a tap; playing again must not.
+          event.stopPropagation();
+          playWord();
+        }}
         disabled={!playableUrl}
         aria-label="أعد تشغيل الكلمة"
         className={cn(
-          "mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full border-2 transition-all duration-200",
-          playableUrl
-            ? "border-primary/30 bg-primary/5 hover:bg-primary/10 active:scale-95"
-            : "border-border bg-muted cursor-not-allowed",
-          isPlaying && "border-primary bg-primary/10",
+          "grid place-items-center rounded-full bg-primary text-primary-foreground transition-transform focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card active:scale-95 disabled:bg-muted disabled:text-muted-foreground",
+          showAnswer ? "h-14 w-14" : "h-28 w-28",
+          isPlaying && "ring-4 ring-primary/30",
         )}
       >
         {isLoading ? (
-          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
+          <Loader2 className={cn("animate-spin", showAnswer ? "h-6 w-6" : "h-10 w-10")} />
         ) : (
-          <Volume2
-            className={cn("h-8 w-8", playableUrl ? "text-primary" : "text-muted-foreground")}
-          />
+          <Volume2 className={showAnswer ? "h-6 w-6" : "h-10 w-10"} />
         )}
       </button>
 
-      <p className="text-sm text-muted-foreground mb-6">
-        {isLoading
-          ? "جارٍ تجهيز الصوت…"
-          : playableUrl
-          ? hasPlayed
-            ? "ماذا تعني؟"
-            : "المس للاستماع"
-          : "لا يتوفر صوت لهذه الكلمة"}
-      </p>
-
-      {showAnswer ? (
-        <div className="animate-in fade-in duration-200 space-y-2">
-          <p className="font-english text-3xl font-bold text-foreground break-words">
-            {wordEnglish}
-          </p>
-          <p
-            className="text-lg text-muted-foreground"
-          >
-            {wordArabic}
-          </p>
-        </div>
-      ) : null}
+      {(!showAnswer || !playableUrl) && (
+        <p className="text-sm text-muted-foreground">
+          {isLoading
+            ? "جارٍ تجهيز الصوت…"
+            : playableUrl
+            ? hasPlayed
+              ? "ماذا تعني؟"
+              : "المس للاستماع"
+            : "لا يتوفر صوت لهذه الكلمة"}
+        </p>
+      )}
 
       {/* Without a recorded clip and without TTS there is nothing to hear, so
           offer a retry rather than stranding the learner on a silent card. */}
       {!playableUrl && !isLoading && !audioUrl && (
-        <div className="mt-4">
-          <Button variant="outline" size="sm" onClick={regenerate}>
-            أعد المحاولة
-          </Button>
-        </div>
+        <Button
+          variant="outline"
+          className="h-11"
+          onClick={(event) => {
+            event.stopPropagation();
+            regenerate();
+          }}
+        >
+          أعد المحاولة
+        </Button>
       )}
-    </div>
+    </ReviewCard>
   );
 };

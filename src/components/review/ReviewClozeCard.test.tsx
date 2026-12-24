@@ -265,7 +265,7 @@ describe("answering", () => {
 
     // Being told you were wrong without being shown the answer teaches nothing.
     const target = choices().find((b) => b.textContent?.trim() === WORD)!;
-    expect(target.className).toContain("border-success");
+    expect(target.className).toContain("bg-success");
   });
 
   it("stops taking answers once one is given", () => {

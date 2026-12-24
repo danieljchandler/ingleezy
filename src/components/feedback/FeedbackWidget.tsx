@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { MessageSquarePlus, Bug, Lightbulb, HelpCircle, Heart, MoreHorizontal, Loader2, Camera, X } from "lucide-react";
 import { toJpeg } from "html-to-image";
@@ -12,6 +12,7 @@ import { useAuth } from "@/hooks/useAuth";
 import { useBetaTester } from "@/hooks/useBetaTester";
 import { useDialect } from "@/contexts/DialectContext";
 import { cn } from "@/lib/utils";
+import { OPEN_FEEDBACK_EVENT, feedbackInMenuFlag } from "./openFeedback";
 
 type FeedbackType = "bug" | "idea" | "confusing" | "praise" | "other";
 
@@ -111,6 +112,17 @@ export function FeedbackWidget() {
     return () => window.removeEventListener("keydown", onKey);
   }, []);
 
+  // The review session has no free corner: the button covered a rating there,
+  // so its menu carries the row instead and asks for the sheet by event.
+  const inMenu = feedbackInMenuFlag.useIsRaised();
+  const openRef = useRef(openWithCapture);
+  openRef.current = openWithCapture;
+  useEffect(() => {
+    const onOpen = () => void openRef.current();
+    window.addEventListener(OPEN_FEEDBACK_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, onOpen);
+  }, []);
+
   const hidden = useMemo(() => {
     // Hide on auth / onboarding / admin (admin already has its own feedback admin page)
     return (
@@ -180,7 +192,7 @@ export function FeedbackWidget() {
 
   return (
     <>
-      <button
+      {!inMenu && <button
         type="button"
         data-feedback-ignore="true"
         onClick={openWithCapture}
@@ -193,7 +205,7 @@ export function FeedbackWidget() {
         )}
       >
         {capturing ? <Loader2 className="h-5 w-5 animate-spin" /> : <MessageSquarePlus className="h-5 w-5" />}
-      </button>
+      </button>}
 
       <Sheet open={open} onOpenChange={setOpen}>
         <SheetContent data-feedback-ignore="true" side="bottom" className="rounded-t-2xl max-h-[85vh] overflow-y-auto">

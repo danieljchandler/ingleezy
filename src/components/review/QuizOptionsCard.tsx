@@ -1,6 +1,11 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { CheckCircle2, Eye, Image as ImageIcon, Loader2, Volume2, XCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, Eye, Loader2, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HeadWord } from "@/components/review/HeadWord";
+import { QuizVerdict } from "@/components/review/QuizVerdict";
+import { quizOptionClass } from "@/components/review/quizOption";
+import { CardPicture, ReviewCard } from "@/components/review/ReviewCard";
+import { ReviewStage } from "@/components/review/ReviewStage";
 import { AskAISentence } from "@/components/shared/AskAISentence";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
@@ -34,6 +39,10 @@ interface QuizOptionsCardProps {
   prompt: QuizOptionsPrompt;
   options: QuizOption[];
   answerKey: string;
+  /** The other end of the card's top line: the quiz step. */
+  detail?: ReactNode;
+  /** The bottom bar: "continue", once answered. */
+  action?: ReactNode;
   onAnswer: (answer: { correct: boolean; hintUsed: boolean }) => void;
 }
 
@@ -68,14 +77,11 @@ const OptionAudioButton = ({
       disabled={!playable}
       aria-label={`استمع إلى ${text}`}
       className={cn(
-        "p-2 rounded-full border transition-colors shrink-0",
-        playable
-          ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary/20"
-          : "bg-muted text-muted-foreground border-border opacity-50 cursor-not-allowed",
-        active && "bg-primary text-primary-foreground border-primary",
+        "grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors hover:bg-foreground/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-current disabled:opacity-40",
+        active && "bg-foreground/10",
       )}
     >
-      {isLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Volume2 className="h-4 w-4" />}
+      {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Volume2 className="h-5 w-5" />}
     </button>
   );
 };
@@ -89,6 +95,8 @@ export const QuizOptionsCard = ({
   prompt,
   options,
   answerKey,
+  detail,
+  action,
   onAnswer,
 }: QuizOptionsCardProps) => {
   const [selected, setSelected] = useState<string | null>(null);
@@ -148,164 +156,158 @@ export const QuizOptionsCard = ({
     setHintOpen(true);
   };
 
-  const title = format === "picture-choice" ? "اختر الصورة المناسبة" : "اختر الكلمة الإنجليزية";
-  const TitleIcon = format === "picture-choice" ? ImageIcon : Volume2;
+  const mark = (isAnswer: boolean, isPicked: boolean) =>
+    !answered ? null : isAnswer ? (
+      <Check className="h-5 w-5 shrink-0" aria-hidden />
+    ) : isPicked ? (
+      <X className="h-5 w-5 shrink-0" aria-hidden />
+    ) : null;
 
   return (
-    <div className="rounded-2xl bg-card border border-border p-8 text-center">
-      <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground mb-6">
-        <TitleIcon className="h-3.5 w-3.5" />
-        {title}
-      </div>
-
-      {format === "picture-choice" && (
-        <div className="flex items-center justify-center gap-3 mb-6">
-          <p dir="ltr" className="font-english text-4xl font-bold text-foreground break-words">
-            {prompt.english}
-          </p>
-          <button
-            type="button"
-            onClick={() => promptAudio && play(promptAudio)}
-            disabled={!promptAudio}
-            aria-label="شغّل الكلمة بالإنجليزية"
-            className={cn(
-              "flex-shrink-0 p-3 rounded-full border transition-all duration-200",
-              promptAudio
-                ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary/20"
-                : "bg-muted text-muted-foreground border-border opacity-50 cursor-not-allowed",
-              isPlaying && "bg-primary text-primary-foreground border-primary",
-            )}
-          >
-            {promptLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Volume2 className="h-5 w-5" />}
-          </button>
-        </div>
-      )}
-
-      {format === "word-choice" &&
-        (prompt.imageUrl ? (
-          <div className="mb-6 rounded-lg overflow-hidden bg-muted aspect-[4/3] flex items-center justify-center">
-            <img src={prompt.imageUrl} alt="" className="w-full h-full object-contain" />
-          </div>
-        ) : (
-          <p className="text-3xl font-bold text-foreground mb-6 break-words max-w-full">{prompt.arabic}</p>
-        ))}
-
-      {format === "picture-choice" ? (
-        <div className="grid grid-cols-2 gap-3" role="radiogroup" aria-label="اختر الصورة">
-          {options.map((option) => {
-            const isPicked = selected === option.key;
-            const isAnswer = option.key === answerKey;
-            return (
+    <ReviewStage
+      card={
+        <ReviewCard label={format === "picture-choice" ? "اختر الصورة المناسبة" : "اختر الكلمة الإنجليزية"} detail={detail}>
+          {format === "picture-choice" ? (
+            <>
+              <HeadWord as="p" text={prompt.english ?? ""} />
               <button
-                key={option.key}
                 type="button"
-                role="radio"
-                aria-checked={isPicked}
-                aria-label={option.arabic ?? option.english ?? "صورة"}
-                onClick={() => choose(option.key)}
-                disabled={answered}
+                onClick={() => promptAudio && play(promptAudio)}
+                disabled={!promptAudio}
+                aria-label="شغّل الكلمة بالإنجليزية"
                 className={cn(
-                  "relative rounded-xl overflow-hidden aspect-square border-2 transition-all duration-200",
-                  !answered && "border-border hover:border-primary/40 hover:scale-[1.02] active:scale-[0.98]",
-                  answered && isAnswer && "border-success bg-success/10",
-                  answered && isPicked && !isAnswer && "border-destructive bg-destructive/10",
-                  answered && !isAnswer && !isPicked && "opacity-50 border-border",
+                  "grid h-11 w-11 shrink-0 place-items-center rounded-full bg-muted text-foreground transition-colors hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
+                  isPlaying && "bg-primary text-primary-foreground",
                 )}
               >
-                {option.imageUrl ? (
-                  <img src={option.imageUrl} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <div className="w-full h-full bg-muted flex items-center justify-center text-sm text-muted-foreground">
-                    {option.arabic ?? ""}
-                  </div>
-                )}
+                {promptLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Volume2 className="h-5 w-5" />}
               </button>
-            );
-          })}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5" role="radiogroup" aria-label="اختر الكلمة">
-          {options.map((option) => {
-            const isPicked = selected === option.key;
-            const isAnswer = option.key === answerKey;
-            const label = option.english ?? "";
-            return (
-              <div
-                key={option.key}
-                className={cn(
-                  "flex items-center justify-between gap-2 rounded-xl border-2 border-border bg-card px-3 py-2.5 transition-all",
-                  !answered && "hover:border-primary/40 hover:bg-primary/5",
-                  answered && isAnswer && "border-success bg-success/10",
-                  answered && isPicked && !isAnswer && "border-destructive bg-destructive/10",
-                  answered && !isAnswer && !isPicked && "opacity-50",
-                )}
-              >
+            </>
+          ) : prompt.imageUrl ? (
+            <>
+              <CardPicture src={prompt.imageUrl} />
+              {prompt.arabic &&
+                (hintOpen ? (
+                  <p data-no-translate className="text-lg font-medium text-foreground">
+                    {prompt.arabic}
+                  </p>
+                ) : (
+                  <Button variant="ghost" onClick={openHint} className="h-11 gap-1.5 text-muted-foreground">
+                    <Eye className="h-4 w-4" />
+                    أظهر المعنى
+                  </Button>
+                ))}
+            </>
+          ) : (
+            <HeadWord as="p" text={prompt.arabic ?? ""} />
+          )}
+        </ReviewCard>
+      }
+      tools={
+        format === "picture-choice" ? (
+          <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="اختر الصورة">
+            {options.map((option) => {
+              const isPicked = selected === option.key;
+              const isAnswer = option.key === answerKey;
+              return (
                 <button
+                  key={option.key}
                   type="button"
                   role="radio"
                   aria-checked={isPicked}
+                  aria-label={option.arabic ?? option.english ?? "صورة"}
                   onClick={() => choose(option.key)}
                   disabled={answered}
-                  className="flex-1 flex items-center justify-center gap-2 min-h-[40px] text-left"
+                  className={cn(
+                    "relative aspect-[4/3] overflow-hidden lg:aspect-square",
+                    quizOptionClass({ answered, isAnswer, isPicked }),
+                    // The picture covers the fill, so the verdict is a frame round it.
+                    answered && (isAnswer || isPicked) && "p-1.5",
+                  )}
                 >
-                  {answered && isAnswer && <CheckCircle2 className="h-4 w-4 text-success shrink-0" />}
-                  {answered && isPicked && !isAnswer && <XCircle className="h-4 w-4 text-destructive shrink-0" />}
-                  <span dir="ltr" className="font-english text-lg font-semibold text-foreground">
-                    {label}
-                  </span>
+                  {option.imageUrl ? (
+                    <img src={option.imageUrl} alt="" className="h-full w-full rounded-xl object-cover" />
+                  ) : (
+                    <span data-no-translate className="grid h-full w-full place-items-center text-sm">
+                      {option.arabic ?? ""}
+                    </span>
+                  )}
+                  {answered && (isAnswer || isPicked) && (
+                    <span
+                      className={cn(
+                        "absolute end-3 top-3 grid h-8 w-8 place-items-center rounded-full",
+                        isAnswer ? "bg-success text-success-foreground" : "bg-destructive text-destructive-foreground",
+                      )}
+                    >
+                      {mark(isAnswer, isPicked)}
+                    </span>
+                  )}
                 </button>
-                <OptionAudioButton
-                  text={label}
-                  audioUrl={option.audioUrl}
-                  optionKey={option.key}
-                  playingKey={playingOptionKey}
-                  onPlay={(key, url) => {
-                    setPlayingOptionKey(key);
-                    play(url);
-                  }}
+              );
+            })}
+          </div>
+        ) : (
+          <div className="grid gap-2" role="radiogroup" aria-label="اختر الكلمة">
+            {options.map((option) => {
+              const isPicked = selected === option.key;
+              const isAnswer = option.key === answerKey;
+              const label = option.english ?? "";
+              return (
+                <div
+                  key={option.key}
+                  className={cn("flex items-center pe-2", quizOptionClass({ answered, isAnswer, isPicked }))}
+                >
+                  <button
+                    type="button"
+                    role="radio"
+                    aria-checked={isPicked}
+                    onClick={() => choose(option.key)}
+                    disabled={answered}
+                    className="flex min-h-14 min-w-0 flex-1 items-center gap-2 rounded-2xl px-4 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    {mark(isAnswer, isPicked)}
+                    <span dir="ltr" lang="en" className="min-w-0 break-words font-english text-xl font-bold">
+                      {label}
+                    </span>
+                  </button>
+                  <OptionAudioButton
+                    text={label}
+                    audioUrl={option.audioUrl}
+                    optionKey={option.key}
+                    playingKey={playingOptionKey}
+                    onPlay={(key, url) => {
+                      setPlayingOptionKey(key);
+                      play(url);
+                    }}
+                  />
+                </div>
+              );
+            })}
+          </div>
+        )
+      }
+      details={
+        answered && (
+          <>
+            <QuizVerdict correct={correct}>
+              {correct
+                ? "إجابة صحيحة!"
+                : `الإجابة الصحيحة: «${answer?.english ?? prompt.english ?? ""}» (${answer?.arabic ?? prompt.arabic ?? ""})`}
+            </QuizVerdict>
+            {(prompt.arabic || answer?.arabic) && (prompt.english || answer?.english) && (
+              <div className="flex justify-center">
+                <AskAISentence
+                  arabic={answer?.arabic ?? prompt.arabic ?? ""}
+                  english={answer?.english ?? prompt.english ?? ""}
+                  variant="chip"
+                  className="h-11 px-4"
                 />
               </div>
-            );
-          })}
-        </div>
-      )}
-
-      {format === "word-choice" && prompt.imageUrl && prompt.arabic && (
-        <div className="mt-4">
-          {hintOpen ? (
-            <p className="text-sm font-medium text-muted-foreground">{prompt.arabic}</p>
-          ) : (
-            <Button variant="ghost" size="sm" onClick={openHint} className="gap-1.5 text-muted-foreground">
-              <Eye className="h-4 w-4" />
-              أظهر المعنى
-            </Button>
-          )}
-        </div>
-      )}
-
-      {answered && (
-        <div
-          role="status"
-          className={cn(
-            "mt-4 p-3 rounded-xl text-center text-sm font-semibold animate-in fade-in zoom-in-95 duration-300",
-            correct ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
-          )}
-        >
-          {correct
-            ? "إجابة صحيحة!"
-            : `الإجابة الصحيحة: «${answer?.english ?? prompt.english ?? ""}» (${answer?.arabic ?? prompt.arabic ?? ""})`}
-        </div>
-      )}
-
-      {answered && (prompt.arabic || answer?.arabic) && (prompt.english || answer?.english) && (
-        <div className="mt-3 flex justify-center">
-          <AskAISentence
-            arabic={answer?.arabic ?? prompt.arabic ?? ""}
-            english={answer?.english ?? prompt.english ?? ""}
-            variant="chip"
-          />
-        </div>
-      )}
-    </div>
+            )}
+          </>
+        )
+      }
+      action={action}
+    />
   );
 };

@@ -35,8 +35,13 @@ export function useReviewKeyboard({
 
     const handler = (e: KeyboardEvent) => {
       // Don't trigger if user is typing in an input/textarea
-      const tag = (e.target as HTMLElement)?.tagName;
+      const target = e.target instanceof HTMLElement ? e.target : null;
+      const tag = target?.tagName;
       if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return;
+      // An open menu or sheet has the keyboard to itself, and Space or Enter on
+      // a focused button is that button being pressed, not the card turning.
+      if (target?.closest('[role="dialog"]')) return;
+      if ((e.key === " " || e.key === "Enter") && target?.closest("button, a")) return;
 
       if (!showAnswer) {
         if (e.key === " " || e.key === "Enter") {

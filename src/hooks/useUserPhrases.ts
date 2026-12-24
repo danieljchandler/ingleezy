@@ -27,6 +27,7 @@ export interface UserPhrase {
   jingle_audio_url?: string | null;
   jingle_lyrics?: string | null;
   phrase_audio_url?: string | null;
+  mnemonic_image_url?: string | null;
   moment_video_id?: string | null;
   moment_start_ms?: number | null;
   moment_title?: string | null;
@@ -83,7 +84,8 @@ export const useUserPhrasesDueCount = (mixAll = false) => {
         dueQ = dueQ.eq("dialect", activeDialect);
         totalQ = totalQ.eq("dialect", activeDialect);
       }
-      const [{ count: dueCount }, { count: total }] = await Promise.all([dueQ, totalQ]);
+      const [{ count: dueCount, error: dueError }, { count: total, error: totalError }] = await Promise.all([dueQ, totalQ]);
+      if (dueError || totalError) throw dueError ?? totalError;
       return { dueCount: dueCount ?? 0, total: total ?? 0 };
     },
     enabled: !!user,

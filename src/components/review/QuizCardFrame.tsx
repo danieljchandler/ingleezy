@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { ArrowLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { LoadingPanel } from "@/components/loading/LoadingPanel";
 import { QuizBossBanner } from "@/components/review/QuizBossBanner";
@@ -209,8 +208,19 @@ export const QuizCardFrame = ({
     });
   };
 
+  const detail = <QuizRungBadge step={askedRung.step} label={askedRung.label} combo={combo} />;
+  // The space is held before the answer too, so the options do not move under
+  // the finger that is about to pick one.
+  const action = pending ? (
+    <Button onClick={submitPending} className="h-14 w-full text-base">
+      متابعة
+    </Button>
+  ) : (
+    <div className="h-14" aria-hidden />
+  );
+
   return (
-    <div>
+    <div className="flex flex-1 flex-col lg:min-h-0">
       {item.boss && (
         <QuizBossBanner
           lapses={item.boss.lapses}
@@ -221,8 +231,6 @@ export const QuizCardFrame = ({
           onOpenHook={() => setHookOpen(true)}
         />
       )}
-
-      <QuizRungBadge step={askedRung.step} label={askedRung.label} combo={combo} className="mb-4" />
 
       {(format === "cloze-hint" || format === "cloze") && item.sentence?.english && (
         <ReviewClozeCard
@@ -235,6 +243,8 @@ export const QuizCardFrame = ({
           sentenceAudioUrl={item.sentence.audioUrl ?? null}
           distractors={englishWords}
           hintArabic={format === "cloze-hint" ? item.arabic : undefined}
+          detail={detail}
+          action={action}
           onAnswered={(correct) => setPending({ kind: "choice", correct, hintUsed: hookOpen })}
         />
       )}
@@ -250,6 +260,8 @@ export const QuizCardFrame = ({
           audioUrl={item.audioUrl}
           pool={meanings}
           context={item.sentence}
+          detail={detail}
+          action={action}
           onAnswer={(ans) =>
             setPending({ kind: "choice", correct: ans.correct, hintUsed: ans.hintUsed || hookOpen })
           }
@@ -269,6 +281,8 @@ export const QuizCardFrame = ({
           }}
           options={optionItems.options}
           answerKey={optionItems.answerKey}
+          detail={detail}
+          action={action}
           onAnswer={(ans) =>
             setPending({ kind: "choice", correct: ans.correct, hintUsed: ans.hintUsed || hookOpen })
           }
@@ -285,19 +299,12 @@ export const QuizCardFrame = ({
           transliteration={item.transliteration}
           imageUrl={item.imageUrl}
           sentence={item.sentence}
+          detail={detail}
+          action={action}
           onResult={(res) => setPending({ ...res, hintUsed: res.hintUsed || hookOpen })}
           onUnavailable={() => setSpeakUnavailable(true)}
           onRetry={() => setPending(null)}
         />
-      )}
-
-      {pending && (
-        <div className="mt-5 flex justify-center">
-          <Button onClick={submitPending} size="lg" className="gap-2 rounded-full px-8">
-            متابعة
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-        </div>
       )}
     </div>
   );

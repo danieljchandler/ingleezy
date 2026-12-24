@@ -16,7 +16,7 @@ describe("OfflineDeck", () => {
     cleanup = harness.cleanup;
 
     expect(screen.getByRole("status")).toHaveTextContent("أنت غير متصل بالإنترنت");
-    fireEvent.click(screen.getByRole("button", { name: "الرئيسية" }));
+    fireEvent.click(screen.getByRole("button", { name: "العودة إلى الرئيسية" }));
     expect(onHome).toHaveBeenCalledTimes(1);
   });
 });

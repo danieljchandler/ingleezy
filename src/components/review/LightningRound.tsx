@@ -101,13 +101,12 @@ export const LightningRound = ({ words, pool }: LightningRoundProps) => {
 
   if (!round) {
     return (
-      <div ref={containerRef} className="mb-8 rounded-2xl border border-primary/25 bg-primary/5 p-5 text-center">
-        <Zap className="h-6 w-6 text-primary mx-auto mb-2" aria-hidden />
-        <h2 className="text-base font-semibold text-foreground">جولة سريعة</h2>
-        <p className="text-sm text-muted-foreground mt-1 mb-4">
+      <div ref={containerRef} className="rounded-[28px] bg-primary p-5 text-start text-primary-foreground">
+        <h2 className="text-xl font-semibold leading-8">جولة سريعة</h2>
+        <p className="mb-4 text-sm leading-6 text-primary-foreground/80">
           {LIGHTNING_SECONDS} ثانية لاختبار سرعتك في {words.length} كلمات أجبت عنها بشكل صحيح — بدون تأثير على الجدول.
         </p>
-        <Button onClick={start} className="gap-2">
+        <Button variant="outline" onClick={start} className="h-12 gap-2 border-primary-foreground/40 bg-transparent px-6 text-primary-foreground hover:bg-primary-foreground/10 hover:text-primary-foreground">
           <Zap className="h-4 w-4" />
           ابدأ
         </Button>
@@ -118,8 +117,8 @@ export const LightningRound = ({ words, pool }: LightningRoundProps) => {
   const result = lightningResult(round.state);
   if (result) {
     return (
-      <div ref={containerRef} className="mb-8 rounded-2xl border border-border bg-card p-5 text-center">
-        <Zap className="h-6 w-6 text-primary mx-auto mb-2" aria-hidden />
+      <div ref={containerRef} className="rounded-[28px] bg-card p-5 text-center">
+        <Zap className="h-6 w-6 text-foreground mx-auto mb-2" aria-hidden />
         <h2 ref={resultRef} tabIndex={-1} className="text-base font-semibold text-foreground outline-none">
           {result.cleared ? `أنجزت كل الكلمات في ${result.seconds} ث` : "انتهى الوقت!"}
         </h2>
@@ -129,7 +128,7 @@ export const LightningRound = ({ words, pool }: LightningRoundProps) => {
         <p className="text-sm text-muted-foreground mb-4">
           {result.right} إجابة صحيحة{result.cleared ? "" : ` من ${result.answered} سؤال`} · {result.seconds} ث
         </p>
-        <Button variant="outline" onClick={start} className="gap-2">
+        <Button variant="outline" onClick={start} className="h-12 gap-2 px-6">
           <RotateCcw className="h-4 w-4" />
           العب مجدداً
         </Button>
@@ -146,7 +145,7 @@ export const LightningRound = ({ words, pool }: LightningRoundProps) => {
   const gap = sentence?.english && englishSentenceHasWord(sentence.english, word!.item.english) ? sentence : null;
 
   return (
-    <div ref={containerRef} className="mb-8" data-testid="lightning-round">
+    <div ref={containerRef} data-testid="lightning-round">
       <div className="flex items-center justify-between gap-3 mb-2 text-sm">
         <span className="inline-flex items-center gap-1.5 font-semibold text-foreground tabular-nums">
           <Timer className="h-4 w-4 text-primary" aria-hidden />
@@ -172,7 +171,7 @@ export const LightningRound = ({ words, pool }: LightningRoundProps) => {
         ref={questionRef}
         tabIndex={-1}
         aria-label={`السؤال ${round.state.index + 1} من ${round.state.order.length}`}
-        className="outline-none"
+        className="flex min-h-[26rem] flex-col outline-none"
       >
         {word && gap ? (
           <ReviewClozeCard

@@ -200,6 +200,43 @@ describe("while the learner is typing", () => {
   });
 });
 
+describe("while something else has the keyboard", () => {
+  it("lets Space and Enter press a focused button instead of turning the card", () => {
+    mount();
+    const button = document.createElement("button");
+    document.body.append(button);
+
+    expect(press(" ", button).defaultPrevented).toBe(false);
+    press("Enter", button);
+
+    expect(onFlip).not.toHaveBeenCalled();
+  });
+
+  it("still rates by number from a focused button", () => {
+    mount({ showAnswer: true });
+    const button = document.createElement("button");
+    document.body.append(button);
+
+    press("3", button);
+
+    // The reveal button keeps the focus after a click, and the ratings follow.
+    expect(onRate).toHaveBeenCalledWith("good");
+  });
+
+  it("takes no key from inside an open menu or sheet", () => {
+    mount({ showAnswer: true });
+    const dialog = document.createElement("div");
+    dialog.setAttribute("role", "dialog");
+    const button = document.createElement("button");
+    dialog.append(button);
+    document.body.append(dialog);
+
+    press("1", button);
+
+    expect(onRate).not.toHaveBeenCalled();
+  });
+});
+
 describe("turning the shortcuts off", () => {
   it("takes no key when disabled", () => {
     mount({ showAnswer: true, enabled: false });

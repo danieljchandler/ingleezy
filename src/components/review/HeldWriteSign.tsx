@@ -1,14 +1,18 @@
 import { WifiOff } from "lucide-react";
+import { arCount } from "@/lib/strings";
 
 /**
- * Shown on the saved decks when a mutation is paused offline.
+ * Answers waiting for a connection. They are safe, and saying nothing would
+ * read as a page that has stopped, or as answers that were lost.
  */
-export const HeldWriteSign = () => (
-  <div
+export const HeldWriteSign = ({ count }: { count?: number }) => (
+  <p
     role="status"
-    className="mx-auto mb-3 flex w-fit items-center gap-1.5 rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1.5 text-xs font-medium text-amber-700 dark:text-amber-400"
+    className="mt-2 flex items-center justify-center gap-2 rounded-xl bg-muted px-3 py-2 text-[13px] font-medium leading-5 text-foreground"
   >
-    <WifiOff className="h-3.5 w-3.5" />
-    سيتم الحفظ عند عودة الاتصال
-  </div>
+    <WifiOff className="h-4 w-4 shrink-0 text-destructive" aria-hidden />
+    {count
+      ? `${arCount(count, { one: "إجابة واحدة محفوظة", two: "إجابتان محفوظتان", few: "إجابات محفوظة", many: "إجابة محفوظة" })} على جهازك، وتُرسل عند عودة الاتصال`
+      : "سيتم الحفظ عند عودة الاتصال"}
+  </p>
 );

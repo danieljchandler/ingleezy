@@ -1,6 +1,9 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Eye, Loader2, Mic, MicOff, Quote } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { HeadWord } from "@/components/review/HeadWord";
+import { CardPicture, ReviewCard } from "@/components/review/ReviewCard";
+import { ReviewStage } from "@/components/review/ReviewStage";
 import { QuizTakeResult } from "@/components/review/QuizTakeResult";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
@@ -23,6 +26,10 @@ interface QuizSpeakCardProps {
   onResult: (result: QuizSpeechResult) => void;
   onUnavailable: () => void;
   onRetry?: () => void;
+  /** The other end of the card's top line: the quiz step. */
+  detail?: ReactNode;
+  /** The bottom bar: "continue", once answered. */
+  action?: ReactNode;
 }
 
 const WORD_TAKE_MS = 5000;
@@ -44,6 +51,8 @@ export const QuizSpeakCard = ({
   onResult,
   onUnavailable,
   onRetry,
+  detail,
+  action,
 }: QuizSpeakCardProps) => {
   const target = format === "speak-sentence" && sentence?.english ? sentence.english : english;
   const maxDurationMs = target.trim().split(/\s+/).length > 1 ? LINE_TAKE_MS : WORD_TAKE_MS;
@@ -186,137 +195,125 @@ export const QuizSpeakCard = ({
     }
   }, [maxDurationMs, onUnavailable, stopRecording, stopStream, transcribeTake]);
 
-  const title = format === "speak-sentence" ? "انطق الجملة بالإنجليزية" : "انطق الكلمة بالإنجليزية";
+  const contextHint = sentence?.arabic && format === "speak" && (
+    contextOpen ? (
+      <p data-no-translate className="text-sm leading-6 text-muted-foreground">{sentence.arabic}</p>
+    ) : (
+      <Button
+        variant="ghost"
+        className="h-11 gap-1.5 text-muted-foreground"
+        onClick={() => {
+          hintUsedRef.current = true;
+          setContextOpen(true);
+        }}
+      >
+        <Quote className="h-4 w-4" />
+        أظهر تلميح السياق
+      </Button>
+    )
+  );
 
   return (
-    <div className="rounded-2xl bg-card border border-border p-8 text-center">
-      <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground mb-6">
-        <Mic className="h-3.5 w-3.5" />
-        {title}
-      </div>
-
-      {format === "speak-sentence" ? (
-        <p className="text-2xl font-bold text-foreground mb-5 leading-relaxed">
-          {sentence?.arabic || arabic}
-        </p>
-      ) : pictureOnly ? (
-        <div className="mb-5">
-          <div className="mx-auto max-w-[14rem] rounded-xl overflow-hidden bg-muted aspect-[4/3]">
-            <img src={imageUrl!} alt="" className="w-full h-full object-cover" />
-          </div>
-          {meaningOpen || take ? (
-            <p className="mt-3 text-lg font-semibold text-foreground">{arabic}</p>
+    <ReviewStage
+      card={
+        <ReviewCard
+          label={format === "speak-sentence" ? "انطق الجملة بالإنجليزية" : "انطق الكلمة بالإنجليزية"}
+          detail={detail}
+        >
+          {format === "speak-sentence" ? (
+            <HeadWord as="p" size="md" text={sentence?.arabic || arabic} />
+          ) : pictureOnly ? (
+            <>
+              <CardPicture src={imageUrl!} />
+              {meaningOpen || take ? (
+                <p data-no-translate className="text-lg font-semibold text-foreground">{arabic}</p>
+              ) : (
+                <Button
+                  variant="ghost"
+                  className="h-11 gap-1.5 text-muted-foreground"
+                  onClick={() => {
+                    hintUsedRef.current = true;
+                    setMeaningOpen(true);
+                  }}
+                >
+                  <Eye className="h-4 w-4" />
+                  أظهر المعنى
+                </Button>
+              )}
+            </>
           ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="mt-2 gap-1.5 text-muted-foreground"
-              onClick={() => {
-                hintUsedRef.current = true;
-                setMeaningOpen(true);
+            <HeadWord as="p" size={take ? "md" : "lg"} text={arabic} />
+          )}
+          {!take && contextHint}
+        </ReviewCard>
+      }
+      tools={
+        <div className="flex flex-col items-center gap-2 text-center">
+          {!take && (
+            <>
+              <button
+                type="button"
+                onClick={isRecording ? stopRecording : startRecording}
+                disabled={isTranscribing}
+                aria-label={isRecording ? "أوقف التسجيل" : "ابدأ التسجيل"}
+                className={cn(
+                  "grid h-20 w-20 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
+                  isRecording
+                    ? "animate-pulse bg-accent text-accent-foreground motion-reduce:animate-none"
+                    : "bg-primary text-primary-foreground hover:bg-primary/90",
+                  isTranscribing && "cursor-wait opacity-60",
+                )}
+              >
+                {isTranscribing ? (
+                  <Loader2 className="h-8 w-8 animate-spin" />
+                ) : isRecording ? (
+                  <MicOff className="h-8 w-8" />
+                ) : (
+                  <Mic className="h-8 w-8" />
+                )}
+              </button>
+              <p className="text-[13px] text-muted-foreground">
+                {isTranscribing
+                  ? "جارٍ تحليل النطق..."
+                  : isRecording
+                    ? "انقر لإيقاف التسجيل"
+                    : "انقر وتحدّث بالإنجليزية"}
+              </p>
+            </>
+          )}
+
+          {noSpeech && (
+            <p className="text-sm text-destructive">لم نسمع صوتاً واضحاً — يمكنك المحاولة مجدداً.</p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          )}
+
+          {take ? (
+            <QuizTakeResult
+              score={take.score}
+              recognizedText={take.recognized}
+              target={target}
+              transliteration={transliteration}
+              targetAudio={{ url: ttsUrl, loading: ttsLoading, play }}
+              onRetry={() => {
+                setTake(null);
+                setNoSpeech(false);
+                setError(null);
+                onRetry?.();
               }}
-            >
-              <Eye className="h-4 w-4" />
-              أظهر المعنى
+              ask={{ arabic, english: target }}
+            />
+          ) : (
+            <Button variant="ghost" onClick={onUnavailable} className="h-11 text-[13px] text-muted-foreground">
+              لا أستطيع التحدث الآن — قيّم بالبطاقة
             </Button>
           )}
         </div>
-      ) : (
-        <p className="text-3xl font-bold text-foreground mb-5">{arabic}</p>
-      )}
-
-      {sentence?.arabic && format === "speak" && (
-        <div className="mb-5">
-          {contextOpen ? (
-            <p className="text-sm text-muted-foreground">{sentence.arabic}</p>
-          ) : (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="gap-1.5 text-muted-foreground"
-              onClick={() => {
-                hintUsedRef.current = true;
-                setContextOpen(true);
-              }}
-            >
-              <Quote className="h-4 w-4" />
-              أظهر تلميح السياق
-            </Button>
-          )}
-        </div>
-      )}
-
-      {!take && (
-        <div className="flex flex-col items-center gap-3 my-4">
-          <button
-            type="button"
-            onClick={isRecording ? stopRecording : startRecording}
-            disabled={isTranscribing}
-            aria-label={isRecording ? "أوقف التسجيل" : "ابدأ التسجيل"}
-            className={cn(
-              "h-20 w-20 rounded-full flex items-center justify-center border-2 transition-all",
-              isRecording
-                ? "border-destructive bg-destructive text-destructive-foreground animate-pulse"
-                : "border-primary/30 bg-primary/10 text-primary hover:bg-primary/20",
-              isTranscribing && "opacity-60 cursor-wait",
-            )}
-          >
-            {isTranscribing ? (
-              <Loader2 className="h-8 w-8 animate-spin" />
-            ) : isRecording ? (
-              <MicOff className="h-8 w-8" />
-            ) : (
-              <Mic className="h-8 w-8" />
-            )}
-          </button>
-          <p className="text-xs text-muted-foreground">
-            {isTranscribing
-              ? "جارٍ تحليل النطق..."
-              : isRecording
-                ? "انقر لإيقاف التسجيل"
-                : "انقر وتحدّث بالإنجليزية"}
-          </p>
-        </div>
-      )}
-
-      {noSpeech && (
-        <p className="text-sm text-amber-700 dark:text-amber-400 mt-2">
-          لم نسمع صوتاً واضحاً — يمكنك المحاولة مجدداً.
-        </p>
-      )}
-
-      {error && (
-        <p role="alert" className="text-sm text-destructive mt-2">
-          {error}
-        </p>
-      )}
-
-      {take && (
-        <div className="mt-4">
-          <QuizTakeResult
-            score={take.score}
-            recognizedText={take.recognized}
-            target={target}
-            transliteration={transliteration}
-            targetAudio={{ url: ttsUrl, loading: ttsLoading, play }}
-            onRetry={() => {
-              setTake(null);
-              setNoSpeech(false);
-              setError(null);
-              onRetry?.();
-            }}
-            ask={{ arabic, english: target }}
-          />
-        </div>
-      )}
-
-      {!take && (
-        <div className="mt-4">
-          <Button variant="ghost" size="sm" onClick={onUnavailable} className="text-xs text-muted-foreground">
-            لا أستطيع التحدث الآن — قيّم بالبطاقة
-          </Button>
-        </div>
-      )}
-    </div>
+      }
+      action={action}
+    />
   );
 };

@@ -7,6 +7,8 @@ interface SessionMetaProps {
   position: number;
   /** Cards in the current deck's queue. */
   total: number;
+  /** Missed cards still to come round again this session. */
+  retrying?: number;
   /** Deck-specific detail appended to the line — a dialect, a save status. */
   children?: React.ReactNode;
 }
@@ -24,14 +26,16 @@ interface SessionMetaProps {
  * bar shows a proportion; only the sentence says whether three cards remain or
  * thirty, which is the difference between finishing and stopping.
  */
-export const SessionMeta = ({ deckId, session, position, total, children }: SessionMetaProps) => {
+export const SessionMeta = ({ deckId, session, position, total, retrying = 0, children }: SessionMetaProps) => {
   const elsewhere = session.dueElsewhere(deckId);
   const deckLabel = session.decks.find((deck) => deck.id === deckId)?.label;
 
   return (
     <>
       {deckLabel} · {position} / {total} مستحقة
-      {elsewhere > 0 && ` · ${elsewhere} أخرى في مجموعات أخرى`}
+      {retrying > 0 && ` · ${retrying} للإعادة`}
+      {/* No room for it on a phone, where it only cut the line short; the end of the deck says it again. */}
+      {elsewhere > 0 && <span className="max-sm:hidden">{` · ${elsewhere} أخرى في مجموعات أخرى`}</span>}
       {children}
     </>
   );

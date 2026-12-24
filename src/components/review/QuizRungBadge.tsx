@@ -14,9 +14,9 @@ interface QuizRungBadgeProps {
  * Displays where the current card sits on the 10-step quiz ladder plus the session combo.
  */
 export const QuizRungBadge = ({ step, label, combo = 0, className }: QuizRungBadgeProps) => (
-  <div className={cn("flex items-center justify-center gap-3 text-xs text-muted-foreground", className)}>
+  <div className={cn("flex items-center justify-between gap-3 text-[13px] text-muted-foreground", className)}>
     <div
-      className="flex items-center gap-1"
+      className="flex items-center gap-1 max-[359px]:hidden"
       role="img"
       aria-label={`الخطوة ${step} من ${QUIZ_STEP_COUNT}: ${label}`}
     >
@@ -32,10 +32,10 @@ export const QuizRungBadge = ({ step, label, combo = 0, className }: QuizRungBad
         />
       ))}
     </div>
-    <span className="font-medium text-foreground">{label}</span>
+    <span className="truncate font-medium text-foreground">{label}</span>
     {combo >= 2 && (
       <span
-        className="inline-flex items-center gap-0.5 rounded-full bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400 font-semibold"
+        className="inline-flex items-center gap-0.5 rounded-full bg-muted px-2 py-0.5 font-semibold tabular-nums text-foreground"
         aria-label={`${combo} إجابات متتالية`}
       >
         <Flame className="h-3 w-3" />

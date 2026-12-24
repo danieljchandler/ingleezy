@@ -18,7 +18,7 @@ describe("DeckLoadFailed", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("لم تتحمّل مراجعاتك");
     fireEvent.click(screen.getByRole("button", { name: "أعد المحاولة" }));
-    fireEvent.click(screen.getByRole("button", { name: "الرئيسية" }));
+    fireEvent.click(screen.getByRole("button", { name: "العودة إلى الرئيسية" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onHome).toHaveBeenCalledTimes(1);
   });

@@ -146,6 +146,38 @@ describe("SessionHandoff — when another deck still has cards", () => {
   });
 });
 
+describe("SessionHandoff — when the other decks could not be read", () => {
+  const show = (over: Partial<ReviewSession>) =>
+    render(
+      <MemoryRouter>
+        <SessionHandoff
+          deckId="curriculum"
+          session={{ ...aSession(null), ...over }}
+          message="done"
+          fallbackLabel="Back"
+          fallbackRoute="/"
+        />
+      </MemoryRouter>,
+    );
+
+  it("does not celebrate a zero that is only a failed request", () => {
+    const retry = vi.fn();
+    show({ isError: true, retry });
+
+    expect(screen.queryByText("أنجزت كل المراجعات!")).not.toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("تعذّر التحقق من المجموعات الأخرى");
+    fireEvent.click(screen.getByRole("button", { name: "تحقّق من جديد" }));
+    expect(retry).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits for the counts before calling it done", () => {
+    show({ isLoading: true });
+
+    expect(screen.queryByText("أنجزت كل المراجعات!")).not.toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("نتحقق من المجموعات الأخرى");
+  });
+});
+
 describe("SessionHandoff — the caller's extra content", () => {
   it("shows per-deck stats above the button", () => {
     renderHandoff({ next: null, children: <p>You reviewed 20 cards.</p> });
