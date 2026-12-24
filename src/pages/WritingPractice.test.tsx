@@ -21,6 +21,10 @@ const invoke = vi.hoisted(() => vi.fn());
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: { functions: { invoke } },
 }));
+// The header asks who is signed in, to decide whether it still needs its corner.
+vi.mock("@/hooks/useAuth", () => ({
+  useAuth: () => ({ user: null, isAuthenticated: false, loading: false }),
+}));
 vi.mock("@/contexts/DialectContext", () => ({
   useDialect: () => ({ activeDialect: "Gulf" }),
 }));
