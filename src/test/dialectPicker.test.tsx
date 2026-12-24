@@ -237,9 +237,9 @@ describe("Settings & Onboarding dialect pickers", () => {
     const gulfButton = within(dialectSection).getByRole("button", { name: /خليجي/ });
     const egyptianButton = within(dialectSection).getByRole("button", { name: /مصري/ });
 
-    expect(gulfButton).toHaveClass("border-primary", "bg-primary/5");
+    expect(gulfButton).toHaveAttribute("aria-pressed", "true");
     expect(gulfButton.querySelector("svg")).not.toBeNull();
-    expect(egyptianButton).not.toHaveClass("bg-primary/5");
+    expect(egyptianButton).toHaveAttribute("aria-pressed", "false");
     expect(egyptianButton.querySelector("svg")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "حفظ التغييرات" }));
@@ -261,7 +261,7 @@ describe("Settings & Onboarding dialect pickers", () => {
     const yemeniButton = within(dialectSection).getByRole("button", { name: /يمني/ });
 
     fireEvent.click(yemeniButton);
-    expect(yemeniButton).toHaveClass("border-primary", "bg-primary/5");
+    expect(yemeniButton).toHaveAttribute("aria-pressed", "true");
 
     fireEvent.click(screen.getByRole("button", { name: "حفظ التغييرات" }));
 

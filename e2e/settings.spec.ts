@@ -6,6 +6,7 @@ import {
   phraseId,
   vocabId,
 } from "../src/test/support/factories";
+import { TEST_USER_ID } from "../src/test/support/server/session";
 
 /**
  * Settings and the pricing page — everything that changes the account itself.
@@ -27,6 +28,11 @@ import {
 const openedUrls = (page: Page) =>
   page.evaluate(() => (window as unknown as { __openedUrls: string[] }).__openedUrls ?? []);
 
+/** A setting with several choices shows its value on one line and opens on a press. */
+const open = async (page: Page, ...titles: string[]) => {
+  for (const title of titles) await page.getByRole("heading", { level: 3, name: title }).click();
+};
+
 test.describe("loading the form", () => {
   test("fills every field from the stored profile", async ({ page, signInAs, db }) => {
     await signInAs("free");
@@ -45,12 +51,18 @@ test.describe("loading the form", () => {
     await page.goto("/settings");
 
     await expect(page.getByLabel("الاسم الظاهر")).toHaveValue("Sami");
-    await expect(page.getByRole("button", { name: /مصري/ })).toHaveClass(
-      /border-primary/,
-    );
+    // Each row says its value before anything is opened.
+    const row = (title: string) => page.locator("section").filter({ has: page.getByRole("heading", { level: 3, name: title }) });
+    await expect(row("لهجتك")).toContainText("مصري");
+    await expect(row("مستواك في الإنجليزية")).toContainText("ابتدائي");
+    await expect(row("الهدف الأسبوعي")).toContainText("جاد");
+    await expect(row("مواضيع تهمك")).toContainText("موضوعان");
+
+    await open(page, "لهجتك", "لماذا تتعلم الإنجليزية؟", "مواضيع تهمك");
+    await expect(page.getByRole("button", { name: /مصري/ })).toHaveAttribute("aria-pressed", "true");
     // Stored as a label, selected by id — the round trip through
     // reasonIdFromLabel is what makes an edit possible rather than a re-pick.
-    await expect(page.getByRole("button", { name: "✈️ السفر" })).toHaveAttribute(
+    await expect(page.getByRole("button", { name: "السفر", exact: true })).toHaveAttribute(
       "aria-pressed",
       "true",
     );
@@ -80,7 +92,8 @@ test.describe("loading the form", () => {
     await page.goto("/settings");
 
     await expect(page.getByLabel("الاسم الظاهر")).toHaveValue("");
-    await expect(page.getByRole("button", { name: /خليجي/ })).toHaveClass(/border-primary/);
+    await open(page, "لهجتك");
+    await expect(page.getByRole("button", { name: /خليجي/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("sends a signed-out visitor to sign in", async ({ page, signInAs }) => {
@@ -100,7 +113,9 @@ test.describe("saving", () => {
   test("writes every edited field", async ({ page, db }) => {
     await page.goto("/settings");
 
+    await expect(page.getByRole("button", { name: "حفظ التغييرات" })).toHaveCount(0);
     await page.getByLabel("الاسم الظاهر").fill("Layla");
+    await open(page, "لهجتك", "مستواك في الإنجليزية", "الهدف الأسبوعي", "لماذا تتعلم الإنجليزية؟");
     await page.getByRole("button", { name: /مصري/ }).click();
     await page.getByRole("button", { name: /ابتدائي/ }).click();
     await page.getByRole("button", { name: /مكثّف/ }).click();
@@ -115,6 +130,8 @@ test.describe("saving", () => {
     expect(profile.proficiency_level).toBe("elementary");
     expect(profile.weekly_goal).toBe("intensive");
     expect(profile.learning_reason).toBe("Work");
+    // Saved, so there is nothing left to save.
+    await expect(page.getByRole("button", { name: "حفظ التغييرات" })).toHaveCount(0);
   });
 
   test("stores a blank display name as null rather than an empty string", async ({ page, db }) => {
@@ -133,6 +150,7 @@ test.describe("saving", () => {
   test("keeps the weekly targets in step with the goal", async ({ page, db }) => {
     await page.goto("/settings");
 
+    await open(page, "الهدف الأسبوعي");
     await page.getByRole("button", { name: /مكثّف/ }).click();
     await page.getByRole("button", { name: "حفظ التغييرات" }).click();
     await expect(page.getByText(/تم حفظ الإعدادات/)).toBeVisible();
@@ -179,6 +197,7 @@ test.describe("saving", () => {
 
   test("offers only the three supported dialects and saves Yemeni", async ({ page, db }) => {
     await page.goto("/settings");
+    await open(page, "لهجتك");
 
     await expect(page.getByRole("button", { name: /خليجي/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /مصري/ })).toBeVisible();
@@ -198,12 +217,75 @@ test.describe("saving", () => {
   }) => {
     db.seed("profiles", [aProfile({ preferred_dialect: "Kuwaiti" })]);
     await page.goto("/settings");
+    await open(page, "لهجتك");
 
-    await expect(page.getByRole("button", { name: /خليجي/ })).toHaveClass(/border-primary/);
+    await expect(page.getByRole("button", { name: /خليجي/ })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("button", { name: "حفظ التغييرات" }).click();
     await expect(page.getByText(/تم حفظ الإعدادات/)).toBeVisible();
 
     expect(db.rows("profiles")[0].preferred_dialect).toBe("Gulf");
+  });
+});
+
+test.describe("the page itself", () => {
+  test.beforeEach(async ({ signInAs, db }) => {
+    await signInAs("free");
+    db.seed("profiles", [aProfile({ display_name: "Sami" })]);
+  });
+
+  test("asks before leaving with unsaved changes @phone", async ({ page }) => {
+    await page.goto("/settings");
+    await page.getByLabel("الاسم الظاهر").fill("Layla");
+    await page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("link", { name: "أنا" }).click();
+
+    await expect(page.getByRole("alertdialog")).toContainText("أتخرج دون حفظ؟");
+    await page.getByRole("button", { name: "ابقَ هنا" }).click();
+    await expect(page.getByLabel("الاسم الظاهر")).toHaveValue("Layla");
+    await expect(page.getByRole("button", { name: "حفظ التغييرات" })).toBeInViewport();
+  });
+
+  test("never offers to save defaults over a profile it could not read", async ({ page, db, expectConsoleErrors }) => {
+    expectConsoleErrors([/.*/]);
+    db.failAlways("profiles", 500);
+    await page.goto("/settings");
+
+    await expect(page.getByText("تعذّر تحميل إعداداتك")).toBeVisible();
+    await expect(page.getByLabel("الاسم الظاهر")).toHaveCount(0);
+  });
+
+  test("shows what the tutor remembers and forgets it on request", async ({ page, db }) => {
+    db.seed("learner_ai_memory", [
+      {
+        user_id: TEST_USER_ID,
+        dialect: "Gulf",
+        summary: "يخلط بين since وfor، ويفهم بالأمثلة أسرع.",
+        open_questions: ["متى نحذف the؟"],
+        turns_seen: 8,
+        updated_at: "2026-12-20T09:00:00Z",
+      },
+    ]);
+    await page.goto("/settings");
+    await open(page, "ما يتذكّره المعلّم عنك");
+    await expect(page.getByText(/يخلط بين since/)).toBeVisible();
+
+    await page.getByRole("button", { name: "احذف الملاحظات" }).click();
+    await page.getByRole("button", { name: "احذفها" }).click();
+    await expect(page.getByText(/لا ملاحظات بعد/)).toBeVisible();
+    expect(db.rows("learner_ai_memory")).toHaveLength(0);
+  });
+
+  test("deletes the account only after the word is typed, then lands signed out on the home page @phone", async ({ page, backend }) => {
+    backend.stubFunction("delete-account", { deleted: true, subscriptions_cancelled: 0 });
+    await page.goto("/settings");
+    await page.getByRole("button", { name: "احذف حسابي" }).click();
+
+    const confirm = page.getByRole("button", { name: "احذف حسابي نهائياً" });
+    await expect(confirm).toBeDisabled();
+    await page.getByLabel("اكتب «حذف» للتأكيد").fill("حذف");
+    await confirm.click();
+
+    await expect(page.getByRole("button", { name: /انضم للتجربة/ })).toBeVisible();
+    expect(backend.lastCallTo("delete-account")?.body).toEqual({ confirm: "DELETE" });
   });
 });
 

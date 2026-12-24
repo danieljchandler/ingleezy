@@ -11,22 +11,30 @@ import { effectiveStreak, lastSevenDays, STREAK_COLUMNS, type StreakDay } from "
  * `["review-streak"]`). The number is derived rather than read — see
  * `effectiveStreak` for why the stored count goes stale.
  */
-export function useReviewStreak(): { days: number; week: StreakDay[]; isLoading: boolean } {
+export function useReviewStreak(): {
+  days: number;
+  week: StreakDay[];
+  isLoading: boolean;
+  /** The row could not be read: 0 days would be a claim, not a fact. */
+  isError: boolean;
+  refetch: () => void;
+} {
   const { user } = useAuth();
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, isError, refetch } = useQuery({
     queryKey: ["review-streak", user?.id],
     queryFn: async () => {
       if (!user) return null;
-      const { data: row } = await supabase
+      const { data: row, error } = await supabase
         .from("review_streaks")
         .select(STREAK_COLUMNS)
         .eq("user_id", user.id)
         .maybeSingle();
+      if (error) throw error;
       return row;
     },
     enabled: !!user,
   });
 
-  return { days: effectiveStreak(data), week: lastSevenDays(data), isLoading };
+  return { days: effectiveStreak(data), week: lastSevenDays(data), isLoading, isError, refetch: () => void refetch() };
 }
