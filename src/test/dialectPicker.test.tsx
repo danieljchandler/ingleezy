@@ -218,7 +218,6 @@ describe("Settings & Onboarding dialect pickers", () => {
 
     const onboardingDialectLabels = DIALECT_OPTIONS.map((d) => {
       const btn = screen.getByRole("button", { name: new RegExp(d.labelAr) });
-      expect(btn).toHaveTextContent(d.flag);
       expect(btn).toHaveTextContent(d.desc);
       expect(btn).toHaveClass("text-start");
       return d.id;

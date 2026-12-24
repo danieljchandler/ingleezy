@@ -68,7 +68,7 @@ const LearningAnalytics = () => {
       <div className="mt-5 border-b border-border pb-5">
         <Figures
           items={[
-            { value: totalReviews.toLocaleString("en-US"), label: "مراجعة" },
+            { value: totalReviews.toLocaleString("en-US"), label: "المراجعات" },
             { value: `≈ ${analytics.studyMinutes}`, label: "دقيقة دراسة (تقديري)" },
             { value: analytics.totalXP.toLocaleString("en-US"), label: `نقطة، المستوى ${analytics.level}` },
             { value: analytics.longestStreak, label: "أطول سلسلة بالأيام" },

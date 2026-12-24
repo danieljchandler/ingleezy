@@ -1,14 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
-import { PageCorner } from "@/components/shell/PageCorner";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useDialect } from "@/contexts/DialectContext";
-import { CheckCircle2, Clock, Loader2, PenLine, Sparkles, Undo2 } from "lucide-react";
+import { fullDayText } from "@/lib/dayText";
+import { Loader2, PenLine } from "lucide-react";
 import { toast } from "sonner";
 
 interface FeedbackRequest {
@@ -29,8 +32,14 @@ interface FeedbackStatus {
   purchase_enabled: boolean;
 }
 
+const STATUS_TEXT: Record<FeedbackRequest["status"], string> = {
+  pending: "بانتظار الرد",
+  answered: "وصل الرد",
+  declined: "أُعيد الرصيد",
+};
+
 /**
- * Paid native feedback: write something in dialect, a real native speaker
+ * Paid native feedback: write something in English, a real native speaker
  * corrects it within the reviewers' normal queue, the answer lands here.
  * A dismissed request refunds its credit automatically (the settle trigger).
  */
@@ -40,6 +49,7 @@ const NativeFeedback = () => {
   const { activeDialect } = useDialect();
   const [searchParams, setSearchParams] = useSearchParams();
   const [status, setStatus] = useState<FeedbackStatus | null>(null);
+  const [loadError, setLoadError] = useState<unknown>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
 
@@ -47,7 +57,12 @@ const NativeFeedback = () => {
     const { data, error } = await supabase.functions.invoke("native-feedback", {
       body: { action: "status" },
     });
-    if (!error && data && typeof data.balance === "number") setStatus(data as FeedbackStatus);
+    if (!error && data && typeof data.balance === "number") {
+      setStatus(data as FeedbackStatus);
+      setLoadError(null);
+    } else {
+      setLoadError(error ?? new Error("native-feedback returned no balance"));
+    }
   }, []);
 
   useEffect(() => {
@@ -68,6 +83,7 @@ const NativeFeedback = () => {
         body: { action: "confirm", sessionId },
       });
       if (data?.ok) toast.success("أُضيفت الأرصدة!");
+      else toast.error("لم نتأكد من عملية الشراء بعد. حدّث الصفحة بعد قليل.");
       setSearchParams({}, { replace: true });
       void load();
     })();
@@ -83,7 +99,7 @@ const NativeFeedback = () => {
         toast.error((data as { message?: string } | null)?.message ?? "لم يصل الطلب، حاول مرة أخرى.");
         return;
       }
-      toast.success("أُرسل! سيرد عليك متحدث أصلي خلال ٤٨ ساعة تقريباً.");
+      toast.success("أُرسل! سيرد عليك متحدث أصلي خلال 48 ساعة تقريباً.");
       setText("");
       void load();
     } finally {
@@ -109,96 +125,86 @@ const NativeFeedback = () => {
 
   return (
     <AppShell>
-      <PageCorner />
-      <h1 className="mb-2 text-2xl font-bold text-foreground">ملاحظات متحدث أصلي</h1>
-      <p className="mb-6 text-sm text-muted-foreground">
-        Write something in {activeDialect} Arabic — a real native speaker corrects it, usually
-        within 48 hours. One credit per submission; a request we can't answer is refunded.
-      </p>
+      <PageHeader
+        title="ملاحظات متحدث أصلي"
+        word="Feedback"
+        wordArabic="ملاحظات"
+        subtitle="اكتب شيئاً بالإنجليزية ويصحّحه لك متحدث أصلي، غالباً خلال 48 ساعة. كل طلب برصيد واحد، ونعيد الرصيد إن لم نستطع الرد."
+      />
 
-      <div className="mb-6 flex items-center justify-between rounded-3xl bg-card shadow-card p-4">
-        <div>
-          <p className="text-sm font-medium">الأرصدة</p>
-          <p className="text-2xl font-bold">{status?.balance ?? "—"}</p>
-        </div>
-        {status?.purchase_enabled && (
-          <Button onClick={buy} disabled={busy} className="gap-1.5">
-            <Sparkles className="h-4 w-4" />
-            اشترِ {status.credits_per_pack} رصيد
-          </Button>
-        )}
-      </div>
-
-      <div className="mb-8 space-y-2">
-        <Textarea
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder="اكتب بضع جمل بالإنجليزية…"
-          dir="auto"
-          rows={4}
-          aria-label="نصّك"
-        />
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">{text.trim().length}/2000</span>
-          <Button
-            onClick={submit}
-            disabled={busy || text.trim().length < 20 || (status !== null && status.balance < 1)}
-            className="gap-1.5"
-          >
-            {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <PenLine className="h-4 w-4" />}
-            Send to a native speaker
-          </Button>
-        </div>
-        {status !== null && status.balance < 1 && (
-          <p className="text-xs text-muted-foreground">
-            {status.purchase_enabled
-              ? "نفد رصيدك، اشترِ باقة من الأعلى لتتابع."
-              : "أرصدة الملاحظات غير متاحة للبيع بعد، عد قريباً."}
-          </p>
-        )}
-      </div>
-
-      <h2 className="mb-3 text-sm font-semibold text-muted-foreground">
-        طلباتك
-      </h2>
-      <div className="space-y-3">
-        {(status?.requests ?? []).map((request) => (
-          <div key={request.id} className="rounded-3xl bg-card shadow-card p-4">
-            <div className="mb-2 flex items-center gap-2">
-              {request.status === "answered" ? (
-                <Badge className="gap-1 bg-success text-white"><CheckCircle2 className="h-3 w-3" />مُجاب</Badge>
-              ) : request.status === "declined" ? (
-                <Badge variant="outline" className="gap-1"><Undo2 className="h-3 w-3" />مُسترد</Badge>
-              ) : (
-                <Badge variant="outline" className="gap-1"><Clock className="h-3 w-3" />بانتظار الرد</Badge>
-              )}
-              <span className="text-xs text-muted-foreground">
-                {new Date(request.created_at).toLocaleDateString()}
-              </span>
+      {status === null ? (
+        loadError ? <QueryErrorState error={loadError} onRetry={() => void load()} /> : <LoadingPanel variant="page" />
+      ) : (
+        <>
+          <div className="mb-6 flex items-center justify-between gap-3 border-y border-border py-3">
+            <div className="flex items-baseline gap-2.5">
+              <span className="font-display text-3xl font-bold leading-10">{status.balance}</span>
+              <span className="text-sm text-muted-foreground">الأرصدة</span>
             </div>
-            <p dir="auto" className="text-sm">{request.text}</p>
-            {request.response_text && (
-              <div className="mt-3 rounded-lg bg-success/10 p-3">
-                <p className="mb-1 text-xs font-medium text-success">
-                  صيغة الناطق الأصلي
-                </p>
-                <p dir="auto" className="text-sm">{request.response_text}</p>
-                {request.reviewer_notes && (
-                  <p className="mt-2 text-xs text-muted-foreground">{request.reviewer_notes}</p>
-                )}
-              </div>
-            )}
-            {request.status === "declined" && request.reviewer_notes && (
-              <p className="mt-2 text-xs text-muted-foreground">{request.reviewer_notes}</p>
+            {status.purchase_enabled && (
+              <Button onClick={buy} disabled={busy} variant="outline" className="min-h-11">
+                {`اشترِ ${status.credits_per_pack} رصيد`}
+              </Button>
             )}
           </div>
-        ))}
-        {status !== null && status.requests.length === 0 && (
-          <p className="py-8 text-center text-sm text-muted-foreground">
-            Nothing yet — your first correction is one paragraph away.
-          </p>
-        )}
-      </div>
+
+          <div className="mb-10 space-y-2.5">
+            <Textarea
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="اكتب بضع جمل بالإنجليزية…"
+              dir="auto"
+              rows={5}
+              className="text-base leading-7"
+              aria-label="نصّك"
+            />
+            <div className="flex items-center justify-between gap-3">
+              <span dir="ltr" className="text-xs text-muted-foreground">{text.trim().length}/2000</span>
+              <Button
+                onClick={submit}
+                disabled={busy || text.trim().length < 20 || status.balance < 1}
+                className="min-h-11 gap-1.5"
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <PenLine className="h-4 w-4" aria-hidden />}
+                أرسل إلى متحدث أصلي
+              </Button>
+            </div>
+            {status.balance < 1 && (
+              <p className="text-sm leading-6 text-muted-foreground">
+                {status.purchase_enabled
+                  ? "نفد رصيدك، اشترِ باقة من الأعلى لتتابع."
+                  : "أرصدة الملاحظات غير متاحة للبيع بعد، عد قريباً."}
+              </p>
+            )}
+          </div>
+
+          <h2 className="mb-1 font-sans text-base font-semibold leading-7">طلباتك</h2>
+          {status.requests.length === 0 ? (
+            <EmptyState icon={PenLine} title="لا طلبات بعد" body="اكتب فقرة قصيرة وأرسلها لترى أول تصحيح هنا." />
+          ) : (
+            <ul className="divide-y divide-border border-y border-border">
+              {status.requests.map((request) => (
+                <li key={request.id} className="py-4">
+                  <p className="flex justify-between gap-3 text-[13px] leading-5 text-muted-foreground">
+                    <span className="font-semibold text-foreground">{STATUS_TEXT[request.status]}</span>
+                    <span>{fullDayText(request.created_at)}</span>
+                  </p>
+                  <p dir="auto" className="mt-1.5 text-base leading-7" data-no-translate>{request.text}</p>
+                  {request.response_text && (
+                    <>
+                      <p className="mt-3 text-[13px] leading-5 text-muted-foreground">صيغة المتحدث الأصلي</p>
+                      <p dir="auto" className="text-base font-semibold leading-7" data-no-translate>{request.response_text}</p>
+                    </>
+                  )}
+                  {request.reviewer_notes && (
+                    <p dir="auto" className="mt-1.5 text-sm leading-6 text-muted-foreground" data-no-translate>{request.reviewer_notes}</p>
+                  )}
+                </li>
+              ))}
+            </ul>
+          )}
+        </>
+      )}
     </AppShell>
   );
 };

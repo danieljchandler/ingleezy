@@ -106,7 +106,7 @@ test.describe("the headline figures", () => {
     // 15 of 20. Weighted by reviews rather than averaged per word, so a word
     // reviewed once does not count as much as one reviewed fifty times.
     await expect(figure(page, "الدقة")).toHaveText("75%");
-    await expect(figure(page, "مراجعة")).toHaveText("20");
+    await expect(figure(page, "المراجعات")).toHaveText("20");
   });
 
   test("shows a dash rather than 0% or NaN for an unreviewed deck", async ({ page, db }) => {

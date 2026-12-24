@@ -79,16 +79,12 @@ test.describe("onboarding", () => {
     await page.getByRole("button", { name: "متابعة", exact: true }).click();
     await expect(page.getByRole("heading", { name: STEP_HEADINGS.level })).toBeVisible();
 
-    // The back control is icon-only, so it is addressed by position rather than
-    // by name. It is the first button in the footer pair.
-    await page.getByRole("button").filter({ hasText: /^$/ }).last().click();
+    await page.getByRole("button", { name: "رجوع", exact: true }).click();
 
     await expect(page.getByRole("heading", { name: STEP_HEADINGS.dialect })).toBeVisible();
     // Still selected — a wizard that resets on back makes the whole flow
     // impossible to correct.
-    await expect(page.getByRole("button", { name: /مصري/ })).toHaveClass(
-      /border-primary/,
-    );
+    await expect(page.getByRole("button", { name: /مصري/ })).toHaveAttribute("aria-pressed", "true");
   });
 
   test("offers exactly the three dialects the app supports", async ({ page }) => {
@@ -239,6 +235,33 @@ test.describe("onboarding", () => {
     await expect(page).toHaveURL(/\/onboarding$/);
   });
 
+  test("saves the name when one is given, and leaves it alone when not", async ({ page, db }) => {
+    await page.goto("/onboarding");
+    await page.getByLabel(/بماذا نناديك؟/).fill("  ليلى ");
+    await advanceTo(page, "goal");
+    await page.getByRole("button", { name: /ابدأ التعلم/ }).click();
+    await expect(page).toHaveURL(/\/$/);
+
+    expect(db.rows("profiles")[0].display_name).toBe("ليلى");
+  });
+
+  test("keeps the answers through a trip to the placement test", async ({ page, db }) => {
+    await page.goto("/onboarding");
+    await advanceTo(page, "dialect");
+    await page.getByRole("button", { name: /مصري/ }).click();
+    await page.getByRole("button", { name: "متابعة", exact: true }).click();
+
+    await page.getByRole("button", { name: /اختبار تحديد المستوى/ }).click();
+    await expect(page).toHaveURL(/\/placement/);
+    await page.getByRole("button", { name: "رجوع" }).click();
+
+    // Back on the question they left, with the dialect still chosen.
+    await expect(page.getByRole("heading", { name: STEP_HEADINGS.level })).toBeVisible();
+    await page.getByRole("button", { name: "رجوع", exact: true }).click();
+    await expect(page.getByRole("button", { name: /مصري/ })).toHaveAttribute("aria-pressed", "true");
+    expect(db.rows("profiles")[0].preferred_dialect).toBe("Egyptian");
+  });
+
   test("sends a signed-out visitor to sign in", async ({ page, signInAs }) => {
     await signInAs("anonymous");
     await page.goto("/onboarding");
@@ -271,7 +294,7 @@ test.describe("the placement quiz", () => {
       cefr_level: "B2",
       confidence: 82,
       strengths: ["listening_comprehension"],
-      weaknesses: ["verb_conjugation"],
+      weaknesses: ["grammar"],
     },
   ) {
     let generated = 0;
@@ -332,8 +355,8 @@ test.describe("the placement quiz", () => {
 
     // The wrong choice is marked, and so is the right one — feedback that only
     // said "wrong" would teach nothing.
-    await expect(page.getByRole("button", { name: /wrong 1/ })).toHaveClass(/border-destructive/);
-    await expect(page.getByRole("button", { name: /right 1/ })).toHaveClass(/border-success/);
+    await expect(page.getByRole("button", { name: /wrong 1/ })).toHaveAccessibleName(/إجابتك/);
+    await expect(page.getByRole("button", { name: /right 1/ })).toHaveAccessibleName(/الصحيحة/);
   });
 
   test("ignores a second click on the same question", async ({ page, backend }) => {
@@ -413,8 +436,8 @@ test.describe("the placement quiz", () => {
       await completeQuiz(page);
 
       await expect(page.getByText(/فوق المتوسط/)).toBeVisible();
-      await expect(page.getByText(/listening comprehension/)).toBeVisible();
-      await expect(page.getByText(/verb conjugation/)).toBeVisible();
+      await expect(page.getByText("listening comprehension")).toBeVisible();
+      await expect(page.getByText("القواعد")).toBeVisible();
 
       const scoring = backend.callsTo("placement-quiz").at(-1)?.body as {
         action: string;
@@ -452,7 +475,21 @@ test.describe("the placement quiz", () => {
       await expect(page.getByRole("heading", { name: "B2" })).toHaveCount(0);
     });
 
-    test("falls back to a client-side level when scoring fails", async ({
+    test("goes back to onboarding with the level it found", async ({ page, backend }) => {
+      stubQuiz(backend);
+      await page.goto("/placement?from=onboarding");
+      await completeQuiz(page);
+
+      await page.getByRole("button", { name: "تابع" }).click();
+
+      await expect(page).toHaveURL(/\/onboarding$/);
+      // The level question is answered, so the next one is on screen.
+      await expect(page.getByRole("heading", { name: STEP_HEADINGS.purpose })).toBeVisible();
+      await page.getByRole("button", { name: "رجوع", exact: true }).click();
+      await expect(page.getByRole("button", { name: /متقدم/ })).toHaveAttribute("aria-pressed", "true");
+    });
+
+    test("keeps the answers and scores them again when scoring fails", async ({
       page,
       backend,
       expectConsoleErrors,
@@ -460,9 +497,14 @@ test.describe("the placement quiz", () => {
       expectConsoleErrors([/.*/]);
 
       let generated = 0;
+      let scored = 0;
       backend.stubFunction("placement-quiz", ({ body }) => {
         if ((body as { action?: string })?.action === "score") {
-          return { status: 500, body: { error: "scoring_unavailable" } };
+          // The first attempt fails, the second is answered.
+          scored++;
+          return scored === 1
+            ? { status: 500, body: { error: "scoring_unavailable" } }
+            : { cefr_level: "B2", confidence: 82, strengths: [], weaknesses: [] };
         }
         return { questions: Array.from({ length: 5 }, () => question(++generated)) };
       });
@@ -473,10 +515,40 @@ test.describe("the placement quiz", () => {
         await page.getByRole("button", { name: new RegExp(`right ${index}$`) }).click();
       }
 
-      // Twenty questions answered and no level to show for it would be the worst
-      // possible outcome, so the page guesses B1 rather than dropping the run.
-      await expect(page.getByRole("heading", { name: "B1" })).toBeVisible({ timeout: 20_000 });
-      await expect(page.getByText(/تعذّر حساب النتيجة/)).toBeVisible();
+      // It used to show a made-up B1 here, which the learner could then save.
+      await expect(page.getByText("تعذّر حساب النتيجة")).toBeVisible({ timeout: 20_000 });
+      await expect(page.getByRole("heading", { name: "B1" })).toHaveCount(0);
+
+      await page.getByRole("button", { name: "حاول مرة أخرى" }).click();
+      await expect(page.getByRole("heading", { name: "B2" })).toBeVisible();
+      const last = backend.callsTo("placement-quiz").at(-1)?.body as { history: unknown[] };
+      expect(last.history).toHaveLength(20);
     });
+  });
+
+  test("offers another try when the next questions do not arrive, without losing the answers", async ({
+    page,
+    backend,
+    expectConsoleErrors,
+  }) => {
+    expectConsoleErrors([/.*/]);
+    let generated = 0;
+    let calls = 0;
+    backend.stubFunction("placement-quiz", () => {
+      calls++;
+      if (calls === 2) return { status: 500, body: { error: "busy" } };
+      return { questions: Array.from({ length: 5 }, () => question(++generated)) };
+    });
+
+    await page.goto("/placement");
+    await page.getByRole("button", { name: "ابدأ الاختبار" }).click();
+    for (let index = 1; index <= 5; index++) {
+      await page.getByRole("button", { name: new RegExp(`right ${index}$`) }).click();
+    }
+
+    await expect(page.getByText("تعذّر تحميل الأسئلة")).toBeVisible();
+    await page.getByRole("button", { name: "حاول مرة أخرى" }).click();
+    await expect(page.getByText("question 6", { exact: true })).toBeVisible();
+    await expect(page.getByText("سؤال 6 من 20")).toBeVisible();
   });
 });
