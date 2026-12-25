@@ -36,6 +36,14 @@ A PR that changes a covered file re-reads the rule and its tests, fixes either i
 longer agree, then syncs. Syncing is a claim that you read them, not a way to turn CI green.
 Plan: `plans/2026-12-06-must-not-break.md`.
 
+## English course
+
+The lessons are the JSON files in `curriculum/english/units/` (how to write one:
+`curriculum/english/AUTHORING.md`). After changing one, run
+`node scripts/curriculum/build-seed.mjs`: it writes a new seed migration, and
+`src/test/curriculum.test.ts` fails until it has. Never rename a lesson `key`, because
+progress and review cards hang from it.
+
 ## Interface language
 
 The chrome is written in Arabic in the components. English and hybrid modes

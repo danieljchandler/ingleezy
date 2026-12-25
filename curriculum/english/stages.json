@@ -1,0 +1,5 @@
+[
+  { "stage": 1, "name": "Get by", "nameAr": "تدبّر أمورك", "cefr": "A1", "description": "Ten everyday situations: meet people, shop, order, travel and get help." },
+  { "stage": 2, "name": "Manage", "nameAr": "تصرّف بثقة", "cefr": "A2", "description": "Ten situations with more to say: the doctor, a flat, work, school, plans and problems." },
+  { "stage": 3, "name": "Hold your own", "nameAr": "عبّر عن رأيك", "cefr": "B1", "description": "Ten situations where you explain, persuade and tell stories: interviews, meetings, complaints." }
+]

@@ -4,6 +4,25 @@ Written 2026-12-05, Claude Code (Opus 5.5), for step 12 of `plans/2026-12-03-hik
 (D4: "no curriculum. We need to build it"). **Not a build.** Daniel picks a syllabus and answers
 the questions in section 4; the build steps in section 5 then run.
 
+> **Built 2026-12-25.** Daniel said to go with the recommendations. What was decided:
+>
+> 1. Starting learner: school-English adults, A1, listening before reading.
+> 2. Syllabus: the recommended mix. 30 situations in three stages, each with can-do goals.
+> 3. One English lesson set for every dialect (`dialect_module = 'All'`), glosses per dialect in
+>    `vocabulary_words.glosses`, simple Arabic when a dialect has no form of its own.
+> 4. Accents (no recommendation was given): mainly American, with British, Indian and Filipino
+>    speakers where the learner meets them.
+> 5. Situations (no recommendation was given): drafted in `curriculum/english/SYLLABUS.md`.
+> 6. Who reads the Arabic: **still open.** Every lesson is stored as `review_status = 'unreviewed'`,
+>    and the admin lesson page has a button to mark one as read.
+>
+> Lessons live in `curriculum/english/units/`. After changing one, run
+> `node scripts/curriculum/build-seed.mjs`, which writes a new seed migration.
+>
+> Differences from the steps below. Word levels are checked with the open cefrpy list, because the
+> Oxford 3000 is copyrighted. All three stages were written by hand rather than through
+> `curriculum-chat`. Stages 2 and 3 have not been read by a native speaker either.
+
 ## 1. What the data model already supports
 
 The shell is there. The data in it is wrong.
@@ -115,34 +134,34 @@ Plan format as in `plans/2026-12-03-hikaya-adapt.md`. Every step: own branch, PR
 checks `npm run typecheck`, `npm run lint:ratchet`, `npm run test:coverage`; `npm run test:edge` when
 `supabase/functions` changes. Written for the recommended option; A or C changes steps 4–6 only.
 
-- [ ] **1. Syllabus file.** `model: claude`. Files: new `curriculum/syllabus.json` (stages, units,
+- [x] **1. Syllabus file.** `model: claude`. Files: new `curriculum/syllabus.json` (stages, units,
   can-do, scenario, chunks, grammar id, G-codes, CEFR), `src/test/syllabus.test.ts`. Do not touch:
   migrations. Check: test asserts every unit has a can-do, a grammar id from `grammarCategories.ts`,
   every G1–G4, G6, G7 code appears at least once, every word is in the Oxford 3000 at or below the
   unit's level (list vendored as a fixture). Stop: Daniel has not answered Q1–Q3.
-- [ ] **2. Clip-yield probe.** `model: pro`. Files: new `scripts/curriculum/clipYield.ts` (read only).
+- [ ] **2. Clip-yield probe.** *Not run: the live database cannot be reached from the cloud session. A lesson ends with matching clips when there are any and shows nothing otherwise.* `model: pro`. Files: new `scripts/curriculum/clipYield.ts` (read only).
   For two units, count candidate clips in `discover_videos` meeting the ≥90% known-or-glossed rule.
   Check: script prints per-unit counts. Stop: fewer than 4 clips for either unit; re-plan (back to A).
-- [ ] **3. Schema.** `model: claude` (Risk tier: migration, Daniel merges). Files: new migration
+- [x] **3. Schema.** `model: claude` (Risk tier: migration, Daniel merges). Files: new migration
   replacing the six Arabic `curriculum_stages` rows, adding `lessons.source_key` (unique),
   `can_do`, `grammar_notes`, `dialogue`, per-dialect gloss columns or a gloss JSONB (per Q3),
   `vocabulary_words.example_english`; `src/integrations/supabase/types.ts`; `src/hooks/useLessons.ts`
   (drop the `dialect_module` filter if Q3 = one set); `src/test/migrationReplay.test.ts`.
   Check: migration replay passes; `useLessons` test returns one lesson for all three dialects.
-- [ ] **4. Seed compiler.** `model: claude`. Files: new `scripts/curriculum/buildSeed.ts` (port the
+- [x] **4. Seed compiler.** `model: claude`. Files: new `scripts/curriculum/buildSeed.ts` (port the
   behaviour of Hikaya's `scripts/build-curriculum-seed.ts`, not the file), generated seed migration,
   test. Check: re-running on an unchanged syllabus produces an identical migration; upsert on
   `source_key` keeps `lesson_progress`.
-- [ ] **5. Stage 1 content.** `model: claude`, needs native read. Files: `curriculum/syllabus.json`
+- [ ] **5. Stage 1 content.** *Written; native read owed.* `model: claude`, needs native read. Files: `curriculum/syllabus.json`
   units 1–10 filled, seed regenerated. Check: step 1 test passes; native reader signs off per dialect.
 - [ ] **6. Feed keyed on English.** `model: claude`. Files: `supabase/functions/discover-feed/index.ts`
   (+ Deno test). Known words and video vocab compared on the English lemma, not `word_arabic`.
   Check: Deno test where "big" and "large" (both كبير) count as two known words. Stop: video vocab rows
   carry no English lemma; needs a backfill plan first.
-- [ ] **7. Open the door.** `model: flash`. Files: `src/pages/Library.tsx`, `src/pages/Curriculum.tsx`,
+- [x] **7. Open the door.** `model: flash`. Files: `src/pages/Library.tsx`, `src/pages/Curriculum.tsx`,
   `src/test/routeReachability.test.ts`, e2e spec. Path tile links to `/curriculum`; learner redirect
   removed when ≥1 stage is published. Check: e2e that a learner reaches lesson 1 from the tile.
 - [ ] **8. Path unlocks (H8).** `model: claude`. Port Hikaya's `pathProgress.ts` behaviour after step 7.
   Check: unit tests on the unlock thresholds.
-- [ ] **9. Stages 2–3.** `model: pro` drafts via `curriculum-chat`, `model: claude` reviews; native
+- [ ] **9. Stages 2–3.** *Written; native read owed.* `model: pro` drafts via `curriculum-chat`, `model: claude` reviews; native
   read. Check: as step 5.

@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 import { useDialect } from '@/contexts/DialectContext';
+import { glossFor, isSharedWord, modulesFor } from '@/lib/glosses';
 
 export interface WordWithTopic {
   id: string;
@@ -16,6 +17,8 @@ export interface WordWithTopic {
   lesson_id: string | null;
   topic_name: string;
   topic_name_arabic: string;
+  /** Where the course teaches it. Null for a word outside the course. */
+  course_order?: number | null;
 }
 
 const shuffleArray = <T,>(array: T[]): T[] => {
@@ -47,9 +50,12 @@ export const useAllWords = (onlyNew = false) => {
           display_order,
           topic_id,
           lesson_id,
+          dialect_module,
+          glosses,
           lessons (
             title,
-            title_arabic
+            title_arabic,
+            display_order
           ),
           topics (
             name,
@@ -57,7 +63,7 @@ export const useAllWords = (onlyNew = false) => {
           )
         `);
 
-      const { data: words, error } = await (query as any).eq('dialect_module', activeDialect);
+      const { data: words, error } = await query.in('dialect_module', modulesFor(activeDialect));
 
       if (error) throw error;
 
@@ -66,12 +72,13 @@ export const useAllWords = (onlyNew = false) => {
         const topic = w.topics;
         return {
           id: w.id,
-          word_arabic: w.word_arabic,
+          word_arabic: glossFor(w, activeDialect),
           word_english: w.word_english,
           image_url: w.image_url,
           audio_url: w.audio_url,
           image_position: w.image_position,
           display_order: w.display_order,
+          course_order: isSharedWord(w) ? (lesson?.display_order ?? 0) * 100 + w.display_order : null,
           topic_id: w.topic_id,
           lesson_id: w.lesson_id,
           topic_name: lesson?.title || topic?.name || '',
@@ -89,7 +96,12 @@ export const useAllWords = (onlyNew = false) => {
         mapped = mapped.filter((w: any) => !reviewedIds.has(w.id));
       }
 
-      return shuffleArray(mapped);
+      // Loose words in any order, then the course's in the order it teaches them.
+      const loose = mapped.filter((w: WordWithTopic) => w.course_order == null);
+      const course = mapped
+        .filter((w: WordWithTopic) => w.course_order != null)
+        .sort((a: WordWithTopic, b: WordWithTopic) => a.course_order! - b.course_order!);
+      return [...shuffleArray<WordWithTopic>(loose), ...course];
     },
   });
 };

@@ -10,7 +10,7 @@ describe("the Learn page's map", () => {
   it("keeps the four skills a closed set, with words and grammar beside them", () => {
     expect(SKILLS.map((s) => s.id)).toEqual(["listen", "read", "speak", "write"]);
     expect(SKILL_BY_ID.get("words")).toBe(FOUNDATION);
-    expect(LEARNING_PATH.soon).toBe(true);
+    expect(ROUTES.map((r) => r.path)).toContain(LEARNING_PATH.to);
   });
 
   it("only lists places that exist", () => {

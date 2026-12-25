@@ -1,0 +1,108 @@
+{
+  "key": "en-a1-06",
+  "stage": 1,
+  "number": 6,
+  "title": "Taxi directions",
+  "titleAr": "في سيارة الأجرة",
+  "minutes": 15,
+  "gaps": ["G6"],
+  "scene": "ركبت سيارة أجرة، والسائق لا يعرف المكان جيداً. عليك أن تدلّه على الطريق، ثم تجدان الشارع مغلقاً.",
+  "canDo": [
+    { "en": "I can tell a driver where to go and where to stop.", "ar": "أستطيع أن أقول للسائق أين يذهب وأين يتوقف." },
+    { "en": "I can say where a place is.", "ar": "أستطيع أن أصف موقع مكان ما." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "David", "voice": "gb-m" },
+      { "name": "Salma", "voice": "us-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hello! Where to?", "ar": "مرحباً! إلى أين؟" },
+      { "s": 1, "en": "Hi. The city library, please.", "ar": "أهلاً. إلى مكتبة المدينة من فضلك." },
+      { "s": 0, "en": "Is that near the park?", "ar": "هل هي قريبة من الحديقة؟" },
+      { "s": 1, "en": "Yes, it's next to the park, on Green Street.", "ar": "نعم، هي بجانب الحديقة، في شارع غرين." },
+      { "s": 0, "en": "OK. Do I turn left here?", "ar": "حسناً. هل أنعطف يساراً هنا؟" },
+      { "s": 1, "en": "No, go straight. Turn right at the traffic light.", "ar": "لا، استمر إلى الأمام. ثم انعطف يميناً عند الإشارة." },
+      { "s": 0, "en": "Right at the light. Oh, the street is closed!", "ar": "يميناً عند الإشارة. آه، الشارع مغلق!" },
+      { "s": 1, "en": "That's OK. You can stop here, at the corner.", "ar": "لا بأس. يمكنك أن تتوقف هنا، عند الزاوية." },
+      { "s": 0, "en": "Here, in front of the bank?", "ar": "هنا، أمام البنك؟" },
+      { "s": 1, "en": "Yes, perfect. How much is it?", "ar": "نعم، ممتاز. كم الحساب؟" },
+      { "s": 0, "en": "It's eighteen, please.", "ar": "18 من فضلك." },
+      { "s": 1, "en": "Here's twenty. Keep the change!", "ar": "هذه 20. احتفظ بالباقي!" }
+    ],
+    "questions": [
+      { "q": "أين تقع المكتبة؟", "options": ["مقابل البنك", "بجانب الحديقة", "عند الإشارة"], "answer": 1 },
+      { "q": "ما المشكلة في الطريق؟", "options": ["الشارع مغلق", "الإشارة لا تعمل", "الشارع مزدحم"], "answer": 0 },
+      { "q": "أين توقفت السيارة؟", "options": ["أمام المكتبة", "أمام الحديقة", "أمام البنك"], "answer": 2 }
+    ]
+  },
+  "words": [
+    { "en": "Where to?", "ar": "إلى أين؟", "gulf": "على وين؟", "egyptian": "على فين؟", "ex": "Good morning! Where to?", "exAr": "صباح الخير! إلى أين؟", "note": "يسألها السائق. يكفي أن تجيب باسم المكان ثم please." },
+    { "en": "Go straight", "ar": "استمر إلى الأمام", "gulf": "سيده، على طول", "egyptian": "امشي على طول", "ex": "Go straight, then turn left.", "exAr": "استمر إلى الأمام، ثم انعطف يساراً.", "note": "الحرفان gh لا يُنطقان." },
+    { "en": "Turn right", "ar": "انعطف يميناً", "gulf": "لف يمين", "egyptian": "خش يمين", "yemeni": "لف يمين", "ex": "Turn right at the bank.", "exAr": "انعطف يميناً عند البنك.", "note": "كلمة right تعني أيضاً «صحيح». إذا أردت أن تقول «صحيح» للسائق فقل yes حتى لا ينعطف." },
+    { "en": "You can stop here", "ar": "يمكنك أن تتوقف هنا", "gulf": "وقّف هنا", "egyptian": "اقف هنا", "yemeni": "وقّف هنا", "ex": "This is my building. You can stop here.", "exAr": "أسكن في هذا المبنى. يمكنك أن تتوقف هنا." },
+    { "en": "Keep the change", "ar": "احتفظ بالباقي", "gulf": "خلّ الباقي لك", "egyptian": "خلّي الباقي عشانك", "yemeni": "خلّي الباقي لك", "ex": "Thank you! Keep the change.", "exAr": "شكراً! احتفظ بالباقي." },
+    { "en": "left", "ar": "يسار", "egyptian": "شمال", "ex": "The office is on the left.", "exAr": "المكتب على اليسار." },
+    { "en": "corner", "ar": "زاوية", "egyptian": "ناصية", "ex": "Turn left at the corner.", "exAr": "انعطف يساراً عند الزاوية." },
+    { "en": "traffic light", "ar": "إشارة المرور", "ex": "Stop! The traffic light is red.", "exAr": "توقف! إشارة المرور حمراء." },
+    { "en": "street", "ar": "شارع", "ex": "I live on this street.", "exAr": "أسكن في هذا الشارع." },
+    { "en": "park", "ar": "حديقة عامة", "ex": "The children are in the park.", "exAr": "الأطفال في الحديقة.", "note": "إذا كانت فعلاً فمعناها «يوقف السيارة»: Can I park here?" },
+    { "en": "bank", "ar": "بنك", "ex": "Is there a bank near here?", "exAr": "هل يوجد بنك قريب من هنا؟" },
+    { "en": "closed", "ar": "مغلق", "gulf": "مسكّر", "egyptian": "مقفول", "ex": "The bank is closed today.", "exAr": "البنك مغلق اليوم." },
+    { "en": "next to", "ar": "بجانب", "gulf": "جنب", "egyptian": "جنب", "yemeni": "جنب", "ex": "My office is next to the bank.", "exAr": "مكتبي بجانب البنك." },
+    { "en": "in front of", "ar": "أمام", "gulf": "قدّام", "egyptian": "قدّام", "yemeni": "قدّام", "ex": "The taxi is in front of the building.", "exAr": "سيارة الأجرة أمام المبنى.", "note": "للشيء الذي أمام المكان مباشرة. إذا كان في الجهة الأخرى من الشارع فقل across from." },
+    { "en": "across from", "ar": "مقابل", "egyptian": "قصاد", "ex": "The park is across from the bank.", "exAr": "الحديقة مقابل البنك، في الجهة الأخرى من الشارع." }
+  ],
+  "grammar": {
+    "category": "prepositions",
+    "title": "in, on, at, next to",
+    "titleAr": "حروف المكان: in وon وat وnext to",
+    "explain": [
+      "في العربية نقول «في» لأماكن كثيرة: في المدينة، في الشارع، في الموقف. الإنجليزية تختار بين in وon وat.",
+      "نقول in لما هو داخل مكان له حدود: in the city, in the building. ونقول on مع اسم الشارع: on Green Street.",
+      "نقول at لنقطة على الطريق: at the corner, at the traffic light.",
+      "أما «بجانب» فنقول لها next to، بكلمتين: next to the bank."
+    ],
+    "examples": [
+      { "en": "She lives in a big city.", "ar": "تسكن في مدينة كبيرة." },
+      { "en": "The bank is on Green Street.", "ar": "البنك في شارع غرين." },
+      { "en": "Stop at the corner, please.", "ar": "توقف عند الزاوية من فضلك." },
+      { "en": "I live next to the park.", "ar": "أسكن بجانب الحديقة." }
+    ],
+    "mistake": {
+      "wrong": "Turn right in the traffic light.",
+      "right": "Turn right at the traffic light.",
+      "why": "in تعني داخل الشيء، والإشارة نقطة على الطريق، فنقول at."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "Turn left ___ the traffic light.", "options": ["in", "at", "on"], "answer": 1, "why": "الإشارة نقطة على الطريق، فنقول at." },
+      { "type": "choice", "prompt": "The library is ___ Green Street.", "options": ["on", "to", "of"], "answer": 0, "why": "مع اسم الشارع نقول on." },
+      { "type": "choice", "prompt": "The bank is next ___ the park.", "options": ["of", "from", "to"], "answer": 2, "why": "بعد next نقول to، ومعناهما معاً «بجانب»." },
+      { "type": "choice", "prompt": "My family lives ___ a quiet city.", "options": ["at", "in", "on"], "answer": 1, "why": "المدينة مكان نكون داخله، فنقول in." },
+      { "type": "order", "ar": "توقف عند الزاوية من فضلك.", "answer": "Stop at the corner, please.", "why": "نبدأ بالفعل، ثم at مع المكان." },
+      { "type": "order", "ar": "مكتبي بجانب البنك.", "answer": "My office is next to the bank.", "why": "المكان أولاً، ثم is، ثم next to." }
+    ]
+  },
+  "sound": {
+    "title": "park or bark?",
+    "titleAr": "الفرق بين p وb",
+    "explain": "العربية فيها ب وليس فيها p، فنقول bark ومعناها «ينبح» ونحن نقصد park. ضع ورقة أمام فمك: مع p في أول الكلمة يخرج هواء وتتحرك الورقة، ومع b لا تكاد تتحرك.",
+    "examples": [
+      { "en": "park, bark", "note": "الورقة تتحرك مع الأولى فقط" },
+      { "en": "pay, bay", "note": "pay يدفع، وbay خليج" },
+      { "en": "pack, back", "note": "pack يحزم، وback خلف أو ظهر" },
+      { "en": "next to the park", "note": "هواء واضح مع p" },
+      { "en": "Can I pay at the bank?", "note": "p في pay، ثم b في bank" }
+    ]
+  },
+  "speak": [
+    { "ar": "اركب وقل للسائق إنك تريد مكتبة المدينة.", "en": "Hi. The city library, please." },
+    { "ar": "قل للسائق أن يستمر إلى الأمام، ثم ينعطف يساراً.", "en": "Go straight, then turn left." },
+    { "ar": "قل له إن المكان بجانب البنك.", "en": "It's next to the bank." },
+    { "ar": "قل له إنه يستطيع التوقف هنا.", "en": "You can stop here, please." }
+  ],
+  "tryIt": [
+    "وأنت في الطريق اليوم، قل لنفسك الاتجاهات بالإنجليزية: go straight, turn left, turn right.",
+    "صف موقع بيتك في ثلاث جمل، وفيها on وnext to وacross from."
+  ]
+}

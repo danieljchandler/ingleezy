@@ -1,0 +1,107 @@
+{
+  "key": "en-a2-06",
+  "stage": 2,
+  "number": 6,
+  "title": "The internet is down",
+  "titleAr": "الإنترنت مقطوع",
+  "minutes": 15,
+  "gaps": ["G3"],
+  "scene": "انقطع الإنترنت في بيتك، فاتصلت بشركة الاتصالات. الموظفة ستطلب منك خطوات بسيطة، وعليك أن تفهمها وتنفذها وأنت على الهاتف.",
+  "canDo": [
+    { "en": "I can explain an internet problem on the phone.", "ar": "أستطيع أن أشرح مشكلة الإنترنت على الهاتف." },
+    { "en": "I can follow instructions like \"turn it off\" and \"plug it in\".", "ar": "أستطيع أن أنفذ تعليمات مثل turn it off وplug it in." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Grace", "voice": "ph-f" },
+      { "name": "Hassan", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Thank you for calling. This is Grace. How can I help you?", "ar": "شكراً لاتصالك. معك غريس. كيف أساعدك؟" },
+      { "s": 1, "en": "Hi. My internet is down. It stopped working this morning.", "ar": "مرحباً. الإنترنت مقطوع عندي. توقّف هذا الصباح." },
+      { "s": 0, "en": "I'm sorry about that. What's your account number?", "ar": "نعتذر عن ذلك. ما رقم حسابك؟" },
+      { "s": 1, "en": "It's four, seven, two, nine.", "ar": "أربعة، سبعة، اثنان، تسعة." },
+      { "s": 0, "en": "Hold on, please. OK, can you turn off the router?", "ar": "لحظة من فضلك. حسناً، هل يمكنك أن تطفئ جهاز الإنترنت؟" },
+      { "s": 1, "en": "OK, I turned it off.", "ar": "حسناً، أطفأته." },
+      { "s": 0, "en": "Great. Now wait ten seconds and turn it on again.", "ar": "ممتاز. الآن انتظر عشر ثوانٍ ثم شغّله من جديد." },
+      { "s": 1, "en": "It's on, but there's a red light.", "ar": "يعمل، لكن فيه ضوء أحمر." },
+      { "s": 0, "en": "Can you check the cable at the back?", "ar": "هل يمكنك أن تتأكد من السلك الذي في الخلف؟" },
+      { "s": 1, "en": "Oh, it came out! OK, I plugged it in. It's working!", "ar": "آه، كان السلك مفصولاً! حسناً، وصلته. عاد الإنترنت!" },
+      { "s": 0, "en": "Wonderful! If it stops again, please call us back.", "ar": "رائع! إذا انقطع مرة أخرى، فاتصل بنا من جديد." },
+      { "s": 1, "en": "I will. Thanks for your help, Grace.", "ar": "سأفعل. شكراً لمساعدتك يا غريس." }
+    ],
+    "questions": [
+      { "q": "متى انقطع الإنترنت؟", "options": ["ليلة أمس", "هذا الصباح", "قبل عشر دقائق"], "answer": 1 },
+      { "q": "ماذا رأى حسن بعد أن شغّل الجهاز؟", "options": ["ضوءاً أحمر", "ضوءاً أخضر", "لم يرَ أي ضوء"], "answer": 0 },
+      { "q": "ما سبب المشكلة؟", "options": ["فاتورة لم يدفعها", "عطل في الشركة", "سلك مفصول"], "answer": 2 }
+    ]
+  },
+  "words": [
+    { "en": "My internet is down", "ar": "الإنترنت مقطوع عندي", "gulf": "النت مقطوع عندي", "egyptian": "النت قاطع عندي", "ex": "Hi, my internet is down. Can you help?", "exAr": "مرحباً، الإنترنت مقطوع عندي. هل يمكنك مساعدتي؟", "note": "down هنا تعني «لا يعمل»، لا «تحت»." },
+    { "en": "It stopped working", "ar": "توقّف عن العمل", "gulf": "ما عاد يشتغل", "egyptian": "بطّل يشتغل", "ex": "I don't know why. It stopped working last night.", "exAr": "لا أعرف السبب. توقّف عن العمل ليلة أمس.", "note": "نقولها عن أي جهاز: هاتف أو غسالة أو سيارة." },
+    { "en": "What's your account number?", "ar": "ما رقم حسابك؟", "gulf": "كم رقم حسابك؟", "egyptian": "رقم حسابك كام؟", "yemeni": "كم رقم حسابك؟", "ex": "I can help you. What's your account number?", "exAr": "يمكنني أن أساعدك. ما رقم حسابك؟", "note": "تجد الرقم عادةً في أعلى الفاتورة. جهّزه قبل الاتصال." },
+    { "en": "Can I speak to a person?", "ar": "هل يمكنني أن أتحدث مع موظف؟", "gulf": "ممكن أكلم موظف؟", "egyptian": "ممكن أكلم موظف؟", "yemeni": "ممكن أكلم موظف؟", "ex": "The menu isn't helping. Can I speak to a person?", "exAr": "القائمة الصوتية لا تفيدني. هل يمكنني أن أتحدث مع موظف؟", "note": "تنفعك عندما يرد عليك تسجيل صوتي." },
+    { "en": "Hold on", "ar": "لحظة من فضلك", "egyptian": "ثانية واحدة", "ex": "Hold on, I need a pen.", "exAr": "لحظة من فضلك، أحتاج قلماً.", "note": "لا تعني هنا أن تمسك شيئاً. معناها: انتظر ولا تغلق الخط." },
+    { "en": "turn off", "ar": "يطفئ", "gulf": "يطفّي، يبنّد", "egyptian": "يطفي", "ex": "Turn off the lights before you go.", "exAr": "أطفئ الأنوار قبل أن تخرج.", "note": "لا تقل close the light." },
+    { "en": "turn on", "ar": "يشغّل", "ex": "Can you turn on the TV?", "exAr": "هل يمكنك أن تشغّل التلفاز؟", "note": "لا تقل open the TV." },
+    { "en": "plug in", "ar": "يوصل بالكهرباء أو بالجهاز", "egyptian": "يحط الفيشة", "ex": "Plug in your phone. It's at two percent.", "exAr": "ضع هاتفك على الشاحن. بقي فيه 2%." },
+    { "en": "call back", "ar": "يعاود الاتصال", "ex": "I'm driving. I'll call back in ten minutes.", "exAr": "أنا أقود السيارة. سأعاود الاتصال بعد عشر دقائق.", "note": "call me back: اتصل بي أنت لاحقاً." },
+    { "en": "hang up", "ar": "يغلق الخط", "gulf": "يسكّر الخط", "egyptian": "يقفل السكة", "ex": "Don't hang up! I have one more question.", "exAr": "لا تغلق الخط! عندي سؤال آخر." },
+    { "en": "router", "ar": "جهاز الإنترنت، الراوتر", "ex": "The router is behind the TV.", "exAr": "جهاز الإنترنت خلف التلفاز." },
+    { "en": "cable", "ar": "سلك، كابل", "ex": "This cable is too short.", "exAr": "هذا السلك قصير جداً." },
+    { "en": "bill", "ar": "فاتورة", "ex": "My phone bill was high this month.", "exAr": "كانت فاتورة هاتفي مرتفعة هذا الشهر.", "note": "انطق i قصيرة. لا تخلطها مع bell، أي الجرس." },
+    { "en": "password", "ar": "كلمة السر", "gulf": "الباسورد", "egyptian": "الباسورد", "ex": "What's the Wi-Fi password?", "exAr": "ما كلمة سر الواي فاي؟" }
+  ],
+  "grammar": {
+    "category": "phrasal-verbs",
+    "title": "turn it off, plug it in",
+    "titleAr": "أفعال من كلمتين ومكان it",
+    "explain": [
+      "في العربية نقول «أطفئ» بفعل واحد. الإنجليزية تستعمل كثيراً فعلاً وكلمة صغيرة: turn off. المعنى في الكلمتين معاً، فـ turn وحدها لا تعني «أطفئ».",
+      "الاسم له مكانان، وكلاهما صحيح: turn off the router أو turn the router off.",
+      "أما الضمير، مثل it وthem وme، فمكانه مع هذه الأفعال في الوسط فقط: turn it off، وcall me back.",
+      "وبعضها يأتي دون مفعول: Hold on. وDon't hang up."
+    ],
+    "examples": [
+      { "en": "Turn off the TV, please.", "ar": "أطفئ التلفاز من فضلك." },
+      { "en": "It's hot. Turn it off.", "ar": "إنه ساخن. أطفئه." },
+      { "en": "Can you plug them in?", "ar": "هل يمكنك أن توصلها بالكهرباء؟" },
+      { "en": "I'll call you back.", "ar": "سأعاود الاتصال بك." }
+    ],
+    "mistake": {
+      "wrong": "The router is hot. Turn off it.",
+      "right": "The router is hot. Turn it off.",
+      "why": "في العربية يلتصق الضمير بآخر الفعل: «أطفئه». في الإنجليزية يدخل it بين الكلمتين."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "The TV is too loud. Please ___.", "options": ["turn off it", "turn it off", "it turn off"], "answer": 1, "why": "الضمير it في الوسط بين turn وoff." },
+      { "type": "choice", "prompt": "I'm busy now. Can I call ___?", "options": ["you back", "back you", "you to back"], "answer": 0, "why": "الضمير you بين call وback." },
+      { "type": "choice", "prompt": "The cable came out. Please plug ___.", "options": ["in it", "in them", "it in"], "answer": 2, "why": "السلك واحد فنقول it، ومكانه قبل in." },
+      { "type": "choice", "prompt": "Which sentence is correct?", "options": ["Can you turn on it?", "Can you turn the TV on?", "Can you the TV turn on?"], "answer": 1, "why": "الاسم the TV يمكن أن يأتي في الوسط. أما turn on it فخطأ." },
+      { "type": "order", "ar": "أطفئه الآن من فضلك.", "answer": "Please turn it off now.", "why": "it في الوسط: turn it off." },
+      { "type": "order", "ar": "هل يمكنك أن تعاود الاتصال بي لاحقاً؟", "answer": "Can you call me back later?", "why": "me في الوسط: call me back." }
+    ]
+  },
+  "sound": {
+    "title": "Linking: turn it off",
+    "titleAr": "وصل turn it off",
+    "explain": "عندما تنتهي كلمة بحرف ساكن وتبدأ التالية بصوت a أو e أو i أو o أو u، تلتصق الكلمتان. لهذا تسمع turn it off كأنها كلمة واحدة، والنبر على الكلمة الأخيرة off. وفي النطق الأمريكي يقترب صوت t هنا من d.",
+    "examples": [
+      { "en": "turn it off", "note": "تُسمع: tur-ni-TOFF" },
+      { "en": "turn it on", "note": "تُسمع: tur-ni-TON" },
+      { "en": "plug it in", "note": "تُسمع: plu-gi-TIN" },
+      { "en": "hold on", "note": "تُسمع: hol-DON" },
+      { "en": "Can you turn it off?", "note": "اسمعها متصلة، والنبر على off" }
+    ]
+  },
+  "speak": [
+    { "ar": "قل إن الإنترنت مقطوع عندك.", "en": "My internet is down." },
+    { "ar": "قل إنه توقّف هذا الصباح.", "en": "It stopped working this morning." },
+    { "ar": "تتحدث عن جهاز الإنترنت. قل إنك أطفأته.", "en": "I turned it off." },
+    { "ar": "اطلب من الموظفة أن تعاود الاتصال بك.", "en": "Can you call me back?" }
+  ],
+  "tryIt": [
+    "كلما أطفأت شيئاً أو شغّلته اليوم، قل بصوت مسموع: I turned it off أو I turned it on.",
+    "اتصل بهاتفك من هاتف آخر واترك رسالة صوتية: قل اسمك، والمشكلة، وPlease call me back."
+  ]
+}

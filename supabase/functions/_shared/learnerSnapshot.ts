@@ -1,5 +1,6 @@
 // The reads behind the assistant's learner snapshot (learnerSnapshotCore.ts).
 // Bounded, in parallel, and each fails on its own; the whole never throws.
+import { SHARED_MODULE } from "./sharedModule.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import type { Dialect } from "./dialectTypes.ts";
 import { buildSnapshot, SNAPSHOT_LIST_LIMIT, type LearnerSnapshot } from "./learnerSnapshotCore.ts";
@@ -55,7 +56,7 @@ export async function readLearnerSnapshot(
         db.from("word_reviews")
           .select("id, vocabulary_words!inner(dialect_module)", head)
           .eq("user_id", userId)
-          .eq("vocabulary_words.dialect_module", dialect)
+          .in("vocabulary_words.dialect_module", [dialect, SHARED_MODULE])
           .lte("next_review_at", iso),
       ),
       settle(

@@ -213,15 +213,6 @@ test.describe("the catch-all", () => {
     await waitForPage(page);
     await expect(page.getByText(NOT_FOUND)).toBeVisible();
   });
-
-  test("redirects a non-admin learner away from /curriculum rather than 404ing", async ({ page, signInAs }) => {
-    await signInAs("free");
-    await page.goto("/curriculum");
-
-    await waitForPage(page);
-    await expect(page).toHaveURL(/\/library$/);
-    await expect(page.getByText(NOT_FOUND)).toHaveCount(0);
-  });
 });
 
 test.describe("hidden Arabic-only doors (D3)", () => {

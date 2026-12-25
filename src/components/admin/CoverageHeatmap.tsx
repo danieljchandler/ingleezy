@@ -1,3 +1,4 @@
+import { modulesFor } from "@/lib/glosses";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
@@ -77,10 +78,10 @@ export default function CoverageHeatmap() {
     return stages.map((stage) =>
       DIALECTS.map((dialect) => {
         const lessons = counts.lessons.filter(
-          (l) => l.stage_id === stage.id && l.dialect_module === dialect,
+          (l) => l.stage_id === stage.id && modulesFor(dialect).includes(l.dialect_module ?? ""),
         ).length;
         const words = counts.vocab.filter((v) => {
-          if (v.dialect_module !== dialect) return false;
+          if (!modulesFor(dialect).includes(v.dialect_module ?? "")) return false;
           if (!v.lesson_id) return false;
           const l = counts.lessonMap.get(v.lesson_id);
           return l?.stage_id === stage.id;

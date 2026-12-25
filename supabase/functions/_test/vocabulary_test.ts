@@ -926,7 +926,7 @@ Deno.test("enrich-word-roots backfills a lesson's words for an admin", async () 
   // Scoped to the lesson the admin is looking at, and to its dialect module —
   // the curriculum column is `dialect_module`, not `dialect`.
   assert(reads.some((search) => search.includes("lesson_id=eq.lesson-1")));
-  assert(reads.some((search) => search.includes("dialect_module=eq.Gulf")));
+  assert(reads.some((search) => decodeURIComponent(search).includes("dialect_module=in.(Gulf,All)")));
   // And never scoped by user_id: curriculum rows have no owner.
   assert(!reads.some((search) => search.includes("user_id=")));
 });

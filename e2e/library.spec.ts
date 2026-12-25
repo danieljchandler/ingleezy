@@ -37,14 +37,11 @@ test.describe("the library", () => {
     await expect(page).toHaveURL(/\/skills\/speak$/);
   });
 
-  test("announces the learning path instead of hiding it", async ({ page }) => {
-    // A path is sequential and a feed is the opposite, so the lessons get their
-    // own door. It is visible now so the shape of the app is honest, and
-    // disabled until it is genuinely ready — a dead link would be worse.
-    const path = page.getByText("مسار التعلّم");
-    await expect(path).toBeVisible();
-    await expect(page.getByText("قريباً")).toBeVisible();
-    await expect(page.getByRole("link", { name: /مسار التعلّم/ })).toHaveCount(0);
+  test("opens the learning path from its own door", async ({ page }) => {
+    // A path is sequential and a feed is the opposite, so the lessons get a
+    // door of their own rather than a shelf.
+    await page.getByRole("link", { name: /مسار التعلّم/ }).click();
+    await expect(page).toHaveURL(/\/curriculum$/);
   });
 
   test("opens the clips feed from its shelf", async ({ page }) => {

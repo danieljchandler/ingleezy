@@ -1,0 +1,107 @@
+{
+  "key": "en-a1-08",
+  "stage": 1,
+  "number": 8,
+  "title": "At the pharmacy",
+  "titleAr": "في الصيدلية",
+  "minutes": 15,
+  "gaps": ["G7"],
+  "scene": "رأسك يؤلمك، ودخلت أقرب صيدلية. ستسألك الصيدلانية بعض الأسئلة قبل أن تعطيك الدواء.",
+  "canDo": [
+    { "en": "I can say what is wrong and what is not.", "ar": "أستطيع أن أقول ما الذي يؤلمني وما الذي لا أشكو منه." },
+    { "en": "I can say that I have an allergy.", "ar": "أستطيع أن أقول إن عندي حساسية من شيء." },
+    { "en": "I can ask how to take a medicine.", "ar": "أستطيع أن أسأل كيف آخذ الدواء." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Samir", "voice": "us-m" },
+      { "name": "Grace", "voice": "ph-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hi. I have a headache. It's really bad.", "ar": "مرحباً. عندي صداع، وهو شديد جداً." },
+      { "s": 1, "en": "Oh, I'm sorry. Do you have a fever?", "ar": "سلامتك. هل عندك حرارة؟" },
+      { "s": 0, "en": "No, I don't. Just this pain here.", "ar": "لا، فقط هذا الألم هنا." },
+      { "s": 1, "en": "Okay. Do you have any allergies?", "ar": "حسناً. هل عندك حساسية من أي شيء؟" },
+      { "s": 0, "en": "Yes. I'm allergic to aspirin.", "ar": "نعم، عندي حساسية من الأسبرين." },
+      { "s": 1, "en": "No problem. This medicine doesn't have aspirin.", "ar": "لا مشكلة. هذا الدواء ليس فيه أسبرين." },
+      { "s": 0, "en": "Good. How do I take it?", "ar": "جيد. كيف آخذه؟" },
+      { "s": 1, "en": "The label says twice a day, with food.", "ar": "مكتوب على العلبة: مرتين في اليوم مع الطعام." },
+      { "s": 0, "en": "Sorry, I don't understand. What's \"twice\"?", "ar": "عفواً، لم أفهم. ما معنى twice؟" },
+      { "s": 1, "en": "Two times. Morning and night.", "ar": "مرتين. في الصباح وفي الليل." },
+      { "s": 0, "en": "Ah, okay. Thank you!", "ar": "آه، فهمت. شكراً لكِ!" },
+      { "s": 1, "en": "If you don't feel better, see a doctor.", "ar": "إذا لم تتحسّن، فاذهب إلى الطبيب." }
+    ],
+    "questions": [
+      { "q": "مم يشكو سمير؟", "options": ["من الصداع فقط", "من الصداع والحرارة", "من ألم في المعدة"], "answer": 0 },
+      { "q": "لماذا سأل سمير عن كلمة twice؟", "options": ["لأنه لم يسمعها", "لأنه لا يعرف معناها", "لأنه يظن أن الصيدلانية أخطأت"], "answer": 1 },
+      { "q": "متى يأخذ سمير الدواء؟", "options": ["في الصباح فقط", "في الليل فقط", "في الصباح وفي الليل"], "answer": 2 }
+    ]
+  },
+  "words": [
+    { "en": "I have a headache", "ar": "عندي صداع", "gulf": "راسي يعورني", "egyptian": "أنا مصدّع", "yemeni": "راسي يوجعني", "ex": "I have a headache. I need some water.", "exAr": "عندي صداع. أحتاج إلى ماء.", "note": "حرفا ch في headache يُنطقان k، لا «تش»." },
+    { "en": "I don't feel well", "ar": "لست بخير، أشعر بالمرض", "gulf": "أحس إني تعبان", "egyptian": "أنا تعبان", "ex": "I don't feel well today.", "exAr": "لست بخير اليوم.", "note": "إذا كنت مريضاً فلا تقل I'm tired. معناها أنك تحتاج إلى الراحة أو النوم فقط." },
+    { "en": "I'm allergic to…", "ar": "عندي حساسية من…", "ex": "I'm allergic to nuts.", "exAr": "عندي حساسية من المكسرات.", "note": "نقول allergic to، ولا نقول allergic from." },
+    { "en": "How do I take it?", "ar": "كيف آخذه؟ (الدواء)", "egyptian": "آخده إزاي؟", "ex": "Is this for me? How do I take it?", "exAr": "هل هذا لي؟ كيف آخذه؟", "note": "مع الدواء نقول take، ولا نقول eat أو drink." },
+    { "en": "twice a day", "ar": "مرتين في اليوم", "ex": "I feed the cat twice a day.", "exAr": "أُطعم القطة مرتين في اليوم.", "note": "مرة واحدة هي once a day، وثلاث مرات three times a day." },
+    { "en": "feel better", "ar": "يتحسّن", "egyptian": "يبقى أحسن", "ex": "Do you feel better today?", "exAr": "هل أنت أحسن اليوم؟" },
+    { "en": "pharmacy", "ar": "صيدلية", "ex": "Is there a pharmacy near here?", "exAr": "هل توجد صيدلية قريبة من هنا؟", "note": "حرفا ph يُنطقان f. وقد تسمع أيضاً drugstore." },
+    { "en": "medicine", "ar": "دواء", "ex": "I don't like this medicine.", "exAr": "لا أحب هذا الدواء." },
+    { "en": "pain", "ar": "ألم", "gulf": "عوار", "egyptian": "وجع", "yemeni": "وجع", "ex": "I have a pain in my back.", "exAr": "عندي ألم في ظهري." },
+    { "en": "fever", "ar": "حرارة، حمّى", "egyptian": "سخونية", "ex": "My daughter has a fever.", "exAr": "ابنتي عندها حرارة.", "note": "لا تقل I have hot أو I'm hot. الثانية معناها أنك تشعر بالحر." },
+    { "en": "allergy", "ar": "حساسية", "ex": "My son has a milk allergy.", "exAr": "ابني عنده حساسية من الحليب." },
+    { "en": "label", "ar": "الملصق على العلبة", "ex": "Read the label first.", "exAr": "اقرأ الملصق أولاً." },
+    { "en": "pill", "ar": "حبة دواء", "egyptian": "حباية، برشامة", "ex": "The pill is very small.", "exAr": "حبة الدواء صغيرة جداً." },
+    { "en": "prescription", "ar": "وصفة طبية", "egyptian": "روشتة", "yemeni": "روشتة", "ex": "Do I need a prescription?", "exAr": "هل أحتاج إلى وصفة طبية؟", "note": "هي الورقة التي يكتبها الطبيب. لا تخلط بينها وبين recipe، وهي وصفة الطبخ." }
+  ],
+  "grammar": {
+    "category": "negation",
+    "title": "don't and doesn't",
+    "titleAr": "النفي: don't وdoesn't",
+    "explain": [
+      "في العربية نضع «لا» قبل الفعل: لا أعرف. في الإنجليزية لا تكفي no أو not وحدها، بل نحتاج إلى don't قبل الفعل.",
+      "نقول don't مع I وyou وwe وthey، ونقول doesn't مع he وshe وit.",
+      "بعد doesn't يعود الفعل إلى أصله دون s: نقول He feels، لكن He doesn't feel.",
+      "أما مع am وis وare فنستعمل not فقط: I'm not sick."
+    ],
+    "examples": [
+      { "en": "I don't have a fever.", "ar": "ليس عندي حرارة." },
+      { "en": "She doesn't feel well.", "ar": "هي ليست بخير." },
+      { "en": "This medicine doesn't have aspirin.", "ar": "هذا الدواء ليس فيه أسبرين." },
+      { "en": "We don't need a prescription.", "ar": "لا نحتاج إلى وصفة طبية." }
+    ],
+    "mistake": {
+      "wrong": "I no have fever.",
+      "right": "I don't have a fever.",
+      "why": "ترجمنا «لا» إلى no. قبل الفعل نقول don't."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I ___ have a fever.", "options": ["don't", "doesn't", "am not"], "answer": 0, "why": "مع I وقبل فعل مثل have نقول don't." },
+      { "type": "choice", "prompt": "My son ___ feel well.", "options": ["don't", "isn't", "doesn't"], "answer": 2, "why": "ابني يعني he، وبعد الفراغ فعل، فنقول doesn't." },
+      { "type": "choice", "prompt": "She doesn't ___ a prescription.", "options": ["has", "have", "having"], "answer": 1, "why": "بعد doesn't يعود الفعل إلى أصله: have." },
+      { "type": "choice", "prompt": "Which sentence is correct?", "options": ["They don't need medicine.", "They not need medicine.", "They doesn't need medicine."], "answer": 0, "why": "مع they نقول don't قبل الفعل." },
+      { "type": "order", "ar": "لا أفهم الملصق.", "answer": "I don't understand the label.", "why": "الترتيب: الشخص، ثم don't، ثم الفعل." },
+      { "type": "order", "ar": "هو لا يأخذ هذا الدواء.", "answer": "He doesn't take this medicine.", "why": "مع he نقول doesn't، وبعدها take دون s." }
+    ]
+  },
+  "sound": {
+    "title": "Silent letters",
+    "titleAr": "حروف تُكتب ولا تُنطق",
+    "explain": "في العربية ننطق كل ما نكتبه تقريباً. في الإنجليزية حروف كثيرة صامتة. تعلّم الكلمة بأذنك أولاً، ثم انظر كيف تُكتب.",
+    "examples": [
+      { "en": "night", "note": "gh صامتة: «نايت»" },
+      { "en": "I don't know.", "note": "حرف k في know صامت: «نو»" },
+      { "en": "What's wrong?", "note": "حرف w في wrong صامت: «رونغ»" },
+      { "en": "half an hour", "note": "حرف l في half وحرف h في hour صامتان" }
+    ]
+  },
+  "speak": [
+    { "ar": "قل للصيدلي إن عندك صداعاً.", "en": "I have a headache." },
+    { "ar": "قل إنه ليس عندك حرارة.", "en": "I don't have a fever." },
+    { "ar": "قل إن عندك حساسية من الأسبرين.", "en": "I'm allergic to aspirin." },
+    { "ar": "اسأل كيف تأخذ الدواء.", "en": "How do I take it?" }
+  ],
+  "tryIt": [
+    "خذ أي علبة دواء في البيت واقرأ الملصق الإنجليزي. ابحث عن كلمات مثل once أو twice أو with food.",
+    "قل بصوت مسموع ثلاثة أشياء لا تفعلها، مثل: I don't drink coffee. ثم قل ثلاثة أشياء عن شخص تعرفه مع doesn't."
+  ]
+}

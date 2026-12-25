@@ -1,0 +1,107 @@
+{
+  "key": "en-b1-08",
+  "stage": 3,
+  "number": 8,
+  "title": "A small car accident",
+  "titleAr": "حادث سيارة بسيط",
+  "minutes": 20,
+  "gaps": ["G7"],
+  "scene": "صدمك سائق من الخلف. الجميع بخير، لكن السيارة تضررت، وعليك الآن أن تتصل بشركة التأمين وتشرح ما حدث.",
+  "canDo": [
+    { "en": "I can explain on the phone what happened to my car.", "ar": "أستطيع أن أشرح في الهاتف ما حدث لسيارتي." },
+    { "en": "I can say whose fault it was and ask what to do next.", "ar": "أستطيع أن أقول من المخطئ وأسأل عن الخطوة التالية." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Arun", "voice": "in-m" },
+      { "name": "Rana", "voice": "us-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Car insurance, Arun speaking. How can I help?", "ar": "تأمين السيارات، معكِ آرون. كيف أساعدك؟" },
+      { "s": 1, "en": "Hi, I've just had an accident. My car was hit from behind.", "ar": "مرحباً، وقع لي حادث قبل قليل. صُدمت سيارتي من الخلف." },
+      { "s": 0, "en": "I'm sorry to hear that. Is everyone OK?", "ar": "يؤسفني ذلك. هل الجميع بخير؟" },
+      { "s": 1, "en": "Yes, no one was hurt. But there's some damage to the back.", "ar": "نعم، لم يُصب أحد. لكن هناك ضرراً في الجزء الخلفي." },
+      { "s": 0, "en": "OK. What happened exactly?", "ar": "حسناً. ماذا حدث بالضبط؟" },
+      { "s": 1, "en": "I was waiting at a red light, and the driver behind me didn't brake in time.", "ar": "كنت واقفة عند إشارة حمراء، والسائق الذي خلفي لم يفرمل في الوقت المناسب." },
+      { "s": 0, "en": "I see. So you weren't moving?", "ar": "فهمت. إذن لم تكن سيارتكِ تتحرك؟" },
+      { "s": 1, "en": "No, I was stopped. It wasn't my fault. I have a photo of his license plate.", "ar": "لا، كنت متوقفة. الخطأ ليس خطئي. عندي صورة للوحة سيارته." },
+      { "s": 0, "en": "Perfect. I'll open a claim now. The damage is covered by your policy.", "ar": "ممتاز. سأفتح لكِ مطالبة الآن. وثيقة تأمينك تغطي الضرر." },
+      { "s": 1, "en": "That's a relief. What do I do next?", "ar": "اطمأننت الآن. ما الخطوة التالية؟" },
+      { "s": 0, "en": "Take the car to one of our repair shops. I'll text you the address.", "ar": "خذي السيارة إلى إحدى ورش التصليح التابعة لنا. سأرسل لكِ العنوان في رسالة." },
+      { "s": 1, "en": "Thanks, Arun. You've been really helpful.", "ar": "شكراً يا آرون. ساعدتني كثيراً." }
+    ],
+    "questions": [
+      { "q": "ماذا كانت رنا تفعل عندما وقع الحادث؟", "options": ["تخرج من موقف السيارات", "تتحدث في الهاتف", "تنتظر عند إشارة حمراء"], "answer": 2 },
+      { "q": "ماذا قال آرون عن الضرر؟", "options": ["التأمين يغطيه", "بسيط ولا يحتاج إلى تصليح", "سيدفع ثمنه السائق الآخر"], "answer": 0 },
+      { "q": "ماذا سيرسل آرون إلى رنا؟", "options": ["رقم السائق الآخر", "عنوان ورشة التصليح", "صور الحادث"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "My car was hit", "ar": "صُدمت سيارتي", "gulf": "أحد صدم سيارتي", "egyptian": "عربيتي اتخبطت", "ex": "My car was hit in the parking lot.", "exAr": "صُدمت سيارتي في موقف السيارات.", "note": "I hit a car تعني العكس: أنا الذي صدمت سيارة. انتبه لها في مكالمة التأمين." },
+    { "en": "It wasn't my fault", "ar": "الخطأ ليس خطئي", "gulf": "مو غلطتي", "egyptian": "مش غلطتي", "ex": "It wasn't my fault. He was driving too fast.", "exAr": "الخطأ ليس خطئي. كان يقود بسرعة زائدة." },
+    { "en": "Is everyone OK?", "ar": "هل الجميع بخير؟", "ex": "I heard a loud noise. Is everyone OK?", "exAr": "سمعت صوتاً قوياً. هل الجميع بخير؟", "note": "everyone معناها الجميع، لكنها في الإنجليزية مفرد: Is everyone، لا Are everyone." },
+    { "en": "in time", "ar": "في الوقت المناسب، قبل فوات الأوان", "ex": "I saw the child and stopped in time.", "exAr": "رأيت الطفل وتوقفت في الوقت المناسب.", "note": "in time تعني قبل فوات الأوان. أما on time فتعني في الموعد تماماً." },
+    { "en": "That's a relief", "ar": "اطمأننت الآن، هذا مريح", "gulf": "ريّحتني", "egyptian": "طمّنتني", "ex": "The car still works? That's a relief!", "exAr": "السيارة ما زالت تعمل؟ اطمأننت الآن!" },
+    { "en": "accident", "ar": "حادث", "egyptian": "حادثة", "ex": "There was an accident on the highway.", "exAr": "وقع حادث على الطريق السريع.", "note": "نقول have an accident، لا make an accident." },
+    { "en": "insurance", "ar": "تأمين", "ex": "Do you have car insurance?", "exAr": "هل عندك تأمين على السيارة؟" },
+    { "en": "damage", "ar": "ضرر، أضرار", "ex": "The damage isn't serious.", "exAr": "الضرر ليس كبيراً.", "note": "للأضرار أيضاً نقول damage دون s. أما damages فمعناها التعويضات في المحكمة." },
+    { "en": "brake", "ar": "يفرمل", "gulf": "يدوس بريك", "egyptian": "يدوس فرامل", "ex": "Brake slowly when the road is wet.", "exAr": "فرمل ببطء عندما يكون الطريق مبللاً.", "note": "تُنطق مثل break تماماً، والكتابة والمعنى مختلفان." },
+    { "en": "license plate", "ar": "لوحة السيارة", "egyptian": "نمرة العربية", "ex": "Take a photo of the license plate.", "exAr": "التقط صورة للوحة السيارة." },
+    { "en": "claim", "ar": "مطالبة (تأمين)", "ex": "How long does a claim take?", "exAr": "كم تستغرق المطالبة؟" },
+    { "en": "covered", "ar": "يغطيه التأمين", "ex": "Is the window covered too?", "exAr": "هل يغطي التأمين الزجاج أيضاً؟" },
+    { "en": "policy", "ar": "وثيقة التأمين", "ex": "What's your policy number?", "exAr": "ما رقم وثيقة التأمين؟", "note": "في سياق آخر تعني policy سياسة الشركة أو قواعدها." },
+    { "en": "scratch", "ar": "خدش", "egyptian": "خربوش", "ex": "It's only a small scratch on the door.", "exAr": "إنه مجرد خدش صغير على الباب." },
+    { "en": "witness", "ar": "شاهد", "ex": "A witness saw everything.", "exAr": "هناك شاهد رأى كل شيء." }
+  ],
+  "grammar": {
+    "category": "verb-conjugation",
+    "title": "was hit, is covered",
+    "titleAr": "المبني للمجهول",
+    "explain": [
+      "في العربية نغيّر الفعل نفسه: «صَدم» تصير «صُدم». في الإنجليزية نضيف am أو is أو are للحاضر، وwas أو were للماضي، ثم التصريف الثالث للفعل: was hit.",
+      "نستعمله حين لا نعرف من فعل الشيء، أو حين يهمنا ما حدث أكثر ممن فعله: My car was hit.",
+      "إذا أردت أن تذكر الفاعل فاستعمل by: My car was hit by a truck."
+    ],
+    "examples": [
+      { "en": "My phone was stolen.", "ar": "سُرق هاتفي." },
+      { "en": "Two cars were damaged.", "ar": "تضررت سيارتان." },
+      { "en": "The damage is covered.", "ar": "الضرر يغطيه التأمين." },
+      { "en": "The report was written by the police.", "ar": "الشرطة هي التي كتبت التقرير." }
+    ],
+    "mistake": {
+      "wrong": "My car hit from behind.",
+      "right": "My car was hit from behind.",
+      "why": "الفعل العربي «صُدمت» كلمة واحدة، فننسى was. ودونها تبدو سيارتك هي التي صدمت غيرها."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "My car ___ by a truck yesterday.", "options": ["hit", "was hit", "is hit"], "answer": 1, "why": "السيارة لم تفعل، بل وقع عليها الفعل، والكلام عن أمس، فنقول was hit." },
+      { "type": "choice", "prompt": "The windows ___ last night.", "options": ["was broken", "broken", "were broken"], "answer": 2, "why": "windows جمع، والوقت ماضٍ، فنقول were ثم broken." },
+      { "type": "choice", "prompt": "Don't worry. The damage ___ by your insurance.", "options": ["covers", "is covered", "is covering"], "answer": 1, "why": "التأمين هو الذي يغطي، والضرر يُغطى: is ثم covered." },
+      { "type": "choice", "prompt": "Which sentence is correct?", "options": ["The claim was approved today.", "The claim was approve today.", "The claim approved today."], "answer": 0, "why": "نحتاج إلى was وإلى التصريف الثالث approved معاً." },
+      { "type": "order", "ar": "لم يُصب أحد في الحادث.", "answer": "No one was hurt in the accident.", "why": "No one مفرد، فمعه was، ثم التصريف الثالث hurt." },
+      { "type": "order", "ar": "هل يغطي التأمين الضرر؟", "answer": "Is the damage covered by insurance?", "why": "في السؤال تأتي is أولاً، ثم الشيء، ثم covered." }
+    ]
+  },
+  "sound": {
+    "title": "Weak was and were",
+    "titleAr": "was وwere الضعيفتان",
+    "explain": "في وسط الجملة تصير was وwere قصيرتين جداً، فتكاد لا تسمعهما، والنبر يقع على الكلمة التي بعدهما. في آخر الجملة وفي النفي تعودان واضحتين.",
+    "examples": [
+      { "en": "My car was hit.", "note": "was سريعة وضعيفة، والنبر على car وhit" },
+      { "en": "I was waiting.", "note": "النبر على أول waiting" },
+      { "en": "Two cars were damaged.", "note": "were قصيرة وتلتصق بما قبلها" },
+      { "en": "Yes, it was.", "note": "في آخر الجملة تُنطق was كاملة" },
+      { "en": "It wasn't my fault.", "note": "في النفي wasn't واضحة، فلا تبتلعها" }
+    ]
+  },
+  "speak": [
+    { "ar": "اتصلت بشركة التأمين. قل إن حادثاً وقع لك قبل قليل، وإن سيارتك صُدمت من الخلف.", "en": "Hi, I've just had an accident. My car was hit from behind." },
+    { "ar": "قل إنه لم يُصب أحد، لكن هناك ضرراً.", "en": "No one was hurt, but there's some damage." },
+    { "ar": "قل إن الخطأ ليس خطأك، وإنك كنت تنتظر عند إشارة حمراء.", "en": "It wasn't my fault. I was waiting at a red light." },
+    { "ar": "اسأل إن كان التأمين يغطي الضرر.", "en": "Is the damage covered?" }
+  ],
+  "tryIt": [
+    "تخيّل حادثاً بسيطاً واشرحه بصوت مسموع في ثلاث جمل: ماذا حدث، وأين كنت، وماذا تضرر.",
+    "انظر حولك واذكر ثلاثة أشياء مع is made in أو was made in، مثل: My phone was made in…"
+  ]
+}

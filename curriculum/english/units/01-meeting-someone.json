@@ -1,0 +1,103 @@
+{
+  "key": "en-a1-01",
+  "stage": 1,
+  "number": 1,
+  "title": "Meeting someone",
+  "titleAr": "التعارف",
+  "minutes": 15,
+  "gaps": ["G1"],
+  "scene": "أول يوم لك في عمل جديد. زميلة تبتسم وتسلّم عليك، وتريد أن ترد عليها دون تردد.",
+  "canDo": [
+    { "en": "I can say hello and give my name.", "ar": "أستطيع أن أسلّم وأقول اسمي." },
+    { "en": "I can ask someone's name and say what I do.", "ar": "أستطيع أن أسأل عن الاسم وأقول ما عملي." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Sarah", "voice": "us-f" },
+      { "name": "Omar", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hi! Are you new here?", "ar": "أهلاً! هل أنت جديد هنا؟" },
+      { "s": 1, "en": "Yes, I am. It's my first day.", "ar": "نعم. هذا أول يوم لي." },
+      { "s": 0, "en": "Welcome! I'm Sarah. What's your name?", "ar": "مرحباً بك! أنا سارة. ما اسمك؟" },
+      { "s": 1, "en": "My name's Omar. Nice to meet you, Sarah.", "ar": "اسمي عمر. تشرّفت بمعرفتك يا سارة." },
+      { "s": 0, "en": "Nice to meet you too. What do you do?", "ar": "وأنا أيضاً. ما عملك؟" },
+      { "s": 1, "en": "I'm an engineer. And you?", "ar": "أنا مهندس. وأنتِ؟" },
+      { "s": 0, "en": "I'm a manager. This is my office.", "ar": "أنا مديرة. هذا مكتبي." },
+      { "s": 1, "en": "Sorry, can you say that again, please?", "ar": "عفواً، هل يمكن أن تعيدي ما قلتِ؟" },
+      { "s": 0, "en": "Sure! This is my office. See you later, Omar.", "ar": "طبعاً! هذا مكتبي. أراك لاحقاً يا عمر." },
+      { "s": 1, "en": "See you later!", "ar": "أراكِ لاحقاً!" }
+    ],
+    "questions": [
+      { "q": "ماذا نعرف عن عمر؟", "options": ["هو جديد في المكان", "هو مدير سارة", "هو زبون"], "answer": 0 },
+      { "q": "ما عمل عمر؟", "options": ["مدير", "مهندس", "طبيب"], "answer": 1 },
+      { "q": "لماذا قال عمر Sorry؟", "options": ["لأنه تأخر", "لأنه أخطأ في الاسم", "لأنه لم يسمع جيداً"], "answer": 2 }
+    ]
+  },
+  "words": [
+    { "en": "What's your name?", "ar": "ما اسمك؟", "gulf": "شو اسمك؟ / وش اسمك؟", "egyptian": "اسمك إيه؟", "yemeni": "أيش اسمك؟", "ex": "Hi! What's your name?", "exAr": "أهلاً! ما اسمك؟" },
+    { "en": "Nice to meet you", "ar": "تشرّفت بمعرفتك", "egyptian": "اتشرّفت بيك", "ex": "Nice to meet you, Sarah.", "exAr": "تشرّفت بمعرفتك يا سارة.", "note": "تقولها في أول لقاء فقط. في اللقاء الثاني قل Nice to see you." },
+    { "en": "What do you do?", "ar": "ما عملك؟", "gulf": "وش تشتغل؟", "egyptian": "بتشتغل إيه؟", "yemeni": "أيش تشتغل؟", "ex": "So, what do you do?", "exAr": "إذن، ما عملك؟", "note": "السؤال عن مهنتك، لا عمّا تفعله الآن." },
+    { "en": "See you later", "ar": "أراك لاحقاً", "gulf": "أشوفك بعدين", "egyptian": "أشوفك بعدين", "yemeni": "أشوفك بعدين", "ex": "I have a meeting. See you later!", "exAr": "عندي اجتماع. أراك لاحقاً!" },
+    { "en": "Can you say that again?", "ar": "هل يمكن أن تعيد ما قلت؟", "gulf": "ممكن تعيد؟", "egyptian": "ممكن تقول تاني؟", "yemeni": "ممكن تعيد؟", "ex": "Sorry, can you say that again?", "exAr": "عفواً، هل يمكن أن تعيد ما قلت؟" },
+    { "en": "sorry", "ar": "عفواً، آسف", "egyptian": "آسف، معلش", "ex": "Sorry, I'm late.", "exAr": "آسف، تأخرت." },
+    { "en": "please", "ar": "من فضلك", "gulf": "لو سمحت", "egyptian": "لو سمحت", "yemeni": "لو سمحت", "ex": "Your name, please?", "exAr": "اسمك من فضلك؟" },
+    { "en": "welcome", "ar": "أهلاً بك", "ex": "Welcome to the team!", "exAr": "أهلاً بك في الفريق!" },
+    { "en": "new", "ar": "جديد", "ex": "I'm new here.", "exAr": "أنا جديد هنا." },
+    { "en": "first day", "ar": "أول يوم", "ex": "Today is my first day.", "exAr": "اليوم أول يوم لي." },
+    { "en": "engineer", "ar": "مهندس", "ex": "He's an engineer.", "exAr": "هو مهندس." },
+    { "en": "manager", "ar": "مدير", "ex": "She's my manager.", "exAr": "هي مديرتي." },
+    { "en": "office", "ar": "مكتب", "ex": "The office is big.", "exAr": "المكتب كبير." },
+    { "en": "teacher", "ar": "معلّم", "gulf": "مدرّس", "egyptian": "مدرّس", "yemeni": "مدرّس", "ex": "My wife is a teacher.", "exAr": "زوجتي معلّمة." }
+  ],
+  "grammar": {
+    "category": "sentence-structure",
+    "title": "am, is, are",
+    "titleAr": "الفعل be: ‏am وis وare",
+    "explain": [
+      "في العربية نقول «أنا مهندس» دون فعل. في الإنجليزية لا تكتمل الجملة دون فعل، فنضع am أو is أو are.",
+      "نقول I am، وhe / she / it is، وyou / we / they are.",
+      "في الكلام نختصرها: I'm وyou're وhe's. هكذا ستسمعها دائماً تقريباً."
+    ],
+    "examples": [
+      { "en": "I'm a teacher.", "ar": "أنا معلّم." },
+      { "en": "She's my manager.", "ar": "هي مديرتي." },
+      { "en": "They're new here.", "ar": "هم جدد هنا." },
+      { "en": "Are you Omar?", "ar": "هل أنت عمر؟" }
+    ],
+    "mistake": {
+      "wrong": "I engineer.",
+      "right": "I'm an engineer.",
+      "why": "تركنا الفعل am لأن العربية لا تحتاجه هنا، والإنجليزية تحتاجه."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I ___ a teacher.", "options": ["am", "is", "are"], "answer": 0, "why": "مع I نستعمل am دائماً." },
+      { "type": "choice", "prompt": "Sarah ___ my manager.", "options": ["am", "is", "are"], "answer": 1, "why": "Sarah تعني she، ومعها is." },
+      { "type": "choice", "prompt": "Omar and Ali ___ new here.", "options": ["am", "is", "are"], "answer": 2, "why": "شخصان، أي they، ومعها are." },
+      { "type": "choice", "prompt": "Which sentence is correct?", "options": ["My name Omar.", "My name is Omar.", "My name are Omar."], "answer": 1, "why": "الجملة تحتاج فعلاً، وname مفرد فنقول is." },
+      { "type": "order", "ar": "أنا جديد هنا.", "answer": "I am new here.", "why": "الترتيب: الشخص، ثم am، ثم الوصف." },
+      { "type": "order", "ar": "هل أنت مهندس؟", "answer": "Are you an engineer?", "why": "في السؤال يأتي are قبل you." }
+    ]
+  },
+  "sound": {
+    "title": "Linking: nice to meet you",
+    "titleAr": "وصل الكلمات",
+    "explain": "لا يقف المتحدث بين الكلمات. الكلمة to تصير قصيرة وضعيفة، و«meet you» تُسمع كلمة واحدة. لهذا تبدو الإنجليزية سريعة.",
+    "examples": [
+      { "en": "Nice to meet you.", "note": "الكلمة to ضعيفة، والنبر على nice وmeet" },
+      { "en": "What's your name?", "note": "what's your تُسمع متصلة" },
+      { "en": "See you later.", "note": "you ضعيفة، والنبر على see وlater" },
+      { "en": "It's an office.", "note": "نون an تلتصق بأول office" }
+    ]
+  },
+  "speak": [
+    { "ar": "سلّم، وقل اسمك.", "en": "Hi! My name's Omar." },
+    { "ar": "اسأل زميلك عن اسمه.", "en": "What's your name?" },
+    { "ar": "قل إنك سعيد بمعرفته.", "en": "Nice to meet you." },
+    { "ar": "قل ما عملك.", "en": "I'm an engineer." }
+  ],
+  "tryIt": [
+    "قل أمام المرآة ثلاث جمل عن نفسك: اسمك، وعملك، وأنك سعيد باللقاء.",
+    "إذا كلّمك أحد بالإنجليزية اليوم ولم تفهم، فقل: Sorry, can you say that again?"
+  ]
+}
