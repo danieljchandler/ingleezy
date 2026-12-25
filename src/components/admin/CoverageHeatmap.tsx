@@ -5,9 +5,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useStages } from "@/hooks/useStages";
 import { useDialect } from "@/contexts/DialectContext";
 import { Card } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Sparkles } from "lucide-react";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 import { cn } from "@/lib/utils";
 // From config rather than another copy of the same three strings. Admin is
 // English by design, so this surface reads the identifiers, not the labels.
@@ -33,9 +33,9 @@ function densityClass(words: number): string {
 export default function CoverageHeatmap() {
   const navigate = useNavigate();
   const { setDialect } = useDialect();
-  const { data: stages = [], isLoading: stagesLoading } = useStages();
+  const { data: stages = [], isLoading: stagesLoading, error: stagesError, refetch: refetchStages } = useStages();
 
-  const { data: counts, isLoading } = useQuery({
+  const { data: counts, isLoading, error, refetch } = useQuery({
     queryKey: ["coverage-heatmap"],
     queryFn: async () => {
       const [lessonsRes, vocabRes, conceptsRes] = await Promise.all([
@@ -111,6 +111,19 @@ export default function CoverageHeatmap() {
         <Skeleton className="h-6 w-48" />
         <Skeleton className="h-32 w-full" />
       </Card>
+    );
+  }
+
+  if ((error && !counts) || (stagesError && !stages.length)) {
+    return (
+      <AdminLoadFailed
+        what="the heatmap"
+        error={error ?? stagesError}
+        onRetry={() => {
+          void refetch();
+          void refetchStages();
+        }}
+      />
     );
   }
 

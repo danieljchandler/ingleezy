@@ -53,7 +53,7 @@ export const VocabPreviewCard = ({ data, onApprove }: VocabPreviewCardProps) => 
   if (vocabulary.length === 0) return null;
 
   return (
-    <Card className="border-blue-500/30 bg-blue-500/5">
+    <Card className="border-border bg-muted">
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between">
           <CardTitle className="text-base flex items-center gap-2">

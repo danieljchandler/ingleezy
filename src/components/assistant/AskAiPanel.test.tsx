@@ -99,7 +99,8 @@ describe("AskAiPanel", () => {
     await ask("Why is this passage hard?");
 
     await waitFor(() => {
-      expect(screen.getByText(/Because it is idiomatic\./)).toBeInTheDocument();
+      // English in a reply is tappable, so the sentence is one button a word.
+      expect(screen.getByRole("dialog")).toHaveTextContent("Because it is idiomatic.");
     });
 
     const call = backend.lastCallTo("assistant-chat");
@@ -143,14 +144,15 @@ describe("AskAiPanel", () => {
     await open();
     await ask("hello");
     await waitFor(() => {
-      expect(screen.getByText(/Because it is idiomatic\./)).toBeInTheDocument();
+      // English in a reply is tappable, so the sentence is one button a word.
+      expect(screen.getByRole("dialog")).toHaveTextContent("Because it is idiomatic.");
     });
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /محادثة جديدة/ }));
     });
 
-    expect(screen.queryByText(/Because it is idiomatic\./)).toBeNull();
+    expect(screen.getByRole("dialog")).not.toHaveTextContent("Because it is idiomatic.");
     expect(screen.getByText("ما الذي أمامي؟")).toBeInTheDocument();
   });
 

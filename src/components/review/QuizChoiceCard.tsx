@@ -1,6 +1,12 @@
-import { useEffect, useMemo, useRef, useState } from "react";
-import { BookOpen, CheckCircle2, Headphones, Loader2, Quote, Volume2, XCircle } from "lucide-react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { Check, Loader2, Quote, Volume2, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { CardSentence } from "@/components/review/CardSentence";
+import { HeadWord } from "@/components/review/HeadWord";
+import { QuizVerdict } from "@/components/review/QuizVerdict";
+import { quizOptionClass } from "@/components/review/quizOption";
+import { ReviewCard } from "@/components/review/ReviewCard";
+import { ReviewStage } from "@/components/review/ReviewStage";
 import { AskAISentence } from "@/components/shared/AskAISentence";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
 import { useAudioPlayer } from "@/hooks/useAudioPlayer";
@@ -30,6 +36,10 @@ interface QuizChoiceCardProps {
   context?: { english?: string | null; arabic?: string | null } | null;
   /** Bare mode for the lightning round: no TTS synthesis, no hint, no AI tutor chip. */
   bare?: boolean;
+  /** The other end of the card's top line: the quiz step. */
+  detail?: ReactNode;
+  /** The bottom bar: "continue", once answered. */
+  action?: ReactNode;
   onAnswer: (answer: QuizChoiceAnswer) => void;
 }
 
@@ -46,6 +56,8 @@ export const QuizChoiceCard = ({
   pool,
   context,
   bare = false,
+  detail,
+  action,
   onAnswer,
 }: QuizChoiceCardProps) => {
   const [selected, setSelected] = useState<string | null>(null);
@@ -90,141 +102,96 @@ export const QuizChoiceCard = ({
     setHintOpen(true);
   };
 
-  return (
-    <div className="rounded-2xl bg-card border border-border p-8 text-center">
-      <div className="flex items-center justify-center gap-1.5 text-xs font-medium text-muted-foreground mb-6">
-        {format === "listen" ? (
-          <>
-            <Headphones className="h-3.5 w-3.5" />
-            ماذا سمعت؟
-          </>
-        ) : (
-          <>
-            <BookOpen className="h-3.5 w-3.5" />
-            ما معنى هذه الكلمة؟
-          </>
-        )}
-      </div>
-
-      {format === "listen" && !answered ? (
-        <button
-          type="button"
-          onClick={() => playableUrl && play(playableUrl)}
-          disabled={!playableUrl}
-          aria-label="شغّل الكلمة مجدداً"
-          className={cn(
-            "mx-auto mb-6 flex h-24 w-24 items-center justify-center rounded-full border-2 transition-all duration-200",
-            playableUrl
-              ? "border-primary/30 bg-primary/5 hover:bg-primary/10 active:scale-[0.98]"
-              : "border-border bg-muted cursor-not-allowed",
-            isPlaying && "border-primary bg-primary/10",
-          )}
-        >
-          {isLoading ? (
-            <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" />
-          ) : (
-            <Volume2 className={cn("h-8 w-8", playableUrl ? "text-primary" : "text-muted-foreground")} />
-          )}
-        </button>
+  const hearButton = (big: boolean) => (
+    <button
+      type="button"
+      onClick={() => playableUrl && play(playableUrl)}
+      disabled={!playableUrl}
+      aria-label={big ? "شغّل الكلمة مجدداً" : "شغّل النطق بالإنجليزية"}
+      className={cn(
+        "grid shrink-0 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
+        big ? "h-24 w-24 bg-primary text-primary-foreground" : "h-11 w-11 bg-muted text-foreground hover:bg-border",
+        isPlaying && !big && "bg-primary text-primary-foreground",
+      )}
+    >
+      {isLoading ? (
+        <Loader2 className={cn("animate-spin", big ? "h-9 w-9" : "h-5 w-5")} />
       ) : (
-        <div className="flex items-center justify-center gap-3 mb-6">
-          <p
-            dir="ltr"
-            className="font-english text-4xl font-bold text-foreground break-words"
-          >
-            {english}
-          </p>
-          <button
-            type="button"
-            onClick={() => playableUrl && play(playableUrl)}
-            disabled={!playableUrl}
-            aria-label="شغّل النطق بالإنجليزية"
-            className={cn(
-              "flex-shrink-0 p-3 rounded-full border transition-all duration-200",
-              playableUrl
-                ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary/20"
-                : "bg-muted text-muted-foreground border-border opacity-50 cursor-not-allowed",
-              isPlaying && "bg-primary text-primary-foreground border-primary",
-            )}
-          >
-            {isLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Volume2 className="h-5 w-5" />}
-          </button>
-        </div>
+        <Volume2 className={big ? "h-9 w-9" : "h-5 w-5"} />
       )}
+    </button>
+  );
 
-      {answered && transliteration && (
-        <p className="text-sm text-muted-foreground italic -mt-3 mb-5">{transliteration}</p>
-      )}
-
-      <div className="grid grid-cols-2 gap-2 mb-2" role="radiogroup" aria-label="اختر المعنى">
-        {options.map((option) => {
-          const isPicked = selected === option;
-          const isAnswer = option === arabic;
-          return (
-            <button
-              key={option}
-              type="button"
-              role="radio"
-              aria-checked={isPicked}
-              onClick={() => choose(option)}
-              disabled={answered}
-              className={cn(
-                "rounded-xl border-2 border-border bg-card px-3 min-h-[56px] text-sm font-medium transition-all",
-                "flex items-center justify-center gap-2",
-                !answered && "hover:border-primary/40 hover:bg-primary/5 hover:-translate-y-0.5",
-                answered && isAnswer && "border-success bg-success/10",
-                answered && isPicked && !isAnswer && "border-destructive bg-destructive/10",
-                answered && !isAnswer && !isPicked && "opacity-50",
-              )}
-            >
-              {answered && isAnswer && <CheckCircle2 className="h-4 w-4 text-success shrink-0" />}
-              {answered && isPicked && !isAnswer && <XCircle className="h-4 w-4 text-destructive shrink-0" />}
-              <span className="text-foreground">{option}</span>
-            </button>
-          );
-        })}
-      </div>
-
-      {answered && (
-        <div
-          role="status"
-          className={cn(
-            "mt-4 p-3 rounded-xl text-center text-sm font-semibold animate-in fade-in zoom-in-95 duration-300",
-            correct ? "bg-success/10 text-success" : "bg-destructive/10 text-destructive",
-          )}
-        >
-          {correct ? "إجابة صحيحة!" : `«${english}» تعني «${arabic}»`}
-        </div>
-      )}
-
-      {context?.english && !bare && (
-        <div className="mt-4">
-          {hintOpen ? (
-            <div className="rounded-lg bg-muted/40 border border-border p-3 animate-in fade-in duration-200">
-              <p className="text-[10px] font-semibold tracking-wide text-muted-foreground mb-1">
-                جملة المثال
-              </p>
-              <p dir="ltr" className="font-english text-lg leading-relaxed text-foreground">
-                {context.english}
-              </p>
-              {answered && context.arabic && (
-                <p className="text-sm text-muted-foreground mt-1">{context.arabic}</p>
-              )}
-            </div>
+  return (
+    <ReviewStage
+      card={
+        <ReviewCard label={format === "listen" ? "ماذا سمعت؟" : "ما معنى هذه الكلمة؟"} detail={detail}>
+          {format === "listen" && !answered ? (
+            hearButton(true)
           ) : (
-            <Button variant="ghost" size="sm" onClick={openHint} className="gap-1.5 text-muted-foreground">
-              <Quote className="h-4 w-4" />
-              أظهر الجملة
-            </Button>
+            <>
+              <HeadWord as="p" text={english} />
+              {answered && transliteration && (
+                <p data-no-translate className="text-sm text-muted-foreground">
+                  {transliteration}
+                </p>
+              )}
+              {hearButton(false)}
+            </>
           )}
+          {context?.english &&
+            !bare &&
+            (hintOpen ? (
+              <CardSentence english={context.english} arabic={answered ? context.arabic : null} word={english} />
+            ) : (
+              <Button variant="ghost" onClick={openHint} className="h-11 gap-1.5 text-muted-foreground">
+                <Quote className="h-4 w-4" />
+                أظهر الجملة
+              </Button>
+            ))}
+        </ReviewCard>
+      }
+      tools={
+        <div className="grid grid-cols-2 gap-2 lg:grid-cols-1" role="radiogroup" aria-label="اختر المعنى">
+          {options.map((option) => {
+            const isPicked = selected === option;
+            const isAnswer = option === arabic;
+            return (
+              <button
+                key={option}
+                type="button"
+                role="radio"
+                aria-checked={isPicked}
+                onClick={() => choose(option)}
+                disabled={answered}
+                className={cn(
+                  "flex min-h-16 items-center justify-center gap-2 px-3 py-2 text-lg font-semibold leading-7",
+                  // A short phone needs the row for the verdict and "continue".
+                  answered && !isAnswer && !isPicked && "[@media(max-height:620px)]:hidden",
+                  quizOptionClass({ answered, isAnswer, isPicked }),
+                )}
+              >
+                {answered && isAnswer && <Check className="h-5 w-5 shrink-0" aria-hidden />}
+                {answered && isPicked && !isAnswer && <X className="h-5 w-5 shrink-0" aria-hidden />}
+                <span data-no-translate>{option}</span>
+              </button>
+            );
+          })}
         </div>
-      )}
-
-      {answered && !bare && (
-        <div className="mt-3 flex justify-center">
-          <AskAISentence arabic={arabic} english={english} variant="chip" />
-        </div>
-      )}
-    </div>
+      }
+      details={
+        answered && (
+          <>
+            <QuizVerdict correct={correct}>{correct ? "إجابة صحيحة!" : `«${english}» تعني «${arabic}»`}</QuizVerdict>
+            {!bare && (
+              <div className="flex justify-center">
+                <AskAISentence arabic={arabic} english={english} variant="chip" className="h-11 px-4" />
+              </div>
+            )}
+          </>
+        )
+      }
+      action={action}
+    />
   );
 };

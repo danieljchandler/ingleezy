@@ -62,10 +62,10 @@ export interface PronunciationResult {
 
 /** Score band labels for UI display */
 export function scoreBand(score: number): { label: string; color: string } {
-  if (score >= 90) return { label: 'ممتاز', color: 'text-green-600' };
-  if (score >= 75) return { label: 'جيد', color: 'text-blue-600' };
-  if (score >= 60) return { label: 'مقبول', color: 'text-yellow-600' };
-  return { label: 'يحتاج تدريباً', color: 'text-red-600' };
+  if (score >= 90) return { label: 'ممتاز', color: 'text-success-ink' };
+  if (score >= 75) return { label: 'جيد', color: 'text-foreground' };
+  if (score >= 60) return { label: 'مقبول', color: 'text-muted-foreground' };
+  return { label: 'يحتاج تدريباً', color: 'text-destructive' };
 }
 
 /** Convert a Blob to base64 string */
@@ -105,7 +105,7 @@ export function useAzurePronunciation() {
     ): Promise<PronunciationResult | null> => {
       // Fail-fast guard for empty inputs
       if (!audioBlob || audioBlob.size === 0) {
-        setError('No audio recorded');
+        setError('لم نسمع شيئاً. سجّل مرة أخرى.');
         setIsLoading(false);
         return null;
       }

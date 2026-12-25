@@ -267,6 +267,12 @@
 }
 
 @layer utilities {
+  /* A word drawn as a picture (components/caption/WordArt): generated content,
+     so it adds no text for screen readers, lookups or the translator. */
+  [data-word-art]::after {
+    content: attr(data-word-art);
+  }
+
   .font-sans {
     font-family: 'Inter Tight', 'Readex Pro', system-ui, sans-serif;
   }
@@ -451,44 +457,6 @@
     }
   }
 
-  /* Unlock bounce - subtle spring when a stop becomes unlocked */
-  .animate-unlock-bounce {
-    animation: unlock-bounce 0.7s ease-out;
-  }
-
-  @keyframes unlock-bounce {
-    0% { transform: scale(1); }
-    25% { transform: scale(1.1); }
-    50% { transform: scale(1.02); }
-    75% { transform: scale(1.06); }
-    100% { transform: scale(1); }
-  }
-
-  /* Master bounce - slightly richer spring when a stop becomes mastered */
-  .animate-master-bounce {
-    animation: master-bounce 0.75s ease-out;
-  }
-
-  @keyframes master-bounce {
-    0% { transform: scale(1); }
-    20% { transform: scale(1.14); }
-    45% { transform: scale(0.96); }
-    70% { transform: scale(1.05); }
-    100% { transform: scale(1); }
-  }
-
-  /* Shine sweep - light glare across a mastered stop */
-  .animate-shine-sweep {
-    animation: shine-sweep 0.9s ease-out forwards;
-  }
-
-  @keyframes shine-sweep {
-    0% { transform: translateX(-120%) skewX(-20deg); opacity: 0; }
-    12% { opacity: 0.45; }
-    88% { opacity: 0.45; }
-    100% { transform: translateX(120%) skewX(-20deg); opacity: 0; }
-  }
-
   /* ── Washes ────────────────────────────────────────────────────────────
      Soft overlapping glows, after Dafi's iridescent grounds, kept inside the
      brand palette. Decorative only: nothing that must be read depends on one.
@@ -586,15 +554,6 @@
     50% { transform: translateX(-18px); }
   }
 
-  /* Trail marker bob — the gold dot over the learner's current stop */
-  .animate-marker-bob {
-    animation: marker-bob 1.4s ease-in-out infinite;
-  }
-  @keyframes marker-bob {
-    0%, 100% { transform: translateY(0) rotate(-2deg); }
-    50% { transform: translateY(-3px) rotate(2deg); }
-  }
-
   /* Floating "+N XP" pill */
   .animate-xp-float {
     animation: xp-float 900ms ease-out forwards;
@@ -603,15 +562,6 @@
     0% { opacity: 0; transform: translateY(8px) scale(0.9); }
     20% { opacity: 1; transform: translateY(0) scale(1); }
     100% { opacity: 0; transform: translateY(-40px) scale(1); }
-  }
-
-  /* Milestone banner shine sweep */
-  .animate-banner-shine {
-    animation: banner-shine 2.6s ease-in-out infinite;
-  }
-  @keyframes banner-shine {
-    0% { transform: translateX(0) skewX(-18deg); }
-    60%, 100% { transform: translateX(100%) skewX(-18deg); }
   }
 
   /* Gentle horizontal shake (wrong answer) */
@@ -669,14 +619,9 @@
   .animate-pop,
   .animate-pulse-glow,
   .animate-float,
-  .animate-unlock-bounce,
-  .animate-master-bounce,
-  .animate-shine-sweep,
   .animate-drift-slow,
   .animate-drift-slower,
-  .animate-marker-bob,
   .animate-xp-float,
-  .animate-banner-shine,
   .animate-shake,
   .animate-correct-pulse,
   .animate-sparkle,

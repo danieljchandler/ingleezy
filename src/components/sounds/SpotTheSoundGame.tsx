@@ -57,8 +57,8 @@ export const SpotTheSoundGame = ({ sound, onComplete }: SpotTheSoundGameProps) =
   return (
     <div className="space-y-4">
       <div className="text-center">
-        <p className="text-sm text-muted-foreground">اضغط كل كلمة فيها صوت</p>
-        <p className="font-english text-4xl font-bold text-primary mt-1" dir="ltr">
+        <p className="text-[15px] leading-7 text-muted-foreground">اضغط كل كلمة فيها صوت</p>
+        <p className="font-english text-4xl font-bold text-foreground mt-1" dir="ltr">
           {sound.ipa}
         </p>
       </div>
@@ -72,14 +72,17 @@ export const SpotTheSoundGame = ({ sound, onComplete }: SpotTheSoundGameProps) =
           return (
             <button
               key={w.word}
+              type="button"
+              lang="en"
+              aria-pressed={isPicked}
               onClick={() => toggle(w.word)}
               disabled={submitted}
               className={cn(
-                "font-english p-3 rounded-xl border-2 text-xl text-center transition-all active:scale-95",
-                !showResult && isPicked && "border-primary bg-primary/10",
-                !showResult && !isPicked && "border-border bg-card",
-                correct && "border-success bg-success/10 animate-correct-pulse",
-                wrong && "border-destructive bg-destructive/10 animate-shake",
+                "flex min-h-16 items-center justify-center rounded-[20px] border-2 border-border bg-card px-3 py-3 font-english text-xl font-semibold transition-colors",
+                "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                !showResult && isPicked && "border-primary bg-primary text-primary-foreground",
+                correct && "border-success",
+                wrong && "border-destructive",
               )}
               dir="ltr"
             >
@@ -87,7 +90,7 @@ export const SpotTheSoundGame = ({ sound, onComplete }: SpotTheSoundGameProps) =
               {showResult && (
                 <span className="ms-2 inline-flex">
                   {w.hasSound ? (
-                    <Check className="h-4 w-4 text-success" />
+                    <Check className="h-4 w-4 text-success-ink" />
                   ) : (
                     <X className="h-4 w-4 text-muted-foreground" />
                   )}
@@ -103,10 +106,10 @@ export const SpotTheSoundGame = ({ sound, onComplete }: SpotTheSoundGameProps) =
           تحقّق من الإجابات
         </Button>
       ) : (
-        <div className="text-center">
-          <p className="text-2xl font-bold text-primary">{score}%</p>
+        <div role="status" className="text-center">
+          <p className="text-3xl font-bold text-foreground">{score}%</p>
           <p className="text-sm text-muted-foreground">
-            {score >= 80 ? "ممتاز! 🌟" : score >= 50 ? "جيد — واصل" : "حاول مرة أخرى لترسيخها"}
+            {score >= 80 ? "ممتاز!" : score >= 50 ? "جيد، واصل" : "حاول مرة أخرى لترسيخها"}
           </p>
         </div>
       )}

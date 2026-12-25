@@ -2,8 +2,8 @@ import { Fragment, useState, useRef, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAuth } from "@/hooks/useAuth";
+import { useConversationMistakes } from "@/hooks/useConversationMistakes";
 import { useUserLevel } from "@/hooks/useUserLevel";
-import { useAddUserPhrase } from "@/hooks/useUserPhrases";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { TappableEnglishText } from "@/components/shared/TappableEnglishText";
@@ -15,7 +15,7 @@ import { dialectName, hasArabic } from "@/lib/watch";
 import { splitLatinRuns } from "@/lib/latinRuns";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
-import { showCapToastIfLimited } from "@/lib/handleCapResponse";
+import { showCapToast, showCapToastIfLimited } from "@/lib/handleCapResponse";
 import { FREECHAT_KEY_PREFIX } from "@/lib/storageKeys";
 import { streamChat, SseChatError } from "@/lib/sseChat";
 import {
@@ -31,11 +31,13 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { LiveVoicePanel } from "@/components/conversation/LiveVoicePanel";
-import { Art } from "@/components/brand/Art";
+import { ThinkingBubble } from "@/components/assistant/ThinkingBubble";
+import { SavePhraseDialog } from "@/components/assistant/SavePhraseDialog";
+import { BandTile, WordRow } from "@/components/caption";
 
 interface ChatMsg {
   role: "user" | "assistant";
-  /** Pure Arabic content (no correction line, no translation). */
+  /** The line itself, English (no correction line, no translation). */
   content: string;
   /** Optional inline correction the AI emitted ([[CORRECTION]] line). */
   correction?: string;
@@ -45,15 +47,15 @@ interface ChatMsg {
 
 const STORAGE_TTL_MS = 4 * 60 * 60 * 1000;
 
-// Labels are what the learner reads; hints are the English prompt sent to the
-// tutor, so they stay English.
+// Labels are what the learner reads, words are drawn beside them; hints are the
+// English prompt sent to the tutor, so they stay English.
 const TOPIC_SEEDS = [
-  { key: "free", label: "حديث حر", hint: undefined },
-  { key: "coffee", label: "قهوة ☕", hint: "ordering at a café" },
-  { key: "family", label: "العائلة 👨‍👩‍👧", hint: "talking about family" },
-  { key: "work", label: "العمل 💼", hint: "talking about work and daily routine" },
-  { key: "travel", label: "السفر ✈️", hint: "planning a trip" },
-  { key: "food", label: "الطعام 🍽️", hint: "favourite foods and dishes" },
+  { key: "free", label: "حديث حر", word: "Anything", hint: undefined },
+  { key: "coffee", label: "قهوة", word: "Coffee", hint: "ordering at a café" },
+  { key: "family", label: "العائلة", word: "Family", hint: "talking about family" },
+  { key: "work", label: "العمل", word: "Work", hint: "talking about work and daily routine" },
+  { key: "travel", label: "السفر", word: "Travel", hint: "planning a trip" },
+  { key: "food", label: "الطعام", word: "Food", hint: "favourite foods and dishes" },
 ] as const;
 
 const DEFAULT_TOPIC = TOPIC_SEEDS[0].label;
@@ -69,7 +71,7 @@ export default function ConversationSimulator() {
   const { activeDialect } = useDialect();
   const { user } = useAuth();
   const { placementLevel } = useUserLevel();
-  const addPhrase = useAddUserPhrase();
+  const [phraseToSave, setPhraseToSave] = useState<string | null>(null);
   const { toast } = useToast();
 
   const [messages, setMessages] = useState<ChatMsg[]>([]);
@@ -97,6 +99,22 @@ export default function ConversationSimulator() {
   // ── Persistence ──────────────────────────────────────────────────────────
   const storageKey = user?.id ? `${FREECHAT_KEY_PREFIX}:${user.id}` : null;
 
+  // What the learner got wrong here reaches their Mistakes page. A call and a
+  // typed chat share the thread, so each is read as it gives way to the other.
+  const mistakes = useConversationMistakes({
+    messages,
+    dialect: activeDialect,
+    cefr,
+    source: liveMode ? "voice" : "conversation",
+    enabled: !!user,
+    storageKey,
+  });
+  const { resume: resumeMistakes, finish: finishMistakes } = mistakes;
+  const switchMode = (live: boolean) => {
+    mistakes.flush();
+    setLiveMode(live);
+  };
+
   useEffect(() => {
     if (!storageKey) return;
     try {
@@ -105,11 +123,14 @@ export default function ConversationSimulator() {
       const parsed = JSON.parse(raw);
       if (parsed?.dialect !== activeDialect) return;
       if (Date.now() - (parsed.savedAt ?? 0) > STORAGE_TTL_MS) return;
-      if (Array.isArray(parsed.messages)) setMessages(parsed.messages);
+      if (Array.isArray(parsed.messages)) {
+        setMessages(parsed.messages);
+        resumeMistakes(parsed.messages);
+      }
       if (typeof parsed.topic === "string") setTopic(parsed.topic);
     } catch {/* ignore */}
      
-  }, [activeDialect, storageKey]);
+  }, [activeDialect, storageKey, resumeMistakes]);
 
   useEffect(() => {
     if (!storageKey) return;
@@ -171,14 +192,22 @@ export default function ConversationSimulator() {
           console.error("free-chat stream error:", err);
           let errMsg = err?.message ?? "تعذّر الوصول إلى الذكاء الاصطناعي";
           if (err instanceof SseChatError) {
-            if (err.status === 429) errMsg = "Slow down — too many requests. Try again in a moment.";
+            if (err.status === 429 && (err.body as { error?: string } | null)?.error === "daily_limit_reached") {
+              showCapToast(err.body as Parameters<typeof showCapToast>[0]);
+              return;
+            }
+            if (err.status === 429) errMsg = "تمهّل قليلاً، ثم حاول من جديد.";
             else if (err.status === 402) errMsg = "نفد رصيد الذكاء الاصطناعي.";
             else if (err.status === 401) errMsg = "سجّل الدخول للدردشة.";
           }
           toast({ title: "خطأ في المحادثة", description: errMsg, variant: "destructive" });
         }
-        setMessages((prev) => prev.filter((_, i) => !(i === prev.length - 1 && prev[i].streaming)));
       } finally {
+        // Whatever ended it, a bubble still waiting for its words comes out,
+        // unless a newer request has put its own there.
+        if (abortRef.current === ctrl) {
+          setMessages((prev) => (prev[prev.length - 1]?.streaming ? prev.slice(0, -1) : prev));
+        }
         setSending(false);
       }
     },
@@ -203,12 +232,13 @@ export default function ConversationSimulator() {
     (seed: (typeof TOPIC_SEEDS)[number]) => {
       audioRef.current?.pause();
       ttsCache.current.clear();
+      finishMistakes();
       setMessages([]);
       setTopic(seed.label);
       // Send an empty history so the AI opens the conversation.
       streamReply([], seed.hint);
     },
-    [streamReply],
+    [streamReply, finishMistakes],
   );
 
   // ── Mic (push-to-talk) ───────────────────────────────────────────────────
@@ -322,37 +352,18 @@ export default function ConversationSimulator() {
   );
 
 
-  // ── Save assistant reply as a Set Phrase ─────────────────────────────────
-  const savePhrase = useCallback(
-    (arabic: string) => {
-      if (!user) {
-        toast({ title: "سجّل الدخول لحفظ العبارات", variant: "destructive" });
-        return;
-      }
-      addPhrase.mutate(
-        {
-          phrase_arabic: arabic,
-          phrase_english: "", // optional — UI lets user edit later in My Phrases
-          source: "free-chat",
-        },
-        {
-          onSuccess: () => toast({ title: "حُفظت كعبارة", description: "تجدها في عباراتي." }),
-          onError: (err: any) => {
-            if (err?.message?.includes("موجودة")) {
-              toast({ title: "محفوظة من قبل" });
-            } else {
-              toast({ title: "Couldn't save phrase", variant: "destructive" });
-            }
-          },
-        },
-      );
-    },
-    [user, addPhrase, toast],
-  );
+  const savePhrase = (english: string) => {
+    if (!user) {
+      toast({ title: "سجّل الدخول لحفظ العبارات", variant: "destructive" });
+      return;
+    }
+    setPhraseToSave(english);
+  };
 
   const hasThread = messages.length > 0;
   const clearThread = () => {
     audioRef.current?.pause();
+    finishMistakes();
     setMessages([]);
     setTopic(DEFAULT_TOPIC);
     try { if (storageKey) localStorage.removeItem(storageKey); } catch {/* ignore */}
@@ -368,7 +379,7 @@ export default function ConversationSimulator() {
       <header className="sticky top-0 z-30 bg-background/90 backdrop-blur">
         <div className="mx-auto flex max-w-2xl items-center gap-2 px-3 py-2">
           <Link
-            to="/talk"
+            to="/skills/speak"
             aria-label="رجوع"
             className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground hover:bg-muted"
           >
@@ -404,52 +415,29 @@ export default function ConversationSimulator() {
             onTurnFinalized={(turn) => {
               setMessages((prev) => [...prev, { role: turn.role, content: turn.text }]);
             }}
-            onExitLive={() => setLiveMode(false)}
+            onExitLive={() => switchMode(false)}
           />
         ) : !hasThread ? (
           <>
             {/* A blank chat box in a language the learner cannot yet write is a
                 dead start; the tutor opens the conversation instead. */}
-            <section
-              aria-labelledby="chat-topics"
-              className="rounded-[28px] bg-card p-5 shadow-card"
-            >
-              <p className="inline-flex items-center gap-1.5 rounded-full bg-tint-gold px-2.5 py-0.5 text-xs font-semibold leading-[18px] text-accent-ink">
-                <Sparkles className="h-3.5 w-3.5" aria-hidden /> المعلّم يبدأ، وأنت ترد
-              </p>
-              <h2 id="chat-topics" className="mt-2 text-[22px] leading-8">
+            <BandTile
+              word="Call"
+              title="مكالمة صوتية مع المعلّم"
+              subtitle="تحدّث وهو يستمع إليك، دون أن تضغط أي زر."
+              onClick={() => switchMode(true)}
+            />
+            <section aria-labelledby="chat-topics" className="mt-8">
+              <h2 id="chat-topics" className="text-lg font-semibold leading-8">
                 اختر موضوعاً للبدء
               </h2>
-              <p className="mt-1 text-[15px] leading-6 text-muted-foreground">
-                يرد عليك شريكك بالإنجليزية على مستواك (<bdi>{cefr}</bdi>)، وتأتيك التصحيحات بلهجتك.
-                المس أي كلمة لحفظها، أو احفظ الرد كاملاً كعبارة.
+              <p className="text-[13px] leading-5 text-muted-foreground">
+                المعلّم يبدأ بالإنجليزية على مستواك، وأنت ترد كتابةً أو بصوتك.
               </p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {TOPIC_SEEDS.map((t) => (
-                  <Button
-                    key={t.key}
-                    variant="secondary"
-                    className="rounded-full"
-                    onClick={() => startConversation(t)}
-                    disabled={sending}
-                  >
-                    {t.label}
-                  </Button>
-                ))}
-              </div>
+              {TOPIC_SEEDS.map((t) => (
+                <WordRow key={t.key} title={t.label} word={t.word} onClick={() => startConversation(t)} disabled={sending} />
+              ))}
             </section>
-
-            <button
-              type="button"
-              onClick={() => setLiveMode(true)}
-              className="mt-3 flex w-full items-center gap-3.5 rounded-3xl bg-card shadow-soft px-4 py-4 text-start transition-colors hover:bg-muted"
-            >
-              <Art name="mic" className="h-14 w-14 shrink-0" />
-              <span className="min-w-0 flex-1">
-                <span className="block text-base font-semibold leading-6">مكالمة صوتية مع المعلّم</span>
-                <span className="block text-sm leading-6 text-muted-foreground">تحدّث وهو يستمع إليك، دون أن تضغط أي زر.</span>
-              </span>
-            </button>
           </>
         ) : (
           <div className="flex flex-col gap-3.5">
@@ -485,15 +473,7 @@ export default function ConversationSimulator() {
                           <TappableEnglishText text={m.content} source="free-chat" />
                         </p>
                       ) : (
-                        <span role="status" aria-label="المعلّم يكتب…" className="flex h-7 items-center gap-1">
-                          {[0, 150, 300].map((delay) => (
-                            <span
-                              key={delay}
-                              className="h-2 w-2 animate-bounce rounded-full bg-muted-foreground/60"
-                              style={{ animationDelay: `${delay}ms` }}
-                            />
-                          ))}
-                        </span>
+                        <ThinkingBubble />
                       )}
                     </div>
                     {!m.streaming && m.content && (
@@ -520,7 +500,7 @@ export default function ConversationSimulator() {
                         >
                           <BookmarkPlus className="h-4 w-4" /> احفظ العبارة
                         </Button>
-                        <AskAISentence arabic={m.content} variant="chip" />
+                        <AskAISentence arabic="" english={m.content} variant="chip" />
                       </div>
                     )}
                   </div>
@@ -531,6 +511,13 @@ export default function ConversationSimulator() {
           </div>
         )}
       </main>
+
+      <SavePhraseDialog
+        open={phraseToSave !== null}
+        onOpenChange={(open) => !open && setPhraseToSave(null)}
+        initialEnglish={phraseToSave ?? ""}
+        source="free-chat"
+      />
 
       {/* Composer: once the tutor has spoken. Speaking is the point, so the mic
           is the big button; typing is there for when speaking isn't possible,
@@ -563,7 +550,7 @@ export default function ConversationSimulator() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setLiveMode(true)}
+                  onClick={() => switchMode(true)}
                   disabled={sending}
                   className="flex h-9 items-center gap-1.5 rounded-full bg-muted px-3 coarse:min-h-11 text-[13px] font-semibold text-foreground transition-colors hover:bg-tint-firoza disabled:opacity-40"
                 >
@@ -634,13 +621,13 @@ function CorrectionCard({ text }: { text: string }) {
       aria-label="تصحيح"
       className="w-full max-w-[85%] self-end rounded-[22px] bg-card px-4 pb-4 pt-3 shadow-card"
     >
-      <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full bg-tint-gold px-2.5 py-0.5 text-xs font-semibold leading-[18px] text-accent-ink">
+      <p className="mb-1.5 inline-flex items-center gap-1.5 rounded-full border border-current px-2.5 py-0.5 text-xs font-semibold leading-[18px] text-destructive">
         <Lightbulb className="h-3.5 w-3.5" aria-hidden /> تصحيح
       </p>
       <p dir="auto" className="text-[15px] leading-7 text-foreground">
         {splitLatinRuns(text).map((run, i) =>
           run.latin ? (
-            <bdi key={i} className="rounded-md bg-tint-gold px-1 font-english font-semibold">
+            <bdi key={i} className="font-english font-semibold underline decoration-accent decoration-2 underline-offset-4">
               {run.text}
             </bdi>
           ) : (

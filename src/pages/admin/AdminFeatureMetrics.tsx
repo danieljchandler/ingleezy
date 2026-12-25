@@ -2,8 +2,11 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Loader2, RefreshCw, Activity, Sparkles } from "lucide-react";
+import { Loader2, RefreshCw, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 interface MetricRow {
   id: string;
@@ -20,9 +23,9 @@ interface MetricRow {
 }
 
 const STATUS_COLOR: Record<string, string> = {
-  ok: "bg-emerald-100 text-emerald-900",
-  warn: "bg-amber-100 text-amber-900",
-  error: "bg-rose-100 text-rose-900",
+  ok: "bg-success/10 text-success",
+  warn: "bg-muted text-foreground",
+  error: "bg-destructive/10 text-destructive",
 };
 
 const DIALECTS = ["all", "Gulf", "Egyptian", "Yemeni"] as const;
@@ -34,6 +37,7 @@ const WINDOWS = [
 
 const AdminFeatureMetrics = () => {
   const [rows, setRows] = useState<MetricRow[]>([]);
+  const [failed, setFailed] = useState<{ message: string } | null>(null);
   const [loading, setLoading] = useState(true);
   const [dialect, setDialect] = useState<(typeof DIALECTS)[number]>("all");
   const [status, setStatus] = useState<"all" | "ok" | "warn" | "error">("all");
@@ -53,8 +57,8 @@ const AdminFeatureMetrics = () => {
     if (status !== "all") q = q.eq("status", status);
     if (feature !== "all") q = q.eq("feature", feature);
     const { data, error } = await q;
-    if (error) toast.error("Failed to load metrics", { description: error.message });
-    else setRows((data ?? []) as unknown as MetricRow[]);
+    setFailed(error);
+    if (!error) setRows((data ?? []) as unknown as MetricRow[]);
     setLoading(false);
   };
 
@@ -159,23 +163,22 @@ const AdminFeatureMetrics = () => {
   }, [rows]);
 
   return (
-    <div className="p-6 max-w-7xl mx-auto">
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold flex items-center gap-2">
-          <Activity className="h-5 w-5" /> Feature Metrics
-        </h1>
-        <Button variant="outline" size="sm" onClick={() => void load()}>
-          <RefreshCw className="h-4 w-4 me-1" /> Refresh
-        </Button>
-      </div>
-      <p className="text-sm text-muted-foreground mb-4">
-        Structured events from edge functions — Firecrawl result counts, JSON parse errors, dialect
-        leak counts, and AI gateway failures, sliced by dialect.
-      </p>
+    <div className="min-h-screen bg-background">
+      <AdminHeader
+        width="wide"
+        title="Feature Metrics"
+        subtitle="Structured events from edge functions: result counts, parse errors, dialect leak counts and AI gateway failures, sliced by dialect."
+        actions={
+          <Button variant="outline" size="sm" onClick={() => void load()}>
+            <RefreshCw className="h-4 w-4 me-1" /> Refresh
+          </Button>
+        }
+      />
+      <main className={adminMain("wide")}>
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-2 mb-4">
-        <div className="flex gap-1">
+      <div className="mb-4 flex flex-wrap gap-x-4 gap-y-2">
+        <div className="flex flex-wrap gap-1">
           {WINDOWS.map((w) => (
             <Button
               key={w.hours}
@@ -187,7 +190,7 @@ const AdminFeatureMetrics = () => {
             </Button>
           ))}
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {DIALECTS.map((d) => (
             <Button
               key={d}
@@ -199,7 +202,7 @@ const AdminFeatureMetrics = () => {
             </Button>
           ))}
         </div>
-        <div className="flex gap-1">
+        <div className="flex flex-wrap gap-1">
           {(["all", "ok", "warn", "error"] as const).map((s) => (
             <Button
               key={s}
@@ -214,7 +217,8 @@ const AdminFeatureMetrics = () => {
         <select
           value={feature}
           onChange={(e) => setFeature(e.target.value)}
-          className="border rounded px-2 py-1 text-sm bg-background"
+          aria-label="Feature"
+          className="min-h-9 border rounded px-2 py-1 text-sm bg-background"
         >
           <option value="all">all features</option>
           {features.map((f) => (
@@ -225,9 +229,13 @@ const AdminFeatureMetrics = () => {
         </select>
       </div>
 
+      {failed ? (
+        <AdminLoadFailed what="metrics" error={failed} onRetry={() => void load()} />
+      ) : (
+      <>
       {/* Summary */}
-      <div className="border rounded-lg mb-6 overflow-hidden">
-        <table className="w-full text-sm">
+      <div className="mb-6 overflow-x-auto border-y border-border">
+        <table className="w-full min-w-[720px] text-sm">
           <thead className="bg-muted">
             <tr>
               <th className="text-start p-2">Feature</th>
@@ -269,9 +277,9 @@ const AdminFeatureMetrics = () => {
                     <td className="p-2 font-medium">{s.feature}</td>
                     <td className="p-2">{s.dialect}</td>
                     <td className="p-2 text-end">{s.total}</td>
-                    <td className="p-2 text-end text-emerald-700">{s.ok}</td>
-                    <td className="p-2 text-end text-amber-700">{s.warn}</td>
-                    <td className="p-2 text-end text-rose-700">{s.err}</td>
+                    <td className="p-2 text-end text-success">{s.ok}</td>
+                    <td className="p-2 text-end">{s.warn}</td>
+                    <td className="p-2 text-end text-destructive">{s.err}</td>
                     <td className="p-2 text-end">{(s.errorRate * 100).toFixed(0)}%</td>
                     <td className="p-2 text-end">{s.avgDuration || "—"}</td>
                     <td className="p-2 text-end">{s.avgLeaks ? s.avgLeaks.toFixed(2) : "—"}</td>
@@ -312,7 +320,7 @@ const AdminFeatureMetrics = () => {
       </div>
 
       {/* Event log */}
-      <h2 className="font-semibold mb-2">Recent events ({rows.length})</h2>
+      <h2 className="text-lg font-semibold mb-2">Recent events ({rows.length})</h2>
       {loading ? (
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin" />
@@ -334,7 +342,7 @@ const AdminFeatureMetrics = () => {
                 r.event === "dialect_leak");
             return (
               <details key={r.id} className="border rounded p-2 bg-card text-xs">
-                <summary className="cursor-pointer flex items-center gap-2">
+                <summary className="flex cursor-pointer flex-wrap items-center gap-2">
                   <span
                     className={`px-1.5 py-0.5 rounded ${STATUS_COLOR[r.status] ?? "bg-muted"}`}
                   >
@@ -343,7 +351,7 @@ const AdminFeatureMetrics = () => {
                   <span className="font-mono">{r.feature}</span>
                   <span className="text-muted-foreground">/{r.event}</span>
                   {r.dialect && (
-                    <span className="px-1.5 py-0.5 rounded bg-blue-100 text-blue-900">
+                    <span className="px-1.5 py-0.5 rounded bg-muted text-foreground">
                       {r.dialect}
                     </span>
                   )}
@@ -405,6 +413,8 @@ const AdminFeatureMetrics = () => {
           })}
         </div>
       )}
+      </>
+      )}
       <div className="mt-4 text-xs text-muted-foreground">
         Drafted rules appear in{" "}
         <Link to="/admin/dialect-rules" className="underline">
@@ -412,6 +422,7 @@ const AdminFeatureMetrics = () => {
         </Link>
         .
       </div>
+      </main>
     </div>
   );
 };

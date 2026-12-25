@@ -124,6 +124,23 @@ test.describe("getting in", () => {
     await expect(page).toHaveURL(/\/my-words/);
   });
 
+  test("says when the words could not be read, rather than that there are none", async ({
+    page,
+    signInAs,
+    db,
+    expectConsoleErrors,
+  }) => {
+    expectConsoleErrors([/.*/]);
+    await signInAs("free");
+    seedWords(db);
+    db.failAlways("user_vocabulary", 500);
+
+    await page.goto("/pronunciation");
+
+    await expect(page.getByRole("alert")).toContainText("تعذّر تحميل كلماتك");
+    await expect(page.getByText(/احفظ بعض الكلمات أولاً/)).toHaveCount(0);
+  });
+
   test("draws the newest twenty words", async ({ page, signInAs, db }) => {
     await signInAs("free");
     seedWords(db, 25);
@@ -370,7 +387,9 @@ test.describe("when scoring fails", () => {
 
     // The function reports failure in-band as `{ error }` on a 200, so a test
     // that only covered non-2xx would miss the common case entirely.
-    await expect(page.getByText("Speech service unavailable")).toBeVisible();
+    // The service's own words are English, so the learner gets ours.
+    await expect(page.getByRole("alert")).toContainText("لم نستطع تقييم التسجيل.");
+    await expect(page.getByText("Speech service unavailable")).toHaveCount(0);
     await page.getByRole("button", { name: "أعد المحاولة" }).click();
     await expect(page.getByText("المس لتسجيل نطقك")).toBeVisible();
   });

@@ -1,9 +1,15 @@
 import { useEffect, useState, useRef } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
+import { DeckLoading, DeckNotice } from "@/components/review/DeckNotice";
+import { HeadWord } from "@/components/review/HeadWord";
+import { quizOptionClass } from "@/components/review/quizOption";
+import { QuizVerdict } from "@/components/review/QuizVerdict";
+import { ReviewCard } from "@/components/review/ReviewCard";
+import { ReviewStage } from "@/components/review/ReviewStage";
+import { ReviewTool } from "@/components/review/ReviewTools";
+import { SessionFrame } from "@/components/session/SessionFrame";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
 import {
   useGenerateQuiz,
   useScoreVoice,
@@ -12,7 +18,8 @@ import {
   useLogQuizAttempt,
   type QuizItem,
 } from "@/hooks/useSetPhrases";
-import { Loader2, Mic, MicOff, Star, Volume2, ArrowRight, Check, X } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Loader2, Mic, MicOff, RotateCcw, Star, Volume2 } from "lucide-react";
 import { toast } from "sonner";
 
 interface Props {
@@ -39,14 +46,15 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
   const chunksRef = useRef<Blob[]>([]);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
-  useEffect(() => {
+  const load = () =>
     generate.mutate({ occasionId, length: 8 }, {
       onSuccess: (data) => {
         if (!data.length) toast.error("لا توجد عبارات، اطلب من المشرف إضافتها.");
         setItems(data);
       },
-      onError: (e: any) => toast.error(e.message || "تعذّر تحميل التمرين"),
     });
+  useEffect(() => {
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [occasionId]);
 
@@ -127,138 +135,148 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
     }
   };
 
-  if (generate.isPending) {
+  const leave = () => navigate("/set-phrases");
+
+  if (generate.isIdle || generate.isPending) return <DeckLoading label="جارٍ تحضير التمرين..." />;
+  if (generate.isError) {
+    // Not "no phrases": the learner may have plenty, this request just failed.
     return (
-      <AppShell compact>
-        <div className="flex justify-center p-12"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
-      </AppShell>
+      <DeckNotice role="alert" word="Not loaded" title="تعذّر تحميل التمرين" body="لم يصل التمرين. عباراتك وتقدّمك كما هي.">
+        <Button className="h-12 gap-2 px-6" onClick={load}>
+          <RotateCcw className="h-4 w-4" aria-hidden />
+          حاول مجدداً
+        </Button>
+        <Button variant="ghost" className="h-12 px-6" onClick={leave}>العودة إلى العبارات</Button>
+      </DeckNotice>
     );
   }
   if (!current) {
     return (
-      <AppShell compact>
-        <Card className="p-6 text-center text-sm text-muted-foreground">لا توجد عبارات جاهزة بعد.</Card>
-      </AppShell>
+      <DeckNotice word="Phrases" title="العبارات الجاهزة" body="لا توجد عبارات جاهزة بعد.">
+        <Button className="h-12 px-6" onClick={leave}>العودة إلى العبارات</Button>
+      </DeckNotice>
     );
   }
 
-  return (
-    <AppShell compact>
-      <div className="space-y-3">
-        <div className="flex items-center justify-between text-xs">
-          <span className="text-muted-foreground">{idx + 1} / {items.length}</span>
-          <div className="flex gap-1">
-            {current.occasion && <Badge variant="outline" className="text-xs">{current.occasion.name}</Badge>}
-            {current.formality && <Badge variant="secondary" className="text-xs">{current.formality}</Badge>}
-            {current.is_due_review && <Badge className="text-xs">due</Badge>}
-          </div>
-        </div>
+  const isReply = current.question_type === "reply";
+  const promptAudio = isReply ? current.prompt.audio_url : null;
 
-        <Card className="p-5 space-y-4 bg-gradient-to-br from-success/5 to-periwinkle/5 border-success/20">
-          {current.question_type === "reply" ? (
-            <div>
-              <p className="text-xs text-muted-foreground mb-2">ردّ على هذا:</p>
-              <div className="flex items-center justify-between gap-2">
-                <p className="text-2xl font-semibold leading-relaxed font-english">{current.prompt.english}</p>
-                {current.prompt.audio_url && (
-                  <Button size="icon" variant="ghost" onClick={() => playAudio(current.prompt.audio_url)}>
-                    <Volume2 className="h-5 w-5" />
-                  </Button>
-                )}
-              </div>
-            </div>
-          ) : (
-            <div>
+  return (
+    <AppShell compact wide>
+      <SessionFrame
+        fill
+        onExit={leave}
+        position={idx + 1}
+        total={items.length}
+        meta={
+          <>
+            {`${idx + 1} / ${items.length}`}
+            {current.occasion && <span data-no-translate> · {current.occasion.name}</span>}
+          </>
+        }
+      >
+        <ReviewStage
+          card={
+            <ReviewCard
+              aria-label="السؤال"
+              label={isReply ? "ردّ على هذا:" : "الموقف:"}
+              detail={current.formality && <span data-no-translate>{current.formality}</span>}
+              answer={
+                answered && (
+                  <>
+                    <QuizVerdict correct={answered.correct}>{answered.correct ? "صحيح!" : "ليس تماماً"}</QuizVerdict>
+                    <p className="text-[13px] text-muted-foreground">الجواب الصحيح:</p>
+                    <HeadWord as="p" size="sm" text={current.expected_english} />
+                    {current.expected_transliteration && (
+                      <p data-no-translate className="text-sm text-muted-foreground">{current.expected_transliteration}</p>
+                    )}
+                    {current.expected_arabic && (
+                      <p data-no-translate className="text-sm text-muted-foreground">{current.expected_arabic}</p>
+                    )}
+                    {answered.mode === "voice" && answered.transcript !== undefined && (
+                      <div className="text-[13px] leading-5 text-muted-foreground">
+                        {answered.transcript ? (
+                          <p>قلت: <bdi className="font-english" data-no-translate>{answered.transcript}</bdi></p>
+                        ) : (
+                          <p>لم نسمع شيئاً</p>
+                        )}
+                        <p>{`التطابق: ${Math.round((answered.similarity ?? 0) * 100)}٪`}</p>
+                      </div>
+                    )}
+                    {current.cultural_note && (
+                      <p data-no-translate dir="auto" className="text-[13px] leading-5 text-muted-foreground">{current.cultural_note}</p>
+                    )}
+                  </>
+                )
+              }
+            >
               {/* The situation arrives in the learner's dialect so the setup is
                   fully understood; the production is entirely in English. */}
-              <p className="text-xs text-muted-foreground mb-2">الموقف:</p>
-              <p className="text-base leading-relaxed font-arabic" dir="rtl">{current.prompt.arabic}</p>
-              <p className="text-xs text-muted-foreground mt-2">ماذا تقول بالإنجليزية؟</p>
-            </div>
-          )}
-        </Card>
-
-        {!answered && (
-          <div className="space-y-3">
-            <Button
-              onMouseDown={startRecording}
-              onMouseUp={stopRecording}
-              onTouchStart={startRecording}
-              onTouchEnd={stopRecording}
-              disabled={scoreVoice.isPending}
-              className="w-full h-16"
-              variant={recording ? "destructive" : "default"}
-            >
-              {scoreVoice.isPending ? (
-                <Loader2 className="h-5 w-5 animate-spin" />
-              ) : recording ? (
-                <><MicOff className="h-5 w-5 me-2" /> ارفع إصبعك للإرسال</>
-              ) : (
-                <><Mic className="h-5 w-5 me-2" /> اضغط مطوّلاً وتحدّث</>
-              )}
-            </Button>
-            <Button variant="outline" className="w-full" onClick={() => setShowChoices((s) => !s)}>
-              {showChoices ? "أخفِ الخيارات" : "أظهر الخيارات"}
-            </Button>
-            {showChoices && (
-              <div className="space-y-2">
-                {current.choices.map((c, i) => (
-                  <button
-                    key={i}
-                    onClick={() => pickChoice(c)}
-                    className="w-full p-3 rounded-2xl bg-card shadow-soft text-left hover:bg-muted active:scale-[0.99] transition"
-                  >
-                    <p className="text-lg font-english">{c.english}</p>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        )}
-
-        {answered && (
-          <Card className={`p-4 space-y-3 ${answered.correct ? "border-success/40 bg-success/5" : "border-destructive/40 bg-destructive/5"}`}>
-            <div className="flex items-center gap-2">
-              {answered.correct ? <Check className="h-5 w-5 text-success" /> : <X className="h-5 w-5 text-destructive" />}
-              <span className="font-semibold">{answered.correct ? "صحيح!" : "ليس تماماً"}</span>
-            </div>
-            <div>
-              <p className="text-xs text-muted-foreground">الجواب الصحيح:</p>
-              <div className="flex items-center justify-between gap-2 mt-1">
-                <p className="text-xl font-semibold font-english">{current.expected_english}</p>
+              <HeadWord text={(isReply ? current.prompt.english : current.prompt.arabic) ?? ""} size={answered ? "sm" : "lg"} />
+              {!isReply && !answered && <p className="text-[15px] text-muted-foreground">ماذا تقول بالإنجليزية؟</p>}
+            </ReviewCard>
+          }
+          tools={
+            answered ? (
+              <div className="flex justify-around">
                 {current.expected_audio_url && (
-                  <Button size="icon" variant="ghost" onClick={() => playAudio(current.expected_audio_url)}>
-                    <Volume2 className="h-5 w-5" />
-                  </Button>
+                  <ReviewTool icon={Volume2} label="اسمعها" onClick={() => playAudio(current.expected_audio_url)} />
                 )}
+                <ReviewTool
+                  icon={Star}
+                  label="احفظ"
+                  onClick={() => save.mutate({ phraseId: current.phrase_id, source: answered.correct ? "reviewed" : "quiz_miss" })}
+                />
               </div>
-              {current.expected_transliteration && (
-                <p className="text-sm text-muted-foreground mt-1 font-arabic" dir="rtl">{current.expected_transliteration}</p>
-              )}
-              {current.expected_arabic && (
-                <p className="text-sm text-muted-foreground mt-1 font-arabic" dir="rtl">{current.expected_arabic}</p>
-              )}
-            </div>
-            {answered.mode === "voice" && answered.transcript !== undefined && (
-              <div className="text-xs text-muted-foreground border-t pt-2">
-                <p>قلت: <span className="font-english">{answered.transcript || "(لم نسمع شيئاً)"}</span></p>
-                <p>Match: {Math.round((answered.similarity ?? 0) * 100)}%</p>
+            ) : (
+              <div className="space-y-2">
+                {promptAudio && <ReviewTool icon={Volume2} label="اسمعها" className="w-full" onClick={() => playAudio(promptAudio)} />}
+                {showChoices &&
+                  current.choices.map((c, i) => (
+                    <button
+                      key={i}
+                      type="button"
+                      dir="ltr"
+                      onClick={() => pickChoice(c)}
+                      className={cn(
+                        quizOptionClass({ answered: false, isAnswer: c.correct, isPicked: false }),
+                        "min-h-14 w-full px-4 py-3 text-start font-english text-lg font-semibold",
+                      )}
+                    >
+                      {c.english}
+                    </button>
+                  ))}
+                <Button variant="ghost" className="h-11 w-full" onClick={() => setShowChoices((s) => !s)}>
+                  {showChoices ? "أخفِ الخيارات" : "أظهر الخيارات"}
+                </Button>
               </div>
-            )}
-            {current.cultural_note && (
-              <p className="text-xs text-muted-foreground border-t pt-2 font-arabic" dir="rtl">💡 {current.cultural_note}</p>
-            )}
-            <div className="flex gap-2">
-              <Button variant="outline" onClick={() => save.mutate({ phraseId: current.phrase_id, source: answered.correct ? "reviewed" : "quiz_miss" })}>
-                <Star className="h-4 w-4 me-1" /> احفظ
+            )
+          }
+          action={
+            answered ? (
+              <Button className="h-16 w-full rounded-[22px] text-base" onClick={next}>التالي</Button>
+            ) : (
+              <Button
+                onMouseDown={startRecording}
+                onMouseUp={stopRecording}
+                onTouchStart={startRecording}
+                onTouchEnd={stopRecording}
+                disabled={scoreVoice.isPending}
+                className="h-16 w-full gap-2 rounded-[22px] text-base"
+                variant={recording ? "destructive" : "default"}
+              >
+                {scoreVoice.isPending ? (
+                  <Loader2 className="h-5 w-5 animate-spin" aria-label="جارٍ التقييم" />
+                ) : recording ? (
+                  <><MicOff className="h-5 w-5" aria-hidden /> ارفع إصبعك للإرسال</>
+                ) : (
+                  <><Mic className="h-5 w-5" aria-hidden /> اضغط مطوّلاً وتحدّث</>
+                )}
               </Button>
-              <Button className="flex-1" onClick={next}>
-                التالي <ArrowRight className="h-4 w-4 ms-1" />
-              </Button>
-            </div>
-          </Card>
-        )}
-      </div>
+            )
+          }
+        />
+      </SessionFrame>
     </AppShell>
   );
 };

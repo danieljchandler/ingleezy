@@ -24,8 +24,8 @@ import type { MemoryDb } from "../src/test/support/postgrest/store";
  * Today — the daily plan at /today.
  *
  * Today is the daily dashboard, and its job is to answer one question: what
- * should I do now? So it is a greeting, the streak, a three-step plan with one
- * button, and a way to the tutor. The plan is built from the daily queue,
+ * should I do now? So it is a greeting, one big next step, what is due, a short
+ * list for a learner with time left, the week, and a way to the tutor. The plan is built from the daily queue,
  * which is assembled from independent sources (three SRS decks, the set-phrase
  * deck, the Discover feed, and localStorage completions), and a task that is
  * wrongly hidden is invisible — there is no error, no empty state, nothing to
@@ -93,13 +93,14 @@ function seedQuietDay(db: MemoryDb) {
   db.seed("user_set_phrases", []);
 }
 
-/** A plan step, by its accessible name ("<title> — تقريباً n دقائق"). */
-const step = (page: Page, title: string | RegExp) =>
-  page.getByRole("button", {
-    name: typeof title === "string" ? new RegExp(`^(مكتملة: )?${title} —`) : title,
-  });
+/** A task on the page, wherever it is drawn: the big next step, or a row of the list. */
+const step = (page: Page, title: string) => page.getByRole("link", { name: new RegExp(`(^|\\s)${title}`) });
+/** The one next step, which is the only task drawn as a heading. */
+const nextStep = (page: Page, title: string) =>
+  page.getByRole("link").filter({ has: page.getByRole("heading", { level: 2, name: title }) });
+const queue = (page: Page) => page.getByRole("heading", { name: "إذا كان لديك وقت" });
 
-const showExtras = (page: Page) => page.getByRole("button", { name: /إذا كان لديك وقت/ }).click();
+const showExtras = (page: Page) => page.getByRole("button", { name: /^أظهر \d+ أخرى$/ }).click();
 
 test.describe("the plan", () => {
   test.beforeEach(async ({ signInAs, db }) => {
@@ -108,24 +109,28 @@ test.describe("the plan", () => {
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
   });
 
-  test("is three steps with its progress @phone", async ({ page, db }) => {
+  test("is one next step, then the rest, with its progress @phone", async ({ page, db }) => {
     seedQuietDay(db);
     await page.goto("/today");
 
-    await expect(page.getByRole("heading", { name: "خطة اليوم" })).toBeVisible();
-    await expect(page.getByText(/· 0 من 3$/)).toBeVisible();
-    await expect(step(page, "تحدي اليوم")).toBeVisible();
+    await expect(nextStep(page, "تحدي اليوم")).toBeVisible();
+    await expect(queue(page)).toBeVisible();
+    await expect(page.getByText("أنجزت 0 من 3 في خطة اليوم")).toBeVisible();
     await expect(step(page, "قصة اليوم")).toBeVisible();
     await expect(step(page, "اقرأ نصاً قصيراً")).toBeVisible();
     await expectPhoneSafe(page);
   });
 
   test("keeps the rest of the queue one tap away", async ({ page, db }) => {
-    seedQuietDay(db);
+    // The fullest day there is: a clip, cards and set phrases due.
+    seedDueCurriculum(db, 3);
+    seedDuePhrases(db, 4);
+    db.seed("discover_videos", [aDiscoverVideo({ id: videoId(0), dialect: "Gulf" })]);
     await page.goto("/today");
 
     // The news article has no precondition, so it is always available — it is
-    // simply fourth in line. Hiding it would be how a learner loses it.
+    // simply last in line. Hiding it would be how a learner loses it.
+    await expect(nextStep(page, "شاهد فيديو اليوم")).toBeVisible();
     await expect(step(page, "مقال من أخبار السوق")).toHaveCount(0);
     await showExtras(page);
     await expect(step(page, "مقال من أخبار السوق")).toBeVisible();
@@ -155,16 +160,18 @@ test.describe("the plan", () => {
   test("leaves review out when no card is due and none was reviewed", async ({ page, db }) => {
     seedQuietDay(db);
     await page.goto("/today");
-    await showExtras(page);
+    await expect(step(page, "مقال من أخبار السوق")).toBeVisible();
 
     await expect(page.getByText(/راجع .*(كلمة|كلمتين|كلمات)/)).toHaveCount(0);
     await expect(page.getByText("أنجزت مراجعة البطاقات")).toHaveCount(0);
+    await expect(page.getByText("مستحقة للمراجعة")).toHaveCount(0);
   });
 
   test("leaves the clip out when the feed is empty", async ({ page, db }) => {
     seedQuietDay(db);
     await page.goto("/today");
 
+    await expect(queue(page)).toBeVisible();
     // Offering a video with nothing to watch sends the learner to an empty page.
     await expect(step(page, "شاهد فيديو اليوم")).toHaveCount(0);
   });
@@ -176,9 +183,9 @@ test.describe("the plan", () => {
 
     // Watching real English is the app's core loop, so it is the plan's first
     // step, above the daily one-offs.
-    const clip = await step(page, "شاهد فيديو اليوم").boundingBox();
-    const challenge = await step(page, "تحدي اليوم").boundingBox();
-    expect(clip!.y).toBeLessThan(challenge!.y);
+    await expect(nextStep(page, "شاهد فيديو اليوم")).toBeVisible();
+    await expect(step(page, "تحدي اليوم")).toBeVisible();
+    await expect(nextStep(page, "تحدي اليوم")).toHaveCount(0);
   });
 
   test("counts the clip in the day's progress once watched", async ({ page, db }) => {
@@ -187,14 +194,13 @@ test.describe("the plan", () => {
     await completeTasks(page, "listening");
     await page.goto("/today");
 
-    await expect(page.getByText(/· 1 من 3$/)).toBeVisible();
-    await expect(page.getByRole("button", { name: /^مكتملة: شاهد فيديو اليوم/ })).toBeVisible();
+    await expect(page.getByText("أنجزت 1 من 3 في خطة اليوم")).toBeVisible();
+    await expect(page.getByRole("link", { name: /^اكتملت: شاهد فيديو اليوم/ })).toBeVisible();
   });
 
   test("offers due set phrases among the extras", async ({ page, db }) => {
     seedDuePhrases(db, 4);
     await page.goto("/today");
-    await showExtras(page);
 
     await expect(step(page, "تدرّب على 4 عبارات")).toBeVisible();
   });
@@ -204,7 +210,7 @@ test.describe("the plan", () => {
     await completeTasks(page, "daily-challenge", "daily-story");
     await page.goto("/today");
 
-    await expect(page.getByText(/· 2 من 3$/)).toBeVisible();
+    await expect(page.getByText("أنجزت 2 من 3 في خطة اليوم")).toBeVisible();
   });
 
   test("congratulates a finished plan", async ({ page, db }) => {
@@ -214,6 +220,49 @@ test.describe("the plan", () => {
 
     await expect(page.getByText("أتممت خطة اليوم")).toBeVisible();
   });
+
+  test("says how much is due when the clip comes first, and opens the review @phone", async ({ page, db }) => {
+    seedDueCurriculum(db, 3);
+    db.seed("discover_videos", [aDiscoverVideo({ id: videoId(0), dialect: "Gulf" })]);
+    await page.goto("/today");
+
+    const due = page.getByRole("link", { name: /^3 مستحقة للمراجعة .*تقريباً/ });
+    await expect(due).toBeVisible();
+    // The band is the review task, so the list must not offer it a second time.
+    await expect(step(page, "راجع 3 كلمات")).toHaveCount(0);
+    await expectPhoneSafe(page);
+    await due.click();
+    await expect(page).toHaveURL(/\/review$/);
+  });
+
+  test("does not read as caught up when the due count failed to load", async ({ page, db, expectConsoleErrors }) => {
+    expectConsoleErrors([/.*/]);
+    seedQuietDay(db);
+    db.failAlways("user_vocabulary", 500);
+    db.failAlways("word_reviews", 500);
+    await page.goto("/today");
+
+    await expect(page.getByText("تعذّر تحميل مراجعاتك")).toBeVisible({ timeout: 20_000 });
+
+    db.clearFailure("user_vocabulary");
+    db.clearFailure("word_reviews");
+    seedDueCurriculum(db, 3);
+    await page.getByRole("button", { name: "أعد المحاولة" }).first().click();
+    await expect(page.getByText("تعذّر تحميل مراجعاتك")).toHaveCount(0);
+    await expect(step(page, "راجع 3 كلمات")).toBeVisible();
+  });
+
+  test("the daily goal is the learner's to set, and outlives the page", async ({ page, db }) => {
+    seedQuietDay(db);
+    await page.goto("/today");
+    await page.getByRole("button", { name: /^هدف اليوم/ }).click();
+    await page.getByLabel("هدف النقاط اليومي").fill("40");
+    await page.getByRole("button", { name: "احفظ الهدف" }).click();
+    await expect(page.getByText(/ من 40 نقطة$/)).toBeVisible();
+
+    await page.reload();
+    await expect(page.getByText(/ من 40 نقطة$/)).toBeVisible();
+  });
 });
 
 test.describe("starting a task", () => {
@@ -222,19 +271,19 @@ test.describe("starting a task", () => {
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
   });
 
-  test("the button starts the first step", async ({ page, db }) => {
+  test("the big step opens the first task", async ({ page, db }) => {
     seedQuietDay(db);
     await page.goto("/today");
-    await page.getByRole("button", { name: /^ابدأ: تحدي اليوم/ }).click();
+    await nextStep(page, "تحدي اليوم").click();
 
     await expect(page).toHaveURL(/\/daily-challenge$/);
   });
 
-  test("the button moves on to the first unfinished step", async ({ page, db }) => {
+  test("the big step moves on to the first unfinished task", async ({ page, db }) => {
     seedQuietDay(db);
     await completeTasks(page, "daily-challenge");
     await page.goto("/today");
-    await page.getByRole("button", { name: /^واصل: قصة اليوم/ }).click();
+    await nextStep(page, "قصة اليوم").click();
 
     await expect(page).toHaveURL(/\/today\/story$/);
   });
@@ -242,7 +291,6 @@ test.describe("starting a task", () => {
   test("an extra opens its page", async ({ page, db }) => {
     seedQuietDay(db);
     await page.goto("/today");
-    await showExtras(page);
     await step(page, "مقال من أخبار السوق").click();
 
     await expect(page).toHaveURL(/\/souq-news$/);
@@ -385,16 +433,16 @@ test.describe("signed out", () => {
     await signInAs("anonymous");
     await page.goto("/");
 
-    await expect(page.getByRole("heading", { name: "خطة اليوم" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /انضم للتجربة/ })).toBeVisible();
+    await expect(queue(page)).toHaveCount(0);
   });
 
   test("shows the landing page on /today too when signed out", async ({ page, signInAs }) => {
     await signInAs("anonymous");
     await page.goto("/today");
 
-    await expect(page.getByRole("heading", { name: "خطة اليوم" })).toHaveCount(0);
     await expect(page.getByRole("button", { name: /انضم للتجربة/ })).toBeVisible();
+    await expect(queue(page)).toHaveCount(0);
   });
 });
 
@@ -405,7 +453,7 @@ test.describe("the old address", () => {
 
     await page.goto("/index");
     await expect(page).toHaveURL(/\/today$/);
-    await expect(page.getByRole("heading", { name: "خطة اليوم" })).toBeVisible();
+    await expect(queue(page)).toBeVisible();
   });
 });
 
@@ -430,12 +478,12 @@ test.describe("the header", () => {
     await expect(page.getByRole("button", { name: "الإدارة" })).toHaveCount(0);
   });
 
-  test("reaches the account from the emblem", async ({ page, signInAs, db }) => {
+  test("reaches the account from the dock", async ({ page, signInAs, db }) => {
     await signInAs("free");
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
 
     await page.goto("/today");
-    await page.getByRole("link", { name: /حسابك/ }).click();
+    await page.getByRole("link", { name: "أنا", exact: true }).click();
     await expect(page).toHaveURL(/\/me$/);
   });
 });

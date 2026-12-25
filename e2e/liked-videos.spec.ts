@@ -221,10 +221,13 @@ test.describe("the shelf", () => {
 
     await page.goto("/liked-videos");
 
-    // Recording current behaviour: the query throws and the page falls through
-    // to its empty state, so a broken read tells a learner they have liked
-    // nothing. The count in the header says the same thing, which makes it
-    // convincing.
-    await expect(page.getByText("لا فيديوهات بعد")).toBeVisible();
+    // Telling a learner they have liked nothing after a failed read is a lie
+    // the header's count used to repeat.
+    await expect(page.getByText("تعذّر تحميل الفيديوهات")).toBeVisible();
+    await expect(page.getByText("لا فيديوهات بعد")).toHaveCount(0);
+
+    db.clearFailure("video_likes");
+    await page.getByRole("button", { name: "حاول مرة أخرى" }).click();
+    await expect(page.getByText("Video 1")).toBeVisible();
   });
 });

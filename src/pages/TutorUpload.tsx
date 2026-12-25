@@ -1,18 +1,17 @@
 import { useRef, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ExerciseSummary } from "@/components/practice/ExerciseSummary";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { LoadingPanel } from "@/components/loading/LoadingPanel";
-import { Card, CardContent } from "@/components/ui/card";
-import { Upload, FileAudio, X, Check, Loader2, BookOpen } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Upload } from "lucide-react";
 import { toast } from "sonner";
 import { useTutorUpload } from "@/hooks/useTutorUpload";
 import { CandidateList } from "@/components/tutor/CandidateList";
 import { useAuth } from "@/hooks/useAuth";
-import { InfoHint } from "@/components/InfoHint";
 import { PAGE_HINTS } from "@/lib/pageHints";
 
 const TutorUpload = () => {
@@ -55,7 +54,7 @@ const TutorUpload = () => {
     processFile(selectedFile);
   }, [processFile]);
 
-  const handleDrop = useCallback((e: React.DragEvent<HTMLDivElement>) => {
+  const handleDrop = useCallback((e: React.DragEvent<HTMLButtonElement>) => {
     e.preventDefault();
     const droppedFile = e.dataTransfer.files?.[0];
     if (droppedFile) processFile(droppedFile);
@@ -63,160 +62,114 @@ const TutorUpload = () => {
 
   const approvedCount = candidates.filter(c => c.status === "approved").length;
 
+  const header = (
+    <PageHeader
+      title="رفع درس خصوصي"
+      word="Lesson"
+      wordArabic="درس"
+      section="كلمات"
+      hint={PAGE_HINTS["tutor-upload"]}
+      subtitle={step === "upload" ? "ارفع تسجيل درسك مع معلّمك، ونستخرج منه كلمات تراجعها." : undefined}
+    />
+  );
+
   if (!isAuthenticated) {
     return (
       <AppShell>
-        <PageCorner />
-        <div className="text-center mt-20">
-          <p className="text-muted-foreground mb-4">سجّل الدخول لاستخدام رفع الدرس</p>
-          <Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>
-        </div>
+        <div className="mb-3 empty:hidden"><PageCorner /></div>
+        {header}
+        <EmptyState
+          title="سجّل الدخول لاستخدام رفع الدرس"
+          action={<Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>}
+        />
       </AppShell>
     );
   }
 
   return (
     <AppShell>
-      <PageCorner />
-      <h1 className="text-2xl font-heading font-bold text-foreground mb-6 inline-flex items-center gap-2">رفع درس خصوصي <InfoHint {...PAGE_HINTS["tutor-upload"]} size="md" /></h1>
+      {header}
 
-      {/* Upload Step */}
       {step === "upload" && (
-        <div className="space-y-6">
-          <p className="text-muted-foreground">
-            ارفع تسجيلاً لمعلّمك وهو يتحدث الإنجليزية، وسنستخرج مفردات مرشّحة لتراجعها.
-          </p>
-
-          <div
+        <>
+          <button
+            type="button"
             onDrop={handleDrop}
             onDragOver={(e) => e.preventDefault()}
             onClick={() => fileInputRef.current?.click()}
-            className={cn(
-              "border-2 border-dashed rounded-xl p-12 text-center cursor-pointer",
-              "transition-all duration-200",
-              "border-border hover:border-primary/40 hover:bg-primary/5"
-            )}
+            className="flex w-full flex-col items-center rounded-3xl border border-dashed border-foreground/40 px-6 py-14 text-center transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
-            <Upload className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-            <p className="font-medium text-foreground mb-1">أفلت ملف صوت أو فيديو هنا</p>
-            <p className="text-sm text-muted-foreground">or click to browse · MP3, WAV, M4A, MP4, WebM</p>
-          </div>
-
+            <Upload className="mb-3 h-8 w-8 text-muted-foreground" aria-hidden />
+            <span className="text-lg font-semibold leading-8">اختر ملف صوت أو فيديو</span>
+            <span className="mt-1 text-[13px] leading-6 text-muted-foreground">أو أفلته هنا</span>
+            <span dir="ltr" className="text-[13px] leading-6 text-muted-foreground">MP3, WAV, M4A, MP4, WebM</span>
+          </button>
           <input
             ref={fileInputRef}
             type="file"
             accept="audio/*,video/*"
             onChange={handleFileSelect}
             className="hidden"
+            aria-label="ملف الدرس"
           />
-        </div>
+        </>
       )}
 
-      {/* Processing Step */}
-      {step === "processing" && (
-        <div className="space-y-6">
+      {(step === "processing" || step === "creating") && (
+        <div className="space-y-3 rounded-3xl bg-card p-5" role="status">
+          <div className="flex items-baseline justify-between gap-3">
+            <p className="text-lg font-semibold leading-8">{progressLabel}</p>
+            <span className="font-display text-2xl font-bold tabular-nums">{Math.round(progress)}%</span>
+          </div>
+          <Progress value={progress} aria-label="تقدّم المعالجة" />
           {file && (
-            <Card>
-              <CardContent className="flex items-center gap-3 py-4">
-                <FileAudio className="h-5 w-5 text-primary shrink-0" />
-                <span className="text-sm truncate">{file.name}</span>
-              </CardContent>
-            </Card>
-          )}
-
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">{progressLabel}</span>
-              <span className="text-sm font-medium">{Math.round(progress)}%</span>
-            </div>
-            <Progress value={progress} />
-          </div>
-
-          {/*
-            statusOverride keeps the real stage label from useTutorUpload as the
-            primary line — it's honest, per-stage progress and much better than
-            a rotating deck. The Arabic companion is matched to it by prefix.
-          */}
-          <LoadingPanel
-            variant="inline"
-            size="sm"
-            statusOverride={progressLabel}
-            showElapsedAfterSeconds={0}
-          />
-        </div>
-      )}
-
-      {/* Review Step */}
-      {step === "review" && (
-        <div className="space-y-6">
-          <p className="text-sm text-muted-foreground">
-            راجع المفردات المستخرجة. عدّل أو اعتمد أو ارفض كل مرشّح.
-          </p>
-
-          <CandidateList
-            candidates={candidates}
-            audioUrl={audioUrl}
-            onUpdate={updateCandidate}
-            onApprove={approveCandidate}
-            onReject={rejectCandidate}
-          />
-
-          {approvedCount > 0 && (
-            <div className="sticky bottom-4 flex justify-center">
-              <Button
-                size="lg"
-                onClick={createFlashcards}
-                className="shadow-lg"
-              >
-                <Check className="h-5 w-5 me-2" />
-                Create {approvedCount} Flashcard{approvedCount !== 1 ? "s" : ""}
-              </Button>
-            </div>
+            <p data-no-translate dir="auto" className="truncate text-[13px] leading-6 text-muted-foreground">{file.name}</p>
           )}
         </div>
       )}
 
-      {/* Creating Step */}
-      {step === "creating" && (
-        <div className="space-y-6">
-          <div className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-muted-foreground">{progressLabel}</span>
-              <span className="text-sm font-medium">{Math.round(progress)}%</span>
-            </div>
-            <Progress value={progress} />
-          </div>
-          <div className="flex items-center justify-center gap-2 text-muted-foreground">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            <span className="text-sm">جارٍ إنشاء البطاقات…</span>
-          </div>
-        </div>
-      )}
-
-      {/* Confirm/Done Step */}
-      {step === "confirm" && (
-        <div className="text-center space-y-6 py-8">
-          <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-            <Check className="h-8 w-8 text-primary" />
-          </div>
+      {step === "review" &&
+        (candidates.length === 0 ? (
+          <EmptyState
+            title="لم نجد كلمات نقترحها"
+            body="جرّب تسجيلاً أوضح أو أطول."
+            action={<Button onClick={() => setStep("upload")}>ارفع مقطعاً آخر</Button>}
+          />
+        ) : (
           <div>
-            <h2 className="text-xl font-heading font-bold mb-2">البطاقات جاهزة!</h2>
-            <p className="text-muted-foreground">
-              {approvedCount} new word{approvedCount !== 1 ? "s" : ""} added to your vocabulary
+            <p className="mb-4 text-[15px] leading-7 text-muted-foreground">
+              صحّح ما يحتاج إلى تصحيح، ثم اقبل الكلمات التي تريدها بطاقات.
             </p>
+            <CandidateList
+              candidates={candidates}
+              audioUrl={audioUrl}
+              onUpdate={updateCandidate}
+              onApprove={approveCandidate}
+              onReject={rejectCandidate}
+            />
+            {approvedCount > 0 && (
+              <div className="sticky bottom-[calc(6.5rem+env(safe-area-inset-bottom))] z-10 mt-6 md:bottom-4">
+                <Button size="lg" onClick={createFlashcards} className="w-full shadow-lg">
+                  {`أنشئ البطاقات (${approvedCount})`}
+                </Button>
+              </div>
+            )}
           </div>
-          <div className="flex flex-col gap-3 max-w-xs mx-auto">
-            <Button onClick={() => navigate("/my-words")}>
-              <BookOpen className="h-4 w-4 me-2" />
-              افتح كلماتي
-            </Button>
-            <Button variant="outline" onClick={() => {
-              setStep("upload");
-            }}>
-              ارفع مقطعاً آخر
-            </Button>
-          </div>
-        </div>
+        ))}
+
+      {step === "confirm" && (
+        <ExerciseSummary
+          title="البطاقات جاهزة!"
+          figure={approvedCount}
+          titleAs="h2"
+          caption="أُضيفت إلى كلماتك"
+          actions={
+            <>
+              <Button variant="outline" onClick={() => setStep("upload")}>ارفع مقطعاً آخر</Button>
+              <Button onClick={() => navigate("/my-words")}>افتح كلماتي</Button>
+            </>
+          }
+        />
       )}
     </AppShell>
   );

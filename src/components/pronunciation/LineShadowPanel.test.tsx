@@ -181,7 +181,7 @@ describe("opening the panel", () => {
 
     // It sits under the transcript line it belongs to, and a learner who has
     // just heard the clip still needs to see the words while they say them.
-    expect(screen.getByText("وين رايح؟")).toHaveAttribute("dir", "rtl");
+    expect(screen.getByText("وين رايح؟")).toHaveAttribute("dir", "auto");
     expect(screen.getByText("Where are you going?")).toBeInTheDocument();
   });
 
@@ -300,7 +300,7 @@ describe("hearing it and repeating it", () => {
     recorder.error = "Microphone blocked";
     render();
 
-    expect(screen.getByText(/enable mic access/i)).toBeInTheDocument();
+    expect(screen.getByText(/اسمح به من إعدادات المتصفح/)).toBeInTheDocument();
   });
 });
 
@@ -353,7 +353,7 @@ describe("scoring against the clip", () => {
     await takeScoring();
 
     expect(screen.getByText("82")).toBeInTheDocument();
-    expect(screen.getByText("Words 88 · Sound 74")).toBeInTheDocument();
+    expect(screen.getByText("الكلمات 88 · الصوت 74")).toBeInTheDocument();
     expect(screen.getByText("جيد")).toBeInTheDocument();
   });
 
@@ -364,7 +364,7 @@ describe("scoring against the clip", () => {
 
     // Claiming an acoustic match that was never measured would be worse than
     // reporting the word match alone.
-    expect(screen.getByText("Words 88")).toBeInTheDocument();
+    expect(screen.getByText("الكلمات 88")).toBeInTheDocument();
     expect(screen.queryByText(/Sound/)).not.toBeInTheDocument();
   });
 

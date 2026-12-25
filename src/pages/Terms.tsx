@@ -1,16 +1,15 @@
 import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { Footer } from "@/components/Footer";
 
 const Terms = () => {
   return (
     <AppShell>
-      <div className="mb-6">
-        <PageCorner />
-      </div>
-      <article className="prose prose-sm sm:prose max-w-none">
-        <h1>Terms of Service</h1>
-        <p className="text-sm text-muted-foreground">Last updated: May 29, 2026</p>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader title="شروط الاستخدام" word="Terms" section="Ingleezy" subtitle="آخر تحديث: 29 مايو 2026. النص بالإنجليزية." />
+      {/* The text is in English, so it reads left to right. */}
+      <article dir="ltr" lang="en" className="max-w-none font-english text-[15px] leading-7 [&_h2]:mb-1 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_li]:mt-1 [&_p]:mt-2 [&_ul]:list-disc [&_ul]:ps-5">
 
         <p>
           Welcome to Ingleezy. By creating an account or using this site you agree to
@@ -19,8 +18,8 @@ const Terms = () => {
 
         <h2>What Ingleezy is</h2>
         <p>
-          Ingleezy is an Arabic-learning web app focused on spoken dialects (Gulf,
-          Egyptian, Yemeni). We provide lessons, flashcards, audio, AI-assisted
+          Ingleezy is a web app for Arabic speakers learning everyday spoken English,
+          with explanations in their own dialect (Gulf, Egyptian, Yemeni). We provide lessons, flashcards, audio, AI-assisted
           practice, and tools to learn from real media (videos, social posts,
           transcriptions you upload).
         </p>

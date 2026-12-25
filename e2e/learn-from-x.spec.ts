@@ -48,11 +48,7 @@ function seedX(db: MemoryDb) {
 /**
  * Fill the box and submit.
  *
- * Submitted with Enter rather than the button: the submit control is icon-only
- * and carries no accessible name, so it cannot be located by role — a
- * name-based locator matches the page's info-hint button instead. Counted
- * against the app-wide icon-button baseline, and Enter is a real submit path
- * the page supports anyway.
+ * Submitted with Enter, a real submit path the page supports beside its button.
  */
 async function analyse(page: Page, url = POST_URL) {
   await page.goto("/learn-from-x");
@@ -115,16 +111,12 @@ test.describe("what it will accept", () => {
     expect(backend.callsTo("scrape-x-post")).toHaveLength(0);
   });
 
-  test("gives the submit control no accessible name", async ({ page }) => {
+  test("names the submit control", async ({ page }) => {
     await page.goto("/learn-from-x");
-    await page.getByPlaceholder(/x\.com\/username\/status/).fill(POST_URL);
+    await expect(page.getByRole("button", { name: "حلّل" })).toBeDisabled();
 
-    // Pinned rather than worked around. The only way to submit by pointer is a
-    // button announced to a screen reader as "button", next to an info hint
-    // that *is* named — so the named control is the one that does nothing.
-    const submit = page.locator("button:has(svg.lucide-search)");
-    await expect(submit).toBeEnabled();
-    expect(await submit.getAttribute("aria-label")).toBeNull();
+    await page.getByPlaceholder(/x\.com\/username\/status/).fill(POST_URL);
+    await expect(page.getByRole("button", { name: "حلّل" })).toBeEnabled();
   });
 });
 
@@ -145,8 +137,9 @@ test.describe("the two steps", () => {
     // The analyser is handed the *scraped* text, not the URL — this is the
     // seam where the two functions meet, and passing the wrong thing would
     // have it analysing a link. The dialect rides along: it picks which Arabic
-    // the glosses come back in, not anything about the English.
-    expect(backend.lastCallTo("analyze-english-text")?.body).toMatchObject({
+    // the glosses come back in, not anything about the English. The post's text
+    // is on screen before this second call goes out, so wait for the call.
+    await expect.poll(() => backend.lastCallTo("analyze-english-text")?.body).toMatchObject({
       text: POST_TEXT,
       dialect: "Gulf",
     });
@@ -154,13 +147,15 @@ test.describe("the two steps", () => {
 
   test("shows the post's own text before the analysis lands", async ({ page, backend }) => {
     backend.stubFunction("scrape-x-post", { success: true, text: POST_TEXT });
-    backend.stubFunction("analyze-english-text", { success: true, result: anAnalysis() });
+    // The analysis never answers, so what is on screen is the wait itself.
+    await page.route("**/functions/v1/analyze-english-text", () => {});
 
     await analyse(page);
 
     // The scrape is the fast half; showing its text immediately is what makes
     // the wait for the analysis feel like progress rather than a hang.
-    await expect(page.getByText("تم استخراج المنشور!")).toBeVisible();
+    await expect(page.getByText(POST_TEXT)).toBeVisible();
+    await expect(page.getByRole("tab")).toHaveCount(0);
   });
 
   test("never analyses when the scrape failed", async ({ page, backend, expectConsoleErrors }) => {
@@ -185,7 +180,9 @@ test.describe("the two steps", () => {
 
     await analyse(page);
 
-    await expect(page.getByText("فشل", { exact: true })).toBeVisible();
+    const alert = page.getByRole("alert").filter({ hasText: "تعذّر جلب المنشور" });
+    await expect(alert).toBeVisible();
+    await expect(alert).not.toContainText("non-2xx");
     expect(backend.callsTo("analyze-english-text")).toHaveLength(0);
   });
 
@@ -200,9 +197,9 @@ test.describe("the two steps", () => {
 
     await analyse(page);
 
-    // Both steps report through the same toast, so the message is the only
-    // thing telling a learner whether to try a different post or a different
-    // link.
+    // The title and the reason tell a learner whether to try a different post
+    // or a different link.
+    await expect(page.getByText("تعذّر تحليل المنشور")).toBeVisible();
     await expect(page.getByText("Not enough English")).toBeVisible();
     expect(backend.callsTo("scrape-x-post")).toHaveLength(1);
   });
@@ -265,10 +262,7 @@ test.describe("the result", () => {
     await openTab(page, /المفردات/);
     await expect(page.getByText("lovely", { exact: true })).toBeVisible();
 
-    // Icon-only and unnamed, like the submit control — located by its icon
-    // because there is no role+name that reaches it. Counted against the
-    // app-wide icon-button baseline.
-    await page.locator("button:has(svg.lucide-plus)").first().click();
+    await page.getByRole("button", { name: "احفظ الكلمة" }).click();
 
     await expect.poll(() => db.rows("user_vocabulary").length).toBeGreaterThan(0);
     // The sentence travels with the word. A word saved bare is a word reviewed

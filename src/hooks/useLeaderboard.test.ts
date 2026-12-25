@@ -217,6 +217,27 @@ describe("a learner's own rank", () => {
     await waitFor(() => expect(result.current.data).toEqual({ weeklyRank: 3, allTimeRank: 2 }));
   });
 
+  it("gives no weekly place for last week's points", async () => {
+    const { result } = render(() => useMyRank(), (backend) => {
+      seedBoard(backend);
+      backend.db.seed("user_xp", [
+        aUserXp({ user_id: TEST_USER_ID, total_xp: 500, xp_this_week: 300, week_start_date: "2026-01-05" }),
+        aUserXp({ user_id: RIVAL, total_xp: 100, xp_this_week: 90 }),
+      ]);
+    });
+
+    await waitFor(() => expect(result.current.data).toEqual({ weeklyRank: null, allTimeRank: 1 }));
+  });
+
+  it("is an error when the points cannot be read, not a missing rank", async () => {
+    const { result } = render(() => useMyRank(), (backend) => {
+      seedBoard(backend);
+      backend.db.failAlways("user_xp", 500);
+    });
+
+    await waitFor(() => expect(result.current.isError).toBe(true));
+  });
+
   it("answers with nulls for a learner who has no XP row yet", async () => {
     const { result } = render(() => useMyRank(), (backend) => {
       seedBoard(backend);
@@ -240,15 +261,16 @@ describe("the learner's own profile", () => {
     await waitFor(() => expect(result.current.data?.display_name).toBe("Sami"));
   });
 
-  it("creates one from the email prefix when there is none", async () => {
+  it("creates one when there is none, without a name made from the email", async () => {
     const { result, backend } = render(() => useMyProfile(), (b) => b.db.seed("profiles", []));
 
     await waitFor(() => expect(result.current.data).toBeTruthy());
     // A learner with no profile row would otherwise be invisible everywhere —
-    // no leaderboard entry, no name on a friend's list — with nothing to
+    // no leaderboard entry, no place on a friend's list — with nothing to
     // explain why.
     expect(backend.db.rows("profiles")).toHaveLength(1);
-    expect(result.current.data?.display_name).toBe("e2e");
+    // Other learners see it, and half an email address is not theirs to see.
+    expect(result.current.data?.display_name).toBeNull();
   });
 
   it("updates only the learner's own row", async () => {

@@ -1,5 +1,5 @@
 import { Link } from "react-router-dom";
-import { Lightbulb, Loader2, Mic, Volume2 } from "lucide-react";
+import { Loader2, Mic, Volume2 } from "lucide-react";
 import { scoreBand, type PronunciationResult } from "@/hooks/useAzurePronunciation";
 import { heardInstead, weakestSound } from "@/lib/pronunciationFeedback";
 import { cn } from "@/lib/utils";
@@ -20,12 +20,11 @@ const ERROR_LABEL: Record<string, string> = {
   Insertion: "زائدة",
 };
 
-/** Colours by score, from the theme rather than the raw palette, so dark mode holds. */
-function tone(score: number): { text: string; soft: string } {
-  if (score >= 90) return { text: "text-success", soft: "bg-success/10" };
-  if (score >= 75) return { text: "text-primary", soft: "bg-primary/10" };
-  if (score >= 60) return { text: "text-accent-ink", soft: "bg-accent/15" };
-  return { text: "text-destructive", soft: "bg-destructive/10" };
+/** Good is green and wrong is amber; between them the number speaks for itself. */
+function tone(score: number): { text: string; edge: string } {
+  if (score >= 90) return { text: "text-success-ink", edge: "border-success" };
+  if (score >= 60) return { text: "text-foreground", edge: "border-foreground/30" };
+  return { text: "text-destructive", edge: "border-destructive" };
 }
 
 interface Props {
@@ -47,12 +46,12 @@ export function PronunciationResultCard({ result, referenceText, onPlayModel, mo
 
   return (
     <div className="space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
-      <section aria-label="نتيجة النطق" className="rounded-[28px] bg-card p-5 shadow-card">
+      <section aria-label="نتيجة النطق" className="rounded-[28px] bg-card p-5">
         <div className="flex items-center gap-4">
           <span
             className={cn(
-              "grid h-20 w-20 shrink-0 place-items-center rounded-full font-english text-3xl font-bold",
-              overall.soft,
+              "grid h-20 w-20 shrink-0 place-items-center rounded-full border-4 font-english text-3xl font-bold tabular-nums",
+              overall.edge,
               overall.text,
             )}
           >
@@ -80,7 +79,7 @@ export function PronunciationResultCard({ result, referenceText, onPlayModel, mo
             {weakWord.phonemes.map((p, i) => {
               const t = tone(p.accuracy);
               return (
-                <li key={i} className={cn("rounded-full px-2.5 py-1 font-english text-sm font-bold", t.soft, t.text)}>
+                <li key={i} className={cn("rounded-full border-2 px-2.5 py-1 font-english text-sm font-bold", t.edge, t.text)}>
                   /{p.phoneme}/
                 </li>
               );
@@ -96,8 +95,8 @@ export function PronunciationResultCard({ result, referenceText, onPlayModel, mo
           ].map(({ label, value }) => (
             // dt before dd, as a description list needs; reversed on screen so
             // the number leads.
-            <div key={label} className="flex flex-col-reverse rounded-2xl bg-muted/60 px-2 py-2.5">
-              <dt className="text-xs text-muted-foreground">{label}</dt>
+            <div key={label} className="flex flex-col-reverse border-t border-border px-2 py-2.5">
+              <dt className="text-[13px] text-muted-foreground">{label}</dt>
               <dd className="font-english text-xl font-bold text-foreground">{Math.round(value)}</dd>
             </div>
           ))}
@@ -105,16 +104,16 @@ export function PronunciationResultCard({ result, referenceText, onPlayModel, mo
 
         {result.words.length > 0 && (
           <div className="mt-4">
-            <p className="mb-2 text-xs font-medium text-muted-foreground">كلمة كلمة</p>
+            <p className="mb-2 text-[13px] font-medium text-muted-foreground">كلمة كلمة</p>
             <ul dir="ltr" className="flex flex-wrap justify-center gap-2">
               {result.words.map((w, i) => {
                 const t = tone(w.accuracy);
                 return (
-                  <li key={i} className={cn("rounded-2xl px-3 py-1.5 text-sm font-semibold", t.soft, t.text)}>
+                  <li key={i} className={cn("flex items-center gap-1.5 rounded-2xl border-2 px-3 py-1.5 text-[15px] font-semibold", t.edge, t.text)}>
                     <span className="font-english">{w.word}</span>
-                    <span className="ms-1 font-english text-xs opacity-75">{Math.round(w.accuracy)}</span>
+                    <span className="font-english text-xs opacity-75">{Math.round(w.accuracy)}</span>
                     {w.errorType !== "None" && (
-                      <span dir="rtl" className="ms-1.5 rounded-full bg-destructive px-1.5 py-0.5 text-[11px] text-destructive-foreground">
+                      <span dir="rtl" className="rounded-full bg-destructive px-1.5 py-0.5 text-[11px] text-destructive-foreground">
                         {ERROR_LABEL[w.errorType] ?? w.errorType}
                       </span>
                     )}
@@ -130,7 +129,7 @@ export function PronunciationResultCard({ result, referenceText, onPlayModel, mo
             type="button"
             onClick={onPlayModel}
             disabled={modelLoading}
-            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary/10 text-[15px] font-semibold text-primary transition-colors hover:bg-primary/15 disabled:opacity-60"
+            className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-primary text-[15px] font-semibold text-primary-foreground transition-colors hover:bg-primary/90 disabled:opacity-60"
           >
             {modelLoading ? <Loader2 className="h-4 w-4 animate-spin" /> : <Volume2 className="h-4 w-4" />}
             النطق الصحيح
@@ -139,7 +138,7 @@ export function PronunciationResultCard({ result, referenceText, onPlayModel, mo
             <button
               type="button"
               onClick={onPlayTake}
-              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full bg-muted text-[15px] font-semibold text-foreground transition-colors hover:bg-muted/80"
+              className="flex h-12 flex-1 items-center justify-center gap-1.5 rounded-full border-2 border-border text-[15px] font-semibold text-foreground transition-colors hover:bg-muted"
             >
               <Mic className="h-4 w-4" aria-hidden />
               تسجيلك
@@ -149,15 +148,14 @@ export function PronunciationResultCard({ result, referenceText, onPlayModel, mo
       </section>
 
       {weak?.sound && (
-        <aside className="flex gap-3 rounded-[20px] bg-primary/10 px-4 py-3.5">
-          <Lightbulb className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden />
-          <div className="min-w-0 space-y-1.5">
-            <p className="text-sm font-semibold leading-6 text-primary">
+        <aside className="rounded-[28px] bg-card p-5">
+          <div className="space-y-1.5">
+            <p className="text-lg font-semibold leading-8">
               صوت <bdi className="font-english">{weak.sound.ipa}</bdi>
             </p>
-            <p className="text-sm leading-6 text-foreground/80">{weak.sound.interference_ar}</p>
+            <p className="text-[15px] leading-7">{weak.sound.interference_ar}</p>
             {weak.sound.minimalPairs.length > 0 && (
-              <p className="text-sm leading-6 text-muted-foreground">
+              <p className="text-[15px] leading-7 text-muted-foreground">
                 انتبه للفرق:{" "}
                 {weak.sound.minimalPairs.slice(0, 2).map((pair, i) => (
                   <span key={pair.target}>
@@ -171,7 +169,7 @@ export function PronunciationResultCard({ result, referenceText, onPlayModel, mo
             )}
             <Link
               to={`/sounds/${weak.sound.code}`}
-              className="inline-block text-sm font-semibold text-primary underline-offset-4 hover:underline"
+              className="inline-flex min-h-11 items-center text-[15px] font-semibold text-foreground underline underline-offset-4"
             >
               تدرّب على هذا الصوت
             </Link>

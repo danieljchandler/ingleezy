@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Check, Loader2, Plus, X } from "lucide-react";
+import { Check, Loader2, MessageSquareQuote, Plus, X } from "lucide-react";
+import { ChunkCoachSheet, type PracticePhrase } from "@/components/practice/ChunkCoachSheet";
 import { cn } from "@/lib/utils";
 import type { VocabItem } from "@/types/transcript";
 import { chunkText, lineWords } from "@/lib/transcriptChunks";
@@ -28,6 +29,7 @@ export function ChunkCapture({ text, sentenceArabic, translate, onSave, onClose 
   const [focus, setFocus] = useState<number | null>(null);
   const [busy, setBusy] = useState(false);
   const [saved, setSaved] = useState<string | null>(null);
+  const [practising, setPractising] = useState<PracticePhrase | null>(null);
 
   const start = anchor === null ? null : Math.min(anchor, focus ?? anchor);
   const end = anchor === null ? null : Math.max(anchor, focus ?? anchor);
@@ -51,6 +53,18 @@ export function ChunkCapture({ text, sentenceArabic, translate, onSave, onClose 
       const arabic = (await translate(phrase)) ?? "";
       await onSave({ english: phrase, arabic, sentenceText: sentenceArabic, sentenceEnglish: text });
       setSaved(phrase);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const practise = async () => {
+    if (!phrase || !isChunk) return;
+    setBusy(true);
+    try {
+      // The meaning helps, and is no reason to stop when it does not come.
+      const arabic = await translate(phrase).catch(() => null);
+      setPractising({ english: phrase, arabic: arabic ?? undefined, line: text });
     } finally {
       setBusy(false);
     }
@@ -90,7 +104,7 @@ export function ChunkCapture({ text, sentenceArabic, translate, onSave, onClose 
           );
         })}
       </div>
-      <div className="mt-2 flex items-center gap-2">
+      <div className="mt-2 flex flex-wrap items-center gap-2">
         <button
           type="button"
           onClick={save}
@@ -106,12 +120,22 @@ export function ChunkCapture({ text, sentenceArabic, translate, onSave, onClose 
           )}
           {saved === phrase && phrase ? "محفوظة" : "احفظ العبارة"}
         </button>
+        <button
+          type="button"
+          onClick={() => void practise()}
+          disabled={!isChunk || busy}
+          className="flex h-9 shrink-0 items-center gap-1.5 rounded-full border border-foreground/60 px-3 text-sm text-foreground disabled:opacity-40"
+        >
+          <MessageSquareQuote className="h-3.5 w-3.5" aria-hidden />
+          تدرّب عليها
+        </button>
         {phrase && (
           <span lang="en" dir="ltr" className="truncate font-english text-sm text-foreground">
             {phrase}
           </span>
         )}
       </div>
+      {practising && <ChunkCoachSheet phrase={practising} onClose={() => setPractising(null)} />}
     </div>
   );
 }

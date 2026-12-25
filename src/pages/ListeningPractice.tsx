@@ -1,40 +1,27 @@
 import { useState, useRef, useCallback, useEffect } from "react";
-import { useDialect } from "@/contexts/DialectContext";
+import { Check, Loader2, Play, Volume2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
+import { BandTile } from "@/components/caption";
 import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { SessionFrame } from "@/components/session/SessionFrame";
+import { ListenButton } from "@/components/shared/ListenButton";
+import { PageCorner } from "@/components/shell/PageCorner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Progress } from "@/components/ui/progress";
-import { Badge } from "@/components/ui/badge";
-import { Slider } from "@/components/ui/slider";
-import { PageCorner } from "@/components/shell/PageCorner";
-import { useAuth } from "@/hooks/useAuth";
+import { useDialect } from "@/contexts/DialectContext";
 import { useAllWords } from "@/hooks/useAllWords";
+import { useAuth } from "@/hooks/useAuth";
 import { useAddXP } from "@/hooks/useGamification";
-import { supabase } from "@/integrations/supabase/client";
 import { useUserLevel } from "@/hooks/useUserLevel";
-import { toast } from "sonner";
-import { cn } from "@/lib/utils";
-import { InfoHint } from "@/components/InfoHint";
-import { PAGE_HINTS } from "@/lib/pageHints";
-import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
+import { markDictation, type MarkedDictation } from "@/lib/dictation";
+import { PAGE_HINTS } from "@/lib/pageHints";
+import { cn } from "@/lib/utils";
 
 type ListeningExercise = Database['public']['Tables']['listening_exercises']['Row'];
-import {
-  Play,
-  Volume2,
-  Check,
-  X,
-  RotateCcw,
-  Zap,
-  BookOpen,
-  PenLine,
-  Loader2,
-  Languages
-} from "lucide-react";
-import { ChevronOpen } from "@/components/shared/DirectionalIcon";
-import { Art } from "@/components/brand/Art";
 
 type Mode = "dictation" | "comprehension" | "speed";
 
@@ -47,6 +34,8 @@ interface Question {
   hint?: string;
 }
 
+const SESSION_KEY = "session_listening_practice";
+
 const SPEED_RATES = [
   { value: 0.7, label: "0.7x", xp: 5 },
   { value: 1.0, label: "1x", xp: 10 },
@@ -56,7 +45,7 @@ const SPEED_RATES = [
 
 const ListeningPractice = () => {
   const navigate = useNavigate();
-  const { user, isAuthenticated } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { activeDialect } = useDialect();
   const { difficulty: userDifficulty } = useUserLevel();
   const { data: allWords } = useAllWords();
@@ -65,11 +54,11 @@ const ListeningPractice = () => {
   // Restore persisted session
   const [savedSession] = useState<{ mode: Mode; questions: Question[]; currentIndex: number; speedRate: number; score: number; totalAnswered: number } | null>(() => {
     try {
-      const raw = localStorage.getItem('session_listening_practice');
+      const raw = localStorage.getItem(SESSION_KEY);
       if (!raw) return null;
       const entry = JSON.parse(raw);
       if (Date.now() - entry.savedAt > 4 * 60 * 60 * 1000) {
-        localStorage.removeItem('session_listening_practice');
+        localStorage.removeItem(SESSION_KEY);
         return null;
       }
       return entry.data;
@@ -83,28 +72,48 @@ const ListeningPractice = () => {
   const [answer, setAnswer] = useState("");
   const [showResult, setShowResult] = useState(false);
   const [isCorrect, setIsCorrect] = useState(false);
+  const [marked, setMarked] = useState<MarkedDictation | null>(null);
+  const [picked, setPicked] = useState<number | null>(null);
+  const [finished, setFinished] = useState(false);
+  /** Sentences to hear again at the end. */
+  const [missed, setMissed] = useState<Question[]>([]);
   const [speedRate, setSpeedRate] = useState(savedSession?.speedRate ?? 1.0);
   const [score, setScore] = useState(savedSession?.score ?? 0);
   const [totalAnswered, setTotalAnswered] = useState(savedSession?.totalAnswered ?? 0);
-  const [audioPlaying, setAudioPlaying] = useState(false);
-  const [showEnglish, setShowEnglish] = useState(false);
+  const [audio, setAudio] = useState<"idle" | "loading" | "playing" | "failed">("idle");
+  const [showMeaning, setShowMeaning] = useState(false);
 
   // Persist session state
   useEffect(() => {
     if (questions.length === 0) return;
     try {
+      if (finished) {
+        localStorage.removeItem(SESSION_KEY);
+        return;
+      }
       const entry = {
         data: { mode, questions, currentIndex, speedRate, score, totalAnswered },
         savedAt: Date.now(),
       };
-      localStorage.setItem('session_listening_practice', JSON.stringify(entry));
+      localStorage.setItem(SESSION_KEY, JSON.stringify(entry));
     } catch { /* persist is best-effort — no action needed on failure */ }
-  }, [mode, questions, currentIndex, speedRate, score, totalAnswered]);
+  }, [mode, questions, currentIndex, speedRate, score, totalAnswered, finished]);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  /** Each sentence is fetched once: replaying is most of the exercise. */
+  const audioUrls = useRef(new Map<string, string>());
+  useEffect(() => () => audioRef.current?.pause(), []);
 
   const currentQuestion = questions[currentIndex];
-  const progress = questions.length > 0 ? ((currentIndex + 1) / questions.length) * 100 : 0;
+
+  const clearAnswer = () => {
+    audioRef.current?.pause();
+    setAudio("idle");
+    setShowResult(false);
+    setMarked(null);
+    setPicked(null);
+    setAnswer("");
+  };
 
   const startSession = async (selectedMode: Mode) => {
     setMode(selectedMode);
@@ -112,8 +121,9 @@ const ListeningPractice = () => {
     setCurrentIndex(0);
     setScore(0);
     setTotalAnswered(0);
-    setShowResult(false);
-    setAnswer("");
+    clearAnswer();
+    setFinished(false);
+    setMissed([]);
 
     try {
       // Try pre-approved content first
@@ -169,429 +179,366 @@ const ListeningPractice = () => {
   };
 
   const playAudio = useCallback(async () => {
-    if (!currentQuestion || audioPlaying) return;
-
-    setAudioPlaying(true);
-
+    if (!currentQuestion || audio === "loading") return;
+    const text = currentQuestion.audioText;
+    audioRef.current?.pause();
+    setAudio("loading");
     try {
-      // Use Azure TTS — returns raw MP3 binary
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/azure-tts`,
-        {
+      let url = audioUrls.current.get(text);
+      if (!url) {
+        // The function counts each call against the learner, so it needs their
+        // session: the publishable key alone is turned away.
+        const { data } = await supabase.auth.getSession();
+        const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY as string;
+        const response = await fetch(`${import.meta.env.VITE_SUPABASE_URL}/functions/v1/azure-tts`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+            apikey: key,
+            Authorization: `Bearer ${data.session?.access_token ?? key}`,
           },
-          body: JSON.stringify({ text: currentQuestion.audioText, voice: "en-US-JennyNeural" }),
-        }
-      );
-
-      if (!response.ok) throw new Error(`Azure TTS error: ${response.status}`);
-
-      const blob = await response.blob();
-      const audioUrl = URL.createObjectURL(blob);
-      const audio = new Audio(audioUrl);
-      audio.playbackRate = speedRate;
-      audioRef.current = audio;
-
-      audio.onended = () => {
-        setAudioPlaying(false);
-        URL.revokeObjectURL(audioUrl);
-      };
-      audio.onerror = () => {
-        setAudioPlaying(false);
-        URL.revokeObjectURL(audioUrl);
-      };
-
-      try {
-        await audio.play();
-      } catch (playErr) {
-        console.warn("Audio play failed:", playErr);
-        setAudioPlaying(false);
-        URL.revokeObjectURL(audioUrl);
+          body: JSON.stringify({ text, voice: "en-US-JennyNeural" }),
+        });
+        if (!response.ok) throw new Error(`Azure TTS error: ${response.status}`);
+        url = URL.createObjectURL(await response.blob());
+        audioUrls.current.set(text, url);
       }
+      const player = new Audio(url);
+      player.playbackRate = speedRate;
+      player.onended = () => setAudio("idle");
+      player.onpause = () => setAudio((s) => (s === "playing" ? "idle" : s));
+      player.onerror = () => setAudio("failed");
+      audioRef.current = player;
+      await player.play();
+      setAudio("playing");
     } catch (e) {
-      console.error("Audio playback failed:", e);
-      toast.error("تعذّر تشغيل الصوت");
-      setAudioPlaying(false);
+      console.warn("Audio playback failed:", e);
+      setAudio("failed");
     }
-  }, [currentQuestion, speedRate, audioPlaying]);
+  }, [currentQuestion, speedRate, audio]);
 
-  const checkDictationAnswer = () => {
-    if (!currentQuestion) return;
-
-    // Normalize and compare. English dictation shouldn't fail on
-    // capitalisation or a missing full stop — the ear is what's being tested.
-    const norm = (t: string) =>
-      t.trim().replace(/\s+/g, " ").toLowerCase().replace(/[.!?,;:]+$/g, "");
-    const correct = norm(answer) === norm(currentQuestion.audioText);
+  /** Right or wrong, the answer is counted once and a miss is kept for the end. */
+  const settle = (correct: boolean, xp: number) => {
     setIsCorrect(correct);
     setShowResult(true);
     setTotalAnswered((prev) => prev + 1);
-
-    if (correct) {
-      setScore((prev) => prev + 1);
-      const xpAmount = mode === "speed" ? SPEED_RATES.find((r) => r.value === speedRate)?.xp || 10 : 10;
-      if (isAuthenticated) {
-        addXP.mutate({ amount: xpAmount, reason: "listening" });
-      }
+    if (!correct) {
+      setMissed((list) => [...list, currentQuestion]);
+      return;
     }
+    setScore((prev) => prev + 1);
+    if (isAuthenticated) addXP.mutate({ amount: xp, reason: "listening" });
+  };
+
+  const checkDictationAnswer = () => {
+    if (!currentQuestion || showResult || !answer.trim()) return;
+    const result = markDictation(currentQuestion.audioText, answer);
+    setMarked(result);
+    settle(result.correct, mode === "speed" ? SPEED_RATES.find((r) => r.value === speedRate)?.xp || 10 : 10);
   };
 
   const checkComprehensionAnswer = (optionIndex: number) => {
-    if (!currentQuestion?.options) return;
-
-    const selected = currentQuestion.options[optionIndex];
-    const correct = selected.correct;
-
-    setIsCorrect(correct);
-    setShowResult(true);
-    setTotalAnswered((prev) => prev + 1);
-
-    if (correct) {
-      setScore((prev) => prev + 1);
-      if (isAuthenticated) {
-        addXP.mutate({ amount: 10, reason: "listening" });
-      }
-    }
+    const option = currentQuestion?.options?.[optionIndex];
+    if (!option || showResult) return;
+    setPicked(optionIndex);
+    settle(option.correct, 10);
   };
 
   const nextQuestion = () => {
-    if (currentIndex < questions.length - 1) {
-      setCurrentIndex((prev) => prev + 1);
-      setShowResult(false);
-      setAnswer("");
-    } else {
-      // Session complete
-      toast.success(`انتهت الجلسة! نتيجتك: ${score}/${questions.length}`);
-    }
+    clearAnswer();
+    if (currentIndex < questions.length - 1) setCurrentIndex((prev) => prev + 1);
+    else setFinished(true);
   };
 
   const resetSession = () => {
+    clearAnswer();
     setMode(null);
     setQuestions([]);
     setCurrentIndex(0);
     setScore(0);
     setTotalAnswered(0);
-    setShowResult(false);
-    setAnswer("");
+    setFinished(false);
+    localStorage.removeItem(SESSION_KEY);
   };
 
-  // Mode selection screen
   if (!mode) {
     return (
-      <AppShell>
+      <AppShell wide>
         <PageCorner />
-        <div className="py-8 space-y-6">
-          <div className="text-center space-y-2">
-            <Art name="headphones" eager className="mx-auto mb-1 h-32 w-32" />
-            <h1 className="text-[28px] font-normal leading-[42px] text-foreground inline-flex items-center gap-2 justify-center">تدريب الاستماع <InfoHint {...PAGE_HINTS["listening-practice"]} size="md" /></h1>
-            <p className="text-muted-foreground">درّب أذنك بتمارين صوتية بالإنجليزية</p>
-          </div>
-
-          <div className="space-y-3">
-            {/* Dictation Mode */}
-            <button
-              onClick={() => startSession("dictation")}
-              disabled={loading}
-              className={cn(
-                "flex w-full items-center gap-4 rounded-3xl bg-card p-3 pe-4 text-start shadow-soft",
-                "transition-transform duration-200 hover:bg-muted active:scale-[0.99]",
-                "disabled:opacity-50"
-              )}
-            >
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-tint-firoza text-primary dark:text-foreground">
-                <PenLine className="h-6 w-6" />
-              </div>
-              <div className="flex-1">
-                <p className="text-[15px] font-semibold text-foreground">الإملاء</p>
-                <p className="text-sm text-muted-foreground">استمع واكتب ما تسمعه</p>
-              </div>
-              <ChevronOpen className="h-5 w-5 text-muted-foreground" />
-            </button>
-
-            {/* Comprehension Mode */}
-            <button
-              onClick={() => startSession("comprehension")}
-              disabled={loading}
-              className={cn(
-                "flex w-full items-center gap-4 rounded-3xl bg-card p-3 pe-4 text-start shadow-soft",
-                "transition-transform duration-200 hover:bg-muted active:scale-[0.99]",
-                "disabled:opacity-50"
-              )}
-            >
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-tint-sage text-success-ink">
-                <BookOpen className="h-6 w-6" />
-              </div>
-              <div className="flex-1">
-                <p className="text-[15px] font-semibold text-foreground">الفهم</p>
-                <p className="text-sm text-muted-foreground">أجب عن أسئلة حول ما تسمعه</p>
-              </div>
-              <ChevronOpen className="h-5 w-5 text-muted-foreground" />
-            </button>
-
-            {/* Speed Mode */}
-            <button
-              onClick={() => startSession("speed")}
-              disabled={loading}
-              className={cn(
-                "flex w-full items-center gap-4 rounded-3xl bg-card p-3 pe-4 text-start shadow-soft",
-                "transition-transform duration-200 hover:bg-muted active:scale-[0.99]",
-                "disabled:opacity-50"
-              )}
-            >
-              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-[14px] bg-tint-gold text-accent-ink">
-                <Zap className="h-6 w-6" />
-              </div>
-              <div className="flex-1">
-                <p className="text-[15px] font-semibold text-foreground">تمرين السرعة</p>
-                <p className="text-sm text-muted-foreground">استماع سريع بسرعات متغيرة</p>
-              </div>
-              <ChevronOpen className="h-5 w-5 text-muted-foreground" />
-            </button>
-          </div>
-
-          {loading && (
-            <div className="flex items-center justify-center py-8">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          )}
+        <PageHeader section="استماع" title="تدريب الاستماع" word="Listen" hint={PAGE_HINTS["listening-practice"]} />
+        <div className="grid gap-3 lg:grid-cols-3">
+          <BandTile
+            title="الإملاء"
+            subtitle="استمع واكتب ما تسمعه"
+            word="Write"
+            tone="red"
+            onClick={() => startSession("dictation")}
+          />
+          <BandTile
+            title="الفهم"
+            subtitle="أجب عن أسئلة حول ما تسمعه"
+            word="Meaning"
+            tone="graphite"
+            onClick={() => startSession("comprehension")}
+          />
+          <BandTile
+            title="تمرين السرعة"
+            subtitle="الجمل نفسها بسرعة تختارها"
+            word="Faster"
+            tone="light"
+            onClick={() => startSession("speed")}
+          />
         </div>
       </AppShell>
     );
   }
 
-  // Loading state
   if (loading || !currentQuestion) {
     return (
       <AppShell>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        <div role="status" className="flex min-h-[60vh] flex-col items-center justify-center gap-3">
+          <Loader2 className="h-8 w-8 animate-spin text-muted-foreground" aria-hidden />
+          <p className="text-[15px] text-muted-foreground">نجهّز الجمل…</p>
         </div>
       </AppShell>
     );
   }
 
-  // Session complete
-  if (currentIndex >= questions.length - 1 && showResult) {
+  if (finished) {
     return (
       <AppShell>
-        <div className="py-8 space-y-6 text-center">
-          <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
-            <Check className="h-10 w-10 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold text-foreground">انتهت الجلسة!</h1>
-          <div className="text-4xl font-bold text-primary">
+        <PageCorner />
+        <PageHeader section="استماع" title="انتهت الجلسة" word="Done" />
+        <p className="rounded-[28px] bg-accent p-6 text-accent-foreground">
+          <span dir="ltr" className="block text-start font-display text-6xl font-bold leading-tight tabular-nums">
             {score}/{questions.length}
-          </div>
-          <p className="text-muted-foreground">
-            {score === questions.length
-              ? "ممتاز! أذنك محترفة! 🎉"
-              : score >= questions.length / 2
-              ? "أحسنت! واصل التدريب! 👍"
-              : "واصل — بالتدريب يأتي الإتقان! 💪"}
-          </p>
-          <div className="flex gap-3 justify-center">
-            <Button variant="outline" onClick={resetSession}>
-              <RotateCcw className="h-4 w-4 me-2" />
-              حاول من جديد
-            </Button>
-            <Button onClick={() => navigate("/")}>تم</Button>
-          </div>
+          </span>
+          <span className="text-[15px] leading-7">
+            {score === questions.length ? "سمعت كل شيء." : "اسمع ما فاتك مرة أخرى، ثم أعد الجلسة."}
+          </span>
+        </p>
+        {missed.length > 0 && (
+          <section aria-labelledby="missed-lines" className="mt-8">
+            <h2 id="missed-lines" className="text-subtitle font-semibold">
+              ما فاتك
+            </h2>
+            <ul className="mt-2 border-t border-border">
+              {missed.map((question, i) => (
+                <li key={i} className="border-b border-border py-4">
+                  <p dir="ltr" lang="en" className="font-english text-lg leading-8">
+                    {question.audioText}
+                  </p>
+                  <p data-no-translate className="text-[15px] leading-7 text-muted-foreground">
+                    {question.audioTextEnglish}
+                  </p>
+                  <ListenButton text={question.audioText} size="sm" className="mt-2 h-11" />
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button size="lg" onClick={() => startSession(mode)}>
+            جلسة أخرى
+          </Button>
+          <Button size="lg" variant="outline" onClick={resetSession}>
+            غيّر التمرين
+          </Button>
+          <Button size="lg" variant="ghost" onClick={() => navigate("/")}>
+            تم
+          </Button>
         </div>
       </AppShell>
     );
   }
 
+  const typing = mode === "dictation" || mode === "speed";
+
   return (
-    <AppShell>
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <Button variant="ghost" size="sm" onClick={resetSession}>
-          <X className="h-4 w-4 me-1" />
-          خروج
-        </Button>
-        <Badge variant="secondary">
-          {currentIndex + 1}/{questions.length}
-        </Badge>
-        <div className="flex items-center gap-1.5">
-          <Languages className="h-3.5 w-3.5 text-muted-foreground" />
-          <span className="text-xs text-muted-foreground">ع</span>
-          <Switch checked={showEnglish} onCheckedChange={setShowEnglish} className="h-5 w-9 data-[state=checked]:bg-primary data-[state=unchecked]:bg-input [&>span]:h-4 [&>span]:w-4 [&>span]:data-[state=checked]:translate-x-4" />
-        </div>
-      </div>
-
-      {/* Progress bar */}
-      <Progress value={progress} className="h-2 mb-6" />
-
-      {/* Speed selector for speed mode */}
-      {mode === "speed" && (
-        <div className="mb-6 space-y-2">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-muted-foreground">سرعة التشغيل</span>
-            <span className="font-medium text-primary">+{SPEED_RATES.find((r) => r.value === speedRate)?.xp} XP</span>
-          </div>
-          <div className="flex gap-2">
-            {SPEED_RATES.map((rate) => (
-              <button
-                key={rate.value}
-                onClick={() => setSpeedRate(rate.value)}
-                className={cn(
-                  "flex-1 py-2 rounded-lg text-sm font-medium transition-all",
-                  speedRate === rate.value
-                    ? "bg-primary text-primary-foreground"
-                    : "bg-muted text-muted-foreground hover:bg-muted/80"
-                )}
-              >
-                {rate.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Main question area */}
-      <div className="bg-card rounded-3xl shadow-card p-6 space-y-6">
-        {/* Play button */}
-        <div className="flex justify-center">
-          <button
-            onClick={playAudio}
-            disabled={audioPlaying}
-            className={cn(
-              "w-24 h-24 rounded-full flex items-center justify-center transition-all",
-              audioPlaying
-                ? "bg-primary/20 animate-pulse"
-                : "bg-primary hover:bg-primary/90 active:scale-95"
-            )}
+    <AppShell compact>
+      <SessionFrame
+        onExit={resetSession}
+        position={currentIndex + (showResult ? 1 : 0)}
+        total={questions.length}
+        meta={`${currentIndex + 1} من ${questions.length}`}
+        trailing={
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-11"
+            aria-pressed={showMeaning}
+            onClick={() => setShowMeaning((v) => !v)}
           >
-            {audioPlaying ? (
-              <Volume2 className="h-10 w-10 text-primary animate-pulse" />
-            ) : (
-              <Play className="h-10 w-10 text-primary-foreground ms-1" />
-            )}
-          </button>
-        </div>
+            {showMeaning ? "أخفِ المعنى" : "أظهر المعنى"}
+          </Button>
+        }
+        action={
+          showResult ? (
+            <Button size="lg" className="w-full" onClick={nextQuestion}>
+              {currentIndex < questions.length - 1 ? "التالي" : "إنهاء"}
+            </Button>
+          ) : typing ? (
+            <Button size="lg" className="w-full" disabled={!answer.trim()} onClick={checkDictationAnswer}>
+              تحقق من الإجابة
+            </Button>
+          ) : null
+        }
+      >
+        <div className="mx-auto w-full max-w-xl space-y-6">
+          {mode === "speed" && (
+            <div>
+              <div className="flex items-center justify-between text-[15px] leading-7">
+                <span id="rate-label">سرعة التشغيل</span>
+                <span className="font-semibold tabular-nums" dir="ltr">
+                  +{SPEED_RATES.find((r) => r.value === speedRate)?.xp} XP
+                </span>
+              </div>
+              <div role="group" aria-labelledby="rate-label" dir="ltr" className="mt-2 grid grid-cols-4 gap-2">
+                {SPEED_RATES.map((rate) => (
+                  <button
+                    key={rate.value}
+                    type="button"
+                    aria-pressed={speedRate === rate.value}
+                    onClick={() => setSpeedRate(rate.value)}
+                    className={cn(
+                      "min-h-11 rounded-2xl text-[15px] font-semibold tabular-nums transition-colors",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      speedRate === rate.value ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted",
+                    )}
+                  >
+                    {rate.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
 
-        <p className="text-center text-muted-foreground">
-          {mode === "dictation"
-            ? "استمع واكتب الجملة الإنجليزية"
-            : mode === "comprehension"
-            ? "استمع واختر المعنى"
-            : "استمع بسرعة أعلى واكتب ما تسمعه"}
-        </p>
-
-        {/* Answer area */}
-        {(mode === "dictation" || mode === "speed") && (
-          <div className="space-y-4">
-            <Input
-              value={answer}
-              onChange={(e) => setAnswer(e.target.value)}
-              placeholder="اكتب ما سمعته بالإنجليزية…"
-              className="font-english text-2xl text-center h-16"
-              disabled={showResult}
-            />
-
-            {currentQuestion.hint && !showResult && (
-              <p className="text-center text-sm text-muted-foreground">
-                تلميح: تبدأ بـ "{currentQuestion.hint}"
+          <div className="text-center">
+            <h1 className="text-title font-semibold">
+              {mode === "dictation"
+                ? "استمع واكتب الجملة الإنجليزية"
+                : mode === "comprehension"
+                  ? "استمع واختر المعنى"
+                  : "استمع بسرعة أعلى واكتب ما تسمعه"}
+            </h1>
+            <button
+              type="button"
+              onClick={() => void playAudio()}
+              disabled={audio === "loading"}
+              aria-label="شغّل الجملة"
+              className="mx-auto mt-5 flex h-24 w-24 items-center justify-center rounded-full bg-accent text-accent-foreground transition-transform active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+            >
+              {audio === "loading" ? (
+                <Loader2 className="h-9 w-9 animate-spin" aria-hidden />
+              ) : audio === "playing" ? (
+                <Volume2 className="h-9 w-9" aria-hidden />
+              ) : (
+                <Play className="h-9 w-9" aria-hidden />
+              )}
+            </button>
+            {audio === "failed" && (
+              <p role="alert" className="mt-3 text-[15px] leading-7">
+                تعذّر تشغيل الصوت. اضغط الزر لتحاول مرة أخرى.
               </p>
             )}
-
-            {!showResult ? (
-              <Button
-                onClick={checkDictationAnswer}
-                className="w-full"
-                disabled={!answer.trim()}
-              >
-                تحقق من الإجابة
-              </Button>
-            ) : (
-              <div className="space-y-4">
-                <div
-                  className={cn(
-                    "p-4 rounded-xl text-center",
-                    isCorrect ? "bg-success/10 border border-success/30" : "bg-destructive/10 border border-destructive/30"
-                  )}
-                >
-                  <div className="flex items-center justify-center gap-2 mb-2">
-                    {isCorrect ? (
-                      <Check className="h-5 w-5 text-success" />
-                    ) : (
-                      <X className="h-5 w-5 text-destructive" />
-                    )}
-                    <span className={isCorrect ? "text-success" : "text-destructive"}>
-                      {isCorrect ? "صحيح!" : "ليس تماماً"}
-                    </span>
-                  </div>
-                  <p className="font-english text-2xl mb-1">
-                    {currentQuestion.audioText}
-                  </p>
-                  {/* phonetic_ar — the English in Arabic letters */}
-                  {currentQuestion.audioTextTransliteration && (
-                    <p className="font-arabic text-sm text-muted-foreground mb-1">
-                      {currentQuestion.audioTextTransliteration}
-                    </p>
-                  )}
-                  {/* the dialect gloss (column name is Arabic-era) */}
-                  {showEnglish && (
-                    <p className="font-arabic text-sm text-muted-foreground animate-in fade-in duration-200">
-                      {currentQuestion.audioTextEnglish}
-                    </p>
-                  )}
-                </div>
-
-                <Button onClick={nextQuestion} className="w-full">
-                  {currentIndex < questions.length - 1 ? "التالي" : "إنهاء"}
-                  <ChevronOpen className="h-4 w-4 ms-1" />
-                </Button>
-              </div>
-            )}
           </div>
-        )}
 
-        {/* Comprehension options */}
-        {mode === "comprehension" && currentQuestion.options && (
-          <div className="space-y-3">
-            {currentQuestion.options.map((option, i) => (
-              <button
-                key={i}
-                onClick={() => !showResult && checkComprehensionAnswer(i)}
-                disabled={showResult}
-                className={cn(
-                  "w-full p-4 rounded-xl text-left transition-all",
-                  "border-2",
-                  showResult
-                    ? option.correct
-                      ? "border-success bg-success/10"
-                      : "border-border bg-muted/50"
-                    : "border-border hover:border-primary/50 bg-card"
-                )}
-              >
-                <p className="font-arabic font-medium">{option.text}</p>
-                {showEnglish && (
-                  <p className="font-english text-xs text-muted-foreground mt-0.5">{option.textArabic}</p>
-                )}
-              </button>
-            ))}
+          {typing && !showResult && (
+            <div>
+              <Input
+                dir="ltr"
+                lang="en"
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && checkDictationAnswer()}
+                placeholder="اكتب ما سمعته بالإنجليزية…"
+                autoCapitalize="none"
+                autoComplete="off"
+                autoCorrect="off"
+                spellCheck={false}
+                className="h-16 text-center font-english text-xl"
+              />
+              {currentQuestion.hint && (
+                <p className="mt-2 text-center text-[15px] leading-7 text-muted-foreground">
+                  {`تبدأ الجملة هكذا: ${currentQuestion.hint}`}
+                </p>
+              )}
+            </div>
+          )}
 
+          {!typing && currentQuestion.options && (
+            <div className="grid gap-2">
+              {currentQuestion.options.map((option, i) => {
+                const right = showResult && option.correct;
+                const wrong = i === picked && !option.correct;
+                return (
+                  <button
+                    key={i}
+                    type="button"
+                    onClick={() => checkComprehensionAnswer(i)}
+                    disabled={showResult}
+                    aria-pressed={i === picked}
+                    className={cn(
+                      "flex min-h-14 w-full items-center justify-between gap-3 rounded-2xl border-2 border-border bg-card px-4 py-2 text-start text-lg leading-8",
+                      "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      !showResult && "transition-colors hover:border-foreground/40",
+                      right && "border-success",
+                      wrong && "border-destructive",
+                      showResult && !right && !wrong && "text-muted-foreground",
+                    )}
+                  >
+                    <span>
+                      <span data-no-translate className="block">{option.text}</span>
+                      {showMeaning && option.textArabic && (
+                        <span data-no-translate dir="auto" className="block text-[13px] leading-5 text-muted-foreground">
+                          {option.textArabic}
+                        </span>
+                      )}
+                    </span>
+                    {right && <Check className="h-5 w-5 shrink-0 text-success-ink" aria-hidden />}
+                    {wrong && <X className="h-5 w-5 shrink-0 text-destructive" aria-hidden />}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          <div role="status">
             {showResult && (
-              <div className="pt-4">
-                {showEnglish && (
-                  <p className="font-arabic text-center text-sm text-muted-foreground mb-2 animate-in fade-in duration-200">
+              <>
+                <p className="text-lg font-semibold leading-8">{isCorrect ? "إجابة صحيحة" : "ليست صحيحة تماماً"}</p>
+                <p dir="ltr" lang="en" className="mt-1 font-english text-2xl leading-10">
+                  {marked && !isCorrect
+                    ? marked.words.map(({ word, right }, i) => (
+                        <span key={i}>
+                          {right ? word : <mark className="border-b-2 border-destructive bg-transparent font-bold text-foreground">{word}</mark>}{" "}
+                        </span>
+                      ))
+                    : currentQuestion.audioText}
+                </p>
+                {marked && !isCorrect && (
+                  <p className="text-[15px] leading-7 text-muted-foreground">
+                    كتبت:{" "}
+                    <bdi dir="ltr" lang="en" className="font-english">
+                      {answer.trim()}
+                    </bdi>
+                  </p>
+                )}
+                {currentQuestion.audioTextTransliteration && (
+                  <p data-no-translate className="text-[15px] leading-7 text-muted-foreground">
+                    {currentQuestion.audioTextTransliteration}
+                  </p>
+                )}
+                {showMeaning && (
+                  <p data-no-translate className="text-[15px] leading-7 text-muted-foreground">
                     {currentQuestion.audioTextEnglish}
                   </p>
                 )}
-                <Button onClick={nextQuestion} className="w-full">
-                  {currentIndex < questions.length - 1 ? "التالي" : "إنهاء"}
-                  <ChevronOpen className="h-4 w-4 ms-1" />
-                </Button>
-              </div>
+              </>
             )}
           </div>
-        )}
-      </div>
+        </div>
+      </SessionFrame>
     </AppShell>
   );
 };

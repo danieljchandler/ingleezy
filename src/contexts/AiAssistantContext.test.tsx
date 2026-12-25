@@ -53,6 +53,36 @@ describe("useAiAssistant", () => {
     expect(result.current.seed?.arabic).toBe("وش تسوي");
   });
 
+  it("tells apart two English lines that share a gloss", () => {
+    const { result } = renderHook(() => useAiAssistant(), { wrapper });
+
+    act(() => result.current.openChat({ arabic: "شلونك", english: "How are you?" }));
+    act(() => result.current.setMessages([{ role: "user", content: "hi" }]));
+    act(() => result.current.openChat({ arabic: "شلونك", english: "How's it going?" }));
+
+    expect(result.current.messages).toHaveLength(0);
+    expect(result.current.seed?.english).toBe("How's it going?");
+  });
+
+  it("leaves nothing of one conversation in the next, and marks the move", () => {
+    const { result } = renderHook(() => useAiAssistant(), { wrapper });
+    const scene = { title: "في المقهى", setting: "a cafe", role: "the barista", goal: "اطلب قهوة" };
+    act(() => {
+      result.current.setActions({ 1: [{ type: "start_review" }] });
+      result.current.setScenes([{ id: 1, scene, start: 0 }]);
+      result.current.setConversationId("saved-1");
+    });
+    expect(result.current.historyRef.current).toEqual({ epoch: 0, id: "saved-1" });
+
+    act(() => result.current.loadConversation({ id: "saved-2", seed: null, messages: [] }));
+
+    expect(result.current.actions).toEqual({});
+    expect(result.current.scenes).toEqual([]);
+    // A write still in flight for the first chat sees the epoch move and
+    // leaves the second one's row alone.
+    expect(result.current.historyRef.current).toEqual({ epoch: 1, id: "saved-2" });
+  });
+
   it("resumes the in-memory conversation when opened without a seed", () => {
     const { result } = renderHook(() => useAiAssistant(), { wrapper });
 

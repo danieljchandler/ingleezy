@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { BookOpen, Play, GraduationCap, X } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { X } from "lucide-react";
+import { WordArt } from "@/components/caption";
 import {
   ContinueEntry,
   clearContinue,
@@ -10,7 +10,6 @@ import {
 } from "@/lib/continueProgress";
 import { useDialect } from "@/contexts/DialectContext";
 import { useResumableLesson } from "@/hooks/useLessonProgress";
-import { ChevronOpen } from "@/components/shared/DirectionalIcon";
 
 /**
  * How stale the server-side lesson row may be before the card stops offering it.
@@ -29,11 +28,11 @@ const RESUMABLE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
 
 const KIND_META: Record<
   ContinueEntry["kind"],
-  { icon: typeof BookOpen; label: string }
+  { word: string; label: string }
 > = {
-  story: { icon: BookOpen, label: "القصة" },
-  video: { icon: Play, label: "الفيديو" },
-  lesson: { icon: GraduationCap, label: "الدرس" },
+  story: { word: "Story", label: "القصة" },
+  video: { word: "Video", label: "الفيديو" },
+  lesson: { word: "Lesson", label: "الدرس" },
 };
 
 export const ContinueCard = () => {
@@ -76,7 +75,7 @@ export const ContinueCard = () => {
         route: `/learn/${freshResumable.lessonId}`,
         title: freshResumable.title,
         subtitle: freshResumable.wordsTotal
-          ? `Word ${Math.min(freshResumable.lastWordIndex + 1, freshResumable.wordsTotal)} of ${freshResumable.wordsTotal}`
+          ? `الكلمة ${Math.min(freshResumable.lastWordIndex + 1, freshResumable.wordsTotal)} من ${freshResumable.wordsTotal}`
           : undefined,
         dialect: activeDialect,
         updatedAt: new Date(freshResumable.updatedAt).getTime(),
@@ -86,56 +85,42 @@ export const ContinueCard = () => {
   const resolved = candidate && candidate.route !== dismissedRoute ? candidate : null;
   if (!resolved) return null;
 
-  const { icon: Icon, label } = KIND_META[resolved.kind];
+  const { word, label } = KIND_META[resolved.kind];
 
   return (
-    <div
-      className={cn(
-        "w-full rounded-3xl bg-card shadow-card",
-        "flex items-stretch overflow-hidden",
-        "transition-colors hover:bg-muted/60"
-      )}
-    >
+    <div className="flex w-full items-stretch overflow-hidden rounded-3xl bg-card transition-colors hover:bg-muted">
       <button
+        type="button"
         onClick={() => navigate(resolved.route)}
         aria-label={`تابع ${label}: ${resolved.title}`}
-        className="flex-1 min-w-0 flex items-center gap-3 p-4 text-start active:scale-[0.99] transition-transform"
+        className="flex min-w-0 flex-1 items-center gap-3 p-4 text-start"
       >
-        <div className="h-11 w-11 rounded-[14px] bg-tint-firoza flex items-center justify-center shrink-0">
-          <Icon className="h-5 w-5 text-primary" />
-        </div>
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-0.5">
-            <span className="text-[11px] font-semibold text-primary dark:text-periwinkle">
-              تابع {label}
-            </span>
-            <span className="text-[10px] text-muted-foreground">
-              · {formatRelativeTime(resolved.updatedAt)}
-            </span>
-          </div>
-          <p className="font-semibold text-foreground text-sm truncate">
-            {resolved.title}
-          </p>
+        <span className="min-w-0 flex-1">
+          <span className="block text-[13px] leading-5 text-muted-foreground">
+            <span className="font-semibold text-foreground">تابع {label}</span>{" "}
+            <span>· {formatRelativeTime(resolved.updatedAt)}</span>
+          </span>
+          <span className="block truncate text-[15px] font-semibold leading-6">{resolved.title}</span>
           {resolved.subtitle && (
-            <p className="text-xs text-muted-foreground truncate">
-              {resolved.subtitle}
-            </p>
+            <span className="block truncate text-[13px] leading-5 text-muted-foreground">{resolved.subtitle}</span>
           )}
-        </div>
-        <ChevronOpen className="h-5 w-5 text-primary shrink-0" />
+        </span>
+        <span className="block w-20 shrink-0 [container-type:inline-size]">
+          <WordArt word={word} arabic={label} max={1.6} className="text-start" />
+        </span>
       </button>
       <button
-        onClick={(e) => {
-          e.stopPropagation();
+        type="button"
+        onClick={() => {
           clearContinue();
           setEntry(null);
           setDismissedRoute(resolved.route);
         }}
-        className="px-2 text-muted-foreground/60 hover:text-foreground transition-colors"
+        className="grid w-11 shrink-0 place-items-center text-muted-foreground transition-colors hover:text-foreground"
         aria-label="أخفِ"
         title="أخفِ"
       >
-        <X className="h-4 w-4" />
+        <X className="h-4 w-4" aria-hidden />
       </button>
     </div>
   );

@@ -2,7 +2,9 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "./useAuth";
 import { useDialect } from "@/contexts/DialectContext";
+import { fetchAllRows } from "@/lib/fetchAllRows";
 import { toast } from "sonner";
+import type { MomentFields } from "@/lib/clipMoment";
 
 export interface UserVocabularyWord {
   id: string;
@@ -27,7 +29,19 @@ export interface UserVocabularyWord {
   word_audio_url: string | null;
   tags: string[] | null;
   deck_name: string | null;
+  lapses?: number;
+  is_leech?: boolean;
+  production_next_review_at?: string | null;
+  phonetic?: string | null;
+  mnemonic?: string | null;
+  source_video_id?: string | null;
+  moment_video_id?: string | null;
+  moment_start_ms?: number | null;
+  moment_title?: string | null;
 }
+
+/** What a learner reads when the word they typed is one they already saved. */
+export const DUPLICATE_WORD_MESSAGE = "هذه الكلمة موجودة بالفعل في قائمتك";
 
 export const useUserVocabulary = (mixAll = false) => {
   const { user } = useAuth();
@@ -38,31 +52,21 @@ export const useUserVocabulary = (mixAll = false) => {
     queryFn: async () => {
       if (!user) return [];
 
-      // PostgREST caps an unbounded select at 1000 rows. Learners with bigger
-      // decks (this app already has accounts near 2000 saved words) silently
-      // lost everything past the first page — the list looked like it "didn't
-      // load" the older half. Page explicitly instead.
-      const PAGE = 1000;
-      const rows: UserVocabularyWord[] = [];
-      for (let from = 0; ; from += PAGE) {
+      // Paged: an unbounded select stops at 1000 rows without saying so, and
+      // there are already accounts near 2000 saved words. `id` breaks ties,
+      // because an import writes hundreds of rows with one created_at and an
+      // unstable order would repeat some across pages and drop others.
+      return fetchAllRows<UserVocabularyWord>((from, to) => {
         let query = supabase
           .from("user_vocabulary")
           .select("*")
           .eq("user_id", user.id)
           .order("created_at", { ascending: false })
-          .range(from, from + PAGE - 1) as any;
-
-        if (!mixAll) {
-          query = query.eq("dialect", activeDialect);
-        }
-
-        const { data, error } = await query;
-        if (error) throw error;
-        const page = (data ?? []) as UserVocabularyWord[];
-        rows.push(...page);
-        if (page.length < PAGE) break;
-      }
-      return rows;
+          .order("id")
+          .range(from, to);
+        if (!mixAll) query = query.eq("dialect", activeDialect);
+        return query;
+      });
     },
     enabled: !!user,
   });
@@ -140,7 +144,7 @@ export const useAddUserVocabulary = () => {
       dialect?: string;
       /** The Discover video it was saved from: what the post-video debrief quizzes on. */
       source_video_id?: string;
-    }) => {
+    } & MomentFields) => {
       if (!user) throw new Error("Must be logged in");
 
       const row: Record<string, unknown> = {
@@ -157,6 +161,12 @@ export const useAddUserVocabulary = () => {
         dialect: word.dialect || activeDialect,
       };
       if (word.source_video_id) row.source_video_id = word.source_video_id;
+      if (word.moment_video_id) {
+        row.moment_video_id = word.moment_video_id;
+        row.moment_start_ms = word.moment_start_ms ?? null;
+        row.moment_end_ms = word.moment_end_ms ?? null;
+        row.moment_title = word.moment_title ?? null;
+      }
 
       const insert = (values: Record<string, unknown>) =>
         supabase
@@ -166,19 +176,21 @@ export const useAddUserVocabulary = () => {
           .single();
 
       let { data, error } = await insert(row);
-      // `source_video_id` arrives by migration, and a migration merged on
+      // `source_video_id` and the moment arrive by migration, and a migration merged on
       // GitHub is not live until it is applied to the project. Until then
       // PostgREST rejects the unknown column (PGRST204), and losing the video
       // link is a much smaller failure than losing the word.
-      if (error?.code === "PGRST204" && "source_video_id" in row) {
-        const { source_video_id: _dropped, ...withoutVideo } = row;
+      if (error?.code === "PGRST204" && ("source_video_id" in row || "moment_video_id" in row)) {
+        const withoutVideo = Object.fromEntries(
+          Object.entries(row).filter(([column]) => column !== "source_video_id" && !column.startsWith("moment_")),
+        );
         ({ data, error } = await insert(withoutVideo));
       }
 
       if (error) {
         // Handle duplicate word
         if (error.code === "23505") {
-          throw new Error("هذه الكلمة موجودة بالفعل في قائمتك");
+          throw new Error(DUPLICATE_WORD_MESSAGE);
         }
         throw error;
       }
@@ -207,6 +219,63 @@ export const useDeleteUserVocabulary = () => {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-vocabulary"] });
       queryClient.invalidateQueries({ queryKey: ["user-vocabulary-due"] });
+      queryClient.invalidateQueries({ queryKey: ["srs-stats"] });
+    },
+  });
+};
+
+/** The parts of a card a learner can put right. */
+export interface WordEdit {
+  word_english: string;
+  word_arabic: string;
+  sentence_english: string | null;
+  sentence_text: string | null;
+  tags: string[] | null;
+}
+
+/**
+ * Correct a saved word. The schedule is left alone: it is about the card, and
+ * fixing a typo is not forgetting it.
+ *
+ * What was made from the old text goes with it: a recording of the old
+ * spelling would teach the mistake, and the review page makes a new one.
+ */
+export const useUpdateUserVocabulary = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async ({ word, edit }: { word: UserVocabularyWord; edit: WordEdit }) => {
+      const { error } = await supabase
+        .from("user_vocabulary")
+        .update({
+          ...edit,
+          ...(edit.word_english !== word.word_english && { word_audio_url: null, word_family: null, phonetic: null }),
+          ...(edit.sentence_text !== word.sentence_text && { sentence_audio_url: null }),
+        })
+        .eq("id", word.id);
+      if (error) throw error.code === "23505" ? new Error(DUPLICATE_WORD_MESSAGE) : error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-vocabulary"] });
+      queryClient.invalidateQueries({ queryKey: ["user-vocabulary-due"] });
+    },
+  });
+};
+
+/** Put deleted words back as they were, schedule included: the undo of a delete. */
+export const useRestoreUserVocabulary = () => {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: async (words: UserVocabularyWord[]) => {
+      // The list selects every column, so the row in hand is the whole row.
+      const { error } = await supabase.from("user_vocabulary").insert(words);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["user-vocabulary"] });
+      queryClient.invalidateQueries({ queryKey: ["user-vocabulary-due"] });
+      queryClient.invalidateQueries({ queryKey: ["srs-stats"] });
     },
   });
 };

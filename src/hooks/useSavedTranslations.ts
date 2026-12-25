@@ -26,12 +26,14 @@ interface SaveInput {
 export function useSavedTranslations() {
   const { user } = useAuth();
   const [items, setItems] = useState<SavedTranslation[]>([]);
-  const [loading, setLoading] = useState(false);
+  // True from the start, so the list never opens on "nothing saved yet".
+  const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
     if (!user) {
       setItems([]);
+      setLoading(false);
       return;
     }
     setLoading(true);

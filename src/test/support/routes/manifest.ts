@@ -75,7 +75,12 @@ export const ROUTES: RouteSpec[] = [
   { path: "/", gate: "public", boundary: "HomeRoute" },
   { path: "/today", gate: "public", boundary: "TodayRoute" },
   { path: "/library", gate: "public", boundary: "LibraryRoute" },
-  { path: "/talk", gate: "public", boundary: "TalkRoute" },
+  { path: "/skills/:skillId", params: { skillId: "listen" }, gate: "public", boundary: "SkillRoute" },
+  { path: "/talk", gate: "public", redirectsTo: "/skills/speak" },
+  { path: "/monologue", gate: "auth", boundary: "MonologueRoute" },
+  { path: "/camera", gate: "auth", boundary: "CameraWordsRoute" },
+  { path: "/clips", gate: "auth", boundary: "WordClipsRoute" },
+  { path: "/print/worksheet", gate: "auth", boundary: "PrintWorksheetRoute" },
   { path: "/choose", gate: "public", redirectsTo: "/library" },
   { path: "/auth", gate: "public", boundary: "AuthRoute" },
   { path: "/reset-password", gate: "public", boundary: "ResetPasswordRoute" },
@@ -93,10 +98,12 @@ export const ROUTES: RouteSpec[] = [
   { path: "/learn/:lessonId", params: { lessonId: LESSON_ID }, gate: "public", boundary: "LearnLessonRoute" },
   { path: "/quiz/:lessonId", params: { lessonId: LESSON_ID }, gate: "public", boundary: "QuizRoute" },
   { path: "/placement", gate: "public", boundary: "PlacementQuizRoute" },
+  { path: "/placement/c-test", gate: "auth", boundary: "CTestRoute" },
   { path: "/grammar", gate: "public", boundary: "GrammarRoute" },
 
   // ── English Sounds ────────────────────────────────────────────────────────
   { path: "/sounds", gate: "public", boundary: "EnglishSoundsRoute" },
+  { path: "/sounds/pairs", gate: "public", boundary: "SoundPairsRoute" },
   { path: "/sounds/:soundCode", params: { soundCode: "p" }, gate: "public", boundary: "EnglishSoundRoute" },
   { path: "/sounds/checkpoint/:index", params: { index: "0" }, gate: "auth", boundary: "SoundsCheckpointRoute" },
 

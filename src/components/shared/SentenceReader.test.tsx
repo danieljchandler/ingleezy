@@ -119,10 +119,10 @@ describe("SentenceReader — splitting the article up", () => {
     expect(screen.getAllByTestId("english")).toHaveLength(1);
   });
 
-  it("renders nothing but the hint for an empty body", () => {
+  it("renders no lines for an empty body", () => {
     renderArticle({ body: "" });
+    expect(screen.queryAllByRole("listitem")).toEqual([]);
     expect(screen.queryAllByTestId("english")).toEqual([]);
-    expect(screen.getByText(/Tap any word for translation/)).toBeInTheDocument();
   });
 
   it("prefers even a single authored sentence over the splitter", () => {

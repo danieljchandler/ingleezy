@@ -1,7 +1,9 @@
 import { useMemo, useRef, useState } from "react";
 import { TappableEnglishText } from "@/components/shared/TappableEnglishText";
 import { AskAISentence } from "@/components/shared/AskAISentence";
-import { ChevronDown, ChevronUp } from "lucide-react";
+import { SpeakButton } from "@/components/shared/SpeakButton";
+import { Eye, EyeOff } from "lucide-react";
+import { useReaderSize } from "@/lib/readerSize";
 import { splitSentences } from "@/lib/sentences";
 import type { VocabItem } from "@/types/transcript";
 import { cn } from "@/lib/utils";
@@ -24,16 +26,15 @@ interface SentenceReaderProps {
   source: string;
   /** Start with every translation showing (the learner's display preference). */
   revealByDefault?: boolean;
-  /** Extra classes for the English line — a story reads at a larger size than news. */
-  englishClassName?: string;
   /** Save a tapped word to the learner's deck; omitting it hides the save button. */
   onSaveWord?: (word: VocabItem) => void;
 }
 
 /**
- * A body of English read one sentence to a card: every word tappable for a
- * dialect gloss, the Arabic hidden behind a tap so the eye cannot cheat, and
- * an Ask AI chip per line.
+ * A body of English read one sentence to a row: every word tappable for a
+ * dialect gloss, the Arabic hidden behind a tap so the eye cannot cheat, a
+ * voice for the line, and an Ask AI chip. The size of the English is the
+ * learner's own (ReaderTools).
  *
  * The alternative — the body as one block with a translation under it — is the
  * hardest possible presentation of the hardest thing a learner reads, and it
@@ -44,9 +45,9 @@ export const SentenceReader = ({
   sentences,
   source,
   revealByDefault = false,
-  englishClassName,
   onSaveWord,
 }: SentenceReaderProps) => {
+  const { className: sizeClass } = useReaderSize();
   const lines = useMemo<EnglishReaderSentence[]>(() => {
     if (sentences && sentences.length > 0) {
       return sentences.filter((s) => typeof s.english === "string" && s.english.trim());
@@ -86,19 +87,13 @@ export const SentenceReader = ({
     });
 
   return (
-    <div className="space-y-2">
-      <p className="text-xs text-muted-foreground mb-2">
-        Tap any word for translation · Tap a line to reveal Arabic
-      </p>
+    <ol className="divide-y divide-border">
       {lines.map((line, i) => {
         const isOpen = revealed.has(i);
         const hasTranslation = Boolean(line.arabic || line.literal);
         return (
-          <div
-            key={i}
-            className="rounded-2xl bg-card p-3 shadow-soft"
-          >
-            <p className={cn("font-english leading-relaxed", englishClassName)}>
+          <li key={i} className="py-3">
+            <p dir="ltr" lang="en" data-no-translate className={cn("font-english", sizeClass)}>
               <TappableEnglishText
                 text={line.english}
                 sentenceArabic={line.arabic}
@@ -106,20 +101,19 @@ export const SentenceReader = ({
                 onSaveWord={onSaveWord}
               />
             </p>
-            <div className="mt-2 flex items-center justify-between gap-2">
-              {hasTranslation ? (
+            <div className="mt-1 flex items-center gap-1">
+              {hasTranslation && (
                 <button
+                  type="button"
                   onClick={() => toggle(i)}
-                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                  aria-expanded={isOpen}
+                  className="-ms-2 flex min-h-11 items-center gap-1.5 rounded-full px-2 text-[13px] text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
-                  {isOpen ? (
-                    <ChevronUp className="h-3 w-3" />
-                  ) : (
-                    <ChevronDown className="h-3 w-3" />
-                  )}
+                  {isOpen ? <EyeOff className="h-4 w-4" aria-hidden /> : <Eye className="h-4 w-4" aria-hidden />}
                   {isOpen ? "أخفِ الترجمة" : "أظهر الترجمة"}
                 </button>
-              ) : <span />}
+              )}
+              <SpeakButton text={line.english} className={hasTranslation ? undefined : "-ms-3"} />
               {/*
                 No whole-body fallback for the missing scaffold: a line whose
                 Arabic was never authored is better described as absent than
@@ -127,11 +121,7 @@ export const SentenceReader = ({
                 word lookup and the assistant would then treat as this
                 sentence's meaning.
               */}
-              <AskAISentence
-                arabic={line.arabic ?? ""}
-                english={line.english}
-                variant="chip"
-              />
+              <AskAISentence arabic={line.arabic ?? ""} english={line.english} variant="chip" className="ms-auto" />
             </div>
             {/* `invisible` matters beyond the fade: the collapsed grid clips
                 the scaffold visually, but the paragraphs inside still report
@@ -141,26 +131,18 @@ export const SentenceReader = ({
               className={cn(
                 "grid transition-all duration-200",
                 isOpen
-                  ? "grid-rows-[1fr] opacity-100 mt-2"
+                  ? "grid-rows-[1fr] opacity-100"
                   : "grid-rows-[0fr] opacity-0 invisible",
               )}
             >
-              <div className="overflow-hidden space-y-1">
-                {line.arabic && (
-                  <p dir="rtl" className="font-arabic text-base text-foreground">
-                    {line.arabic}
-                  </p>
-                )}
-                {line.literal && (
-                  <p dir="rtl" className="font-arabic text-sm text-muted-foreground/80">
-                    {line.literal}
-                  </p>
-                )}
+              <div dir="rtl" lang="ar" data-no-translate className="space-y-1 overflow-hidden font-arabic">
+                {line.arabic && <p className="text-base leading-7 text-foreground">{line.arabic}</p>}
+                {line.literal && <p className="text-sm leading-6 text-muted-foreground">{line.literal}</p>}
               </div>
             </div>
-          </div>
+          </li>
         );
       })}
-    </div>
+    </ol>
   );
 };

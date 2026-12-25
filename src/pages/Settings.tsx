@@ -1,20 +1,46 @@
-import { useState, useEffect, useRef } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Link, useNavigate } from 'react-router-dom';
+import { Camera, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { AppShell } from '@/components/layout/AppShell';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { QueryErrorState } from '@/components/shared/QueryErrorState';
+import { ChevronBack, ChevronOpen } from '@/components/shared/DirectionalIcon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Avatar, AvatarImage, AvatarFallback } from '@/components/ui/avatar';
-import { cn } from '@/lib/utils';
-import { getThemePreference, setThemePreference, type ThemePreference } from '@/lib/theme';
-import { toast } from 'sonner';
-import { IconBack } from '@/components/shared/DirectionalIcon';
-import { Loader2, Check, User, Globe2, Target, Eye, Heart, Camera, AlertTriangle, Info, Compass, Bell, Layers, Sparkles, SlidersHorizontal, Languages } from 'lucide-react';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
+import {
+  Choice,
+  Segmented,
+  SettingDisclosure,
+  SettingRow,
+  SettingsGroup,
+  SettingSwitch,
+  type SettingsGroupMeta,
+} from '@/components/settings/SettingsGroup';
+import { SettingsGroupNav } from '@/components/settings/SettingsGroupNav';
 import { HomeLayoutEditor } from '@/components/settings/HomeLayoutEditor';
 import { DisplayPrefsEditor } from '@/components/settings/DisplayPrefsEditor';
+import { TutorMemoryCard } from '@/components/settings/TutorMemoryCard';
+import { DeleteAccountCard } from '@/components/settings/DeleteAccountCard';
+import { InterfaceLanguagePicker } from '@/components/i18n/InterfaceLanguagePicker';
+import { useDialect } from '@/contexts/DialectContext';
+import { useHideAskAiFab } from '@/hooks/useAskAiFab';
 import { useLeechPrefs } from '@/hooks/useLeechPrefs';
 import { useRootFamilyPrefs } from '@/hooks/useRootFamilyPrefs';
 import { useFeatureHints } from '@/hooks/useFeatureHints';
@@ -22,36 +48,87 @@ import { useSubscription } from '@/hooks/useSubscription';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useReviewStyle } from '@/hooks/useReviewStyle';
 import { useInterfaceLanguage } from '@/hooks/useInterfaceLanguage';
-import { InterfaceLanguagePicker } from '@/components/i18n/InterfaceLanguagePicker';
 import { useFsrsCalibration } from '@/hooks/useFsrsCalibration';
 import { useFsrsWeights } from '@/hooks/useFsrsWeights';
 import { useFsrsFit } from '@/hooks/useFsrsFit';
+import { useUnsavedChangesGuard } from '@/hooks/useUnsavedChangesGuard';
 import { MIN_REVIEWS_TO_FIT } from '@/lib/fsrsFit';
+import { PAGE_HINTS } from '@/lib/pageHints';
+import { arCount } from '@/lib/strings';
+import { getThemePreference, setThemePreference, type ThemePreference } from '@/lib/theme';
 import { DIALECT_OPTIONS, normalizeDialectChoice, type Dialect } from '@/config';
 import { getTopicCategories } from '@/data/listenTopics';
 import { LEARNING_REASONS, reasonLabel, reasonIdFromLabel } from '@/data/learningReasons';
-import { ChevronOpen } from '@/components/shared/DirectionalIcon';
 
 // English proficiency. IDs are stored values.
 const LEVELS = [
-  { id: 'beginner', label: 'مبتدئ تماماً', cefr: 'Pre-A1', icon: '🌱' },
-  { id: 'basic', label: 'أساسي', cefr: 'A1', icon: '📖' },
-  { id: 'elementary', label: 'ابتدائي', cefr: 'A2', icon: '🗣️' },
-  { id: 'intermediate', label: 'متوسط', cefr: 'B1', icon: '💬' },
-  { id: 'advanced', label: 'متقدم', cefr: 'B2+', icon: '🎯' },
+  { id: 'beginner', label: 'مبتدئ تماماً', cefr: 'Pre-A1' },
+  { id: 'basic', label: 'أساسي', cefr: 'A1' },
+  { id: 'elementary', label: 'ابتدائي', cefr: 'A2' },
+  { id: 'intermediate', label: 'متوسط', cefr: 'B1' },
+  { id: 'advanced', label: 'متقدم', cefr: 'B2+' },
 ];
 
 const GOALS = [
-  { id: 'casual', label: 'خفيف', desc: '5 دقائق يومياً', icon: '☕', reviewTarget: 20, xpTarget: 100 },
-  { id: 'regular', label: 'منتظم', desc: '10 دقائق يومياً', icon: '📚', reviewTarget: 50, xpTarget: 300 },
-  { id: 'serious', label: 'جاد', desc: '20 دقيقة يومياً', icon: '🔥', reviewTarget: 100, xpTarget: 500 },
-  { id: 'intensive', label: 'مكثّف', desc: '+30 دقيقة يومياً', icon: '🚀', reviewTarget: 150, xpTarget: 750 },
+  { id: 'casual', label: 'خفيف', desc: '5 دقائق يومياً', reviewTarget: 20, xpTarget: 100 },
+  { id: 'regular', label: 'منتظم', desc: '10 دقائق يومياً', reviewTarget: 50, xpTarget: 300 },
+  { id: 'serious', label: 'جاد', desc: '20 دقيقة يومياً', reviewTarget: 100, xpTarget: 500 },
+  { id: 'intensive', label: 'مكثّف', desc: '+30 دقيقة يومياً', reviewTarget: 150, xpTarget: 750 },
 ];
 
+const THEMES = [
+  { value: 'light', label: 'فاتح' },
+  { value: 'dark', label: 'غامق' },
+  { value: 'system', label: 'النظام' },
+] as const satisfies readonly { value: ThemePreference; label: string }[];
+
+const REVIEW_STYLES = [
+  { value: 'flashcards', label: 'بطاقات' },
+  { value: 'quiz', label: 'اختبار' },
+] as const;
+
+const RETENTIONS = [
+  { value: 0.85, label: 'أخف' },
+  { value: 0.9, label: 'قياسي' },
+  { value: 0.95, label: 'مكثف' },
+] as const;
+
+const GROUPS = {
+  learning: { id: 'learning', label: 'التعلّم' },
+  review: { id: 'review', label: 'المراجعة' },
+  look: { id: 'look', label: 'الشكل واللغة' },
+  reminders: { id: 'reminders', label: 'التذكيرات' },
+  account: { id: 'account', label: 'الحساب والخصوصية' },
+} as const satisfies Record<string, SettingsGroupMeta>;
+
+/** The columns `save` writes, as they are stored. */
+interface ProfileRow {
+  display_name: string | null;
+  avatar_url: string | null;
+  preferred_dialect: string | null;
+  proficiency_level: string | null;
+  weekly_goal: string | null;
+  show_on_leaderboard: boolean | null;
+  learning_reason: string | null;
+  interests: string[] | null;
+  contribute_audio: boolean | null;
+  desired_retention: number | null;
+}
+
+/**
+ * Settings: five groups, each row saying what it is set to now.
+ *
+ * Two kinds of setting live here. Most apply the moment they are touched. The
+ * nine that live on the profile wait for a save, and a bar appears only while
+ * one of them has changed, so its absence says nothing is waiting.
+ */
 const Settings = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading, signOut } = useAuth();
+  const { setDialect: applyDialect } = useDialect();
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<unknown>(null);
+  const [attempt, setAttempt] = useState(0);
   const { enabled: leechEnabled, setEnabled: setLeechEnabled } = useLeechPrefs();
   const { enabled: rootFamiliesEnabled, setEnabled: setRootFamiliesEnabled } = useRootFamilyPrefs();
   const [themePref, setThemePref] = useState<ThemePreference>(() => getThemePreference());
@@ -68,10 +145,8 @@ const Settings = () => {
     setOpeningPortal(true);
     try {
       await openCustomerPortal();
-    } catch (e) {
-      toast.error('تعذّر فتح بوابة الاشتراك', {
-        description: e instanceof Error ? e.message : 'حاول من جديد.',
-      });
+    } catch {
+      toast.error('تعذّر فتح بوابة الاشتراك', { description: 'حاول من جديد.' });
     } finally {
       setOpeningPortal(false);
     }
@@ -81,14 +156,15 @@ const Settings = () => {
     if (!user) return;
     setClearingLeeches(true);
     try {
-      await Promise.all([
-        (supabase.from('user_vocabulary') as any)
+      const results = await Promise.all([
+        supabase
+          .from('user_vocabulary')
           .update({ is_leech: false, lapses: 0, production_lapses: 0 })
           .eq('user_id', user.id),
-        (supabase.from('user_phrases') as any)
-          .update({ is_leech: false, lapses: 0 })
-          .eq('user_id', user.id),
+        supabase.from('user_phrases').update({ is_leech: false, lapses: 0 }).eq('user_id', user.id),
       ]);
+      const failed = results.find((result) => result.error);
+      if (failed) throw failed.error;
       toast.success('أزيلت كل علامات التعثر.');
     } catch {
       toast.error('تعذّرت إزالة علامات التعثر');
@@ -128,41 +204,84 @@ const Settings = () => {
       prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
     );
 
+  /**
+   * The profile fields as they are stored, to tell an edit from a value. A
+   * dialect saved as a Gulf country by an old picker differs from the one the
+   * page shows, so it reads as unsaved until the learner saves over it.
+   */
+  const [saved, setSaved] = useState<string | null>(null);
+  const snapshot = (dialectValue: string) =>
+    JSON.stringify([
+      displayName.trim(), dialectValue, level, goal, showOnLeaderboard, contributeAudio, desiredRetention, reason,
+      [...interests].sort(),
+    ]);
+  const current = snapshot(dialect);
+  // Null until the profile has loaded: the defaults above are not edits.
+  const isDirty = saved !== null && saved !== current;
+  useHideAskAiFab(isDirty);
+  const leaveGuard = useUnsavedChangesGuard(isDirty, navigate);
+
   useEffect(() => {
-    if (!authLoading && !isAuthenticated) {
-      navigate('/auth');
-      return;
-    }
-    if (!user) return;
+    if (!authLoading && !isAuthenticated) navigate('/auth');
+  }, [authLoading, isAuthenticated, navigate]);
 
+  // Keyed on the id: a refreshed token hands over a new `user` object, and
+  // reading the profile again then would wipe edits in progress.
+  const userId = user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    let gone = false;
     const load = async () => {
-      const { data } = await supabase
-        .from('profiles' as any)
+      const { data, error } = await supabase
+        .from('profiles')
         .select('display_name, avatar_url, preferred_dialect, proficiency_level, weekly_goal, show_on_leaderboard, learning_reason, interests, contribute_audio, desired_retention')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .maybeSingle();
-
-      if (data) {
-        const p = data as any;
-        setDisplayName(p.display_name || '');
-        setAvatarUrl(p.avatar_url || null);
-        setDialect(normalizeDialectChoice(p.preferred_dialect));
-        setLevel(p.proficiency_level || 'beginner');
-        setGoal(p.weekly_goal || 'regular');
-        setShowOnLeaderboard(p.show_on_leaderboard ?? true);
-        setContributeAudio(p.contribute_audio === true);
-        setDesiredRetention(
-          typeof p.desired_retention === 'number' && p.desired_retention >= 0.7 && p.desired_retention <= 0.97
+      if (gone) return;
+      if (error) {
+        // Never fall through to the form: its defaults would be saved over the real values.
+        setLoadError(error);
+        setLoading(false);
+        return;
+      }
+      const p = data as ProfileRow | null;
+      const next = {
+        name: p?.display_name || '',
+        dialect: normalizeDialectChoice(p?.preferred_dialect),
+        level: p?.proficiency_level || 'beginner',
+        goal: p?.weekly_goal || 'regular',
+        show: p?.show_on_leaderboard ?? true,
+        audio: p?.contribute_audio === true,
+        retention:
+          typeof p?.desired_retention === 'number' && p.desired_retention >= 0.7 && p.desired_retention <= 0.97
             ? p.desired_retention
             : 0.9,
-        );
-        setReason(reasonIdFromLabel(p.learning_reason));
-        setInterests(Array.isArray(p.interests) ? p.interests : []);
-      }
+        reason: reasonIdFromLabel(p?.learning_reason),
+        interests: Array.isArray(p?.interests) ? p.interests : [],
+      };
+      setDisplayName(next.name);
+      setAvatarUrl(p?.avatar_url || null);
+      setDialect(next.dialect);
+      setLevel(next.level);
+      setGoal(next.goal);
+      setShowOnLeaderboard(next.show);
+      setContributeAudio(next.audio);
+      setDesiredRetention(next.retention);
+      setReason(next.reason);
+      setInterests(next.interests);
+      setSaved(
+        JSON.stringify([
+          next.name.trim(), p?.preferred_dialect ?? next.dialect, next.level, next.goal, next.show, next.audio,
+          next.retention, next.reason, [...next.interests].sort(),
+        ]),
+      );
       setLoading(false);
     };
-    load();
-  }, [user, authLoading, isAuthenticated, navigate]);
+    void load();
+    return () => {
+      gone = true;
+    };
+  }, [userId, attempt]);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -173,7 +292,7 @@ const Settings = () => {
       return;
     }
     if (file.size > 5 * 1024 * 1024) {
-      toast.error('يجب أن تكون الصورة أصغر من 5MB');
+      toast.error('يجب أن تكون الصورة أصغر من 5 ميغابايت');
       return;
     }
 
@@ -191,28 +310,30 @@ const Settings = () => {
       const newUrl = `${pub.publicUrl}?t=${Date.now()}`;
 
       const { error: updErr } = await supabase
-        .from('profiles' as any)
-        .update({ avatar_url: newUrl } as any)
+        .from('profiles')
+        .update({ avatar_url: newUrl })
         .eq('user_id', user.id);
       if (updErr) throw updErr;
 
       setAvatarUrl(newUrl);
       toast.success('تم تحديث صورة الملف الشخصي!');
-    } catch (err: any) {
+    } catch (err) {
       console.error(err);
-      toast.error(err.message || 'تعذّر رفع الصورة');
+      toast.error('تعذّر رفع الصورة');
     } finally {
       setUploadingAvatar(false);
       if (fileInputRef.current) fileInputRef.current.value = '';
     }
   };
 
+  const queryClient = useQueryClient();
+
   const save = async () => {
     if (!user) return;
     setSaving(true);
     try {
       const { error } = await supabase
-        .from('profiles' as any)
+        .from('profiles')
         .update({
           display_name: displayName.trim() || null,
           preferred_dialect: normalizeDialectChoice(dialect),
@@ -223,7 +344,7 @@ const Settings = () => {
           desired_retention: desiredRetention,
           learning_reason: reasonLabel(reason),
           interests,
-        } as any)
+        })
         .eq('user_id', user.id);
 
       if (error) throw error;
@@ -244,6 +365,13 @@ const Settings = () => {
         if (goalError) throw goalError;
       }
 
+      // Me and the profile show the name and picture; the leaderboard shows both.
+      for (const key of ["profile", "me-display-name", "leaderboard", "weekly-goal"]) {
+        void queryClient.invalidateQueries({ queryKey: [key] });
+      }
+      setSaved(current);
+      // The rest of the app reads the dialect from context, not from the profile.
+      applyDialect(normalizeDialectChoice(dialect));
       toast.success('تم حفظ الإعدادات!');
     } catch (e) {
       console.error(e);
@@ -258,410 +386,164 @@ const Settings = () => {
     navigate('/');
   };
 
+  const groups = useMemo<SettingsGroupMeta[]>(
+    // Reminders are hidden when this browser cannot do push or the deployment
+    // has no key for it: a dead switch is worse than none.
+    () => [GROUPS.learning, GROUPS.review, GROUPS.look, ...(push.isSupported ? [GROUPS.reminders] : []), GROUPS.account],
+    [push.isSupported],
+  );
+  const retry = useCallback(() => {
+    setLoadError(null);
+    setLoading(true);
+    setAttempt((n) => n + 1);
+  }, []);
+
+  const header = (
+    <PageHeader
+      title="الإعدادات"
+      word="Settings"
+      hint={PAGE_HINTS.settings}
+      section={
+        <Link to="/me" className="-my-3 inline-flex min-h-11 min-w-11 items-center gap-0.5 text-muted-foreground no-underline hover:text-foreground">
+          <ChevronBack className="h-3.5 w-3.5" aria-hidden />
+          أنا
+        </Link>
+      }
+    />
+  );
+
+  if (loadError) {
+    return (
+      <AppShell wide>
+        {header}
+        <QueryErrorState error={loadError} onRetry={retry} title="تعذّر تحميل إعداداتك" />
+      </AppShell>
+    );
+  }
+
   if (authLoading || loading) {
     return (
-      <AppShell>
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
+      <AppShell wide>
+        {header}
+        <div role="status" aria-label="جارٍ التحميل" className="space-y-3">
+          {Array.from({ length: 7 }, (_, i) => <Skeleton key={i} className="h-14 w-full" />)}
         </div>
       </AppShell>
     );
   }
 
+  const chosenLevel = LEVELS.find((l) => l.id === level);
+  const chosenGoal = GOALS.find((g) => g.id === goal);
+  const chosenReason = LEARNING_REASONS.find((r) => r.id === reason);
+
   return (
-    <AppShell>
-      <div className="max-w-lg mx-auto py-4">
-        {/* Header */}
-        <div className="flex items-center gap-3 mb-6">
-          <Button variant="ghost" size="icon" onClick={() => navigate('/')}>
-            <IconBack className="h-5 w-5" />
-          </Button>
-          <h1 className="text-2xl font-bold font-heading text-foreground">الإعدادات</h1>
-        </div>
+    <AppShell wide>
+      {header}
+      <div className="lg:grid lg:grid-cols-[12rem_minmax(0,1fr)] lg:gap-10">
+        <SettingsGroupNav groups={groups} className="mb-6 lg:mb-0" />
 
-        <div className="space-y-8">
-          {/* Interface language */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Languages className="h-4 w-4" />
-              لغة الواجهة
-            </div>
-            <div className="p-3 rounded-2xl bg-card shadow-soft space-y-3">
-              <p className="text-xs text-muted-foreground">
-                اختر لغة القوائم والأزرار. المحتوى الذي تتعلمه لا يتغيّر.
-              </p>
-              <InterfaceLanguagePicker />
-              {interfaceLanguage === 'hybrid' && (
-                <p className="text-xs text-muted-foreground">
-                  اضغط زر «ع» في أسفل الشاشة، ثم اضغط على أي نص لترى معناه بالعربية.
-                </p>
-              )}
-            </div>
-          </section>
-
-          {/* Profile Section */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <User className="h-4 w-4" />
-              الملف الشخصي
-            </div>
-
-            <div className="flex items-center gap-4">
-              <div className="relative">
-                <Avatar className="h-20 w-20 border-2 border-border">
-                  <AvatarImage src={avatarUrl || undefined} alt="صورة الملف الشخصي" />
-                  <AvatarFallback className="text-lg font-semibold">
-                    {(displayName || user?.email || '?').charAt(0).toUpperCase()}
-                  </AvatarFallback>
-                </Avatar>
-                {uploadingAvatar && (
-                  <div className="absolute inset-0 flex items-center justify-center rounded-full bg-background/70">
-                    <Loader2 className="h-6 w-6 animate-spin text-primary" />
-                  </div>
-                )}
-              </div>
-              <div className="flex-1 space-y-2">
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={handleAvatarUpload}
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => fileInputRef.current?.click()}
-                  disabled={uploadingAvatar}
-                >
-                  <Camera className="h-4 w-4 me-2" />
-                  {avatarUrl ? 'غيّر الصورة' : 'ارفع صورة'}
-                </Button>
-                <p className="text-xs text-muted-foreground">JPG أو PNG، حتى 5MB</p>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="displayName" className="text-foreground">الاسم الظاهر</Label>
-              <Input
-                id="displayName"
-                value={displayName}
-                onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="اسمك الظاهر"
-                maxLength={50}
-              />
-              <p className="text-xs text-muted-foreground">
-                {user?.email}
-              </p>
-            </div>
-          </section>
-
-          {/* Dialect Section */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Globe2 className="h-4 w-4" />
-              لهجتك
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {DIALECT_OPTIONS.map((d) => (
-                <button
-                  key={d.id}
-                  onClick={() => setDialect(d.id)}
-                  className={cn(
-                    'flex items-center gap-2 p-3 rounded-xl border-2 transition-all duration-200 text-start',
-                    dialect === d.id
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-card hover:border-primary/30'
-                  )}
-                >
-                  <span className="text-lg">{d.flag}</span>
-                  <span className="font-medium text-foreground text-sm min-w-0">{d.labelAr}</span>
-                  {dialect === d.id && <Check className="h-4 w-4 text-primary ms-auto shrink-0" />}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          {/* Level Section */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Target className="h-4 w-4" />
-              مستواك في الإنجليزية
-            </div>
-            <div className="space-y-2">
-              {LEVELS.map((l) => (
-                <button
-                  key={l.id}
-                  onClick={() => setLevel(l.id)}
-                  className={cn(
-                    'w-full flex items-center gap-3 p-3 rounded-xl border-2 transition-all duration-200 text-start',
-                    level === l.id
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-card hover:border-primary/30'
-                  )}
-                >
-                  <span className="text-xl">{l.icon}</span>
-                  <span className="font-medium text-foreground text-sm flex-1">{l.label}</span>
-                  <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">{l.cefr}</span>
-                  {level === l.id && <Check className="h-4 w-4 text-primary shrink-0" />}
-                </button>
-              ))}
-            </div>
-          </section>
-
-          {/* Goal Section */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Target className="h-4 w-4" />
-              الهدف الأسبوعي
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              {GOALS.map((g) => (
-                <button
-                  key={g.id}
-                  onClick={() => setGoal(g.id)}
-                  className={cn(
-                    'flex flex-col items-center gap-1 p-3 rounded-xl border-2 transition-all duration-200',
-                    goal === g.id
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-card hover:border-primary/30'
-                  )}
-                >
-                  <span className="text-2xl">{g.icon}</span>
-                  <span className="font-semibold text-foreground text-sm">{g.label}</span>
-                  <span className="text-xs text-muted-foreground">{g.desc}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-
-          {/* What you want English for — feeds generated content */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Compass className="h-4 w-4" />
-              لماذا تتعلم الإنجليزية؟
-            </div>
-            <p className="text-xs text-muted-foreground">
-              يحدد المواقف والمواضيع في قصصك وتمارين الاستماع والتدريبات.
-            </p>
-            <div className="grid grid-cols-2 gap-2">
-              {LEARNING_REASONS.map((r) => (
-                <button
-                  key={r.id}
-                  onClick={() => setReason((prev) => (prev === r.id ? null : r.id))}
-                  aria-pressed={reason === r.id}
-                  className={cn(
-                    'flex flex-col items-center gap-1 p-3 rounded-xl border-2 transition-all duration-200',
-                    reason === r.id
-                      ? 'border-primary bg-primary/5'
-                      : 'border-border bg-card hover:border-primary/30'
-                  )}
-                >
-                  <span className="text-2xl">{r.icon}</span>
-                  <span className="font-semibold text-foreground text-sm">{r.labelAr}</span>
-                </button>
-              ))}
-            </div>
-
-            <div className="flex flex-wrap gap-2 pt-1">
-              {topicCategories.map((c) => {
-                const selected = interests.includes(c.id);
-                return (
-                  <button
-                    key={c.id}
-                    onClick={() => toggleInterest(c.id)}
-                    aria-pressed={selected}
-                    className={cn(
-                      'flex items-center gap-1.5 px-3 py-2 coarse:min-h-11 rounded-full border-2 text-sm transition-all duration-200',
-                      selected
-                        ? 'border-primary bg-primary/5 text-foreground font-medium'
-                        : 'border-border bg-card text-muted-foreground hover:border-primary/30'
-                    )}
-                  >
-                    <span>{c.emoji}</span>
-                    <span>{c.labelAr}</span>
-                  </button>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* Library */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Heart className="h-4 w-4" />
-              مكتبتي
-            </div>
-            <button
-              onClick={() => navigate('/liked-videos')}
-              className="w-full flex items-center justify-between p-3 rounded-2xl bg-card shadow-soft hover:bg-muted transition-colors"
+        <div className="space-y-10">
+          <SettingsGroup group={GROUPS.learning}>
+            <SettingDisclosure
+              title="لهجتك"
+              value={DIALECT_OPTIONS.find((d) => d.id === dialect)?.labelAr}
+              help="نشرح لك الإنجليزية بهذه اللهجة."
             >
-              <div className="flex items-center gap-3">
-                <Heart className="h-5 w-5 text-primary fill-primary/30" />
-                <div className="text-start">
-                  <p className="font-medium text-foreground text-sm">فيديوهات أعجبتني</p>
-                  <p className="text-xs text-muted-foreground">الفيديوهات التي حفظتها</p>
-                </div>
-              </div>
-              <ChevronOpen className="h-4 w-4 text-muted-foreground" />
-            </button>
-          </section>
-
-          {/* Home Layout */}
-          <HomeLayoutEditor />
-
-          {/* Global Display Preferences */}
-          <DisplayPrefsEditor />
-
-          {/* Feature Hints */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Info className="h-4 w-4" />
-              تلميحات الميزات
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-card shadow-soft">
-              <div className="min-w-0 pe-3">
-                <p className="font-medium text-foreground text-sm">أظهر تلميحات الميزات</p>
-                <p className="text-xs text-muted-foreground">
-                  أيقونات (i) صغيرة في أنحاء التطبيق تشرح كل ميزة. أطفئها متى ألفت المكان.
-                </p>
-              </div>
-              <Switch checked={hintsEnabled} onCheckedChange={setHintsEnabled} aria-label="أظهر تلميحات الميزات" />
-            </div>
-          </section>
-
-          {/* Appearance */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              المظهر
-            </div>
-            <div className="p-3 rounded-2xl bg-card shadow-soft">
-              <p className="font-medium text-foreground text-sm">الوضع الليلي</p>
-              <p className="text-xs text-muted-foreground mb-2">
-                «النظام» يتبع إعداد جهازك تلقائياً.
-              </p>
-              <div className="flex gap-2" role="radiogroup" aria-label="الوضع الليلي">
-                {([
-                  { value: 'light', label: 'فاتح' },
-                  { value: 'dark', label: 'غامق' },
-                  { value: 'system', label: 'النظام' },
-                ] as const).map(({ value, label }) => (
-                  <button
-                    key={value}
-                    type="button"
-                    role="radio"
-                    aria-checked={themePref === value}
-                    onClick={() => chooseTheme(value)}
-                    className={cn(
-                      'flex-1 rounded-full border px-3 py-2 coarse:min-h-11 text-sm font-medium transition-colors',
-                      themePref === value
-                        ? 'border-primary bg-primary text-primary-foreground'
-                        : 'border-border bg-card text-muted-foreground hover:border-primary/40',
-                    )}
-                  >
-                    {label}
-                  </button>
+              <div className="grid gap-2 sm:grid-cols-3">
+                {DIALECT_OPTIONS.map((d) => (
+                  <Choice key={d.id} label={d.labelAr} mark={d.flag} selected={dialect === d.id} onClick={() => setDialect(d.id)} />
                 ))}
               </div>
-            </div>
-          </section>
+            </SettingDisclosure>
 
-          {/* Review Preferences */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <AlertTriangle className="h-4 w-4" />
-              تفضيلات المراجعة
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-card shadow-soft">
-              <div className="min-w-0 pe-3">
-                <p className="font-medium text-foreground text-sm">علّم البطاقات الصعبة كبطاقات متعثرة</p>
-                <p className="text-xs text-muted-foreground">
-                  بعد عدة أخطاء، تظهر وسيلة تذكّر وأنشودة من الذكاء الاصطناعي لتساعدك على الحفظ.
-                </p>
-              </div>
-              <Switch checked={leechEnabled} onCheckedChange={setLeechEnabled} aria-label="علّم البطاقات الصعبة كبطاقات متعثرة" />
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-card shadow-soft">
-              <div className="min-w-0 pe-3">
-                <p className="font-medium text-foreground text-sm">أظهر كلمات من نفس العائلة</p>
-                <p className="text-xs text-muted-foreground">
-                  تحت البطاقة التي أجبت عنها، تظهر بهدوء كلماتك الأخرى من نفس عائلة
-                  الكلمة — <span className="font-english">act, action, active, actor</span>.
-                </p>
-              </div>
-              <Switch checked={rootFamiliesEnabled} onCheckedChange={setRootFamiliesEnabled} aria-label="أظهر كلمات من نفس العائلة" />
-            </div>
-            <div className="p-3 rounded-2xl bg-card shadow-soft">
-              <p className="font-medium text-foreground text-sm">طريقة المراجعة</p>
-              <p className="text-xs text-muted-foreground mb-2">
-                اختر بين البطاقات التقليدية أو وضع الاختبار المتدرج الذي يقيّم إجابتك تلقائياً.
-              </p>
-              <div className="flex gap-2" role="radiogroup" aria-label="طريقة المراجعة">
-                {[
-                  { value: 'flashcards' as const, label: 'بطاقات', Icon: Layers },
-                  { value: 'quiz' as const, label: 'اختبار', Icon: Sparkles },
-                ].map(({ value, label, Icon }) => (
-                  <Button
-                    key={value}
-                    type="button"
-                    size="sm"
-                    variant={reviewStyle === value ? 'default' : 'outline'}
-                    role="radio"
-                    aria-checked={reviewStyle === value}
-                    onClick={() => setReviewStyle(value)}
-                    className="flex-1 gap-1.5"
-                  >
-                    <Icon className="h-3.5 w-3.5" />
-                    {label}
-                  </Button>
+            <SettingDisclosure title="مستواك في الإنجليزية" value={chosenLevel?.label}>
+              <div className="space-y-2">
+                {LEVELS.map((l) => (
+                  <Choice key={l.id} label={l.label} detail={l.cefr} selected={level === l.id} onClick={() => setLevel(l.id)} />
                 ))}
               </div>
-            </div>
-            <div className="p-3 rounded-2xl bg-card shadow-soft">
-              <p className="font-medium text-foreground text-sm">كثافة المراجعة</p>
-              <p className="text-xs text-muted-foreground mb-2">
-                إلى أي درجة تريد أن تتذكر البطاقات وقت المراجعة. الأخف يعني مراجعات أقل
-                وأبعد ونسياناً أكثر قليلاً؛ والمكثف عكس ذلك.
-              </p>
-              <div className="flex gap-2" role="radiogroup" aria-label="كثافة المراجعة">
-                {[
-                  { value: 0.85, label: 'أخف' },
-                  { value: 0.9, label: 'قياسي' },
-                  { value: 0.95, label: 'مكثف' },
-                ].map(({ value, label }) => (
-                  <Button
-                    key={value}
-                    size="sm"
-                    variant={Math.abs(desiredRetention - value) < 0.001 ? 'default' : 'outline'}
-                    role="radio"
-                    aria-checked={Math.abs(desiredRetention - value) < 0.001}
-                    onClick={() => setDesiredRetention(value)}
-                    className="flex-1"
-                  >
-                    {label}
-                  </Button>
+              <Link to="/placement" className="inline-flex min-h-11 items-center gap-1 text-sm font-semibold text-foreground underline underline-offset-4">
+                لا تعرف مستواك؟ خذ اختباراً قصيراً
+              </Link>
+            </SettingDisclosure>
+
+            <SettingDisclosure title="الهدف الأسبوعي" value={chosenGoal && <>{chosenGoal.label} · {chosenGoal.desc}</>}>
+              <div className="space-y-2">
+                {GOALS.map((g) => (
+                  <Choice key={g.id} label={g.label} detail={g.desc} selected={goal === g.id} onClick={() => setGoal(g.id)} />
                 ))}
               </div>
+            </SettingDisclosure>
+
+            <SettingDisclosure
+              title="لماذا تتعلم الإنجليزية؟"
+              value={chosenReason?.labelAr ?? 'لم تختر بعد'}
+              help="يحدد المواقف في قصصك وتمارين الاستماع والتدريبات."
+            >
+              <div className="grid gap-2 sm:grid-cols-2">
+                {LEARNING_REASONS.map((r) => (
+                  <Choice
+                    key={r.id}
+                    label={r.labelAr}
+                    selected={reason === r.id}
+                    onClick={() => setReason((prev) => (prev === r.id ? null : r.id))}
+                  />
+                ))}
+              </div>
+            </SettingDisclosure>
+
+            <SettingDisclosure
+              title="مواضيع تهمك"
+              value={
+                interests.length === 0
+                  ? 'لم تختر بعد'
+                  : arCount(interests.length, { one: 'موضوع واحد', two: 'موضوعان', few: 'مواضيع', many: 'موضوعاً' })
+              }
+              help="نكتب لك قصصاً وتمارين عن هذه المواضيع."
+            >
+              <div className="flex flex-wrap gap-2">
+                {topicCategories.map((c) => (
+                  <Choice key={c.id} pill label={c.labelAr} selected={interests.includes(c.id)} onClick={() => toggleInterest(c.id)} />
+                ))}
+              </div>
+            </SettingDisclosure>
+
+            <Link
+              to="/liked-videos"
+              className="flex min-h-[60px] items-center justify-between gap-3 border-b border-border py-2.5 text-[15px] font-semibold text-foreground no-underline hover:border-foreground/40"
+            >
+              فيديوهات أعجبتني
+              <ChevronOpen className="h-4 w-4 text-muted-foreground" aria-hidden />
+            </Link>
+          </SettingsGroup>
+
+          <SettingsGroup group={GROUPS.review}>
+            <SettingRow title="طريقة المراجعة" help="بطاقات تقيّم بها نفسك، أو أسئلة متدرجة تقيّم إجابتك تلقائياً.">
+              <Segmented label="طريقة المراجعة" options={REVIEW_STYLES} value={reviewStyle} onChange={setReviewStyle} />
+            </SettingRow>
+
+            <SettingRow
+              title="كثافة المراجعة"
+              help="الأخف مراجعات أقل ونسيان أكثر قليلاً، والمكثف مراجعات أكثر ونسيان أقل."
+            >
+              <Segmented<number>
+                label="كثافة المراجعة"
+                options={RETENTIONS}
+                value={RETENTIONS.find((r) => Math.abs(r.value - desiredRetention) < 0.001)?.value ?? desiredRetention}
+                onChange={setDesiredRetention}
+              />
               {!fsrsWeights && fsrsCalibration !== 1 && (
-                <p className="mt-2 text-xs text-muted-foreground">
+                <p className="text-[13px] leading-5 text-muted-foreground">
                   الجدولة مُعايَرة تلقائياً بناءً على أدائك الفعلي (×{fsrsCalibration.toFixed(2)}).
                 </p>
               )}
-            </div>
-            <div className="p-3 rounded-2xl bg-card shadow-soft space-y-2">
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="font-medium text-foreground text-sm flex items-center gap-1.5">
-                    <SlidersHorizontal className="h-3.5 w-3.5 text-primary" />
-                    الجدولة المخصصة (FSRS-6)
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    اضبط معاملات الذاكرة على سجل مراجعاتك الفعلي بدلاً من القيم الافتراضية.
-                  </p>
-                </div>
-              </div>
-              <p className="text-xs text-muted-foreground">
+            </SettingRow>
+
+            <SettingRow
+              title="مواعيد على قياس ذاكرتك"
+              help="نحسب مواعيد المراجعة من سجل مراجعاتك أنت بدلاً من المتوسط العام."
+            >
+              <p className="text-[13px] leading-5">
                 {fsrsWeights && fsrsFittedAt
                   ? `الجدولة المخصصة مفعّلة (${fsrsWeightReviews ?? fsrsFit.reviewCount ?? MIN_REVIEWS_TO_FIT} مراجعة).`
                   : fsrsFit.isCounting
@@ -671,14 +553,13 @@ const Settings = () => {
               <Button
                 type="button"
                 variant="outline"
-                size="sm"
-                className="w-full gap-1.5"
+                className="min-h-11 gap-1.5"
                 onClick={() => void fsrsFit.fit()}
                 disabled={!fsrsFit.eligible || fsrsFit.isFitting}
               >
                 {fsrsFit.isFitting ? (
                   <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                     جارٍ الملاءمة...
                   </>
                 ) : fsrsWeights ? (
@@ -688,7 +569,7 @@ const Settings = () => {
                 )}
               </Button>
               {fsrsFit.result && (
-                <p className="text-xs text-muted-foreground" role="status">
+                <p className="text-[13px] leading-5 text-muted-foreground" role="status">
                   {fsrsFit.result.status === 'fitted'
                     ? `تم تحديث الجدولة المخصصة استناداً إلى ${fsrsFit.result.reviews} مراجعة.`
                     : fsrsFit.result.status === 'kept-defaults'
@@ -697,121 +578,203 @@ const Settings = () => {
                 </p>
               )}
               {fsrsFit.error && (
-                <p className="text-xs text-destructive" role="alert">
+                <p className="text-[13px] leading-5 text-destructive" role="alert">
                   {fsrsFit.error}
                 </p>
               )}
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-card shadow-soft">
-              <div className="min-w-0 pe-3">
-                <p className="font-medium text-foreground text-sm">ساهم بتسجيلات تدريبي</p>
-                <p className="text-xs text-muted-foreground">
-                  احتفظ بمقاطع نطقي (مع العبارة التي كنت أقولها ونتيجتي) للمساعدة في تحسين
-                  التعرف على الكلام. مطفأ افتراضياً؛ يُخزَّن بخصوصية ولا يُنشر أبداً، ويمكنك
-                  إيقافه متى شئت — راجع الشروط للتفاصيل.
-                </p>
-              </div>
-              <Switch checked={contributeAudio} onCheckedChange={setContributeAudio} aria-label="ساهم بتسجيلات تدريبي" />
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              className="w-full"
-              onClick={clearAllLeeches}
-              disabled={clearingLeeches}
-            >
-              {clearingLeeches ? <Loader2 className="h-4 w-4 animate-spin" /> : 'أزل كل علامات التعثر'}
-            </Button>
-          </section>
+            </SettingRow>
 
-          {/* Reminders. Hidden entirely when the browser can't do push or the
-              deployment has no VAPID key — a dead toggle is worse than none. */}
+            <SettingSwitch
+              title="ساعدني في البطاقات الصعبة"
+              help="بعد عدة أخطاء في الكلمة نفسها، تظهر لك وسيلة تذكّر وأنشودة قصيرة."
+              checked={leechEnabled}
+              onChange={setLeechEnabled}
+            />
+            <SettingSwitch
+              title="أظهر كلمات من نفس العائلة"
+              help={<>بعد أن تجيب، ترى كلماتك الأخرى من العائلة نفسها، مثل <bdi className="font-english">act, action, active</bdi>.</>}
+              checked={rootFamiliesEnabled}
+              onChange={setRootFamiliesEnabled}
+            />
+            <SettingRow title="علامات التعثر" help="أزل العلامة عن كل بطاقة تكرر خطؤك فيها، وابدأ عدّ الأخطاء من جديد.">
+              <Button variant="outline" className="min-h-11" onClick={clearAllLeeches} disabled={clearingLeeches}>
+                {clearingLeeches ? <Loader2 className="h-4 w-4 animate-spin" aria-label="جارٍ الحذف" /> : 'أزل كل علامات التعثر'}
+              </Button>
+            </SettingRow>
+          </SettingsGroup>
+
+          <SettingsGroup group={GROUPS.look}>
+            <SettingRow title="لغة الواجهة" help="لغة القوائم والأزرار. ما تتعلمه لا يتغيّر.">
+              <InterfaceLanguagePicker />
+              {interfaceLanguage === 'hybrid' && (
+                <p className="text-[13px] leading-5 text-muted-foreground">
+                  اضغط زر «ع» في أسفل الشاشة، ثم اضغط على أي نص لترى معناه بالعربية.
+                </p>
+              )}
+            </SettingRow>
+            <SettingRow title="الوضع الليلي" help="«النظام» يتبع إعداد جهازك تلقائياً.">
+              <Segmented label="الوضع الليلي" options={THEMES} value={themePref} onChange={chooseTheme} />
+            </SettingRow>
+            <DisplayPrefsEditor />
+            <HomeLayoutEditor />
+            <SettingSwitch
+              title="أظهر تلميحات الميزات"
+              help="علامات (i) صغيرة تشرح كل ميزة. أطفئها متى ألفت المكان."
+              checked={hintsEnabled}
+              onChange={setHintsEnabled}
+            />
+          </SettingsGroup>
+
           {push.isSupported && (
-            <section className="space-y-3">
-              <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-                <Bell className="h-4 w-4" />
-                التذكيرات
-              </div>
-              <div className="flex items-center justify-between gap-3 p-3 rounded-2xl bg-card shadow-soft">
-                <div className="min-w-0">
-                  <p className="font-medium text-foreground text-sm">تذكيرات المراجعة</p>
-                  <p className="text-xs text-muted-foreground">
-                    {push.permission === 'denied'
-                      ? 'محظورة في إعدادات المتصفح — اسمح بالإشعارات لهذا الموقع لتفعيلها.'
-                      : 'تنبيه مسائي واحد عندما تكون لديك بطاقات بانتظارك.'}
-                  </p>
-                </div>
-                <Switch
-                  checked={push.isSubscribed}
-                  disabled={push.isBusy || push.permission === 'denied'}
-                  onCheckedChange={(next) => {
-                    if (next) void push.subscribe();
-                    else void push.unsubscribe();
-                  }}
-                />
-              </div>
-            </section>
+            <SettingsGroup group={GROUPS.reminders}>
+              <SettingSwitch
+                title="تذكيرات المراجعة"
+                help={
+                  push.permission === 'denied'
+                    ? 'محظورة في إعدادات المتصفح — اسمح بالإشعارات لهذا الموقع لتفعيلها.'
+                    : 'تنبيه مسائي واحد عندما تكون لديك بطاقات بانتظارك.'
+                }
+                checked={push.isSubscribed}
+                disabled={push.isBusy || push.permission === 'denied'}
+                onChange={(next) => {
+                  if (next) void push.subscribe();
+                  else void push.unsubscribe();
+                }}
+              />
+            </SettingsGroup>
           )}
 
-          {/* Privacy Section */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Eye className="h-4 w-4" />
-              الخصوصية
-            </div>
-            <div className="flex items-center justify-between p-3 rounded-2xl bg-card shadow-soft">
-              <div>
-                <p className="font-medium text-foreground text-sm">أظهرني في لوحة الصدارة</p>
-                <p className="text-xs text-muted-foreground">يمكن للآخرين رؤية اسمك ونقاطك</p>
+          <SettingsGroup group={GROUPS.account}>
+            <section className="space-y-4 border-b border-border py-4">
+              <div className="flex items-center gap-4">
+                <div className="relative">
+                  <Avatar className="h-16 w-16">
+                    <AvatarImage src={avatarUrl || undefined} alt="صورة الملف الشخصي" />
+                    <AvatarFallback className="text-lg font-semibold">
+                      {(displayName || user?.email || '?').charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  {uploadingAvatar && (
+                    <div className="absolute inset-0 grid place-items-center rounded-full bg-background/70">
+                      <Loader2 className="h-6 w-6 animate-spin" aria-label="جارٍ الرفع" />
+                    </div>
+                  )}
+                </div>
+                <div className="flex-1 space-y-1">
+                  <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleAvatarUpload} />
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="min-h-11 gap-2"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadingAvatar}
+                  >
+                    <Camera className="h-4 w-4" aria-hidden />
+                    {avatarUrl ? 'غيّر الصورة' : 'ارفع صورة'}
+                  </Button>
+                  <p className="text-[13px] leading-5 text-muted-foreground">حتى 5 ميغابايت</p>
+                </div>
               </div>
-              <Switch checked={showOnLeaderboard} onCheckedChange={setShowOnLeaderboard} aria-label="أظهرني في لوحة الصدارة" />
-            </div>
-          </section>
+              <div className="space-y-2">
+                <Label htmlFor="displayName" className="text-[15px] font-semibold leading-6">الاسم الظاهر</Label>
+                <Input
+                  id="displayName"
+                  value={displayName}
+                  onChange={(e) => setDisplayName(e.target.value)}
+                  placeholder="اسمك الظاهر"
+                  maxLength={50}
+                  dir="auto"
+                  className="h-12"
+                />
+                <p className="text-[13px] leading-5 text-muted-foreground">
+                  <span>بريدك:</span> <bdi data-no-translate>{user?.email}</bdi>
+                </p>
+              </div>
+            </section>
 
-          {/* Subscription */}
-          <section className="space-y-3">
-            <div className="flex items-center gap-2 text-sm font-semibold text-muted-foreground">
-              <Heart className="h-4 w-4" />
-              الاشتراك
-            </div>
-            <div className="p-3 rounded-2xl bg-card space-y-2 shadow-soft">
-              <p className="text-sm font-medium text-foreground">
-                {subscribed ? `الباقة الفعّالة: ${tier === 'allin' ? 'الشاملة' : 'القياسية'}` : 'الباقة المجانية'}
-              </p>
-              <p className="text-xs text-muted-foreground">
-                {subscribed
+            <SettingRow
+              title="الاشتراك"
+              help={
+                subscribed
                   ? 'أدر الفواتير أو حدّث طريقة الدفع أو ألغِ متى شئت.'
-                  : 'رقِّ اشتراكك لإزالة الحدود اليومية وفتح كل شيء.'}
-              </p>
-              {subscribed ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="w-full"
-                  onClick={handleManageSubscription}
-                  disabled={openingPortal}
-                >
-                  {openingPortal ? <Loader2 className="h-4 w-4 animate-spin" /> : 'إدارة الاشتراك'}
-                </Button>
-              ) : (
-                <Button variant="outline" size="sm" className="w-full" onClick={() => navigate('/pricing')}>
-                  عرض الباقات
-                </Button>
-              )}
-            </div>
-          </section>
+                  : 'رقِّ اشتراكك لإزالة الحدود اليومية وفتح كل شيء.'
+              }
+            >
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <p className="text-sm font-medium leading-6">
+                  {subscribed ? `الباقة الفعّالة: ${tier === 'allin' ? 'الشاملة' : 'القياسية'}` : 'الباقة المجانية'}
+                </p>
+                {subscribed ? (
+                  <Button variant="outline" className="min-h-11" onClick={handleManageSubscription} disabled={openingPortal}>
+                    {openingPortal ? <Loader2 className="h-4 w-4 animate-spin" aria-label="جارٍ الفتح" /> : 'إدارة الاشتراك'}
+                  </Button>
+                ) : (
+                  <Button variant="outline" className="min-h-11" onClick={() => navigate('/pricing')}>
+                    عرض الباقات
+                  </Button>
+                )}
+              </div>
+            </SettingRow>
 
-          {/* Save + Sign Out */}
-          <div className="space-y-3 pb-8">
-            <Button onClick={save} disabled={saving} className="w-full h-11">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : 'حفظ التغييرات'}
-            </Button>
-            <Button variant="outline" onClick={handleSignOut} className="w-full h-11 text-destructive hover:text-destructive">
+            <SettingSwitch
+              title="أظهرني في لوحة الصدارة"
+              help="يمكن للآخرين رؤية اسمك ونقاطك."
+              checked={showOnLeaderboard}
+              onChange={setShowOnLeaderboard}
+            />
+            <TutorMemoryCard />
+            <SettingSwitch
+              title="ساهم بتسجيلات تدريبي"
+              help={
+                <>
+                  نحتفظ بمقاطع نطقك لتحسين التعرّف على الكلام. تبقى خاصة ولا تُنشر أبداً. التفاصيل في{' '}
+                  <Link to="/terms" className="text-foreground underline underline-offset-4">الشروط</Link>.
+                </>
+              }
+              checked={contributeAudio}
+              onChange={setContributeAudio}
+            />
+            <Link
+              to="/privacy"
+              className="flex min-h-[60px] items-center justify-between gap-3 border-b border-border py-2.5 text-[15px] font-semibold text-foreground no-underline hover:border-foreground/40"
+            >
+              سياسة الخصوصية
+              <ChevronOpen className="h-4 w-4 text-muted-foreground" aria-hidden />
+            </Link>
+            {user && <DeleteAccountCard email={user.email} userId={user.id} subscribed={subscribed} />}
+            <Button variant="outline" onClick={handleSignOut} className="mt-5 min-h-11 w-full sm:w-auto sm:px-8">
               تسجيل الخروج
+            </Button>
+          </SettingsGroup>
+
+          {/* Room for the save bar, which would otherwise cover the end of the page. */}
+          {isDirty && <div aria-hidden className="h-20" />}
+        </div>
+      </div>
+
+      {isDirty && (
+        <div className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-background pb-[calc(env(safe-area-inset-bottom)+6.25rem)] lg:pb-[env(safe-area-inset-bottom)] lg:ps-24">
+          <div className="mx-auto flex max-w-2xl items-center gap-3 px-4 py-3 sm:px-6 lg:max-w-5xl">
+            <p role="status" className="flex-1 text-sm leading-6">لديك تغييرات لم تُحفظ</p>
+            <Button onClick={save} disabled={saving} className="h-11 shrink-0 px-6">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-label="جارٍ الحفظ" /> : 'حفظ التغييرات'}
             </Button>
           </div>
         </div>
-      </div>
+      )}
+
+      <AlertDialog open={leaveGuard.pendingHref !== null} onOpenChange={(open) => !open && leaveGuard.stay()}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>أتخرج دون حفظ؟</AlertDialogTitle>
+            <AlertDialogDescription>تغييراتك في هذه الصفحة لم تُحفظ بعد.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>ابقَ هنا</AlertDialogCancel>
+            <AlertDialogAction onClick={leaveGuard.leave}>اخرج دون حفظ</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </AppShell>
   );
 };

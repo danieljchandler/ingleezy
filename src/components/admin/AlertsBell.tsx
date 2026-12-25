@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { Bell, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -117,6 +117,9 @@ const AlertsBell = () => {
     setAlerts([]);
   };
 
+  // The builder's message box sits where the bell would, so the bell moves above it.
+  const aboveComposer = useLocation().pathname === "/admin/curriculum-builder";
+
   const count = alerts.length;
   const topSeverity = alerts.find((a) => a.severity === "critical")
     ? "critical"
@@ -125,7 +128,7 @@ const AlertsBell = () => {
     : alerts[0]?.severity ?? "warn";
 
   return (
-    <div className="fixed bottom-4 right-4 z-50">
+    <div className={`fixed right-4 z-50 ${aboveComposer ? "bottom-40" : "bottom-4"}`}>
       {open && (
         <div className="mb-2 w-80 max-h-96 overflow-auto bg-card border rounded-lg shadow-lg text-xs">
           <div className="flex items-center justify-between p-2 border-b bg-muted">

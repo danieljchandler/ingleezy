@@ -1,16 +1,16 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { AppShell } from '@/components/layout/AppShell';
-import { PageCorner } from '@/components/shell/PageCorner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent } from '@/components/ui/card';
-import { Loader2, Copy, Trash2, Ticket, Plus } from 'lucide-react';
+import { Loader2, Copy, Trash2, Plus } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 type InviteCode = {
   id: string;
@@ -30,7 +30,6 @@ const randomCode = (len = 8) =>
   ).join('');
 
 const AdminInviteCodes = () => {
-  const navigate = useNavigate();
   const { user } = useAuth();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -40,7 +39,7 @@ const AdminInviteCodes = () => {
   const [maxUses, setMaxUses] = useState(1);
   const [expiresInDays, setExpiresInDays] = useState<number | ''>('');
 
-  const { data: codes, isLoading } = useQuery({
+  const { data: codes, isLoading, isError, error, refetch } = useQuery({
     queryKey: ['invite-codes'],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -103,31 +102,17 @@ const AdminInviteCodes = () => {
   };
 
   return (
-    <AppShell>
-      <div className="mb-6 flex items-center justify-between">
-        <PageCorner />
-        <Button variant="ghost" onClick={() => navigate('/admin')}>
-          Back to admin
-        </Button>
-      </div>
-
-      <div className="max-w-3xl mx-auto space-y-6">
-        <header className="flex items-center gap-3">
-          <div className="bg-primary/10 rounded-full p-3">
-            <Ticket className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold font-heading">Beta Invite Codes</h1>
-            <p className="text-muted-foreground text-sm">
-              Generate one-time or multi-use codes for the closed beta. New users must redeem one
-              to create an account.
-            </p>
-          </div>
-        </header>
+    <div className="min-h-screen bg-background">
+      <AdminHeader
+        width="form"
+        title="Beta Invite Codes"
+        subtitle="Generate one-time or multi-use codes for the closed beta. New users must redeem one to create an account."
+      />
+      <main className={`${adminMain("form")} space-y-6`}>
 
         <Card>
           <CardContent className="pt-6 space-y-4">
-            <h2 className="font-semibold flex items-center gap-2">
+            <h2 className="text-lg font-semibold flex items-center gap-2">
               <Plus className="h-4 w-4" /> Create a new code
             </h2>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -193,11 +178,13 @@ const AdminInviteCodes = () => {
         </Card>
 
         <div>
-          <h2 className="font-semibold mb-3">Existing codes</h2>
+          <h2 className="text-lg font-semibold mb-3">Existing codes</h2>
           {isLoading ? (
             <div className="flex justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
+          ) : isError && !codes ? (
+            <AdminLoadFailed what="the codes" error={error} onRetry={() => void refetch()} />
           ) : !codes?.length ? (
             <p className="text-muted-foreground text-sm">No codes yet.</p>
           ) : (
@@ -216,9 +203,9 @@ const AdminInviteCodes = () => {
                             {c.uses}/{c.max_uses} used
                           </span>
                           {expired ? (
-                            <span className="text-xs text-rose-600">expired</span>
+                            <span className="text-xs text-destructive">expired</span>
                           ) : exhausted ? (
-                            <span className="text-xs text-rose-600">used up</span>
+                            <span className="text-xs text-destructive">used up</span>
                           ) : null}
                         </div>
                         {c.note && (
@@ -243,9 +230,9 @@ const AdminInviteCodes = () => {
                           size="icon"
                           variant="ghost"
                           onClick={() => deleteMutation.mutate(c.id)}
-                          aria-label="Delete"
+                          aria-label={`Delete ${c.code}`}
                         >
-                          <Trash2 className="h-4 w-4 text-rose-600" />
+                          <Trash2 className="h-4 w-4 text-destructive" />
                         </Button>
                       </div>
                     </CardContent>
@@ -255,8 +242,8 @@ const AdminInviteCodes = () => {
             </div>
           )}
         </div>
-      </div>
-    </AppShell>
+      </main>
+    </div>
   );
 };
 

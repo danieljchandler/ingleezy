@@ -22,7 +22,18 @@ import type { Page } from "@playwright/test";
  * is not a reachable action from a cold page.
  */
 
-const OPENER = "أهلاً! كيف حالك اليوم؟";
+const OPENER = "Hey! How are you today?";
+
+/**
+ * Token mints only. The page also asks the same function which engine the
+ * server runs (`{ action: "engine" }`), once per load; that costs no token and
+ * is not a dial.
+ */
+function mints(backend: SupabaseBackend) {
+  return backend
+    .callsTo("realtime-session-token")
+    .filter((call) => (call.body as { action?: string } | null)?.action !== "engine");
+}
 
 function seedChat(db: MemoryDb) {
   db.seed("user_phrases", []);
@@ -44,17 +55,18 @@ function tolerateLiveDial(
   expectConsoleErrors: (patterns: RegExp[]) => void,
   allowExternalHosts: (hosts: string[]) => void,
 ) {
-  expectConsoleErrors([/\[realtime\] start error/, /Failed to fetch/]);
+  // The fixture's server runs Realtime. When the engine lookup itself fails
+  // (a test that fails every call to the token function), the page falls back
+  // to Gemini, whose client logs the refused mint under its own tag.
+  expectConsoleErrors([/\[realtime\] start error/, /\[gemini-live\] start error/, /Failed to fetch/]);
   allowExternalHosts(["api.openai.com"]);
 }
 
 /**
  * Assert the tutor said something.
  *
- * The reply goes through `TappableArabicText`, which renders one tappable span
- * per word inside a flex container with `gap-1`. The spacing is CSS, not text,
- * so the paragraph's own textContent is the words run together and no locator
- * matches the sentence as written. Asserting word by word is what is actually
+ * The reply goes through `TappableEnglishText`, which renders one tappable button
+ * per word, so no single element holds the sentence as written. Asserting word by word is what is actually
  * on screen — and it still catches a broken accumulation, because a reply that
  * lost its earlier deltas is missing those words.
  */
@@ -111,7 +123,7 @@ test.describe("starting a conversation", () => {
 
     // A blank chat box in a language the learner cannot yet write is a dead
     // start; the tutor opens the conversation instead.
-    for (const topic of ["حديث حر", "قهوة ☕", "العائلة 👨‍👩‍👧", "العمل 💼", "السفر ✈️", "الطعام 🍽️"]) {
+    for (const topic of ["حديث حر", "قهوة", "العائلة", "العمل", "السفر", "الطعام"]) {
       await expect(page.getByRole("button", { name: topic })).toBeVisible();
     }
     await expectPhoneSafe(page);
@@ -147,7 +159,7 @@ test.describe("starting a conversation", () => {
   test("passes the chosen topic as a hint", async ({ page, backend }) => {
     await page.goto("/conversation");
     await exitLive(page);
-    await startTopic(page, "قهوة ☕");
+    await startTopic(page, "قهوة");
 
     await expectSaid(page, OPENER);
     expect(backend.lastCallTo("free-chat")?.body).toMatchObject({
@@ -366,7 +378,7 @@ test.describe("when the chat fails", () => {
 
     // A learner who is going too fast can wait; one whose tutor is down cannot.
     // The 429 message overrides whatever the body said.
-    await expect(page.getByText(/Slow down/)).toBeVisible();
+    await expect(page.getByText("تمهّل قليلاً، ثم حاول من جديد.")).toBeVisible();
   });
 
   test("names exhausted credits as its own thing", async ({
@@ -400,14 +412,19 @@ test.describe("what a learner can keep", () => {
     await expectSaid(page, OPENER);
 
     await page.getByRole("button", { name: /احفظ العبارة/ }).click();
+    // The tutor's line is the English half. Its meaning is looked up, and the
+    // learner can change it before keeping the card.
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel("الإنجليزية")).toHaveValue(OPENER);
+    await expect(dialog.getByLabel("المعنى بالعربية")).toHaveValue("translated");
+    await dialog.getByLabel("المعنى بالعربية").fill("هلا، كيفك اليوم؟");
+    await dialog.getByRole("button", { name: "احفظ" }).click();
 
     await expect.poll(() => db.rows("user_phrases").length).toBe(1);
-    // Saved with an empty English on purpose — the tutor's reply has no
-    // translation attached, and My Phrases is where it gets filled in.
     expect(db.rows("user_phrases")[0]).toMatchObject({
       user_id: TEST_USER_ID,
-      phrase_arabic: OPENER,
-      phrase_english: "",
+      phrase_english: OPENER,
+      phrase_arabic: "هلا، كيفك اليوم؟",
       source: "free-chat",
     });
   });
@@ -422,12 +439,14 @@ test.describe("what a learner can keep", () => {
     await startTopic(page);
     await expectSaid(page, OPENER);
 
-    db.failWrites("user_phrases", 400, { message: "هذه العبارة موجودة بالفعل" });
+    db.failWrites("user_phrases", 409, { code: "23505", message: "duplicate key" });
     await page.getByRole("button", { name: /احفظ العبارة/ }).click();
+    const dialog = page.getByRole("dialog");
+    await expect(dialog.getByLabel("المعنى بالعربية")).toHaveValue("translated");
+    await dialog.getByRole("button", { name: "احفظ" }).click();
 
-    // The duplicate is detected server-side and reported in Arabic; the page
-    // matches on that Arabic substring to tell "already there" from "failed".
-    await expect(page.getByText("محفوظة من قبل")).toBeVisible();
+    // A duplicate is told apart from a failure.
+    await expect(page.getByText("هذه العبارة موجودة بالفعل في قائمتك")).toBeVisible();
   });
 
   test("offers no save controls while the reply is still streaming", async ({
@@ -534,6 +553,7 @@ test.describe("the conversation between visits", () => {
     await expectSaid(page, OPENER);
 
     await page.goto("/settings");
+    await page.getByRole("heading", { level: 3, name: "لهجتك" }).click();
     await page.getByRole("button", { name: /مصري/ }).click();
     // Settings stages the picker in form state; nothing is persisted until Save
     // Changes. Navigating away on the click alone leaves the app still in Gulf,
@@ -553,6 +573,27 @@ test.describe("the conversation between visits", () => {
     await expect(page.getByText("اختر موضوعاً للبدء")).toBeVisible();
   });
 
+  test("is read for mistakes once, when it is over", async ({ page, backend }) => {
+    const said = "Yesterday I go to beach with my friend";
+    backend.stubFunction("free-chat", () => streaming(OPENER));
+    backend.stubFunction("learner-tools", { errors: [] });
+    await page.goto("/conversation");
+    await exitLive(page);
+    await startTopic(page);
+    await expectSaid(page, OPENER);
+    await send(page, said);
+    await expect.poll(() => backend.callsTo("free-chat").length).toBe(2);
+    await expect(page.getByRole("button", { name: "محادثة جديدة" })).toBeEnabled();
+    expect(backend.callsTo("learner-tools")).toHaveLength(0);
+
+    await page.getByRole("button", { name: "محادثة جديدة" }).click();
+
+    await expect.poll(() => backend.callsTo("learner-tools").length).toBe(1);
+    const body = backend.lastCallTo("learner-tools")?.body as { turns: Array<{ role: string; content: string }> };
+    expect(body).toMatchObject({ action: "extract_errors", source: "conversation", dialect: "Gulf" });
+    expect(body.turns.filter((t) => t.role === "user")).toEqual([{ role: "user", content: said }]);
+  });
+
   test("is cleared by New", async ({ page }) => {
     await page.goto("/conversation");
     await exitLive(page);
@@ -564,7 +605,7 @@ test.describe("the conversation between visits", () => {
     await expect(page.getByText("اختر موضوعاً للبدء")).toBeVisible();
     await page.reload();
     // New clears the stored copy too, otherwise the next visit resurrects it.
-    await expect(page.getByText("حالك", { exact: true })).toHaveCount(0);
+    await expect(page.getByText("today?", { exact: true })).toHaveCount(0);
   });
 });
 
@@ -586,8 +627,8 @@ test.describe("live voice", () => {
     // mounts the panel, which auto-starts on mount: the mic is opened and a
     // realtime session token is minted before the learner has clicked
     // anything. Every visit to /conversation costs a token call.
-    await expect.poll(() => backend.callsTo("realtime-session-token").length).toBe(1);
-    expect(backend.lastCallTo("realtime-session-token")?.body).toMatchObject({
+    await expect.poll(() => mints(backend).length).toBe(1);
+    expect(mints(backend).at(-1)?.body).toMatchObject({
       dialect: "Gulf",
       difficulty: "beginner",
     });
@@ -637,7 +678,7 @@ test.describe("live voice", () => {
     backend.stubFunction("free-chat", () => streaming(OPENER));
 
     await page.goto("/conversation");
-    await expect.poll(() => backend.callsTo("realtime-session-token").length).toBe(1);
+    await expect.poll(() => mints(backend).length).toBe(1);
 
     await exitLive(page);
     await startTopic(page);
@@ -645,6 +686,6 @@ test.describe("live voice", () => {
 
     // Unmounting the panel stops the session; nothing re-dials behind a typed
     // conversation.
-    expect(backend.callsTo("realtime-session-token")).toHaveLength(1);
+    expect(mints(backend)).toHaveLength(1);
   });
 });

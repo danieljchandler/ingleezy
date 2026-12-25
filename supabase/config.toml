@@ -245,3 +245,13 @@ verify_jwt = true
 # service-role key or by staff; content-team or admin gated inside.
 [functions.video-study-guide]
 verify_jwt = true
+
+# The small AI tools behind one door (action in the body). Signed-in learners
+# only; each action has its own daily cap inside.
+[functions.learner-tools]
+verify_jwt = true
+
+# A learner deletes their own account. The caller's id is read from the token
+# inside as well, never from the body.
+[functions.delete-account]
+verify_jwt = true

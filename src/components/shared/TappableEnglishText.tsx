@@ -8,6 +8,7 @@ import type { VocabItem } from "@/types/transcript";
 import { cn } from "@/lib/utils";
 import { englishSpeechUrl } from "@/lib/englishSpeech";
 import { DIALECT_LABELS } from "@/config";
+import { useMarkUnknowns } from "@/contexts/MarkUnknownsContext";
 
 /**
  * English text where every word is tappable — the mirror of
@@ -54,6 +55,7 @@ export function TappableEnglishText({
   className,
 }: Props) {
   const { activeDialect } = useDialect();
+  const marking = useMarkUnknowns();
   const [openIdx, setOpenIdx] = useState<number | null>(null);
   const [lookups, setLookups] = useState<Record<string, Lookup>>({});
   const [savedLocal, setSavedLocal] = useState<Set<string>>(new Set());
@@ -96,7 +98,7 @@ export function TappableEnglishText({
   );
 
   return (
-    <span className={cn("font-english", className)} data-source={source}>
+    <span data-no-translate className={cn("font-english", className)} data-source={source}>
       {words.map((segment, i) => {
         if (/^\s*$/.test(segment)) return <span key={i}>{segment}</span>;
         const word = lookupForm(segment);
@@ -104,6 +106,28 @@ export function TappableEnglishText({
         const key = word.toLowerCase();
         const state = lookups[key];
         const isSaved = savedLocal.has(key) || savedWords?.has(key);
+        const isMarked = marking.isMarked(key);
+
+        // Marking: a tap collects the word for later instead of opening it, so
+        // a reader can keep going (SaveUnknownsBar saves the batch).
+        if (marking.enabled) {
+          return (
+            <button
+              key={i}
+              type="button"
+              aria-pressed={isMarked}
+              onClick={() =>
+                marking.toggle({ arabic: key, english: key, sentence_text: sentenceArabic, sentence_english: text })
+              }
+              className={cn(
+                "-mx-0.5 rounded px-0.5 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                isMarked ? "bg-accent text-accent-foreground" : "underline decoration-dotted underline-offset-4 hover:bg-muted",
+              )}
+            >
+              {segment}
+            </button>
+          );
+        }
 
         return (
           <Popover
@@ -122,7 +146,8 @@ export function TappableEnglishText({
                   // highlight gets room around the word without adding to the
                   // space between words, which read as gaps in the sentence.
                   "-mx-0.5 rounded px-0.5 transition-colors hover:bg-primary/10 focus:outline-none focus:ring-1 focus:ring-primary/40",
-                  isSaved && "text-primary underline decoration-dotted underline-offset-4",
+                  isSaved && "underline decoration-dotted underline-offset-4",
+                  isMarked && "bg-accent text-accent-foreground",
                 )}
               >
                 {segment}
@@ -148,7 +173,7 @@ export function TappableEnglishText({
                   <Loader2 className="h-3.5 w-3.5 animate-spin" /> نترجم…
                 </div>
               ) : state?.translation ? (
-                <p dir="rtl" className="font-naskh text-xl leading-8">{state.translation}</p>
+                <p dir="rtl" data-no-translate className="font-naskh text-xl leading-8">{state.translation}</p>
               ) : (
                 <p className="text-xs text-muted-foreground">لا توجد ترجمة.</p>
               )}

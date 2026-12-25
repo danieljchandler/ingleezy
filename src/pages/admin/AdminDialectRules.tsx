@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useDialect } from '@/contexts/DialectContext';
@@ -16,8 +15,11 @@ import {
 } from '@/components/ui/select';
 import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
-import { Loader2, Sparkles, Check, Archive, Trash2, ArrowLeft, Pencil, Save, X, AlertTriangle, RefreshCw, UserCheck } from 'lucide-react';
+import { Loader2, Sparkles, Check, Archive, Trash2, Pencil, Save, X, AlertTriangle, RefreshCw, UserCheck } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 type RuleStatus = 'draft' | 'approved' | 'retired';
 type RuleSource = 'manual' | 'ai_generated' | 'corpus_mined';
@@ -37,15 +39,15 @@ interface Rule {
 }
 
 const STATUS_BADGE: Record<RuleStatus, string> = {
-  draft: 'bg-amber-500/15 text-amber-700 border-amber-500/40',
-  approved: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/40',
+  draft: 'bg-muted text-foreground border-border',
+  approved: 'bg-success/10 text-success border-success/40',
   retired: 'bg-muted text-muted-foreground border-border',
 };
 
 const SOURCE_BADGE: Record<RuleSource, string> = {
-  manual: 'bg-sky-500/10 text-sky-700 border-sky-500/30',
-  ai_generated: 'bg-purple-500/10 text-purple-700 border-purple-500/30',
-  corpus_mined: 'bg-teal-500/10 text-teal-700 border-teal-500/30',
+  manual: 'bg-muted text-foreground border-border',
+  ai_generated: 'bg-muted text-foreground border-border',
+  corpus_mined: 'bg-muted text-foreground border-border',
 };
 
 // Per-dialect words that are valid (or dialect-neutral) and must NEVER end
@@ -103,7 +105,7 @@ function BadExamplesHelp({ value, dialect }: { value: string; dialect: string })
         those are not fed to the leak detector.
       </div>
       {warnings.length > 0 && (
-        <div className="text-[11px] text-amber-700 bg-amber-500/10 border border-amber-500/30 rounded p-2 space-y-1">
+        <div className="text-[11px] text-destructive bg-destructive/10 border border-destructive/40 rounded p-2 space-y-1">
           <div className="font-medium flex items-center gap-1">
             <AlertTriangle className="h-3 w-3" /> These lines may produce false positives:
           </div>
@@ -136,7 +138,6 @@ function formatExample(v: unknown): string {
 }
 
 const AdminDialectRules = () => {
-  const navigate = useNavigate();
   const { activeDialect } = useDialect();
   const { toast } = useToast();
   const qc = useQueryClient();
@@ -146,7 +147,7 @@ const AdminDialectRules = () => {
   const [guidance, setGuidance] = useState('');
   const [generating, setGenerating] = useState(false);
 
-  const { data: rules, isLoading } = useQuery({
+  const { data: rules, isLoading, isError, error: loadError, refetch: refetchRules } = useQuery({
     queryKey: ['dialect_rules', activeDialect],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -207,25 +208,14 @@ const AdminDialectRules = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="max-w-5xl mx-auto px-4 py-6 space-y-6">
-        <div className="flex items-center justify-between">
-          <Button variant="ghost" size="sm" onClick={() => navigate('/admin')}>
-            <ArrowLeft className="h-4 w-4 me-2" /> Back
-          </Button>
-          <div className="text-end">
-            <h1 className="text-2xl font-semibold">Dialect Rulebook</h1>
-            <p className="text-sm text-muted-foreground">
-              Rules powering every AI generation for{' '}
-              <span className="font-medium">{activeDialect}</span>
-            </p>
-          </div>
-        </div>
+      <AdminHeader title="Dialect Rulebook" subtitle={<>Rules powering every AI generation for <span className="font-medium">{activeDialect}</span></>} />
+      <main className={`${adminMain()} space-y-6`}>
 
         {/* AI drafter */}
-        <Card className="border-purple-500/30">
+        <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
-              <Sparkles className="h-5 w-5 text-purple-600" />
+              <Sparkles className="h-5 w-5" />
               Ask the AI council to propose new rules
             </CardTitle>
           </CardHeader>
@@ -278,17 +268,19 @@ const AdminDialectRules = () => {
           <div className="flex items-center justify-center py-16">
             <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
           </div>
+        ) : isError && !rules ? (
+          <AdminLoadFailed what="the rules" error={loadError} onRetry={() => void refetchRules()} />
         ) : (
           <Tabs defaultValue="draft" className="w-full">
-            <TabsList>
+            <TabsList className="h-auto max-w-full flex-wrap justify-start">
               <TabsTrigger value="draft">
-                Drafts <Badge variant="outline" className="ms-2">{grouped.draft.length}</Badge>
+                Drafts <Badge variant="outline" className="ms-2 text-current">{grouped.draft.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="approved">
-                Approved <Badge variant="outline" className="ms-2">{grouped.approved.length}</Badge>
+                Approved <Badge variant="outline" className="ms-2 text-current">{grouped.approved.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="retired">
-                Retired <Badge variant="outline" className="ms-2">{grouped.retired.length}</Badge>
+                Retired <Badge variant="outline" className="ms-2 text-current">{grouped.retired.length}</Badge>
               </TabsTrigger>
               <TabsTrigger value="violations">
                 <AlertTriangle className="h-3.5 w-3.5 me-1" /> Violations
@@ -319,7 +311,7 @@ const AdminDialectRules = () => {
             </TabsContent>
           </Tabs>
         )}
-      </div>
+      </main>
     </div>
   );
 };
@@ -516,16 +508,16 @@ const RuleRow = ({ rule, dialect }: RuleRowProps) => {
             {(rule.examples?.good?.length || rule.examples?.bad?.length) ? (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
                 {rule.examples?.good?.length ? (
-                  <div className="bg-emerald-500/5 border border-emerald-500/20 rounded p-2">
-                    <div className="text-xs text-emerald-700 font-medium mb-1">Good</div>
+                  <div className="bg-success/10 border border-success/40 rounded p-2">
+                    <div className="text-xs text-success font-medium mb-1">Good</div>
                     <ul dir="rtl" className="space-y-0.5">
                       {rule.examples.good.map((g, i) => <li key={i}>{formatExample(g)}</li>)}
                     </ul>
                   </div>
                 ) : null}
                 {rule.examples?.bad?.length ? (
-                  <div className="bg-red-500/5 border border-red-500/20 rounded p-2">
-                    <div className="text-xs text-red-700 font-medium mb-1">Bad / MSA</div>
+                  <div className="bg-destructive/10 border border-destructive/40 rounded p-2">
+                    <div className="text-xs text-destructive font-medium mb-1">Bad / MSA</div>
                     <ul dir="rtl" className="space-y-0.5">
                       {rule.examples.bad.map((b, i) => <li key={i}>{formatExample(b)}</li>)}
                     </ul>
@@ -565,7 +557,7 @@ const ViolationsPanel = ({ dialect }: { dialect: string }) => {
   const [days, setDays] = useState(7);
   const [includeResolved, setIncludeResolved] = useState(false);
 
-  const { data, isLoading, refetch, isFetching } = useQuery({
+  const { data, isLoading, error, refetch, isFetching } = useQuery({
     queryKey: ['dialect_violations_digest', dialect, days, includeResolved],
     queryFn: async () => {
       const { data, error } = await supabase.functions.invoke<DigestResponse>(
@@ -627,6 +619,8 @@ const ViolationsPanel = ({ dialect }: { dialect: string }) => {
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
+      ) : error && !data ? (
+        <AdminLoadFailed what="the digest" error={error} onRetry={() => void refetch()} />
       ) : !data ? (
         <p className="text-sm text-muted-foreground py-8 text-center">No digest data.</p>
       ) : (
@@ -643,7 +637,7 @@ const ViolationsPanel = ({ dialect }: { dialect: string }) => {
               <CardHeader className="pb-2"><CardTitle className="text-sm">Top MSA tokens</CardTitle></CardHeader>
               <CardContent>
                 {data.topTokens.length === 0 ? (
-                  <p className="text-xs text-muted-foreground">None 🎉</p>
+                  <p className="text-xs text-muted-foreground">None</p>
                 ) : (
                   <ul dir="rtl" className="space-y-1 font-arabic text-sm">
                     {data.topTokens.slice(0, 8).map((t) => (
@@ -689,7 +683,7 @@ const ViolationsPanel = ({ dialect }: { dialect: string }) => {
                       {s.token && <Badge variant="outline" className="font-arabic">{s.token}</Badge>}
                       <Badge variant="outline">{s.function ?? 'unknown'}</Badge>
                       <span className="text-muted-foreground">{new Date(s.created_at).toLocaleString()}</span>
-                      {s.resolved && <Badge variant="outline" className="text-emerald-700">resolved</Badge>}
+                      {s.resolved && <Badge variant="outline" className="text-success">resolved</Badge>}
                       <div className="flex-1" />
                       {!s.resolved && (
                         <Button size="sm" variant="ghost" onClick={() => resolve.mutate(s.id)}>
@@ -731,7 +725,7 @@ const NativeReviewPanel = ({ dialect }: { dialect: string }) => {
   const [statusFilter, setStatusFilter] = useState<'pending' | 'all'>('pending');
   const [drafts, setDrafts] = useState<Record<string, { corrected: string; notes: string }>>({});
 
-  const { data, isLoading } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['dialect_native_reviews', dialect, statusFilter],
     queryFn: async () => {
       let q = supabase
@@ -807,6 +801,8 @@ const NativeReviewPanel = ({ dialect }: { dialect: string }) => {
         <div className="flex items-center justify-center py-12">
           <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
         </div>
+      ) : error && !data ? (
+        <AdminLoadFailed what="the review items" error={error} onRetry={() => void refetch()} />
       ) : !data?.length ? (
         <p className="text-sm text-muted-foreground py-8 text-center">No review items.</p>
       ) : (
@@ -824,7 +820,7 @@ const NativeReviewPanel = ({ dialect }: { dialect: string }) => {
                 </div>
                 <div>
                   <div className="text-xs text-muted-foreground mb-1">Original</div>
-                  <p dir="rtl" className="text-sm font-arabic bg-red-500/5 border border-red-500/20 rounded p-2 whitespace-pre-wrap leading-relaxed">
+                  <p dir="rtl" className="text-sm font-arabic bg-destructive/10 border border-destructive/40 rounded p-2 whitespace-pre-wrap leading-relaxed">
                     {r.original_text}
                   </p>
                 </div>
@@ -866,7 +862,7 @@ const NativeReviewPanel = ({ dialect }: { dialect: string }) => {
                   r.corrected_text && (
                     <div>
                       <div className="text-xs text-muted-foreground mb-1">Correction</div>
-                      <p dir="rtl" className="text-sm font-arabic bg-emerald-500/5 border border-emerald-500/20 rounded p-2 whitespace-pre-wrap leading-relaxed">
+                      <p dir="rtl" className="text-sm font-arabic bg-success/10 border border-success/40 rounded p-2 whitespace-pre-wrap leading-relaxed">
                         {r.corrected_text}
                       </p>
                     </div>

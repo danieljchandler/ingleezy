@@ -22,6 +22,10 @@ export interface ReviewSession {
   /** Cards due across every deck. */
   totalDue: number;
   isLoading: boolean;
+  /** A deck's count could not be read (failed, or offline), so its zero is not a real zero. */
+  isError?: boolean;
+  /** Read the counts that failed again. */
+  retry?: () => void;
   /**
    * The deck the session should continue into after finishing `id` — the first
    * deck in DECK_ORDER (other than `id`) that still has cards due, or null when
@@ -53,9 +57,17 @@ export interface ReviewSession {
  * first in DECK_ORDER, so this never causes the session to skip past it.
  */
 export function useReviewSession(mixAll = false): ReviewSession {
-  const { data: curriculumStats, isLoading: curriculumLoading } = useReviewStats(mixAll);
-  const { data: myWords, isLoading: myWordsLoading } = useUserVocabularyDueCount(mixAll);
-  const { data: phrases, isLoading: phrasesLoading } = useUserPhrasesDueCount(mixAll);
+  const { data: curriculumStats, isLoading: curriculumLoading, refetch: refetchCurriculum } = useReviewStats(mixAll);
+  const { data: myWords, isLoading: myWordsLoading, refetch: refetchMyWords } = useUserVocabularyDueCount(mixAll);
+  const { data: phrases, isLoading: phrasesLoading, refetch: refetchPhrases } = useUserPhrasesDueCount(mixAll);
+
+  // Undefined with nothing in flight: the request failed, or is waiting for a
+  // connection. Either way the zero below would be a guess.
+  const unread = [
+    { data: curriculumStats, loading: curriculumLoading, refetch: refetchCurriculum },
+    { data: myWords, loading: myWordsLoading, refetch: refetchMyWords },
+    { data: phrases, loading: phrasesLoading, refetch: refetchPhrases },
+  ].filter((count) => count.data === undefined && !count.loading);
 
   const byId: Record<ReviewDeckId, ReviewDeckInfo> = {
     curriculum: {
@@ -91,6 +103,8 @@ export function useReviewSession(mixAll = false): ReviewSession {
     decks,
     totalDue,
     isLoading: curriculumLoading || myWordsLoading || phrasesLoading,
+    isError: unread.length > 0,
+    retry: () => unread.forEach((count) => void count.refetch()),
     nextDeck,
     dueElsewhere,
   };

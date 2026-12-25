@@ -7,19 +7,26 @@ import {
   useSubmitOpponentScore,
   type BattleQuestion,
 } from '@/hooks/useVocabBattles';
+import { StatBand } from '@/components/caption/StatBand';
 import { AppShell } from '@/components/layout/AppShell';
+import { EmptyState } from '@/components/layout/EmptyState';
+import { PageHeader } from '@/components/layout/PageHeader';
+import { RowsLoading } from '@/components/loading/RowsLoading';
+import { AnswerChoice } from '@/components/practice/AnswerChoice';
+import { ExerciseSummary } from '@/components/practice/ExerciseSummary';
+import { SessionFrame } from '@/components/session/SessionFrame';
+import { LoadFailed } from '@/components/shared/LoadFailed';
 import { PageCorner } from '@/components/shell/PageCorner';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
-import { Loader2, Swords, Trophy, Clock, ArrowRight, RotateCcw, Check, X } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { isMissingRowError } from '@/lib/queryErrors';
 import { toast } from 'sonner';
 
 const BattlePlay = () => {
   const { battleId } = useParams<{ battleId: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
-  const { data: battle, isLoading } = useBattle(battleId);
+  const { data: battle, isLoading, error, refetch } = useBattle(battleId);
   const submitChallenger = useSubmitChallengerScore();
   const submitOpponent = useSubmitOpponentScore();
 
@@ -31,6 +38,8 @@ const BattlePlay = () => {
   const [showResult, setShowResult] = useState(false);
   const [timeRemaining, setTimeRemaining] = useState(60);
   const [totalTimeMs, setTotalTimeMs] = useState(0);
+  /** The score did not reach the server. It is still here, so it can be sent again. */
+  const [sendFailed, setSendFailed] = useState(false);
 
   const timerRef = useRef<ReturnType<typeof setInterval>>();
   // Refs mirror score/startTime so finishGame reads live values even when it is
@@ -73,6 +82,19 @@ const BattlePlay = () => {
     setTimeRemaining(battle?.time_limit_seconds || 60);
   };
 
+  const submitScore = useCallback(async (finalScore: number, timeMs: number) => {
+    if (!battleId) return;
+    setSendFailed(false);
+    try {
+      const submit = isChallenger ? submitChallenger : submitOpponent;
+      await submit.mutateAsync({ battleId, score: finalScore, timeMs });
+      toast.success('أُرسلت نتيجتك!');
+    } catch (err) {
+      console.warn('Could not submit the battle score', err);
+      setSendFailed(true);
+    }
+  }, [battleId, isChallenger, submitChallenger, submitOpponent]);
+
   const finishGame = useCallback(async () => {
     // Idempotency guard: the timer and the last-question path can both fire.
     if (finishedRef.current) return;
@@ -81,30 +103,9 @@ const BattlePlay = () => {
     setGameState('finished');
     clearInterval(timerRef.current);
     const elapsed = Date.now() - startTimeRef.current;
-    const finalScore = scoreRef.current;
     setTotalTimeMs(elapsed);
-
-    if (!battleId) return;
-
-    try {
-      if (isChallenger) {
-        await submitChallenger.mutateAsync({
-          battleId,
-          score: finalScore,
-          timeMs: elapsed,
-        });
-      } else {
-        await submitOpponent.mutateAsync({
-          battleId,
-          score: finalScore,
-          timeMs: elapsed,
-        });
-      }
-      toast.success('أُرسلت نتيجتك!');
-    } catch (err: any) {
-      toast.error(err.message || 'تعذّر إرسال النتيجة');
-    }
-  }, [battleId, isChallenger, submitChallenger, submitOpponent]);
+    await submitScore(scoreRef.current, elapsed);
+  }, [submitScore]);
 
   const handleAnswer = (answerIndex: number) => {
     if (showResult) return;
@@ -132,26 +133,22 @@ const BattlePlay = () => {
     }, 800);
   };
 
+  const corner = <div className="mb-3 empty:hidden"><PageCorner /></div>;
+  const toBattles = <Button onClick={() => navigate('/battles')}>العودة إلى المعارك</Button>;
+
   if (isLoading) {
-    return (
-      <AppShell>
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </AppShell>
-    );
+    return <AppShell>{corner}<RowsLoading rows={3} /></AppShell>;
   }
 
   if (!battle) {
     return (
       <AppShell>
-        <div className="mb-6"><PageCorner /></div>
-        <div className="text-center py-16">
-          <p className="text-muted-foreground">لم نعثر على المعركة</p>
-          <Button variant="outline" className="mt-4" onClick={() => navigate('/battles')}>
-            العودة إلى المعارك
-          </Button>
-        </div>
+        {corner}
+        {error && !isMissingRowError(error) ? (
+          <LoadFailed title="تعذّر تحميل المعركة" onRetry={() => void refetch()} />
+        ) : (
+          <EmptyState title="لم نعثر على المعركة" action={toBattles} />
+        )}
       </AppShell>
     );
   }
@@ -164,19 +161,16 @@ const BattlePlay = () => {
   if (!canPlay && gameState === 'ready') {
     return (
       <AppShell>
-        <div className="mb-6"><PageCorner /></div>
-        <div className="max-w-md mx-auto text-center py-16">
-          <Swords className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
-          <h1 className="text-xl font-bold mb-2">لعبت هذه المعركة</h1>
-          <p className="text-muted-foreground mb-6">
-            {battle.status === 'completed'
-              ? 'انتهت هذه المعركة.'
-              : isChallenger
+        {corner}
+        <PageHeader section="المعارك" title="لعبت هذه المعركة" word="Battle" />
+        <p className="text-[15px] leading-7 text-muted-foreground">
+          {battle.status === 'completed'
+            ? 'انتهت هذه المعركة.'
+            : isChallenger
               ? 'بانتظار خصمك ليلعب.'
               : 'بانتظار المتحدي ليلعب أولاً.'}
-          </p>
-          <Button onClick={() => navigate('/battles')}>العودة إلى المعارك</Button>
-        </div>
+        </p>
+        <div className="mt-6">{toBattles}</div>
       </AppShell>
     );
   }
@@ -185,44 +179,23 @@ const BattlePlay = () => {
   if (gameState === 'ready') {
     return (
       <AppShell>
-        <div className="mb-6"><PageCorner /></div>
-        <div className="max-w-md mx-auto text-center">
-          <div className="inline-flex items-center justify-center w-20 h-20 rounded-2xl bg-primary/10 mb-6">
-            <Swords className="h-10 w-10 text-primary" />
-          </div>
-
-          <h1 className="text-2xl font-bold font-heading mb-2">معركة مفردات</h1>
-          <p className="text-muted-foreground mb-8">
-            أجب عن {battle.question_count} أسئلة مفردات بأسرع ما يمكنك!
-          </p>
-
-          <div className="bg-card border-2 border-border rounded-2xl p-6 mb-6">
-            <div className="grid grid-cols-2 gap-4 text-center">
-              <div>
-                <p className="text-3xl font-bold text-primary">{battle.question_count}</p>
-                <p className="text-sm text-muted-foreground">أسئلة</p>
-              </div>
-              <div>
-                <p className="text-3xl font-bold text-primary">{battle.time_limit_seconds}s</p>
-                <p className="text-sm text-muted-foreground">المهلة</p>
-              </div>
-            </div>
-
-            {!isChallenger && battle.challenger_score !== null && (
-              <div className="mt-4 pt-4 border-t border-border">
-                <p className="text-sm text-muted-foreground">النتيجة المطلوب تجاوزها:</p>
-                <p className="text-2xl font-bold">
-                  {battle.challenger_score}/{battle.question_count}
-                </p>
-              </div>
-            )}
-          </div>
-
-          <Button size="lg" className="w-full gap-2" onClick={startGame}>
-            <Swords className="h-5 w-5" />
-            ابدأ المعركة!
-          </Button>
-        </div>
+        {corner}
+        <PageHeader
+          section="المعارك"
+          title="معركة مفردات"
+          word="Battle"
+          subtitle="أجب عن الأسئلة بأسرع ما يمكنك!"
+        />
+        <StatBand
+          stats={[
+            { value: battle.question_count, label: 'أسئلة' },
+            { value: battle.time_limit_seconds, label: 'ثانية' },
+            ...(!isChallenger && battle.challenger_score !== null
+              ? [{ value: `${battle.challenger_score}/${battle.question_count}`, label: 'نتيجة خصمك' }]
+              : []),
+          ]}
+        />
+        <Button size="lg" className="mt-6 w-full" onClick={startGame}>ابدأ المعركة!</Button>
       </AppShell>
     );
   }
@@ -231,73 +204,49 @@ const BattlePlay = () => {
   if (gameState === 'finished') {
     const isWinner = battle.winner_id === user?.id;
     const isDraw = battle.winner_id === null && battle.status === 'completed';
+    const mine = isChallenger ? battle.challenger_score : battle.opponent_score;
+    const theirs = isChallenger ? battle.opponent_score : battle.challenger_score;
 
     return (
       <AppShell>
-        <div className="mb-6"><PageCorner /></div>
-        <div className="max-w-md mx-auto text-center animate-in fade-in zoom-in-95 duration-500">
-          <div className={cn(
-            'inline-flex items-center justify-center w-24 h-24 rounded-full mb-6',
-            isWinner ? 'bg-accent/10' : isDraw ? 'bg-tint-firoza' : 'bg-muted'
-          )}>
-            {isWinner ? (
-              <Trophy className="h-12 w-12 text-accent" />
-            ) : (
-              <Swords className="h-12 w-12 text-muted-foreground" />
-            )}
-          </div>
-
-          <h1 className="text-3xl font-bold font-heading mb-2">
-            {battle.status === 'completed'
-              ? isWinner
-                ? '🎉 فزت!'
-                : isDraw
-                ? '🤝 تعادل!'
-                : 'محاولة طيبة!'
-              : 'أُرسلت نتيجتك!'}
-          </h1>
-
-          <div className="bg-card border-2 border-border rounded-2xl p-6 my-6">
-            <p className="text-5xl font-bold text-primary mb-2">
-              {score}/{questions.length}
-            </p>
-            <p className="text-muted-foreground">
-              أنهيتها في {(totalTimeMs / 1000).toFixed(1)} ثانية
-            </p>
-
-            {battle.status === 'pending' && isChallenger && (
-              <p className="mt-4 text-sm text-muted-foreground">
-                بانتظار خصمك ليلعب...
-              </p>
-            )}
-
-            {battle.status === 'completed' && (
-              <div className="mt-4 pt-4 border-t border-border grid grid-cols-2 gap-4 text-sm">
-                <div>
-                  <p className="text-muted-foreground">أنت</p>
-                  <p className="font-bold">
-                    {isChallenger ? battle.challenger_score : battle.opponent_score}/{questions.length}
-                  </p>
-                </div>
-                <div>
-                  <p className="text-muted-foreground">الخصم</p>
-                  <p className="font-bold">
-                    {isChallenger ? battle.opponent_score : battle.challenger_score}/{questions.length}
-                  </p>
-                </div>
+        <ExerciseSummary
+          title={
+            battle.status === 'completed'
+              ? isWinner ? 'فزت!' : isDraw ? 'تعادل!' : 'محاولة طيبة!'
+              : sendFailed ? 'انتهت المعركة' : 'أُرسلت نتيجتك!'
+          }
+          figure={`${score}/${questions.length}`}
+          caption={`أنهيتها في ${(totalTimeMs / 1000).toFixed(1)} ثانية`}
+          note={battle.status === 'pending' && isChallenger && !sendFailed ? 'بانتظار خصمك ليلعب.' : undefined}
+          actions={
+            <>
+              <Button variant="outline" onClick={() => navigate('/battles')}>كل المعارك</Button>
+              <Button onClick={() => navigate('/friends')}>تحدٍّ جديد</Button>
+            </>
+          }
+        >
+          {sendFailed && (
+            <div role="alert" className="border-y border-border py-4">
+              <p className="text-[15px] font-semibold leading-7">لم تصل نتيجتك</p>
+              <p className="text-sm leading-6 text-muted-foreground">نتيجتك محفوظة في هذه الصفحة. لا تغلقها قبل أن تصل.</p>
+              <Button className="mt-3" onClick={() => void submitScore(scoreRef.current, totalTimeMs)}>
+                أرسلها مرة أخرى
+              </Button>
+            </div>
+          )}
+          {battle.status === 'completed' && (
+            <dl className="grid grid-cols-2 border-y border-border py-3 text-center">
+              <div className="flex flex-col-reverse">
+                <dt className="text-[13px] leading-5 text-muted-foreground">أنت</dt>
+                <dd dir="ltr" className="font-display text-2xl font-bold leading-8 tabular-nums">{mine}/{questions.length}</dd>
               </div>
-            )}
-          </div>
-
-          <div className="flex gap-3">
-            <Button variant="outline" className="flex-1" onClick={() => navigate('/battles')}>
-              كل المعارك
-            </Button>
-            <Button className="flex-1" onClick={() => navigate('/friends')}>
-              تحدٍّ جديد
-            </Button>
-          </div>
-        </div>
+              <div className="flex flex-col-reverse border-s border-border">
+                <dt className="text-[13px] leading-5 text-muted-foreground">الخصم</dt>
+                <dd dir="ltr" className="font-display text-2xl font-bold leading-8 tabular-nums">{theirs}/{questions.length}</dd>
+              </div>
+            </dl>
+          )}
+        </ExerciseSummary>
       </AppShell>
     );
   }
@@ -305,78 +254,46 @@ const BattlePlay = () => {
   // Playing screen
   return (
     <AppShell>
-      <div className="max-w-md mx-auto">
-        {/* Header with timer and progress */}
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <span className="text-sm text-muted-foreground">
-              {currentQuestion + 1}/{questions.length}
-            </span>
-          </div>
-          <div className={cn(
-            'flex items-center gap-1.5 px-3 py-1 rounded-full font-mono font-bold',
-            timeRemaining <= 10 ? 'bg-destructive/10 text-destructive' : 'bg-primary/10 text-primary'
-          )}>
-            <Clock className="h-4 w-4" />
-            {timeRemaining}s
-          </div>
-        </div>
-
-        <Progress value={((currentQuestion + 1) / questions.length) * 100} className="h-2 mb-6" />
-
-        {/* Question */}
+      <SessionFrame
+        onExit={() => navigate('/battles')}
+        position={currentQuestion + 1}
+        total={questions.length}
+        meta={`${currentQuestion + 1}/${questions.length} · النتيجة: ${score}`}
+        trailing={
+          <span
+            role="timer"
+            aria-label={`الوقت المتبقي: ${timeRemaining} ثانية`}
+            className={cn(
+              'grid h-11 min-w-14 place-items-center rounded-full px-3 font-display text-lg font-bold tabular-nums',
+              timeRemaining <= 10 ? 'bg-destructive text-destructive-foreground' : 'bg-card',
+            )}
+          >
+            {timeRemaining}
+          </span>
+        }
+      >
         {question && (
-          <div className="animate-in fade-in slide-in-from-right-4 duration-300">
-            <div className="bg-card border-2 border-border rounded-2xl p-8 text-center mb-6">
-              <p className="text-xs font-medium text-muted-foreground mb-3">
-                كيف تقولها بالإنجليزية؟
-              </p>
-              <p className="text-4xl font-bold">
-                {question.word_arabic}
-              </p>
+          <>
+            <p className="text-center text-[13px] leading-5 text-muted-foreground">كيف تقولها بالإنجليزية؟</p>
+            <p dir="rtl" lang="ar" data-no-translate className="mt-1 text-center font-arabic text-[38px] font-semibold leading-[56px]">
+              {question.word_arabic}
+            </p>
+            <div className="mt-6 space-y-2">
+              {question.choices.map((choice, idx) => (
+                <AnswerChoice
+                  key={idx}
+                  answered={showResult}
+                  isAnswer={idx === question.correct_index}
+                  isPicked={selectedAnswer === idx}
+                  onPick={() => handleAnswer(idx)}
+                >
+                  {choice}
+                </AnswerChoice>
+              ))}
             </div>
-
-            {/* Choices */}
-            <div className="space-y-3">
-              {question.choices.map((choice, idx) => {
-                const isSelected = selectedAnswer === idx;
-                const isCorrect = idx === question.correct_index;
-                const showCorrect = showResult && isCorrect;
-                const showWrong = showResult && isSelected && !isCorrect;
-
-                return (
-                  <button
-                    key={idx}
-                    onClick={() => handleAnswer(idx)}
-                    disabled={showResult}
-                    className={cn(
-                      'w-full text-left rounded-xl border-2 p-4 transition-all duration-200',
-                      'flex items-center justify-between',
-                      showCorrect
-                        ? 'border-success bg-success/10'
-                        : showWrong
-                        ? 'border-destructive bg-destructive/10'
-                        : isSelected
-                        ? 'border-primary bg-primary/5'
-                        : 'border-border bg-card hover:border-primary/40',
-                      !showResult && 'active:scale-[0.98]'
-                    )}
-                  >
-                    <span className="font-english font-medium">{choice}</span>
-                    {showCorrect && <Check className="h-5 w-5 text-success" />}
-                    {showWrong && <X className="h-5 w-5 text-destructive" />}
-                  </button>
-                );
-              })}
-            </div>
-
-            {/* Score tracker */}
-            <div className="text-center mt-6 text-sm text-muted-foreground">
-              النتيجة: <span className="font-bold text-foreground">{score}</span>
-            </div>
-          </div>
+          </>
         )}
-      </div>
+      </SessionFrame>
     </AppShell>
   );
 };

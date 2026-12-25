@@ -1,27 +1,20 @@
-import { useState, useCallback } from "react";
-import { useNavigate } from "react-router-dom";
-import { supabase } from "@/integrations/supabase/client";
-import { useAuth } from "@/hooks/useAuth";
-import { useDialect } from "@/contexts/DialectContext";
-import { DIALECT_LABELS } from "@/config";
-import { AppShell } from "@/components/layout/AppShell";
-import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Switch } from "@/components/ui/switch";
-import { cn } from "@/lib/utils";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
+import { Check, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
-import {
-  Loader2,
-  Languages,
-  CheckCircle2,
-  XCircle,
-  RotateCcw,
-  ArrowRight,
-  Brain,
-  BookOpen,
-  Mic,
-  PenTool,
-} from "lucide-react";
+import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { PageCorner } from "@/components/shell/PageCorner";
+import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { DIALECT_LABELS } from "@/config";
+import { useDialect } from "@/contexts/DialectContext";
+import { useAuth } from "@/hooks/useAuth";
+import { supabase } from "@/integrations/supabase/client";
+import { levelFromCefr, saveOnboardingDraft } from "@/lib/onboardingDraft";
+import { cn } from "@/lib/utils";
 
 type Choice = { text: string; text_arabic: string };
 type Question = {
@@ -33,16 +26,19 @@ type Question = {
   correct_index: number;
 };
 type AnswerRecord = { correct: boolean; difficulty: string; skill_type: string };
+type Result = { cefr_level: string; confidence: number; strengths: string[]; weaknesses: string[] };
 
 /** The six CEFR levels, as the steps drawn on the intro. */
 const CEFR_STEPS = ["A1", "A2", "B1", "B2", "C1", "C2"] as const;
 
-const SKILL_ICONS: Record<string, typeof Brain> = {
-  vocabulary: BookOpen,
-  grammar: PenTool,
-  reading: Brain,
-  translation: Mic,
+const SKILL_NAMES: Record<string, string> = {
+  vocabulary: "المفردات",
+  grammar: "القواعد",
+  reading: "القراءة",
+  translation: "الترجمة",
+  general_comprehension: "الفهم العام",
 };
+const skillName = (skill: string) => SKILL_NAMES[skill] ?? skill.replace(/_/g, " ");
 
 const CEFR_DESCRIPTIONS: Record<string, { label: string; desc: string }> = {
   A1: { label: "مبتدئ", desc: "تفهم وتستخدم عبارات يومية بسيطة وجمل قصيرة." },
@@ -55,9 +51,31 @@ const CEFR_DESCRIPTIONS: Record<string, { label: string; desc: string }> = {
 
 const TOTAL_QUESTIONS = 20;
 const BATCH_SIZE = 5;
+/** How long the right answer stays marked before the next question. */
+const FEEDBACK_MS = 1500;
+
+/** The scale itself: this page is the one about where you are on it. */
+function LevelSteps({ at }: { at?: string }) {
+  return (
+    <ol aria-hidden dir="ltr" className="flex w-fit items-end gap-1.5">
+      {CEFR_STEPS.map((level, i) => (
+        <li key={level} className="flex w-11 flex-col items-center gap-1.5">
+          <span
+            className={cn("w-full rounded-t-lg", at === undefined ? "bg-foreground" : level === at ? "bg-accent" : "bg-foreground/25")}
+            style={{ height: 16 + i * 12 }}
+          />
+          <span className={cn("font-english text-xs font-bold", level !== at && "text-muted-foreground")}>{level}</span>
+        </li>
+      ))}
+    </ol>
+  );
+}
 
 export default function PlacementQuiz() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  // Onboarding's level question links here and gets its answer from here.
+  const fromOnboarding = searchParams.get("from") === "onboarding";
   const { user } = useAuth();
   const { activeDialect } = useDialect();
 
@@ -65,115 +83,94 @@ export default function PlacementQuiz() {
   const [questions, setQuestions] = useState<Question[]>([]);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [answers, setAnswers] = useState<AnswerRecord[]>([]);
-  const [selectedChoice, setSelectedChoice] = useState<number | null>(null);
-  const [showFeedback, setShowFeedback] = useState(false);
+  const [selected, setSelected] = useState<number | null>(null);
   const [loading, setLoading] = useState(false);
-  const [showEnglish, setShowEnglish] = useState(false);
-  const [results, setResults] = useState<{
-    cefr_level: string;
-    confidence: number;
-    strengths: string[];
-    weaknesses: string[];
-  } | null>(null);
+  const [showArabic, setShowArabic] = useState(false);
+  const [results, setResults] = useState<Result | null>(null);
   const [saving, setSaving] = useState(false);
+  /** What stopped the quiz: the next questions, or the score. The answers stay. */
+  const [stalled, setStalled] = useState<{ on: "questions" | "score"; error: unknown } | null>(null);
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  useEffect(() => () => clearTimeout(timer.current), []);
 
   const fetchBatch = useCallback(
-    async (questionNumber: number, history: AnswerRecord[]) => {
+    async (history: AnswerRecord[]) => {
       setLoading(true);
+      setStalled(null);
       try {
         const { data, error } = await supabase.functions.invoke("placement-quiz", {
           body: {
             action: "generate",
             current_difficulty: history.length > 0 ? undefined : "B1",
-            question_number: questionNumber,
+            question_number: history.length,
             history,
             dialect: activeDialect,
           },
         });
         if (error) throw error;
         if (data?.error) throw new Error(data.error);
-        if (!data?.questions?.length) throw new Error("لم تصلنا أسئلة");
-        return data.questions as Question[];
-      } catch (e: any) {
-        console.error("Failed to fetch questions:", e);
-        toast.error("تعذّر تحميل الأسئلة", { description: e.message || "حاول مرة أخرى." });
-        return null;
+        if (!data?.questions?.length) throw new Error("no questions returned");
+        setQuestions(data.questions as Question[]);
+        setCurrentIndex(0);
+        setPhase("quiz");
+      } catch (error) {
+        console.error("Failed to fetch questions:", error);
+        setStalled({ on: "questions", error });
       } finally {
         setLoading(false);
       }
     },
-    [activeDialect]
+    [activeDialect],
   );
 
-  const startQuiz = async () => {
-    const batch = await fetchBatch(0, []);
-    if (batch) {
-      setQuestions(batch);
-      setCurrentIndex(0);
-      setAnswers([]);
-      setPhase("quiz");
-    }
+  const score = useCallback(
+    async (history: AnswerRecord[]) => {
+      setLoading(true);
+      setStalled(null);
+      try {
+        const { data, error } = await supabase.functions.invoke("placement-quiz", {
+          // dialect: the server appends this run to placement_history (C4).
+          body: { action: "score", history, dialect: activeDialect },
+        });
+        if (error) throw error;
+        if (!data?.cefr_level) throw new Error("no level returned");
+        setResults({ confidence: 0, strengths: [], weaknesses: [], ...data });
+        setPhase("results");
+      } catch (error) {
+        // No level is honest; a guessed one would be saved as the learner's.
+        console.error("Failed to score the placement test:", error);
+        setStalled({ on: "score", error });
+      } finally {
+        setLoading(false);
+      }
+    },
+    [activeDialect],
+  );
+
+  const restart = () => {
+    setPhase("intro");
+    setResults(null);
+    setAnswers([]);
+    setQuestions([]);
+    setStalled(null);
   };
 
-  const handleAnswer = async (choiceIdx: number) => {
-    if (showFeedback || selectedChoice !== null) return;
-    const q = questions[currentIndex];
-    const isCorrect = choiceIdx === q.correct_index;
-    setSelectedChoice(choiceIdx);
-    setShowFeedback(true);
+  const answer = (choice: number) => {
+    if (selected !== null) return;
+    const question = questions[currentIndex];
+    const updated = [
+      ...answers,
+      { correct: choice === question.correct_index, difficulty: question.difficulty, skill_type: question.skill_type },
+    ];
+    setSelected(choice);
 
-    const newAnswer: AnswerRecord = {
-      correct: isCorrect,
-      difficulty: q.difficulty,
-      skill_type: q.skill_type,
-    };
-    const updatedAnswers = [...answers, newAnswer];
-    setAnswers(updatedAnswers);
-
-    // After feedback delay, advance
-    setTimeout(async () => {
-      const nextGlobalIdx = updatedAnswers.length;
-      setShowFeedback(false);
-      setSelectedChoice(null);
-
-      if (nextGlobalIdx >= TOTAL_QUESTIONS) {
-        // Quiz complete — score it
-        setLoading(true);
-        try {
-          const { data, error } = await supabase.functions.invoke("placement-quiz", {
-            // dialect: the server appends this run to placement_history (C4).
-            body: { action: "score", history: updatedAnswers, dialect: activeDialect },
-          });
-          if (error) throw error;
-          setResults(data);
-          setPhase("results");
-        } catch (e: any) {
-          toast.error("تعذّر حساب النتيجة");
-          // Fallback client-side scoring
-          setResults({
-            cefr_level: "B1",
-            confidence: 50,
-            strengths: ["general_comprehension"],
-            weaknesses: [],
-          });
-          setPhase("results");
-        } finally {
-          setLoading(false);
-        }
-        return;
-      }
-
-      // Need next batch?
-      if (nextGlobalIdx % BATCH_SIZE === 0) {
-        const nextBatch = await fetchBatch(nextGlobalIdx, updatedAnswers);
-        if (nextBatch) {
-          setQuestions(nextBatch);
-          setCurrentIndex(0);
-        }
-      } else {
-        setCurrentIndex((i) => i + 1);
-      }
-    }, 1500);
+    timer.current = setTimeout(() => {
+      setSelected(null);
+      setAnswers(updated);
+      if (updated.length >= TOTAL_QUESTIONS) void score(updated);
+      else if (updated.length % BATCH_SIZE === 0) void fetchBatch(updated);
+      else setCurrentIndex((i) => i + 1);
+    }, FEEDBACK_MS);
   };
 
   const saveAndContinue = async () => {
@@ -192,266 +189,181 @@ export default function PlacementQuiz() {
         // Keep legacy fields in sync for backwards-compat with older code paths
         placement_level: results.cefr_level,
         placement_taken_at: nowIso,
-        proficiency_level: results.cefr_level === "A1" ? "beginner"
-          : results.cefr_level === "A2" ? "elementary"
-          : results.cefr_level === "B1" ? "intermediate"
-          : "advanced",
+        proficiency_level: levelFromCefr(results.cefr_level),
       };
       const { error } = await supabase
         .from("profiles")
-        .update(updates as any)
+        .update(updates as never)
         .eq("user_id", user.id);
       if (error) throw error;
-      toast.success(`تم ضبط مستواك على ${results.cefr_level} — الشرح بالـ${DIALECT_LABELS[activeDialect]}`);
-      navigate("/");
-    } catch (e) {
-      console.error(e);
+      toast.success(`تم ضبط مستواك على ${results.cefr_level}`);
+      if (fromOnboarding) {
+        saveOnboardingDraft({ level: levelFromCefr(results.cefr_level), step: "purpose" });
+        navigate("/onboarding", { replace: true });
+      } else {
+        navigate("/");
+      }
+    } catch (error) {
+      console.error(error);
       toast.error("تعذّر حفظ النتيجة");
     } finally {
       setSaving(false);
     }
   };
 
-  const globalQuestionNum = answers.length + 1;
-  const currentQuestion = questions[currentIndex];
-  const SkillIcon = currentQuestion ? (SKILL_ICONS[currentQuestion.skill_type] || Brain) : Brain;
+  const question = questions[currentIndex];
+  const number = Math.min(TOTAL_QUESTIONS, answers.length + 1);
+
+  if (phase === "intro") {
+    return (
+      <AppShell>
+        <PageCorner className="mb-5" />
+        <PageHeader title="اختبار تحديد المستوى" word="Level test" />
+        <LevelSteps />
+        <p className="mt-6 text-[17px] leading-8">
+          أسئلة قصيرة تصعب أو تسهل حسب إجاباتك، ثم ترى مستواك من A1 إلى C2 ونختار لك ما يناسبه.
+        </p>
+        <dl className="mt-5 flex gap-10 border-y border-border py-4">
+          <div className="flex flex-col-reverse">
+            <dt className="text-[13px] leading-5 text-muted-foreground">سؤالاً</dt>
+            <dd className="font-display text-3xl font-bold leading-9">{TOTAL_QUESTIONS}</dd>
+          </div>
+          <div className="flex flex-col-reverse">
+            <dt className="text-[13px] leading-5 text-muted-foreground">دقائق تقريباً</dt>
+            <dd className="font-display text-3xl font-bold leading-9">5</dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-sm leading-6 text-muted-foreground">
+          {`الأسئلة بالإنجليزية، وتستطيع إظهار الترجمة (${DIALECT_LABELS[activeDialect]}). إن لم تعرف الجواب فخمّن: الخطأ يساعدنا على تحديد مستواك.`}
+        </p>
+        {stalled && !loading && (
+          <QueryErrorState size="inline" className="mt-5" error={stalled.error} onRetry={() => void fetchBatch([])} title="تعذّر تحميل الأسئلة" />
+        )}
+        <div className="mt-6 flex flex-wrap gap-3">
+          <Button onClick={() => void fetchBatch([])} disabled={loading} className="h-12 min-w-48 bg-accent text-base text-accent-foreground hover:bg-accent/90">
+            {loading ? <Loader2 className="h-5 w-5 animate-spin" aria-label="جارٍ تحميل الأسئلة" /> : "ابدأ الاختبار"}
+          </Button>
+          <Button variant="ghost" onClick={() => (fromOnboarding ? navigate("/onboarding") : navigate(-1))} className="h-12">
+            رجوع
+          </Button>
+        </div>
+        <Button asChild variant="outline" className="mt-3 h-12 w-full">
+          <Link to="/placement/c-test">اختبار أطول: أكمل الكلمات في نص</Link>
+        </Button>
+      </AppShell>
+    );
+  }
+
+  if (phase === "results" && results) {
+    const level = CEFR_DESCRIPTIONS[results.cefr_level];
+    const skills = [
+      { title: "أقوى مهاراتك", list: results.strengths },
+      { title: "يحتاج تدريباً", list: results.weaknesses },
+    ].filter(({ list }) => list.length > 0);
+    return (
+      <AppShell>
+        <PageCorner className="mb-5" />
+        <div className="border-t border-foreground/70 pt-2 text-xs leading-5 text-muted-foreground">نتيجتك</div>
+        <h1 className="mt-1 font-display text-[112px] font-bold leading-[120px]">{results.cefr_level}</h1>
+        <p className="font-heading text-2xl font-semibold leading-9">{level?.label ?? results.cefr_level}</p>
+        {level && <p className="mt-1 text-[17px] leading-8 text-muted-foreground">{level.desc}</p>}
+        <div className="mt-6">
+          <LevelSteps at={results.cefr_level} />
+        </div>
+        {results.confidence > 0 && (
+          <p className="mt-4 text-sm leading-6 text-muted-foreground">{`نحن واثقون من هذه النتيجة بنسبة ${results.confidence}%.`}</p>
+        )}
+        {skills.length > 0 && (
+          <dl className="mt-5 divide-y divide-border border-y border-border">
+            {skills.map(({ title, list }) => (
+              <div key={title} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3">
+                <dt className="w-32 shrink-0 text-sm text-muted-foreground">{title}</dt>
+                <dd className="flex flex-wrap gap-x-4 font-semibold">
+                  {list.map((skill) => <span key={skill}>{skillName(skill)}</span>)}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
+        <div className="mt-7 flex flex-wrap gap-3">
+          <Button onClick={() => void saveAndContinue()} disabled={saving} className="h-12 min-w-48 text-base">
+            {saving ? <Loader2 className="h-5 w-5 animate-spin" aria-label="جارٍ الحفظ" /> : fromOnboarding ? "تابع" : "ابدأ التعلم"}
+          </Button>
+          <Button variant="ghost" onClick={restart} className="h-12">أعد الاختبار</Button>
+        </div>
+      </AppShell>
+    );
+  }
 
   return (
     <AppShell>
-      <div className="max-w-lg mx-auto px-4 py-6 min-h-[80vh] flex flex-col">
-        {/* ─── INTRO ─── */}
-        {phase === "intro" && (
-          <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6 animate-in fade-in duration-300">
-            {/* The scale itself: this screen is the one about where you are on
-                it. It replaced a looping camel-caravan clip — heritage
-                ornament the brand has dropped. */}
-            <ol aria-hidden dir="ltr" className="flex items-end gap-1.5">
-              {CEFR_STEPS.map((level, i) => (
-                <li key={level} className="flex w-10 flex-col items-center gap-1.5">
-                  <span
-                    className="w-full rounded-t-xl bg-primary"
-                    style={{ height: 16 + i * 12, opacity: 0.3 + i * 0.14 }}
-                  />
-                  <span className="font-english text-xs font-bold text-muted-foreground">{level}</span>
-                </li>
-              ))}
-            </ol>
-            <div>
-              <h1 className="text-3xl font-bold font-heading text-foreground mb-3">
-                اختبار تحديد المستوى
-              </h1>
-              <p className="text-muted-foreground leading-relaxed max-w-sm">
-                مهما كان مستواك في الإنجليزية، يوصلك الاختبار إلى المكان الصحيح ويريك أين أنت بالضبط الآن.
-              </p>
-              <p className="text-sm text-muted-foreground leading-relaxed max-w-sm mt-3">
-                ٢٠ سؤالاً تتأقلم مع إجاباتك لتحديد مستواك على مقياس CEFR، والشرح بالـ
-                <span className="font-semibold">{DIALECT_LABELS[activeDialect]}</span> على بُعد ضغطة.
-              </p>
-            </div>
-            <div className="grid grid-cols-2 gap-3 w-full max-w-xs">
-              <div className="bg-card rounded-3xl shadow-soft p-3 text-center">
-                <p className="text-2xl font-bold text-primary">20</p>
-                <p className="text-xs text-muted-foreground">أسئلة</p>
-              </div>
-              <div className="bg-card rounded-3xl shadow-soft p-3 text-center">
-                <p className="text-2xl font-bold text-primary">~5 دقائق</p>
-                <p className="text-xs text-muted-foreground">المدة</p>
-              </div>
-            </div>
-            <div className="flex flex-col gap-3 w-full">
-              <Button onClick={startQuiz} disabled={loading} className="w-full h-12 text-base">
-                {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "ابدأ الاختبار"}
-              </Button>
-              <Button variant="ghost" onClick={() => navigate(-1)} className="text-muted-foreground">
-                رجوع
-              </Button>
-            </div>
-          </div>
-        )}
-
-        {/* ─── QUIZ ─── */}
-        {phase === "quiz" && (
-          <div className="flex-1 flex flex-col animate-in fade-in duration-200">
-            {/* Header */}
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-medium text-muted-foreground">
-                سؤال {globalQuestionNum} من {TOTAL_QUESTIONS}
-              </p>
-              <div className="flex items-center gap-2">
-                <Languages className="h-4 w-4 text-muted-foreground" />
-                <Switch checked={showEnglish} onCheckedChange={setShowEnglish} />
-              </div>
-            </div>
-            <Progress value={(answers.length / TOTAL_QUESTIONS) * 100} className="h-2 mb-6" />
-
-            {loading ? (
-              <div className="flex-1 flex items-center justify-center">
-                <div className="text-center space-y-3">
-                  <Loader2 className="h-8 w-8 animate-spin text-primary mx-auto" />
-                  <p className="text-sm text-muted-foreground">جارٍ تحميل الأسئلة التالية…</p>
-                </div>
-              </div>
-            ) : currentQuestion ? (
-              <div className="flex-1 flex flex-col" key={`${answers.length}-${currentIndex}`}>
-                {/* Skill badge + difficulty */}
-                <div className="flex items-center gap-2 mb-4">
-                  <span className="inline-flex items-center gap-1 bg-primary/10 text-primary text-xs font-medium px-2.5 py-1 rounded-full capitalize">
-                    <SkillIcon className="h-3.5 w-3.5" />
-                    {currentQuestion.skill_type}
-                  </span>
-                  <span className="text-xs bg-muted text-muted-foreground px-2 py-1 rounded-full">
-                    {currentQuestion.difficulty}
-                  </span>
-                </div>
-
-                {/* Question */}
-                <div className="bg-card rounded-3xl shadow-card p-5 mb-6">
-                  <p className="text-xl font-semibold text-foreground leading-relaxed font-english">
-                    {currentQuestion.question_english}
-                  </p>
-                  {showEnglish && (
-                    <p className="text-sm text-muted-foreground mt-2 font-arabic" dir="rtl">
-                      {currentQuestion.question_arabic}
-                    </p>
-                  )}
-                </div>
-
-                {/* Choices */}
-                <div className="space-y-3 flex-1">
-                  {currentQuestion.choices.map((choice, idx) => {
-                    const isSelected = selectedChoice === idx;
-                    const isCorrect = idx === currentQuestion.correct_index;
-                    let borderClass = "border-border bg-card hover:border-primary/40";
-                    if (showFeedback) {
-                      if (isCorrect) borderClass = "border-success bg-success/15 dark:bg-success/30";
-                      else if (isSelected && !isCorrect) borderClass = "border-destructive bg-destructive/15 dark:bg-destructive/30";
-                      else borderClass = "border-border bg-card opacity-50";
-                    } else if (isSelected) {
-                      borderClass = "border-primary bg-primary/5";
-                    }
-
-                    return (
-                      <button
-                        key={idx}
-                        onClick={() => handleAnswer(idx)}
-                        disabled={showFeedback || selectedChoice !== null}
-                        className={cn(
-                          "w-full flex items-center gap-3 p-4 rounded-xl border-2 transition-all duration-200 text-left",
-                          borderClass
-                        )}
-                      >
-                        <span className="h-8 w-8 rounded-full bg-muted flex items-center justify-center text-sm font-semibold text-muted-foreground shrink-0">
-                          {String.fromCharCode(65 + idx)}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <p className="font-medium text-foreground font-english">
-                            {choice.text}
-                          </p>
-                          {showEnglish && (
-                            <p className="text-sm text-muted-foreground font-arabic" dir="rtl">{choice.text_arabic}</p>
-                          )}
-                        </div>
-                        {showFeedback && isCorrect && (
-                          <CheckCircle2 className="h-5 w-5 text-success shrink-0" />
-                        )}
-                        {showFeedback && isSelected && !isCorrect && (
-                          <XCircle className="h-5 w-5 text-destructive shrink-0" />
-                        )}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        )}
-
-        {/* ─── RESULTS ─── */}
-        {phase === "results" && results && (
-          <div className="flex-1 flex flex-col items-center justify-center text-center space-y-6 animate-in fade-in duration-300">
-            <div className="bg-primary/10 rounded-full p-6">
-              <CheckCircle2 className="h-12 w-12 text-primary" />
-            </div>
-            <div>
-              <p className="text-sm text-muted-foreground mb-1">مستواك</p>
-              <h1 className="text-5xl font-bold font-heading text-primary mb-2">
-                {results.cefr_level}
-              </h1>
-              <p className="text-lg font-semibold text-foreground">
-                {CEFR_DESCRIPTIONS[results.cefr_level]?.label || results.cefr_level}
-              </p>
-              <p className="text-sm text-muted-foreground mt-2 max-w-sm">
-                {CEFR_DESCRIPTIONS[results.cefr_level]?.desc}
-              </p>
-            </div>
-
-            {/* Score breakdown */}
-            <div className="w-full max-w-sm space-y-3">
-              <div className="bg-card rounded-3xl shadow-soft p-4">
-                <p className="text-sm text-muted-foreground mb-1">درجة الثقة</p>
-                <Progress value={results.confidence} className="h-2 mb-1" />
-                <p className="text-xs text-muted-foreground text-end">{results.confidence}%</p>
-              </div>
-
-              {results.strengths.length > 0 && (
-                <div className="bg-card rounded-3xl shadow-soft p-4 text-left">
-                  <p className="text-sm font-semibold text-foreground mb-2">💪 Strengths</p>
-                  <div className="flex flex-wrap gap-2">
-                    {results.strengths.map((s) => (
-                      <span
-                        key={s}
-                        className="bg-success/15 text-success dark:bg-success/30 dark:text-success text-xs px-2.5 py-1 rounded-full capitalize"
-                      >
-                        {s.replace("_", " ")}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {results.weaknesses.length > 0 && (
-                <div className="bg-card rounded-3xl shadow-soft p-4 text-left">
-                  <p className="text-sm font-semibold text-foreground mb-2">📈 Areas to improve</p>
-                  <div className="flex flex-wrap gap-2">
-                    {results.weaknesses.map((w) => (
-                      <span
-                        key={w}
-                        className="bg-accent/15 text-accent-ink dark:bg-accent/30 dark:text-accent-ink text-xs px-2.5 py-1 rounded-full capitalize"
-                      >
-                        {w.replace("_", " ")}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            <div className="flex flex-col gap-3 w-full max-w-sm">
-              <Button onClick={saveAndContinue} disabled={saving} className="w-full h-12 text-base">
-                {saving ? (
-                  <Loader2 className="h-5 w-5 animate-spin" />
-                ) : (
-                  <>
-                    ابدأ التعلم <ArrowRight className="h-5 w-5 ms-1" />
-                  </>
-                )}
-              </Button>
-              <Button
-                variant="ghost"
-                onClick={() => {
-                  setPhase("intro");
-                  setResults(null);
-                  setAnswers([]);
-                  setQuestions([]);
-                }}
-                className="text-muted-foreground"
-              >
-                <RotateCcw className="h-4 w-4 me-1" /> أعد الاختبار
-              </Button>
-            </div>
-          </div>
-        )}
+        <PageCorner className="mb-5" />
+      <div className="mb-2 flex items-center justify-between gap-3">
+        <p className="text-sm font-semibold leading-6">{`سؤال ${number} من ${TOTAL_QUESTIONS}`}</p>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2.5 text-sm text-muted-foreground">
+          أظهر الترجمة
+          <Switch checked={showArabic} onCheckedChange={setShowArabic} />
+        </label>
       </div>
+      <div aria-hidden className="mb-7 h-1.5 overflow-hidden rounded-full bg-muted">
+        <div className="h-full rounded-full bg-foreground transition-[width] duration-500" style={{ width: `${(answers.length / TOTAL_QUESTIONS) * 100}%` }} />
+      </div>
+
+      {loading ? (
+        <LoadingPanel variant="page" />
+      ) : stalled ? (
+        <QueryErrorState
+          error={stalled.error}
+          title={stalled.on === "score" ? "تعذّر حساب النتيجة" : "تعذّر تحميل الأسئلة"}
+          onRetry={() => void (stalled.on === "score" ? score(answers) : fetchBatch(answers))}
+        />
+      ) : question ? (
+        <div key={`${answers.length}-${currentIndex}`}>
+          <p className="text-[13px] leading-5 text-muted-foreground">{skillName(question.skill_type)}</p>
+          <h1 dir="ltr" lang="en" className="mt-1 text-left font-english text-2xl font-semibold leading-9">{question.question_english}</h1>
+          {showArabic && <p dir="rtl" lang="ar" className="mt-2 text-right text-base leading-7 text-muted-foreground" data-no-translate>{question.question_arabic}</p>}
+
+          <div className="mt-6 space-y-2.5">
+            {question.choices.map((choice, i) => {
+              const answered = selected !== null;
+              const right = answered && i === question.correct_index;
+              const wrong = answered && i === selected && !right;
+              return (
+                <button
+                  key={i}
+                  type="button"
+                  dir="ltr"
+                  onClick={() => answer(i)}
+                  disabled={answered}
+                  className={cn(
+                    "flex min-h-[60px] w-full items-center gap-3 rounded-2xl border-2 bg-card px-4 py-3 text-left transition-colors",
+                    "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    right ? "border-success" : wrong ? "border-destructive" : "border-transparent",
+                    answered ? !right && !wrong && "opacity-55" : "hover:border-foreground/40",
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span lang="en" className="block font-english text-[17px] font-medium leading-7">{choice.text}</span>
+                    {showArabic && <span dir="rtl" lang="ar" className="block text-right text-sm leading-6 text-muted-foreground" data-no-translate>{choice.text_arabic}</span>}
+                  </span>
+                  {right && (
+                    <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-success-ink">
+                      <span>الصحيحة</span>
+                      <Check className="h-5 w-5" aria-hidden />
+                    </span>
+                  )}
+                  {wrong && (
+                    <span className="flex shrink-0 items-center gap-1.5 text-sm font-semibold text-destructive">
+                      <span>إجابتك</span>
+                      <X className="h-5 w-5" aria-hidden />
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : null}
     </AppShell>
   );
 }

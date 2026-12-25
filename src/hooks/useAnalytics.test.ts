@@ -76,6 +76,19 @@ const aSavedWord = (index: number, over: Record<string, unknown> = {}) =>
 const dayKey = (offsetDays: number) =>
   new Date(Date.now() - offsetDays * 86400_000).toISOString().split("T")[0];
 
+let logId = 0;
+/** One review, as the database logs it. */
+const aLogged = (offsetDays: number, rating = "good") => ({
+  id: ++logId,
+  user_id: TEST_USER_ID,
+  card_id: vocabId(0),
+  item_id: vocabId(0),
+  deck: "saved_word",
+  direction: "recognition",
+  rating,
+  reviewed_at: new Date(Date.now() - offsetDays * 86400_000).toISOString(),
+});
+
 const localDay = (offsetDays: number) => {
   const date = new Date(Date.now() - offsetDays * 86400_000);
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(
@@ -153,12 +166,12 @@ describe("the maturity breakdown", () => {
     // Six buckets, always present, so the chart has a stable shape whatever the
     // learner's deck looks like.
     expect(stages.map((entry) => entry.stage)).toEqual([
-      "New",
-      "Learning",
-      "Familiar",
-      "Practiced",
-      "Strong",
-      "Mastered",
+      "جديدة",
+      "بدأت بها",
+      "مألوفة",
+      "متمرّن عليها",
+      "قوية",
+      "متقنة",
     ]);
     expect(stages.reduce((sum, entry) => sum + entry.count, 0)).toBe(2);
     // The chart moves for a word reviewed in the app, which is the whole point
@@ -208,39 +221,42 @@ describe("the activity chart", () => {
     expect(result.current.data?.dailyActivity.at(-1)?.date).toBe(dayKey(0));
   });
 
-  it("counts a card against the day it was last reviewed", async () => {
+  it("counts every review on the day it happened, and what was missed", async () => {
     const { result } = render((backend) =>
-      backend.db.seed("word_reviews", [
-        aCard(0, { last_reviewed_at: daysAgo(2) }),
-        aCard(1, { last_reviewed_at: daysAgo(2) }),
-      ]),
+      backend.db.seed("review_log", [aLogged(2), aLogged(2, "again"), aLogged(0)]),
     );
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    const day = result.current.data?.dailyActivity.find((entry) => entry.date === dayKey(2));
-    expect(day).toMatchObject({ reviews: 2, correct: 2 });
+    const day = result.current.data?.dailyActivity.find((entry) => entry.date === localDay(2));
+    expect(day).toMatchObject({ reviews: 2, correct: 1 });
+    expect(result.current.data?.dailyActivity.at(-1)).toMatchObject({ reviews: 1 });
   });
 
   it("ignores anything older than the window", async () => {
-    const { result } = render((backend) =>
-      backend.db.seed("word_reviews", [aCard(0, { last_reviewed_at: daysAgo(60) })]),
-    );
+    const { result } = render((backend) => backend.db.seed("review_log", [aLogged(60)]));
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(
-      result.current.data?.dailyActivity.reduce((sum, entry) => sum + entry.reviews, 0),
-    ).toBe(0);
+    expect(result.current.data?.dailyActivity.some((entry) => entry.reviews > 0)).toBe(false);
   });
 
-  it("ignores a card that has never been reviewed", async () => {
+  it("gives each week its accuracy, and no figure to a week with no reviews", async () => {
     const { result } = render((backend) =>
-      backend.db.seed("word_reviews", [aCard(0, { last_reviewed_at: null })]),
+      backend.db.seed("review_log", [aLogged(1), aLogged(2, "again"), aLogged(9), aLogged(10)]),
     );
 
     await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(
-      result.current.data?.dailyActivity.reduce((sum, entry) => sum + entry.reviews, 0),
-    ).toBe(0);
+    // 0% for a week off would draw a collapse that never happened.
+    expect(result.current.data?.weeklyAccuracy.map((week) => week.accuracy)).toEqual([null, null, 100, 50]);
+  });
+
+  it("says when the log could not be read, and keeps the rest of the page", async () => {
+    const { result } = render((backend) => {
+      backend.db.seed("word_reviews", [aCard(0)]);
+      backend.db.failAlways("review_log", 500, { message: "boom" });
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data).toMatchObject({ historyFailed: true, totalWords: 1 });
   });
 });
 
@@ -280,8 +296,8 @@ describe("what the learner gets wrong", () => {
   it("ranks the worst-performing saved words", async () => {
     const { result } = render((backend) =>
       backend.db.seed("user_vocabulary", [
-        aSavedWord(0, { word_arabic: "سهل", review_count: 10, correct_count: 9 }),
-        aSavedWord(1, { word_arabic: "صعب", review_count: 10, correct_count: 2 }),
+        aSavedWord(0, { word_english: "easy", word_arabic: "سهل", review_count: 10, correct_count: 9 }),
+        aSavedWord(1, { word_english: "thorough", word_arabic: "صعب", review_count: 10, correct_count: 2 }),
       ]),
     );
 
@@ -289,7 +305,9 @@ describe("what the learner gets wrong", () => {
     // Worst first: the list is a to-do, and burying the hardest word under nine
     // easier ones defeats it.
     expect(result.current.data?.topMistakes[0]).toMatchObject({
-      word: "صعب",
+      // The English is what they are learning; the Arabic says which word it is.
+      word: "thorough",
+      meaning: "صعب",
       errorRate: 80,
     });
   });
@@ -297,7 +315,7 @@ describe("what the learner gets wrong", () => {
   it("ignores a word seen only once", async () => {
     const { result } = render((backend) =>
       backend.db.seed("user_vocabulary", [
-        aSavedWord(0, { word_arabic: "جديد", review_count: 1, correct_count: 0 }),
+        aSavedWord(0, { word_english: "new", word_arabic: "جديد", review_count: 1, correct_count: 0 }),
       ]),
     );
 
@@ -312,7 +330,7 @@ describe("what the learner gets wrong", () => {
       backend.db.seed(
         "user_vocabulary",
         Array.from({ length: 9 }, (_, index) =>
-          aSavedWord(index, { word_arabic: `كلمة${index}`, review_count: 10, correct_count: index }),
+          aSavedWord(index, { word_english: `word${index}`, review_count: 10, correct_count: index }),
         ),
       ),
     );
@@ -334,58 +352,6 @@ describe("what the learner gets wrong", () => {
     // towards the accuracy figure directly above the chart.
     expect(result.current.data?.topMistakes).toEqual([]);
     expect(result.current.data?.accuracy).toBe(0);
-  });
-});
-
-describe("the skill radar", () => {
-  it("reads the four difficulty estimates", async () => {
-    const { result } = render((backend) =>
-      backend.db.seed("user_difficulty", [
-        {
-          user_id: TEST_USER_ID,
-          vocab_difficulty: 0.8,
-          listening_difficulty: 0.4,
-          reading_difficulty: 0.6,
-          speaking_difficulty: 0.2,
-        },
-      ]),
-    );
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    expect(result.current.data?.skillRadar.slice(0, 4)).toEqual([
-      { skill: "Vocabulary", value: 80 },
-      { skill: "Listening", value: 40 },
-      { skill: "Reading", value: 60 },
-      { skill: "Speaking", value: 20 },
-    ]);
-  });
-
-  it("sits every axis in the middle for a learner with no estimate yet", async () => {
-    const { result } = render();
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    // A radar collapsed to a point would read as "you are bad at everything" on
-    // day one.
-    expect(result.current.data?.skillRadar.slice(0, 4).map((axis) => axis.value)).toEqual([
-      50, 50, 50, 50,
-    ]);
-  });
-
-  it("caps the culture axis at full", async () => {
-    const { result } = render((backend) =>
-      backend.db.seed(
-        "user_vocabulary",
-        Array.from({ length: 300 }, (_, index) => aSavedWord(index)),
-      ),
-    );
-
-    await waitFor(() => expect(result.current.isSuccess).toBe(true));
-    // It is derived from deck size against a 200-word target, so without the
-    // cap a large deck would push the axis outside the chart.
-    expect(result.current.data?.skillRadar.at(-1)).toMatchObject({
-      skill: "Culture",
-      value: 100,
-    });
   });
 });
 
@@ -512,7 +478,6 @@ describe("when the data cannot be read", () => {
       backend.db.seed("word_reviews", [aCard(0)]);
       backend.db.failAlways("review_streaks", 500, { message: "boom" });
       backend.db.failAlways("user_xp", 500, { message: "boom" });
-      backend.db.failAlways("user_difficulty", 500, { message: "boom" });
       backend.db.failAlways("daily_challenge_completions", 500, { message: "boom" });
     });
 
@@ -525,6 +490,5 @@ describe("when the data cannot be read", () => {
       level: 1,
       challengeStreak: 0,
     });
-    expect(result.current.data?.skillRadar[0].value).toBe(50);
   });
 });

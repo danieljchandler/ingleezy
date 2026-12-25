@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import { Link, Navigate } from "react-router-dom";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { RowsLoading } from "@/components/loading/RowsLoading";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { PageCorner } from "@/components/shell/PageCorner";
@@ -7,7 +9,6 @@ import { useStages } from "@/hooks/useStages";
 import { useAllLessons } from "@/hooks/useLessons";
 import { useLessonProgress } from "@/hooks/useLessonProgress";
 import { useDialect } from "@/contexts/DialectContext";
-import { useAuth } from "@/hooks/useAuth";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import {
   findNextUpLessonId,
@@ -16,9 +17,12 @@ import {
   stageCompletion,
   type PathLesson,
 } from "@/lib/lessonPath";
-import { cn } from "@/lib/utils";
-import { CheckCircle2, Loader2, PlayCircle, Circle } from "lucide-react";
+import { arCount } from "@/lib/strings";
+import { dialectName } from "@/lib/watch";
+import { Check } from "lucide-react";
 import { ChevronOpen } from "@/components/shared/DirectionalIcon";
+
+const WORDS = { one: "كلمة واحدة", two: "كلمتان", few: "كلمات", many: "كلمة" };
 
 /**
  * The curriculum path.
@@ -37,7 +41,6 @@ import { ChevronOpen } from "@/components/shared/DirectionalIcon";
  */
 const Curriculum = () => {
   const { activeDialect } = useDialect();
-  const { isAuthenticated } = useAuth();
   const { isAdmin, loading: adminLoading } = useAdminAuth();
   const { data: stages, isLoading: stagesLoading } = useStages();
   const { data: lessons, isLoading: lessonsLoading } = useAllLessons();
@@ -74,9 +77,7 @@ const Curriculum = () => {
   if (adminLoading) {
     return (
       <AppShell>
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        </div>
+        <RowsLoading rows={6} />
       </AppShell>
     );
   }
@@ -88,9 +89,7 @@ const Curriculum = () => {
   if (isLoading) {
     return (
       <AppShell>
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        </div>
+        <RowsLoading rows={6} />
       </AppShell>
     );
   }
@@ -99,31 +98,20 @@ const Curriculum = () => {
 
   return (
     <AppShell>
-      <div className="mb-4">
-        <PageCorner />
-      </div>
-
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
       <PageHeader
-        title="Curriculum"
-        subtitle={`مسارك بشرح ${activeDialect}، مرحلة مرحلة.`}
+        title="المنهج"
+        word="Course"
+        section="دروس"
+        meta={dialectName(activeDialect)}
+        subtitle="مسارك مرحلة مرحلة."
       />
 
-      {!isAuthenticated && (
-        <p className="mb-6 text-sm text-muted-foreground">
-          <Link to="/auth" className="text-primary hover:underline">
-            سجّل دخولك
-          </Link>{" "}
-          لنتابع الدروس التي أنهيتها.
-        </p>
-      )}
-
       {!hasLessons && (
-        <div className="rounded-3xl bg-card shadow-card p-8 text-center">
-          <p className="text-foreground font-medium mb-1">لا توجد دروس بعد لـ{activeDialect}</p>
-          <p className="text-sm text-muted-foreground">
-            جرّب لهجة أخرى من مبدّل اللهجات في الرئيسية.
-          </p>
-        </div>
+        <EmptyState
+          title={`لا توجد دروس بعد (${dialectName(activeDialect)})`}
+          body="جرّب لهجة أخرى من مبدّل اللهجات في الرئيسية."
+        />
       )}
 
       {(stages ?? []).map((stage) => {
@@ -137,40 +125,16 @@ const Curriculum = () => {
         const completion = stageCompletion(stagePath, progress);
 
         return (
-          <section key={stage.id} className="mb-8">
-            <div className="flex items-baseline justify-between gap-3 mb-1 px-1">
-              <h2
-                className="text-lg font-bold text-foreground"
-              >
-                {stage.name}
-              </h2>
-              {stage.cefr_level && (
-                <span className="shrink-0 text-[10px] font-semibold bg-muted text-muted-foreground px-1.5 py-0.5 rounded">
-                  {stage.cefr_level}
-                </span>
-              )}
-            </div>
-
-            <div className="flex items-center gap-2 px-1 mb-3">
-              <div
-                className="h-1.5 flex-1 rounded-full bg-muted overflow-hidden"
-                role="progressbar"
-                aria-valuenow={completion.percent}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-label={`${stage.name} progress`}
-              >
-                <div
-                  className="h-full rounded-full bg-primary transition-all duration-500"
-                  style={{ width: `${completion.percent}%` }}
-                />
-              </div>
-              <span className="text-xs text-muted-foreground tabular-nums">
-                {completion.completed}/{completion.total}
+          <section key={stage.id} className="mb-10">
+            <div className="flex items-baseline justify-between gap-3 border-b border-foreground/70 pb-1.5">
+              <h2 data-no-translate dir="auto" className="font-sans text-lg font-semibold leading-7">{stage.name}</h2>
+              <span className="flex shrink-0 gap-3 text-[13px] tabular-nums text-muted-foreground">
+                {stage.cefr_level && <span>{stage.cefr_level}</span>}
+                <span dir="ltr">{completion.completed}/{completion.total}</span>
               </span>
             </div>
 
-            <div className="space-y-2">
+            <ul>
               {stageLessons
                 .slice()
                 .sort((a, b) => a.display_order - b.display_order)
@@ -180,69 +144,47 @@ const Curriculum = () => {
                     progress,
                     nextUpId,
                   );
-                  const unlockCondition = lesson.unlock_condition;
+                  const status =
+                    state.status === "completed"
+                      ? state.bestScore !== null
+                        ? `اكتمل · أفضل نتيجة ${Math.round(state.bestScore)}%`
+                        : "اكتمل"
+                      : state.status === "in_progress"
+                        ? `أنجزت ${state.percentComplete}%`
+                        : lesson.word_count
+                          ? arCount(lesson.word_count, WORDS)
+                          : "لم يبدأ";
 
                   return (
-                    <Link
-                      key={lesson.id}
-                      to={`/learn/${lesson.id}`}
-                      className={cn(
-                        "flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200",
-                        state.isNextUp
-                          ? "border-primary bg-primary/5 shadow-sm"
-                          : "border-border bg-card hover:border-primary/30",
-                      )}
-                    >
-                      <span className="shrink-0">
+                    <li key={lesson.id} className="border-b border-border">
+                      <Link
+                        to={`/learn/${lesson.id}`}
+                        className="flex min-h-16 items-center gap-3 py-2 transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span className="min-w-0 flex-1">
+                          <span data-no-translate className="block text-[17px] font-semibold leading-7"><bdi>{lesson.name}</bdi></span>
+                          <span className="block text-[13px] leading-5 text-muted-foreground">
+                            {status}
+                            {state.status === "not_started" && lesson.unlock_condition && (
+                              <span data-no-translate>{` · ${lesson.unlock_condition}`}</span>
+                            )}
+                          </span>
+                        </span>
+                        {state.isNextUp && (
+                          <span className="shrink-0 rounded-full bg-accent px-3 py-0.5 text-[13px] font-semibold text-accent-foreground">
+                            التالي
+                          </span>
+                        )}
                         {state.status === "completed" ? (
-                          <CheckCircle2 className="h-6 w-6 text-primary" />
-                        ) : state.status === "in_progress" ? (
-                          <PlayCircle className="h-6 w-6 text-primary" />
+                          <Check className="h-5 w-5 shrink-0 text-success" aria-hidden />
                         ) : (
-                          <Circle className="h-6 w-6 text-muted-foreground/40" />
+                          <ChevronOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
                         )}
-                      </span>
-
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 flex-wrap">
-                          <span className="font-semibold text-foreground">{lesson.name}</span>
-                          {state.isNextUp && (
-                            <span className="text-[10px] font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded">
-                              التالي
-                            </span>
-                          )}
-                        </div>
-
-                        <p className="text-xs text-muted-foreground">
-                          {state.status === "completed"
-                            ? state.bestScore !== null
-                              ? `Completed · best ${Math.round(state.bestScore)}%`
-                              : "Completed"
-                            : state.status === "in_progress"
-                            ? `${state.percentComplete}% through`
-                            : [
-                                lesson.word_count ? `${lesson.word_count} words` : null,
-                                unlockCondition || null,
-                              ]
-                                .filter(Boolean)
-                                .join(" · ") || "Not started"}
-                        </p>
-
-                        {state.status === "in_progress" && (
-                          <div className="mt-1.5 h-1 rounded-full bg-muted overflow-hidden">
-                            <div
-                              className="h-full rounded-full bg-primary transition-all duration-500"
-                              style={{ width: `${state.percentComplete}%` }}
-                            />
-                          </div>
-                        )}
-                      </div>
-
-                      <ChevronOpen className="h-4 w-4 text-muted-foreground shrink-0" />
-                    </Link>
+                      </Link>
+                    </li>
                   );
                 })}
-            </div>
+            </ul>
           </section>
         );
       })}

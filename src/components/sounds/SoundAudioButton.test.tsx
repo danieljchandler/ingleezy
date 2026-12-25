@@ -89,7 +89,7 @@ const settle = () => act(async () => {});
 describe("SoundAudioButton — the control itself", () => {
   it("names the word it will play", () => {
     render({ text: "park" });
-    expect(button()).toHaveAccessibleName("Play park");
+    expect(button()).toHaveAccessibleName("شغّل park");
   });
 
   it("takes a caller's label when the word alone would not explain it", () => {

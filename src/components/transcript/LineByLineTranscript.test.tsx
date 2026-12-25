@@ -201,13 +201,13 @@ const popovers = () => screen.queryAllByRole("dialog");
 
 /** The single-word definition: the popover that is not the compound one. */
 const wordPopover = () => {
-  const found = popovers().filter((d) => !d.textContent?.includes("compound phrase"));
+  const found = popovers().filter((d) => !d.textContent?.includes("عبارة مركّبة"));
   expect(found).toHaveLength(1);
   return found[0];
 };
 
 const compoundPopover = () =>
-  popovers().find((d) => d.textContent?.includes("compound phrase"));
+  popovers().find((d) => d.textContent?.includes("عبارة مركّبة"));
 
 const awaitCompound = async () => {
   await waitFor(() => expect(compoundPopover()).toBeDefined());
@@ -226,13 +226,13 @@ describe("showing the transcript", () => {
   it("says how much there is to work through", () => {
     render({ lines: [A_LINE, ANOTHER_LINE] });
 
-    expect(screen.getByText("2 sentences")).toBeInTheDocument();
+    expect(screen.getByText("جملتان")).toBeInTheDocument();
   });
 
   it("counts a single sentence as one", () => {
     render();
 
-    expect(screen.getByText("1 sentence")).toBeInTheDocument();
+    expect(screen.getByText("جملة واحدة")).toBeInTheDocument();
   });
 
   it("breaks the line into separately tappable words", () => {

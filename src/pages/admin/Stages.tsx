@@ -4,10 +4,13 @@ import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, ArrowLeft, Upload, ChevronRight } from 'lucide-react';
+import { Loader2, Upload, ChevronRight } from 'lucide-react';
 import { useDialect } from '@/contexts/DialectContext';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 interface LessonRow {
   id: string;
@@ -25,11 +28,11 @@ interface LessonRow {
 const Stages = () => {
   const navigate = useNavigate();
   const { isAdmin } = useAdminAuth();
-  const { data: stages, isLoading: stagesLoading } = useStages();
+  const { data: stages, isLoading: stagesLoading, error: stagesError, refetch: refetchStages } = useStages();
   const { activeDialect } = useDialect();
 
   // Fetch real lessons from the lessons table, filtered by dialect
-  const { data: lessons, isLoading: lessonsLoading } = useQuery({
+  const { data: lessons, isLoading: lessonsLoading, error: lessonsError, refetch: refetchLessons } = useQuery({
     queryKey: ['admin-lessons', activeDialect],
     queryFn: async () => {
       const { data, error } = await supabase
@@ -62,25 +65,29 @@ const Stages = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/admin')}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <h1 className="text-xl font-bold">Curriculum</h1>
-          </div>
-          {isAdmin && (
-            <Button onClick={() => navigate('/admin/lessons/import')}>
-              <Upload className="h-4 w-4 me-2" />
-              Import Lesson Plan
-            </Button>
-          )}
-        </div>
-      </header>
+      <AdminHeader
+        title="Curriculum"
+        actions={
+          isAdmin && (
+                      <Button onClick={() => navigate('/admin/lessons/import')}>
+                        <Upload className="h-4 w-4 me-2" />
+                        Import Lesson Plan
+                      </Button>
+          )
+        }
+      />
 
-      <main className="container mx-auto px-4 py-8 space-y-6">
-        {stages?.map(stage => {
+      <main className={`${adminMain("default")} space-y-6`}>
+        {(stagesError && !stages) || (lessonsError && !lessons) ? (
+          <AdminLoadFailed
+            what="the curriculum"
+            error={stagesError ?? lessonsError}
+            onRetry={() => {
+              void refetchStages();
+              void refetchLessons();
+            }}
+          />
+        ) : stages?.map(stage => {
           const stageLessons = lessonsByStage.get(stage.id) || [];
 
           return (
@@ -113,7 +120,7 @@ const Stages = () => {
                     {stageLessons.map(lesson => (
                       <button
                         key={lesson.id}
-                        className="w-full flex items-center justify-between p-3 rounded-lg border hover:bg-muted/50 transition-colors text-start"
+                        className="w-full flex flex-wrap items-center justify-between gap-2 p-3 rounded-lg border hover:bg-muted/50 transition-colors text-start"
                         onClick={() => navigate(`/admin/lessons/${lesson.id}/words`)}
                       >
                         <div className="flex items-center gap-3">

@@ -24,18 +24,17 @@ test.describe("the library", () => {
 
   test("offers the four skills", async ({ page }) => {
     for (const label of ["استماع", "قراءة", "تحدّث", "كتابة"]) {
-      await expect(page.getByRole("link", { name: new RegExp(label) })).toBeVisible();
+      await expect(page.getByRole("link", { name: label, exact: true })).toBeVisible();
     }
   });
 
   test("sends a skill to its own page, never a sheet over the feed", async ({ page }) => {
-    await page.getByRole("link", { name: /تحدّث/ }).click();
+    await page.getByRole("link", { name: "تحدّث" }).click();
 
     // Speaking needs a microphone and writing needs a keyboard. Both deserve
     // the whole screen rather than half of it above a playing video, so these
     // navigate rather than opening a panel.
-    await expect(page).toHaveURL(/\/pronunciation$/);
-    await expect(page.getByRole("navigation", { name: "التنقل الرئيسي" })).toHaveCount(0);
+    await expect(page).toHaveURL(/\/skills\/speak$/);
   });
 
   test("announces the learning path instead of hiding it", async ({ page }) => {
@@ -56,7 +55,7 @@ test.describe("the library", () => {
   });
 
   test("opens Today from the library", async ({ page }) => {
-    await page.getByRole("link", { name: /خطة اليوم/ }).click();
+    await page.getByRole("link", { name: /خطة اليوم/ }).first().click();
 
     await expect(page).toHaveURL(/\/today$/);
   });
@@ -69,7 +68,7 @@ test.describe("the library", () => {
 
   test("is lit in the dock", async ({ page }) => {
     await expect(
-      page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("link", { name: "المكتبة" }),
+      page.getByRole("navigation", { name: "التنقل الرئيسي" }).getByRole("link", { name: "تعلّم" }),
     ).toHaveAttribute("aria-current", "page");
   });
 });

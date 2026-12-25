@@ -256,6 +256,67 @@ test.describe("signing up with an invite code", () => {
   });
 });
 
+test.describe("a project that confirms addresses first", () => {
+  test("a good code is not called bad, and is spent on the first signed-in visit", async ({ page, signInAs, backend, db }) => {
+    await signInAs("anonymous");
+    db.seed("invite_codes", [anInviteCode({ code: "INGLEEZY-GOOD", uses: 0, max_uses: 5 })]);
+    // Auth answers with a user and no session until the link is opened.
+    await page.route(/\/auth\/v1\/signup/, (route) =>
+      route.fulfill({
+        json: { id: TEST_USER_ID, email: "new@example.com", aud: "authenticated", role: "authenticated", identities: [{ id: "i1" }] },
+      }),
+    );
+    await page.goto("/auth");
+    await page.getByRole("button", { name: /أنشئ حساباً/ }).click();
+    await fillCredentials(page, { email: "new@example.com", invite: "INGLEEZY-GOOD" });
+    await page.getByRole("button", { name: "إنشاء حساب", exact: true }).click();
+
+    await expect(page.getByRole("heading", { name: "تفقّد بريدك" })).toBeVisible();
+    await expect(page.getByText(/تعذّر استخدام رمز الدعوة/)).toHaveCount(0);
+    expect(db.rows("invite_redemptions")).toHaveLength(0);
+
+    // The link was opened: the learner is signed in and lands on onboarding.
+    backend.addUser(TEST_USER_ID, "new@example.com");
+    db.seed("profiles", [aProfile({ onboarding_completed: false })]);
+    await page.getByRole("button", { name: "استخدم بريداً آخر" }).click();
+    await page.getByRole("button", { name: /سجّل الدخول/ }).click();
+    await fillCredentials(page, { email: "new@example.com" });
+    await page.getByRole("button", { name: "تسجيل الدخول", exact: true }).click();
+    await expect(page).toHaveURL(/\/onboarding$/);
+    await expect.poll(() => db.rows("invite_redemptions").length).toBe(1);
+  });
+});
+
+test.describe("a session the server will not answer about", () => {
+  test("offers a way on instead of loading forever, and keeps the learner signed in @phone", async ({ page, signInAs, allowConsoleErrors }) => {
+    allowConsoleErrors();
+    await signInAs("free");
+    // An hour-old token, and a refresh that never comes back.
+    await page.addInitScript(() => {
+      const key = "sb-e2e-auth-token";
+      const session = JSON.parse(window.localStorage.getItem(key) ?? "null");
+      if (session) window.localStorage.setItem(key, JSON.stringify({ ...session, expires_at: 1 }));
+    });
+    let answer: () => void = () => {};
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    await page.route(/\/auth\/v1\/token/, async (route) => {
+      await answered;
+      await route.fallback();
+    });
+
+    await page.goto("/me");
+    const notice = page.getByRole("alert").filter({ hasText: "ما زلنا نتحقق من دخولك" });
+    await expect(notice).toBeVisible({ timeout: 15_000 });
+    await expect(page).toHaveURL(/\/me$/);
+    await expectPhoneSafe(page);
+
+    // It answers after all: the page carries on by itself.
+    answer();
+    await expect(notice).toHaveCount(0);
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  });
+});
+
 test.describe("password reset", () => {
   test("sends a reset email for a valid address", async ({ page, signInAs }) => {
     await signInAs("anonymous");

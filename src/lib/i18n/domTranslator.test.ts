@@ -38,6 +38,14 @@ describe("startDomTranslation", () => {
     expect(host.querySelector("input")!.getAttribute("placeholder")).toBe("Search…");
   });
 
+  it("translates a textarea's placeholder and never what is typed in it", () => {
+    mount(`<div><textarea placeholder="ابحث…">حفظ</textarea><textarea data-no-translate placeholder="ابحث…"></textarea></div>`);
+    const [box, optedOut] = host.querySelectorAll("textarea");
+    expect(box.placeholder).toBe("Search…");
+    expect(box.value).toBe("حفظ");
+    expect(optedOut.placeholder).toBe("ابحث…");
+  });
+
   it("translates what is added or changed later", async () => {
     mount(`<p>حفظ</p>`);
     const p = document.createElement("p");

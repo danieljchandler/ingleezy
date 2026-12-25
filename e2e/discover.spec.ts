@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "./support/fixtures";
 import { aDiscoverVideo, aProfile, videoId, TEST_USER_ID } from "../src/test/support/factories";
 import type { MemoryDb } from "../src/test/support/postgrest/store";
+import { expectPhoneSafe } from "./support/phoneChecks";
 import type { SupabaseBackend } from "../src/test/support/server/handler";
 
 /**
@@ -14,9 +15,9 @@ import type { SupabaseBackend } from "../src/test/support/server/handler";
  * the table; an id the hydration cannot resolve has to be dropped rather than
  * rendered as a blank card.
  *
- * Feed items are hidden behind a tab that is only enabled when signed in, and
- * Browse defaults its difficulty filter from the learner's placement level —
- * both of which decide what the page shows before the learner touches anything.
+ * Feed items are behind a tab that is only enabled when signed in, and the page
+ * opens on it when it has something. Search and the filters each sit behind one
+ * button, so the first thing on the screen is a video.
  */
 
 /** `count` published videos, all Gulf/Beginner unless overridden. */
@@ -49,15 +50,25 @@ function stubFeed(
   });
 }
 
+/** Pick one filter in the sheet behind the filter button, and go back to the videos. */
+async function filterBy(page: Page, group: "اللهجة" | "المستوى", option: string) {
+  await page.getByRole("button", { name: /^تصفية/ }).click();
+  const sheet = page.getByRole("dialog", { name: "تصفية" });
+  await sheet.getByRole("group", { name: group }).getByRole("button", { name: option, exact: true }).click();
+  await sheet.getByRole("button", { name: /^اعرض/ }).click();
+  await expect(sheet).toHaveCount(0);
+}
+
+/** Open the search box and type into it. */
+async function searchFor(page: Page, text: string) {
+  await page.getByRole("button", { name: "ابحث", exact: true }).click();
+  await page.getByLabel("ابحث عن فيديوهات").fill(text);
+}
+
 /** Switch to the Browse tab. */
 const browse = (page: Page) => page.getByRole("tab", { name: "تصفح" }).click();
 
-/**
- * Switch to the For You tab.
- *
- * Needed explicitly because the page does not open on it — see "opens on
- * Browse even for a signed-in learner" below.
- */
+/** Switch to the For You tab: the page opens on it only when it has something in it. */
 const forYou = (page: Page) => page.getByRole("tab", { name: "لك" }).click();
 
 test.describe("browsing the library", () => {
@@ -69,7 +80,29 @@ test.describe("browsing the library", () => {
     stubFeed(backend, []);
   });
 
-  test("lists published videos", async ({ page, db }) => {
+  test("counts the filters that are on, and clears them @phone", async ({ page, db }) => {
+    seedVideos(db, [
+      { title: "Easy clip", difficulty: "Beginner" },
+      { title: "Hard clip", difficulty: "Advanced" },
+    ]);
+    await page.goto("/discover");
+    await browse(page);
+    await filterBy(page, "المستوى", "متقدم");
+
+    const button = page.getByRole("button", { name: "تصفية، 1 مفعّلة" });
+    await expect(button).toBeVisible();
+    await expectPhoneSafe(page);
+
+    await button.click();
+    await expect(page.getByRole("button", { name: "اعرض فيديو واحد" })).toBeVisible();
+    await page.getByRole("button", { name: "امسح" }).click();
+    await page.getByRole("button", { name: "اعرض فيديوهان" }).click();
+
+    await expect(page.getByRole("button", { name: /Easy clip/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "تصفية", exact: true })).toBeVisible();
+  });
+
+  test("lists published videos @phone", async ({ page, db }) => {
     seedVideos(db, [{ title: "Coffee in Kuwait" }, { title: "Market talk" }]);
 
     await page.goto("/discover");
@@ -101,8 +134,7 @@ test.describe("browsing the library", () => {
 
     await page.goto("/discover");
     await browse(page);
-    await page.getByRole("combobox").first().click();
-    await page.getByRole("option", { name: "مصري", exact: true }).click();
+    await filterBy(page, "اللهجة", "مصري");
 
     await expect(page.getByRole("button", { name: /Egyptian clip/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Gulf clip/ })).toHaveCount(0);
@@ -116,8 +148,7 @@ test.describe("browsing the library", () => {
 
     await page.goto("/discover");
     await browse(page);
-    await page.getByRole("combobox").nth(1).click();
-    await page.getByRole("option", { name: "متقدم", exact: true }).click();
+    await filterBy(page, "المستوى", "متقدم");
 
     await expect(page.getByRole("button", { name: /Hard clip/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Easy clip/ })).toHaveCount(0);
@@ -128,7 +159,7 @@ test.describe("browsing the library", () => {
 
     await page.goto("/discover");
     await browse(page);
-    await page.getByLabel("ابحث عن فيديوهات").fill("coffee");
+    await searchFor(page, "coffee");
 
     // `ilike %term%` — a search that only matched a prefix, or matched case
     // exactly, would find nothing for most of what a learner types.
@@ -144,9 +175,8 @@ test.describe("browsing the library", () => {
 
     await page.goto("/discover");
     await browse(page);
-    await page.getByRole("combobox").first().click();
-    await page.getByRole("option", { name: "مصري", exact: true }).click();
-    await page.getByLabel("ابحث عن فيديوهات").fill("coffee");
+    await filterBy(page, "اللهجة", "مصري");
+    await searchFor(page, "coffee");
 
     await expect(page.getByRole("button", { name: /Coffee in Cairo/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Coffee in Kuwait/ })).toHaveCount(0);
@@ -157,7 +187,7 @@ test.describe("browsing the library", () => {
 
     await page.goto("/discover");
     await browse(page);
-    await page.getByLabel("ابحث عن فيديوهات").fill("nothing like this");
+    await searchFor(page, "nothing like this");
 
     await expect(page.getByText("لم يتم العثور على فيديوهات")).toBeVisible();
   });
@@ -176,7 +206,12 @@ test.describe("browsing the library", () => {
 
     // "Check back later for new content" after a failed request tells the
     // learner the catalogue is empty when it is full.
+    await expect(page.getByText("تعذّر تحميل الفيديوهات")).toBeVisible();
     await expect(page.getByText("لم يتم العثور على فيديوهات")).toHaveCount(0);
+
+    db.clearFailure("discover_videos");
+    await page.getByRole("button", { name: "حاول مرة أخرى" }).click();
+    await expect(page.getByRole("button", { name: /Coffee in Kuwait/ })).toBeVisible();
   });
 
   test("opens a video", async ({ page, db }) => {
@@ -209,7 +244,7 @@ test.describe("the difficulty a learner starts on", () => {
     stubFeed(backend, []);
   });
 
-  test("never actually defaults to the placement level", async ({ page, db }) => {
+  test("shows the whole library, whatever the placement level", async ({ page, db }) => {
     db.seed("profiles", [aProfile({ placement_level_gulf: "C1" })]);
     seedVideos(db, [
       { title: "Easy clip", difficulty: "Beginner" },
@@ -219,16 +254,11 @@ test.describe("the difficulty a learner starts on", () => {
     await page.goto("/discover");
     await browse(page);
 
-    // Recording current behaviour. Discover.tsx initialises the difficulty
-    // filter from useUserLevel inside a useState initialiser, which runs on the
-    // first render — before the profile query has resolved. hasTakenPlacement
-    // is therefore always false at that moment, the filter locks to "All", and
-    // nothing ever revises it. A C1 learner gets the beginner catalogue, which
-    // is exactly what the code was written to prevent.
-    //
-    // This test fails once the default is derived rather than initialised.
+    // "For you" is the tab that knows the level. Browse shows what there is, so
+    // no filter is on that the learner did not turn on.
     await expect(page.getByRole("button", { name: /Easy clip/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Hard clip/ })).toBeVisible();
+    await expect(page.getByRole("button", { name: "تصفية", exact: true })).toBeVisible();
   });
 
   test("shows everything to a learner who has not placed", async ({ page, db }) => {
@@ -254,8 +284,7 @@ test.describe("the difficulty a learner starts on", () => {
 
     await page.goto("/discover");
     await browse(page);
-    await page.getByRole("combobox").nth(1).click();
-    await page.getByRole("option", { name: "متقدم", exact: true }).click();
+    await filterBy(page, "المستوى", "متقدم");
 
     await expect(page.getByRole("button", { name: /Hard clip/ })).toBeVisible();
     await expect(page.getByRole("button", { name: /Easy clip/ })).toHaveCount(0);
@@ -268,23 +297,24 @@ test.describe("the personalised feed", () => {
     db.seed("profiles", [aProfile({ placement_level_gulf: "A2" })]);
   });
 
-  test("opens on Browse even for a signed-in learner", async ({ page, backend, db }) => {
+  test("opens on the learner's own picks", async ({ page, backend, db }) => {
     seedVideos(db, [{ title: "Ranked clip" }]);
     stubFeed(backend, [{ video_id: videoId(0) }]);
 
     await page.goto("/discover");
 
-    // Recording current behaviour, and the same mistake as the difficulty
-    // default above. `useState(user ? "feed" : "browse")` runs on the first
-    // render, when useAuth has not resolved and `user` is null, so the tab
-    // locks to Browse and nothing revises it. The personalised feed the page
-    // is built around is never what a learner lands on.
-    //
-    // This test fails once the tab is derived from the resolved session.
-    await expect(page.getByRole("tab", { name: "تصفح" })).toHaveAttribute(
-      "aria-selected",
-      "true",
-    );
+    await expect(page.getByRole("tab", { name: "لك" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: /Ranked clip/ })).toBeVisible();
+  });
+
+  test("opens on the library when there are no picks yet", async ({ page, backend, db }) => {
+    seedVideos(db, [{ title: "Library clip" }]);
+    stubFeed(backend, []);
+
+    await page.goto("/discover");
+
+    await expect(page.getByRole("tab", { name: "تصفح" })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("button", { name: /Library clip/ })).toBeVisible();
   });
 
   test("hydrates each ranked id from the table", async ({ page, backend, db }) => {
@@ -383,11 +413,6 @@ test.describe("requesting content", () => {
     seedVideos(db, []);
   });
 
-  /**
-   * Submitted with Enter rather than the send control, which is an icon-only
-   * button with no accessible name — one of the unlabelled buttons the a11y
-   * baseline already counts. Enter is a path the component supports on purpose.
-   */
   /** The request input, distinguished from the Browse search box beside it. */
   const requestBox = (page: Page) => page.getByPlaceholder(/صف الفيديو|صانع محتوى|موضوع/);
 

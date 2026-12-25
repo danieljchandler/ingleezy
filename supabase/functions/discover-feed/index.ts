@@ -1,5 +1,6 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { englishWords, stemEnglish } from "../_shared/englishMatch.ts";
 
 interface FeedRequest {
   limit?: number;
@@ -36,18 +37,13 @@ const DIFF_TO_CEFR: Record<string, string> = {
   Expert: "C1",
 };
 
+/** One English word or phrase in the form two spellings of it share. "" for text with no English in it. */
 function normLemma(s: string): string {
-  return (s || "")
-    .toLowerCase()
-    .trim()
-    // strip Arabic diacritics
-    .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
-    // unify alef forms
-    .replace(/[إأآا]/g, "ا")
-    .replace(/ى/g, "ي")
-    .replace(/ة/g, "ه");
+  const stem = englishWords(s).map(stemEnglish).join(" ");
+  return /[a-z]/.test(stem) ? stem : "";
 }
 
+/** A clip's key words, on their English side: the Arabic is the learner's own language. */
 function extractLemmas(vocabulary: unknown): Set<string> {
   const out = new Set<string>();
   if (!Array.isArray(vocabulary)) return out;
@@ -60,7 +56,7 @@ function extractLemmas(vocabulary: unknown): Set<string> {
     }
     if (typeof entry === "object") {
       const e = entry as Record<string, unknown>;
-      const cand = (e.word_arabic ?? e.arabic ?? e.lemma ?? e.word) as string | undefined;
+      const cand = (e.word_english ?? e.english ?? e.lemma ?? e.word) as string | undefined;
       if (typeof cand === "string") {
         const n = normLemma(cand);
         if (n) out.add(n);
@@ -128,7 +124,7 @@ Deno.serve(async (req) => {
         .maybeSingle(),
       supabase
         .from("user_vocabulary")
-        .select("word_arabic, dialect")
+        .select("word_english, dialect")
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(5000),
@@ -156,7 +152,7 @@ Deno.serve(async (req) => {
 
     const knownLemmas = new Set<string>();
     for (const r of vocabRes.data ?? []) {
-      const n = normLemma((r as any).word_arabic ?? "");
+      const n = normLemma((r as any).word_english ?? "");
       if (n) knownLemmas.add(n);
     }
 

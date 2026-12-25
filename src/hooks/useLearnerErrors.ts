@@ -14,7 +14,7 @@ import { groupMistakes, type LearnerErrorRow, type MistakeGroup } from "@/lib/mi
  * generation.
  */
 
-const KEY = "learner-errors";
+export const LEARNER_ERRORS_KEY = "learner-errors";
 
 /** How many recent unresolved rows to consider. Bounded to keep the page fast. */
 const LIMIT = 300;
@@ -23,12 +23,12 @@ export const useMistakes = (dialect: string) => {
   const { user } = useAuth();
 
   return useQuery({
-    queryKey: [KEY, user?.id, dialect],
+    queryKey: [LEARNER_ERRORS_KEY, user?.id, dialect],
     queryFn: async (): Promise<MistakeGroup[]> => {
       if (!user) return [];
       const { data, error } = await supabase
         .from("learner_errors" as never)
-        .select("id, dialect, source, target_text, produced_text, error_kind, created_at")
+        .select("id, dialect, source, target_text, produced_text, error_kind, created_at, detail")
         .eq("user_id", user.id)
         .eq("dialect", dialect)
         .is("resolved_at", null)
@@ -63,7 +63,7 @@ export const useResolveMistake = () => {
       return ids.length;
     },
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: [KEY] });
+      void queryClient.invalidateQueries({ queryKey: [LEARNER_ERRORS_KEY] });
     },
   });
 };

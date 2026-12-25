@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { DIALECT_LABELS } from "@/config";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAuth } from "@/hooks/useAuth";
 import { useAddUserPhrase } from "@/hooks/useUserPhrases";
@@ -7,8 +8,8 @@ import { usePageAiContext } from "@/contexts/AiAssistantContext";
 import type { PageAiContext } from "@/lib/pageAiContext";
 import { AskAISentence } from "@/components/shared/AskAISentence";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Sparkles, BookmarkPlus, RefreshCw, Check, Eye, EyeOff } from "lucide-react";
+import { WordArt } from "@/components/caption";
+import { BookmarkPlus, RefreshCw, Check, Eye, EyeOff } from "lucide-react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -35,6 +36,7 @@ export const PhraseOfTheDay = () => {
 
   const [phrase, setPhrase] = useState<PhraseData | null>(null);
   const [loading, setLoading] = useState(false);
+  const [failed, setFailed] = useState(false);
   const [saved, setSaved] = useState(false);
   // The English is the recall exercise: the learner reads the Arabic meaning,
   // tries to produce the English, then reveals to check.
@@ -67,6 +69,7 @@ export const PhraseOfTheDay = () => {
 
   const fetchPhrase = async (force = false) => {
     setLoading(true);
+    setFailed(false);
     setSaved(false);
     setShowEnglish(false);
     try {
@@ -111,6 +114,7 @@ export const PhraseOfTheDay = () => {
       }
       if (!data) {
         if (lastErr) throw lastErr;
+        setFailed(true);
         return;
       }
       setPhrase(data);
@@ -133,6 +137,7 @@ export const PhraseOfTheDay = () => {
       }
     } catch (e: any) {
       console.warn("[PhraseOfTheDay] fetch failed:", e?.message || e);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -165,105 +170,77 @@ export const PhraseOfTheDay = () => {
   };
 
   return (
-    <div
-      className={cn(
-        "w-full p-5 rounded-[28px]",
-        "bg-card shadow-card relative overflow-hidden",
-      )}
-    >
-      
-
-      <div className="flex items-center justify-between mb-3 relative z-10">
-        <div className="flex items-center gap-2">
-          <div className="w-10 h-10 rounded-[14px] bg-tint-gold flex items-center justify-center">
-            <Sparkles className="h-4 w-4 text-accent-ink" />
-          </div>
-          <div>
-            <p className="font-semibold text-foreground text-[15px]">عبارة اليوم</p>
-            <p className="text-xs text-muted-foreground">English · glossed in {activeDialect}</p>
-          </div>
+    <section aria-labelledby="phrase-of-the-day" className="w-full rounded-[28px] bg-card p-5">
+      <div className="mb-3 flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h2 id="phrase-of-the-day" className="font-sans text-lg font-semibold leading-7">عبارة اليوم</h2>
+          <p className="text-[13px] leading-5 text-muted-foreground">{`المعنى بالعربية · ${DIALECT_LABELS[activeDialect]}`}</p>
         </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          onClick={() => fetchPhrase(true)}
-          disabled={loading}
-          title="عبارة جديدة"
-          aria-label="جدّد العبارة"
-          className="h-8 w-8"
-        >
-          <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
-        </Button>
+        <div className="flex items-center gap-2">
+          <span className="block w-20 [container-type:inline-size]">
+            <WordArt word="Phrase" arabic="عبارة" max={1.6} className="text-start" />
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            onClick={() => fetchPhrase(true)}
+            disabled={loading}
+            title="عبارة جديدة"
+            aria-label="جدّد العبارة"
+          >
+            <RefreshCw className={cn("h-4 w-4", loading && "animate-spin")} />
+          </Button>
+        </div>
       </div>
 
       {loading && !phrase ? (
-        <div className="py-8 text-center text-sm text-muted-foreground">
+        <div role="status" className="py-8 text-center text-sm text-muted-foreground">
           جارٍ تجهيز عبارة اليوم…
         </div>
       ) : phrase ? (
-        <div className="space-y-3 relative z-10">
+        <div className="space-y-3">
           {showEnglish ? (
-            <p dir="ltr" className="text-start font-heading text-2xl text-foreground leading-relaxed [unicode-bidi:isolate]">
-              {phrase.phrase_english}
+            <p className="text-2xl font-semibold leading-relaxed">
+              <bdi dir="ltr" className="font-english">{phrase.phrase_english}</bdi>
             </p>
           ) : (
             <button
+              type="button"
               onClick={() => setShowEnglish(true)}
               aria-label="اكشف العبارة بالإنجليزية"
-              className="w-full py-3.5 rounded-2xl bg-gradient-next text-sm font-semibold text-foreground transition-transform active:scale-[0.99] flex items-center justify-center gap-2"
+              className="flex min-h-12 w-full items-center justify-center gap-2 rounded-2xl bg-muted px-4 text-sm font-semibold transition-colors hover:bg-foreground/15"
             >
-              <Eye className="h-4 w-4" />
+              <Eye className="h-4 w-4" aria-hidden />
               اضغط لترى الإنجليزية
             </button>
           )}
 
-          <p
-            dir="rtl"
-            className="text-base text-foreground font-medium font-arabic"
-          >
-            {phrase.phrase_arabic}
-          </p>
+          <p dir="rtl" data-no-translate className="font-arabic text-base font-medium">{phrase.phrase_arabic}</p>
 
           {showEnglish && (
-            <p dir="rtl" className="text-sm text-muted-foreground font-arabic">
-              {phrase.transliteration}
-            </p>
+            <p dir="rtl" data-no-translate className="font-arabic text-sm text-muted-foreground">{phrase.transliteration}</p>
           )}
 
           {phrase.notes && (
-            <p dir="rtl" className="text-xs text-muted-foreground leading-relaxed border-e-2 border-accent/50 pe-3 font-arabic">
+            <p dir="rtl" className="border-s-2 border-foreground/30 ps-3 font-arabic text-[13px] leading-relaxed text-muted-foreground">
               {phrase.notes}
             </p>
           )}
 
-          <div className="flex gap-2 pt-1">
-            <Button
-              size="sm"
-              onClick={handleSave}
-              disabled={saved || addPhrase.isPending}
-              className="flex-1"
-            >
-              {saved ? (
-                <>
-                  <Check className="h-4 w-4 me-1.5" />
-                  محفوظة
-                </>
-              ) : (
-                <>
-                  <BookmarkPlus className="h-4 w-4 me-1.5" />
-                  احفظها كبطاقة
-                </>
-              )}
+          <div className="flex flex-wrap gap-2 pt-1">
+            <Button onClick={handleSave} disabled={saved || addPhrase.isPending} className="h-11 flex-1">
+              {saved ? <Check className="h-4 w-4" aria-hidden /> : <BookmarkPlus className="h-4 w-4" aria-hidden />}
+              {saved ? "محفوظة" : "احفظها كبطاقة"}
             </Button>
             <AskAISentence
               arabic={phrase.phrase_arabic}
               english={phrase.phrase_english}
               variant="chip"
-              className="h-9"
+              className="h-11 rounded-2xl border-foreground/40 bg-transparent px-4 text-sm"
             />
             {showEnglish && (
               <Button
-                size="sm"
+                size="icon"
                 variant="outline"
                 onClick={() => setShowEnglish(false)}
                 title="أخفِ الإنجليزية"
@@ -274,7 +251,18 @@ export const PhraseOfTheDay = () => {
             )}
           </div>
         </div>
+      ) : failed ? (
+        <div role="status" className="py-4 text-center text-sm text-muted-foreground">
+          <p>تعذّر تحميل عبارة اليوم.</p>
+          <button
+            type="button"
+            onClick={() => fetchPhrase()}
+            className="mt-1 min-h-11 px-3 font-semibold text-foreground underline underline-offset-4"
+          >
+            أعد المحاولة
+          </button>
+        </div>
       ) : null}
-    </div>
+    </section>
   );
 };

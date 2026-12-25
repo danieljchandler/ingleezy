@@ -47,7 +47,10 @@ describe("QuizChoiceCard", () => {
     expect(screen.getByText("market")).toHaveAttribute("dir", "ltr");
 
     fireEvent.click(screen.getByRole("button", { name: /أظهر الجملة/ }));
-    expect(screen.getByText("I went to the market")).toBeInTheDocument();
+    // The word is marked inside the sentence, so the text spans elements.
+    const mark = document.querySelector("mark");
+    expect(mark).toHaveTextContent("market");
+    expect(mark?.parentElement).toHaveTextContent("I went to the market");
 
     fireEvent.click(screen.getByRole("radio", { name: "السوق" }));
     expect(onAnswer).toHaveBeenCalledWith({ correct: true, hintUsed: true });

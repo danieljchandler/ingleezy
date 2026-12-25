@@ -1,27 +1,20 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
+import { BandTile } from "@/components/caption/BandTile";
+import { toneAt } from "@/components/caption/tones";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { InfoHint } from "@/components/InfoHint";
+import { RowsLoading } from "@/components/loading/RowsLoading";
+import { ExerciseSummary } from "@/components/practice/ExerciseSummary";
+import { QuizVerdict } from "@/components/review/QuizVerdict";
+import { SessionFrame } from "@/components/session/SessionFrame";
+import { LoadFailed } from "@/components/shared/LoadFailed";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { useAuth } from "@/hooks/useAuth";
 import { supabase } from "@/integrations/supabase/client";
-import { cn } from "@/lib/utils";
-import { InfoHint } from "@/components/InfoHint";
+import { playingFlag } from "@/lib/mountFlag";
 import { PAGE_HINTS } from "@/lib/pageHints";
-import { toast } from "sonner";
-import {
-  Gamepad2,
-  Shuffle,
-  Grid3X3,
-  PenLine,
-  Trophy,
-  Loader2,
-  RotateCcw,
-  Check,
-  X,
-  Sparkles,
-  Timer
-} from "lucide-react";
-import { ChevronOpen } from "@/components/shared/DirectionalIcon";
+import { cn } from "@/lib/utils";
 
 type GameMode = "menu" | "matching" | "memory" | "fill-blank";
 
@@ -31,8 +24,31 @@ interface WordPair {
   word_english: string;
 }
 
+interface GameProps {
+  words: WordPair[];
+  onComplete: (score: number, total: number) => void;
+  onExit: () => void;
+}
+
+const GameTitle = ({ title, how }: { title: string; how: string }) => (
+  <div>
+    <h1 className="font-sans text-xl font-semibold leading-8">{title}</h1>
+    <p className="text-[13px] leading-5 text-muted-foreground">{how}</p>
+  </div>
+);
+
+/** A tile in the two word games: plain, picked, matched (green) or a miss (amber). */
+const tileClass = (state: "idle" | "picked" | "matched" | "wrong") =>
+  cn(
+    "break-words rounded-2xl px-2 py-3 text-center transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+    state === "idle" && "bg-card hover:bg-muted",
+    state === "picked" && "bg-primary text-primary-foreground",
+    state === "matched" && "bg-success text-success-foreground",
+    state === "wrong" && "bg-destructive text-destructive-foreground",
+  );
+
 // ─── WORD MATCHING GAME ─────────────────────────
-const WordMatchingGame = ({ words, onComplete }: { words: WordPair[]; onComplete: (score: number, total: number) => void }) => {
+const WordMatchingGame = ({ words, onComplete, onExit }: GameProps) => {
   const gameWords = useMemo(() => words.slice(0, 6), [words]);
   // Anchored on the ENGLISH word: the learner reads the target language and
   // retrieves its meaning, not the other way round.
@@ -67,29 +83,26 @@ const WordMatchingGame = ({ words, onComplete }: { words: WordPair[]; onComplete
   };
 
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-lg font-bold text-foreground">وصّل الأزواج</h2>
-        <p className="text-sm text-muted-foreground">المس كلمة إنجليزية، ثم معناها</p>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
+    <SessionFrame
+      className="min-h-0"
+      onExit={onExit}
+      position={matched.size}
+      total={gameWords.length}
+      meta={`${matched.size}/${gameWords.length} موصولة · ${mistakes} أخطاء`}
+    >
+      <GameTitle title="وصّل الأزواج" how="المس كلمة إنجليزية، ثم معناها" />
+      <div data-no-translate dir="ltr" className="mt-4 grid grid-cols-2 gap-2">
         {/* English column — the anchor */}
-        <div className="space-y-2">
-          <p className="text-xs font-semibold text-muted-foreground text-center mb-1">الإنجليزية</p>
+        <div className="grid auto-rows-fr gap-2">
           {gameWords.map((w) => (
             <button
               key={w.id + "-en"}
+              type="button"
               disabled={matched.has(w.id)}
               onClick={() => setSelectedEnglish(w.word_english)}
               className={cn(
-                "font-english w-full p-3 rounded-xl text-center font-semibold transition-all text-lg",
-                "border-2",
-                matched.has(w.id)
-                  ? "bg-primary/10 border-primary/30 text-primary opacity-60"
-                  : selectedEnglish === w.word_english
-                  ? "bg-primary text-primary-foreground border-primary shadow-lg scale-[1.02]"
-                  : "bg-card border-border hover:border-primary/40"
+                "min-h-14 font-english text-[17px] font-semibold",
+                tileClass(matched.has(w.id) ? "matched" : selectedEnglish === w.word_english ? "picked" : "idle"),
               )}
             >
               {w.word_english}
@@ -98,21 +111,18 @@ const WordMatchingGame = ({ words, onComplete }: { words: WordPair[]; onComplete
         </div>
 
         {/* Arabic column — the meanings to match against */}
-        <div className="space-y-2">
-          <p className="text-xs font-semibold text-muted-foreground text-center mb-1">المعنى</p>
+        <div className="grid auto-rows-fr gap-2">
           {shuffledArabic.map((w) => (
             <button
               key={w.id + "-ar"}
+              type="button"
+              dir="rtl"
+              lang="ar"
               disabled={matched.has(w.id) || !selectedEnglish}
               onClick={() => handleArabicClick(w)}
               className={cn(
-                "w-full p-3 rounded-xl text-center font-medium transition-all",
-                "border-2",
-                matched.has(w.id)
-                  ? "bg-primary/10 border-primary/30 text-primary opacity-60"
-                  : wrongPair === w.id
-                  ? "bg-destructive/10 border-destructive text-destructive animate-shake"
-                  : "bg-card border-border hover:border-primary/40"
+                "min-h-14 font-arabic text-[17px] font-semibold",
+                tileClass(matched.has(w.id) ? "matched" : wrongPair === w.id ? "wrong" : "idle"),
               )}
             >
               {w.word_arabic}
@@ -120,13 +130,7 @@ const WordMatchingGame = ({ words, onComplete }: { words: WordPair[]; onComplete
           ))}
         </div>
       </div>
-
-      <div className="flex justify-center">
-        <Badge variant="secondary" className="text-sm">
-          {matched.size}/{gameWords.length} موصولة · {mistakes} أخطاء
-        </Badge>
-      </div>
-    </div>
+    </SessionFrame>
   );
 };
 
@@ -138,7 +142,7 @@ interface MemoryCard {
   isArabic: boolean;
 }
 
-const MemoryCardGame = ({ words, onComplete }: { words: WordPair[]; onComplete: (score: number, total: number) => void }) => {
+const MemoryCardGame = ({ words, onComplete, onExit }: GameProps) => {
   const gameWords = useMemo(() => words.slice(0, 6), [words]);
 
   const cards = useMemo(() => {
@@ -196,79 +200,69 @@ const MemoryCardGame = ({ words, onComplete }: { words: WordPair[]; onComplete: 
   };
 
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-lg font-bold text-foreground">بطاقات الذاكرة</h2>
-        <p className="text-sm text-muted-foreground">اعثر على أزواج الكلمة ومعناها</p>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2">
-        {cards.map((card) => {
-          const isRevealed = flipped.has(card.id) || matched.has(card.pairId);
+    <SessionFrame
+      className="min-h-0"
+      onExit={onExit}
+      position={matched.size}
+      total={gameWords.length}
+      meta={`الأزواج: ${matched.size}/${gameWords.length} · المحاولات: ${moves}`}
+    >
+      <GameTitle title="بطاقات الذاكرة" how="اعثر على أزواج الكلمة ومعناها" />
+      <div className="mt-4 grid grid-cols-3 gap-2 sm:grid-cols-4">
+        {cards.map((card, i) => {
+          const isMatched = matched.has(card.pairId);
+          const isRevealed = flipped.has(card.id) || isMatched;
           return (
             <button
               key={card.id}
+              type="button"
               onClick={() => handleFlip(card)}
+              aria-label={isRevealed ? undefined : `بطاقة ${i + 1}`}
               className={cn(
-                "aspect-square rounded-xl flex items-center justify-center p-2 transition-all duration-300",
-                "border-2 text-center",
-                matched.has(card.pairId)
-                  ? "bg-primary/10 border-primary/30"
-                  : isRevealed
-                  ? "bg-card border-primary shadow-md"
-                  : "bg-muted border-border hover:border-primary/30 hover:bg-muted/80"
+                "flex aspect-square items-center justify-center",
+                tileClass(isMatched ? "matched" : isRevealed ? "picked" : "idle"),
               )}
             >
               {isRevealed ? (
                 <span
-                  className={cn(
-                    "font-semibold",
-                    card.isArabic ? "text-base" : "text-sm",
-                    matched.has(card.pairId) ? "text-primary" : "text-foreground"
-                  )}
+                  data-no-translate
                   dir={card.isArabic ? "rtl" : "ltr"}
-                 
+                  lang={card.isArabic ? "ar" : "en"}
+                  className={cn("min-w-0 break-words text-[17px] font-semibold leading-6", card.isArabic ? "font-arabic" : "font-english")}
                 >
                   {card.text}
                 </span>
               ) : (
-                <span className="text-2xl text-muted-foreground/40">?</span>
+                <span aria-hidden className="text-2xl font-bold text-muted-foreground/60">?</span>
               )}
             </button>
           );
         })}
       </div>
-
-      <div className="flex justify-center">
-        <Badge variant="secondary" className="text-sm">
-          {matched.size}/{gameWords.length} pairs · {moves} moves
-        </Badge>
-      </div>
-    </div>
+    </SessionFrame>
   );
 };
 
 // ─── FILL IN THE BLANK ──────────────────────────
-const FillBlankGame = ({ words, onComplete }: { words: WordPair[]; onComplete: (score: number, total: number) => void }) => {
+const FillBlankGame = ({ words, onComplete, onExit }: GameProps) => {
   const gameWords = useMemo(() => words.slice(0, 8).sort(() => Math.random() - 0.5), [words]);
   const [current, setCurrent] = useState(0);
   const [input, setInput] = useState("");
   const [showAnswer, setShowAnswer] = useState(false);
   const [score, setScore] = useState(0);
-  const [results, setResults] = useState<boolean[]>([]);
 
   const word = gameWords[current];
 
+  const isCorrect = !!word && input.trim().toLowerCase() === word.word_english.toLowerCase();
+
   const handleCheck = () => {
-    const isCorrect = input.trim().toLowerCase() === word.word_english.toLowerCase();
     setShowAnswer(true);
     if (isCorrect) setScore((s) => s + 1);
-    setResults((r) => [...r, isCorrect]);
   };
 
   const handleNext = () => {
     if (current + 1 >= gameWords.length) {
-      onComplete(score + (results[results.length - 1] ? 0 : 0), gameWords.length);
+      onComplete(score, gameWords.length);
       return;
     }
     setCurrent((c) => c + 1);
@@ -279,141 +273,78 @@ const FillBlankGame = ({ words, onComplete }: { words: WordPair[]; onComplete: (
   if (!word) return null;
 
   return (
-    <div className="space-y-6">
-      <div className="text-center">
-        <h2 className="text-lg font-bold text-foreground">أكمل الفراغ</h2>
-        <p className="text-sm text-muted-foreground">اكتب الكلمة بالإنجليزية</p>
-      </div>
-
-      {/* Progress */}
-      <div className="flex gap-1">
-        {gameWords.map((_, i) => (
-          <div
-            key={i}
-            className={cn(
-              "h-1.5 flex-1 rounded-full transition-all",
-              i < current
-                ? results[i]
-                  ? "bg-primary"
-                  : "bg-destructive"
-                : i === current
-                ? "bg-primary/40"
-                : "bg-muted"
-            )}
-          />
-        ))}
-      </div>
-
-      {/* Question Card */}
-      <div className="bg-card rounded-3xl shadow-card p-8 text-center space-y-4">
-        <p className="text-sm text-muted-foreground">كيف تقولها بالإنجليزية؟</p>
-        <p
-          className="text-4xl font-bold text-foreground"
-          dir="rtl"
-        >
-          {word.word_arabic}
-        </p>
-
-        {!showAnswer ? (
-          <div className="space-y-3 pt-2">
-            <input
-              type="text"
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              onKeyDown={(e) => e.key === "Enter" && input.trim() && handleCheck()}
-              placeholder="اكتبها بالإنجليزية…"
-              className="w-full p-3 rounded-xl bg-muted border border-border text-center text-foreground text-lg focus:outline-none focus:ring-2 focus:ring-primary"
-              autoFocus
-            />
-            <Button onClick={handleCheck} disabled={!input.trim()} className="w-full">
-              تحقق
+    <SessionFrame
+      className="min-h-0"
+      onExit={onExit}
+      position={current + 1}
+      total={gameWords.length}
+      meta={`${current + 1}/${gameWords.length} · ${score} صحيحة`}
+      action={
+        showAnswer ? (
+          <div className="space-y-3">
+            <QuizVerdict correct={isCorrect}>
+              {isCorrect ? "صحيح!" : <>الإجابة: <span dir="ltr" lang="en" data-no-translate className="font-english">{word.word_english}</span></>}
+            </QuizVerdict>
+            <Button size="lg" onClick={handleNext} className="w-full">
+              {current + 1 >= gameWords.length ? "النتائج" : "التالي"}
             </Button>
           </div>
         ) : (
-          <div className="space-y-3 pt-2">
-            <div
-              className={cn(
-                "p-4 rounded-xl",
-                input.trim().toLowerCase() === word.word_english.toLowerCase()
-                  ? "bg-primary/10 border border-primary/30"
-                  : "bg-destructive/10 border border-destructive/30"
-              )}
-            >
-              {input.trim().toLowerCase() === word.word_english.toLowerCase() ? (
-                <div className="flex items-center justify-center gap-2">
-                  <Check className="h-5 w-5 text-primary" />
-                  <span className="font-semibold text-primary">صحيح!</span>
-                </div>
-              ) : (
-                <div className="text-center space-y-1">
-                  <div className="flex items-center justify-center gap-2">
-                    <X className="h-5 w-5 text-destructive" />
-                    <span className="font-semibold text-destructive">ليس تماماً</span>
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    الإجابة: <span className="font-english font-semibold text-foreground">{word.word_english}</span>
-                  </p>
-                </div>
-              )}
-            </div>
-            <Button onClick={handleNext} className="w-full">
-              {current + 1 >= gameWords.length ? "النتائج" : "التالي"}
-              <ChevronOpen className="h-4 w-4 ms-1" />
-            </Button>
-          </div>
-        )}
+          <Button size="lg" onClick={handleCheck} disabled={!input.trim()} className="w-full">تحقق</Button>
+        )
+      }
+    >
+      <GameTitle title="أكمل الفراغ" how="كيف تقولها بالإنجليزية؟" />
+      <div className="mt-6 text-center">
+        <p dir="rtl" lang="ar" data-no-translate className="font-arabic text-[38px] font-semibold leading-[56px]">{word.word_arabic}</p>
+        <input
+          type="text"
+          dir="ltr"
+          lang="en"
+          autoCapitalize="off"
+          autoComplete="off"
+          autoCorrect="off"
+          spellCheck={false}
+          value={input}
+          readOnly={showAnswer}
+          onChange={(e) => setInput(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key !== "Enter") return;
+            if (showAnswer) handleNext();
+            else if (input.trim()) handleCheck();
+          }}
+          placeholder="اكتبها بالإنجليزية…"
+          aria-label="الكلمة بالإنجليزية"
+          className={cn(
+            "mt-4 h-16 w-full rounded-3xl border-2 bg-card px-4 text-center font-english text-2xl font-semibold outline-none transition-colors placeholder:text-base placeholder:font-normal",
+            !showAnswer ? "border-input focus:border-foreground" : isCorrect ? "border-success" : "border-destructive",
+          )}
+          autoFocus
+        />
       </div>
-
-      <div className="flex justify-center">
-        <Badge variant="secondary" className="text-sm">
-          {current + 1}/{gameWords.length} · Score: {score}
-        </Badge>
-      </div>
-    </div>
+    </SessionFrame>
   );
 };
 
-// ─── RESULTS SCREEN ─────────────────────────────
-const ResultsScreen = ({
-  score,
-  total,
-  gameName,
-  onPlayAgain,
-  onMenu,
-}: {
-  score: number;
-  total: number;
-  gameName: string;
-  onPlayAgain: () => void;
-  onMenu: () => void;
-}) => {
-  const pct = Math.round((score / total) * 100);
-
-  return (
-    <div className="text-center space-y-6 py-8">
-      <div className="w-20 h-20 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-        <Trophy className="h-10 w-10 text-primary" />
-      </div>
-      <div>
-        <h2 className="text-2xl font-bold text-foreground">أنهيت {gameName}!</h2>
-        <p className="text-muted-foreground mt-1">
-          {pct >= 80 ? "عمل ممتاز! 🎉" : pct >= 50 ? "جهد طيب! واصل التدريب 💪" : "واصل — ستصل! 🌟"}
-        </p>
-      </div>
-      <div className="bg-card rounded-3xl shadow-card p-6 max-w-xs mx-auto">
-        <p className="text-4xl font-bold text-primary">{pct}%</p>
-        <p className="text-sm text-muted-foreground">{score} / {total} صحيحة</p>
-      </div>
-      <div className="flex gap-3 justify-center">
-        <Button variant="outline" onClick={onMenu}>
-          <RotateCcw className="h-4 w-4 me-1.5" /> القائمة
-        </Button>
-        <Button onClick={onPlayAgain}>
-          <Sparkles className="h-4 w-4 me-1.5" /> العب مرة أخرى
-        </Button>
-      </div>
-    </div>
-  );
+const GAMES = {
+  matching: {
+    title: "توصيل الكلمات",
+    subtitle: "وصّل الكلمات الإنجليزية بمعانيها",
+    word: "Match",
+    component: WordMatchingGame,
+  },
+  memory: {
+    title: "بطاقات الذاكرة",
+    subtitle: "اقلب البطاقات واعثر على الأزواج المتطابقة",
+    word: "Memory",
+    component: MemoryCardGame,
+  },
+  "fill-blank": {
+    title: "أكمل الفراغ",
+    subtitle: "اكتب الكلمة بالإنجليزية من معناها العربي",
+    word: "Type it",
+    component: FillBlankGame,
+  },
 };
 
 // ─── MAIN PAGE ──────────────────────────────────
@@ -422,11 +353,13 @@ const VocabGames = () => {
   const { user, isAuthenticated } = useAuth();
   const [mode, setMode] = useState<GameMode>("menu");
   const [words, setWords] = useState<WordPair[]>([]);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [result, setResult] = useState<{ score: number; total: number; game: string } | null>(null);
 
   const fetchWords = useCallback(async () => {
     setLoading(true);
+    setFailed(false);
     try {
       // Try pre-approved game sets first
       const { data: gameSets } = await supabase
@@ -465,12 +398,17 @@ const VocabGames = () => {
       }
 
       // Fall back to vocabulary_words
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("vocabulary_words")
         .select("id, word_arabic, word_english")
         .limit(20);
+      // Not "you need more words": there may be plenty, we could not read them.
+      if (error) throw error;
 
       setWords((data || []).sort(() => Math.random() - 0.5));
+    } catch (error) {
+      console.warn("Could not load words for the games", error);
+      setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -490,161 +428,69 @@ const VocabGames = () => {
     setResult({ score, total, game: gameName });
   };
 
-  if (loading && mode !== "menu") {
+  const toMenu = () => {
+    setResult(null);
+    setMode("menu");
+  };
+
+  playingFlag.useRaise(mode !== "menu");
+
+  if (failed) return <LoadFailed title="تعذّر تحميل الكلمات" onRetry={() => void fetchWords()} />;
+  if (loading) return <RowsLoading rows={3} />;
+
+  if (result) {
+    const pct = Math.round((result.score / result.total) * 100);
     return (
-      <>
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </>
+      <ExerciseSummary
+        title={`أنهيت ${result.game}!`}
+        figure={`${pct}%`}
+        caption={`${result.score} من ${result.total} صحيحة`}
+        note={pct >= 80 ? "عمل ممتاز!" : pct >= 50 ? "جهد طيب! واصل التدريب." : "واصل، فالكلمات تثبت بالتكرار."}
+        actions={
+          <>
+            <Button variant="outline" onClick={toMenu}>القائمة</Button>
+            <Button onClick={() => startGame(mode)}>العب مرة أخرى</Button>
+          </>
+        }
+      />
     );
   }
 
-  if (result) {
+  if (mode !== "menu") {
+    const Game = GAMES[mode].component;
     return (
-      <>
-        <ResultsScreen
-          score={result.score}
-          total={result.total}
-          gameName={result.game}
-          onPlayAgain={() => startGame(mode)}
-          onMenu={() => { setResult(null); setMode("menu"); }}
-        />
-      </>
+      <div className="mx-auto max-w-2xl">
+        <Game words={words} onExit={toMenu} onComplete={(s, t) => handleComplete(s, t, GAMES[mode].title)} />
+      </div>
     );
   }
 
   return (
-    <>
-
-      <div className="py-4 space-y-6">
-        {mode === "menu" ? (
-          <>
-            {/* Header */}
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-                <Gamepad2 className="h-6 w-6 text-primary" />
-              </div>
-              <div>
-                <h2 className="text-xl font-bold text-foreground inline-flex items-center gap-2">ألعاب المفردات <InfoHint {...PAGE_HINTS["vocab-games"]} /></h2>
-                <p className="text-sm text-muted-foreground">
-                  تمرّن على الكلمات بألعاب ممتعة
-                </p>
-              </div>
-            </div>
-
-            {words.length < 6 ? (
-              <div className="bg-card rounded-3xl shadow-card p-8 text-center space-y-3">
-                <Gamepad2 className="h-12 w-12 text-muted-foreground/30 mx-auto" />
-                <p className="text-muted-foreground">تحتاج 6 كلمات على الأقل للعب</p>
-                <p className="text-sm text-muted-foreground/70">
-                  تعلّم بعض الكلمات أولاً، ثم عد!
-                </p>
-                <Button variant="outline" onClick={() => navigate("/learn")}>
-                  ابدأ التعلم
-                </Button>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {/* Word Matching */}
-                <button
-                  onClick={() => startGame("matching")}
-                  className={cn(
-                    "w-full p-5 rounded-2xl",
-                    "bg-gradient-to-r from-primary/10 to-primary/5 border-2 border-primary/20",
-                    "flex items-center gap-4",
-                    "transition-all duration-200",
-                    "hover:border-primary/40 hover:shadow-lg active:scale-[0.98]"
-                  )}
-                >
-                  <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                    <Shuffle className="h-6 w-6 text-primary" />
-                  </div>
-                  <div className="text-left flex-1">
-                    <p className="font-bold text-foreground">توصيل الكلمات</p>
-                    <p className="text-sm text-muted-foreground">
-                      وصّل الكلمات الإنجليزية بمعانيها
-                    </p>
-                  </div>
-                  <ChevronOpen className="h-5 w-5 text-muted-foreground" />
-                </button>
-
-                {/* Memory Cards */}
-                <button
-                  onClick={() => startGame("memory")}
-                  className={cn(
-                    "w-full p-5 rounded-2xl",
-                    "bg-gradient-to-r from-accent/30 to-accent/10 border-2 border-accent/20",
-                    "flex items-center gap-4",
-                    "transition-all duration-200",
-                    "hover:border-accent/40 hover:shadow-lg active:scale-[0.98]"
-                  )}
-                >
-                  <div className="w-12 h-12 rounded-xl bg-accent/20 flex items-center justify-center shrink-0">
-                    <Grid3X3 className="h-6 w-6 text-accent-foreground" />
-                  </div>
-                  <div className="text-left flex-1">
-                    <p className="font-bold text-foreground">بطاقات الذاكرة</p>
-                    <p className="text-sm text-muted-foreground">
-                      اقلب البطاقات واعثر على الأزواج المتطابقة
-                    </p>
-                  </div>
-                  <ChevronOpen className="h-5 w-5 text-muted-foreground" />
-                </button>
-
-                {/* Fill in the Blank */}
-                <button
-                  onClick={() => startGame("fill-blank")}
-                  className={cn(
-                    "w-full p-5 rounded-2xl",
-                    "bg-gradient-to-r from-secondary/50 to-secondary/20 border-2 border-secondary/30",
-                    "flex items-center gap-4",
-                    "transition-all duration-200",
-                    "hover:border-secondary/50 hover:shadow-lg active:scale-[0.98]"
-                  )}
-                >
-                  <div className="w-12 h-12 rounded-xl bg-secondary/30 flex items-center justify-center shrink-0">
-                    <PenLine className="h-6 w-6 text-secondary-foreground" />
-                  </div>
-                  <div className="text-left flex-1">
-                    <p className="font-bold text-foreground">أكمل الفراغ</p>
-                    <p className="text-sm text-muted-foreground">
-                      اكتب الكلمة بالإنجليزية من معناها العربي
-                    </p>
-                  </div>
-                  <ChevronOpen className="h-5 w-5 text-muted-foreground" />
-                </button>
-              </div>
-            )}
-          </>
-        ) : (
-          <>
-            <Button variant="ghost" size="sm" onClick={() => setMode("menu")}>
-              → العودة إلى الألعاب
-            </Button>
-
-            {mode === "matching" && (
-              <WordMatchingGame
-                words={words}
-                onComplete={(s, t) => handleComplete(s, t, "توصيل الكلمات")}
-              />
-            )}
-            {mode === "memory" && (
-              <MemoryCardGame
-                words={words}
-                onComplete={(s, t) => handleComplete(s, t, "بطاقات الذاكرة")}
-              />
-            )}
-            {mode === "fill-blank" && (
-              <FillBlankGame
-                words={words}
-                onComplete={(s, t) => handleComplete(s, t, "أكمل الفراغ")}
-              />
-            )}
-          </>
-        )}
-      </div>
-    </>
+    <section>
+      <h2 className="flex items-center gap-2 font-sans text-lg font-semibold leading-7">
+        ألعاب المفردات <InfoHint {...PAGE_HINTS["vocab-games"]} />
+      </h2>
+      {words.length < 6 ? (
+        <EmptyState
+          title="تحتاج 6 كلمات على الأقل للعب"
+          body="تعلّم بعض الكلمات أولاً، ثم عد!"
+          action={<Button onClick={() => navigate("/learn")}>ابدأ التعلم</Button>}
+        />
+      ) : (
+        <div className="mt-3 grid gap-3 md:grid-cols-3">
+          {(Object.keys(GAMES) as (keyof typeof GAMES)[]).map((id, i) => (
+            <BandTile
+              key={id}
+              title={GAMES[id].title}
+              subtitle={GAMES[id].subtitle}
+              word={GAMES[id].word}
+              tone={toneAt(i)}
+              onClick={() => startGame(id)}
+            />
+          ))}
+        </div>
+      )}
+    </section>
   );
 };
 

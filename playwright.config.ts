@@ -1,6 +1,7 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const PORT = 5199;
+// Overridable so two checkouts can run the suite side by side.
+const PORT = Number(process.env.E2E_PORT) || 5199;
 
 const CHROMIUM_MEDIA_USE = {
   // The sandbox/CI image ships browsers at PLAYWRIGHT_BROWSERS_PATH

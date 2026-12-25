@@ -67,11 +67,17 @@ export const MAX_SESSION_SECONDS = 20 * 60;
 export const MIN_MINT_SECONDS = 30;
 
 /**
- * Slack between minting and the call actually starting (permission prompt,
- * WebRTC negotiation) that a settlement does not bill, and the margin that
- * keeps an honest client from being charged for time it did not talk.
+ * Slack between minting and the call starting that a settlement does not bill.
+ *
+ * Zero since the Gemini engine (PR 55 review, 2026-12-05). A minted token
+ * cannot be revoked: it stays usable until its own expiry, which is the hold.
+ * With 90 s of slack a client could settle a moment after minting, have the
+ * whole hold deleted, and still talk on the token. A settlement now never
+ * refunds below the wall-clock time since the mint, so an honest learner pays
+ * for the few seconds of connecting, and an early settle gets back only the
+ * time not yet passed.
  */
-export const SETTLE_GRACE_SECONDS = 90;
+export const SETTLE_GRACE_SECONDS = 0;
 
 /** How much to reserve at mint: the session ceiling, or what is left if less. */
 export function holdSeconds(remaining: number): number {

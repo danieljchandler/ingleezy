@@ -184,6 +184,8 @@ export function HybridHelper({
         onClick={() => (picking ? finish() : setPicking(true))}
         className={cn(
           "fixed left-3 z-40 flex h-11 min-w-11 items-center justify-center rounded-full px-3 shadow-lg transition-transform hover:scale-105 md:left-6",
+          // English chrome runs left to right, so the desktop rail is on this side.
+          !ownsItsBottom && "lg:left-28",
           ownsItsBottom ? "bottom-36 md:bottom-24" : "bottom-24 md:bottom-6",
           picking ? "bg-foreground text-background" : "bg-card text-foreground ring-1 ring-border",
         )}

@@ -93,12 +93,12 @@ describe("QuizResults — the score", () => {
     // done five questions thinks in questions.
     render(answers(5, 3));
     expect(screen.getByText("3 / 5")).toBeInTheDocument();
-    expect(screen.getByText("60% correct")).toBeInTheDocument();
+    expect(screen.getByText("60% صحيحة")).toBeInTheDocument();
   });
 
   it("rounds to a whole percent", () => {
     render(answers(3, 2));
-    expect(screen.getByText("67% correct")).toBeInTheDocument();
+    expect(screen.getByText("67% صحيحة")).toBeInTheDocument();
   });
 
   it("names the topic in Arabic", () => {
@@ -128,17 +128,6 @@ describe("QuizResults — the score", () => {
     expect(screen.getByRole("heading", { name: "جيد! جهد طيب" })).toBeInTheDocument();
   });
 
-  it("gives the trophy its colour only from 80% up", () => {
-    const { container, unmount } = render(answers(5, 4));
-    expect(container.querySelector(".text-primary")).toBeInTheDocument();
-    unmount();
-
-    const low = render(answers(5, 3));
-    expect(low.container.querySelector(".lucide-trophy")?.getAttribute("class")).toContain(
-      "text-muted-foreground",
-    );
-  });
-
   it("scores a quiz with no answers as neither passed nor failed", () => {
     // 0/0 is NaN, and every band comparison against NaN is false, so the chain
     // used to fall through to the worst one: "Try again!" over "NaN% correct".
@@ -151,16 +140,16 @@ describe("QuizResults — the score", () => {
   });
 
   it("leaves the percentage off a quiz with no answers", () => {
-    // There is no percentage to report, and "0% correct" would be the same lie
+    // There is no percentage to report, and "0% صحيحة" would be the same lie
     // in a politer font.
     render([], 0);
-    expect(screen.queryByText(/% correct/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/% صحيحة/)).not.toBeInTheDocument();
   });
 
   it("still calls a genuine zero a failure", () => {
     render(answers(4, 0));
     expect(screen.getByRole("heading", { name: "حاول مرة أخرى!" })).toBeInTheDocument();
-    expect(screen.getByText("0% correct")).toBeInTheDocument();
+    expect(screen.getByText("0% صحيحة")).toBeInTheDocument();
   });
 });
 
@@ -180,17 +169,15 @@ describe("QuizResults — the answer review", () => {
     // Side by side rather than in separate lines: the correction has to be
     // readable as one thought or it is just two facts.
     const { container } = render([{ word: anWord(), correct: false, userAnswer: "meat" }]);
-    expect(container.querySelector(".line-through")).toHaveTextContent("meat");
+    expect(container.querySelector("del")).toHaveTextContent("meat");
     expect(screen.getByText("bread")).toBeInTheDocument();
-    expect(container.textContent).toContain("→");
   });
 
   it("shows only the right answer when there was nothing to compare", () => {
     // A timed-out or skipped question has no user answer, and an empty strike
     // through would read as "you said nothing" rather than "you ran out".
     const { container } = render([{ word: anWord(), correct: false }]);
-    expect(container.querySelector(".line-through")).toBeNull();
-    expect(container.textContent).not.toContain("→");
+    expect(container.querySelector("del")).toBeNull();
     expect(screen.getByText("bread")).toBeInTheDocument();
   });
 
@@ -198,12 +185,6 @@ describe("QuizResults — the answer review", () => {
     const { container } = render(answers(2, 1));
     expect(container.querySelector("svg.text-success")).toBeInTheDocument();
     expect(container.querySelector("svg.text-destructive")).toBeInTheDocument();
-  });
-
-  it("tints the row by outcome", () => {
-    const { container } = render(answers(2, 1));
-    expect(container.querySelector(".bg-success\\/5")).toBeInTheDocument();
-    expect(container.querySelector(".bg-destructive\\/5")).toBeInTheDocument();
   });
 
   it("renders the Arabic right-to-left", () => {
@@ -240,10 +221,10 @@ describe("QuizResults — what happens next", () => {
     expect(onHome).toHaveBeenCalledTimes(1);
   });
 
-  it("puts the retry above the exit", () => {
+  it("puts the retry before the exit", () => {
     // Retrying is the thing a learner who just scored badly should find first.
     const { onRestart, onHome, ...rest } = render(answers(5, 1));
-    const buttons = rest.container.querySelectorAll(".space-y-3 > button");
+    const buttons = rest.container.querySelectorAll("button");
     expect(buttons[0]).toHaveTextContent("حاول مرة أخرى");
     expect(buttons[1]).toHaveTextContent("العودة إلى المواضيع");
   });

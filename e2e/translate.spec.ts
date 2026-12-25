@@ -112,7 +112,7 @@ test.describe("translating a passage", () => {
     await page.goto("/translate");
     await translate(page);
 
-    await expect(page.getByText("الشرح بلهجة Gulf")).toBeVisible();
+    await expect(page.getByText("الشرح بالخليجي")).toBeVisible();
   });
 
   test("refuses to call the model with nothing to translate", async ({ page, backend }) => {
@@ -170,27 +170,32 @@ test.describe("when the translator fails", () => {
     await page.goto("/translate");
     await translate(page);
 
-    await expect(page.getByText(/Glossed in/)).toHaveCount(0);
+    await expect(page.getByText(/لم يصل الرد/)).toBeVisible();
+    await expect(page.getByText(/الشرح بال/)).toHaveCount(0);
     await expect(page.getByRole("textbox")).toHaveValue(ENGLISH_TEXT);
+
+    // And it can be asked again from where the answer would have been.
+    stubTranslate(backend);
+    await page.getByRole("button", { name: "أعد المحاولة" }).click();
+    await expect(page.getByText("تعال نشرب قهوة معنا.")).toBeVisible();
   });
 
-  test("flattens the daily cap into a message that helps nobody", async ({ page, backend }) => {
+  test("tells the daily cap from a failure, and offers the way on", async ({
+    page,
+    backend,
+    expectConsoleErrors,
+  }) => {
+    expectConsoleErrors([/.*/]);
     backend.stubFunctionCapped("translate-text");
 
     await page.goto("/translate");
     await translate(page);
 
-    // Recording current behaviour. The function answers 429 with
-    // { error: "daily_limit_reached", message, limit, upgrade_url } — an
-    // actionable body — but useTranslateText rethrows supabase-js's
-    // FunctionsHttpError before looking at it, so the learner is told "Edge
-    // Function returned a non-2xx status code" and nothing about upgrading.
-    //
-    // src/lib/handleCapResponse.ts exists for exactly this and is wired into
-    // three call sites; thirty-six edge functions enforce a cap. This test
-    // fails once Translate is one of them.
-    await expect(page.getByText(/non-2xx status code/i).first()).toBeVisible();
-    await expect(page.getByText(/upgrade|pricing/i)).toHaveCount(0);
+    await expect(page.getByText("بلغت حدّك المجاني اليوم")).toBeVisible();
+    await expect(page.getByRole("link", { name: "رقِّ اشتراكك" })).toHaveAttribute("href", "/pricing");
+    // Trying again would only be refused again.
+    await expect(page.getByRole("button", { name: "أعد المحاولة" })).toHaveCount(0);
+    await expect(page.getByText(/non-2xx/i)).toHaveCount(0);
   });
 });
 
@@ -296,14 +301,14 @@ test.describe("the saved-translations library", () => {
     await page.goto("/translate/saved");
 
     await expect(page.getByText("How are you today?").first()).toBeVisible();
-    await expect(page.getByText(/2 sentences/)).toBeVisible();
+    await expect(page.getByText("جملتان")).toBeVisible();
   });
 
   test("opens one back up with its breakdown intact", async ({ page, db }) => {
     db.seed("saved_text_translations", [savedRow()]);
     await page.goto("/translate/saved");
 
-    await page.getByText(/2 sentences/).click();
+    await page.getByText("جملتان").click();
 
     // Reading a saved translation must not re-invoke the model; the whole
     // breakdown was stored for exactly this.
@@ -328,7 +333,7 @@ test.describe("the saved-translations library", () => {
     // Still there while the dialog is open — the confirmation is the point.
     expect(db.rows("saved_text_translations")).toHaveLength(1);
 
-    await page.getByRole("button", { name: /^delete$/i }).click();
+    await page.getByRole("button", { name: "احذف", exact: true }).click();
     await expect
       .poll(() => db.rows("saved_text_translations").length, { timeout: 10_000 })
       .toBe(0);

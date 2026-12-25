@@ -118,7 +118,7 @@ test.describe("what a learner may upload", () => {
     await page.goto("/transcribe");
     await chooseFile(page);
 
-    await page.getByText("clip.mp3").locator("xpath=../..").getByRole("button").click();
+    await page.getByRole("button", { name: "أزل الملف" }).click();
 
     await expect(page.getByText("المس أو اسحب ملفاً هنا")).toBeVisible();
     await expect(page.getByRole("button", { name: "ابدأ التفريغ" })).toHaveCount(0);
@@ -506,8 +506,7 @@ test.describe("handing the transcripts to the analyser", () => {
     await page.getByRole("button", { name: "ابدأ التفريغ" }).click();
 
     await expect(page.getByText("How are you")).toBeVisible();
-    await expect(page.getByText("Kuwaiti Arabic")).toBeVisible();
-    await expect(page.getByText("Beginner")).toBeVisible();
+    await expect(page.getByText("كويتي · مبتدئ")).toBeVisible();
   });
 
   test("keeps the raw transcript when the analysis fails", async ({
@@ -727,7 +726,7 @@ test.describe("reopening a saved transcription", () => {
     // `Array.isArray` and hands the JSON column straight to the renderer. The
     // column is untyped, so the empty line survives here and would not have
     // survived the path that produced it.
-    await expect(page.getByText("2 sentences").first()).toBeVisible();
+    await expect(page.getByText("جملتان", { exact: true })).toBeVisible();
   });
 
   test("says so when the id does not resolve", async ({ page }) => {

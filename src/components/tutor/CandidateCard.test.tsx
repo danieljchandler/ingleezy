@@ -101,7 +101,7 @@ describe("reading the candidate", () => {
   it("says what kind of word the pipeline thought it was", () => {
     render({ classification: "ABSTRACT" });
 
-    expect(screen.getByText("abstract")).toBeInTheDocument();
+    expect(screen.getByText("فكرة")).toBeInTheDocument();
   });
 
   it("flags a word the pipeline was unsure of", () => {
@@ -109,7 +109,7 @@ describe("reading the candidate", () => {
 
     // The reviewer has dozens of these to get through; the warning is what
     // tells them which ones deserve a listen.
-    expect(screen.getByText(/ثقة منخفضة/)).toBeInTheDocument();
+    expect(screen.getByText(/لسنا متأكدين منها/)).toBeInTheDocument();
   });
 
   it("drops the warning once the word has been decided", () => {
@@ -238,7 +238,7 @@ describe("correcting it", () => {
   it("drops the sentence and its timings together", () => {
     const { onUpdate } = render();
 
-    fireEvent.click(screen.getByTitle("احذف الجملة"));
+    fireEvent.click(screen.getByRole("button", { name: "احذف الجملة" }));
 
     // A sentence the pipeline mis-segmented is worse than none: it becomes the
     // example on the learner's card.
@@ -296,7 +296,7 @@ describe("deciding", () => {
     // editing it afterwards would leave the two out of step.
     expect(screen.getByDisplayValue("سوق")).toBeDisabled();
     expect(screen.getByDisplayValue("market")).toBeDisabled();
-    expect(screen.getByRole("switch")).toBeDisabled();
+    expect(screen.queryByRole("switch")).toBeNull();
   });
 
   it("shows the decision instead of the buttons", () => {

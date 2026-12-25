@@ -2,7 +2,7 @@ import { useState, useEffect } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/hooks/useAuth';
-import { useStoryScenes, type StoryScene } from '@/hooks/useInteractiveStories';
+import { useStoryScenes } from '@/hooks/useInteractiveStories';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -13,8 +13,10 @@ import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Slider } from '@/components/ui/slider';
-import { ArrowLeft, Plus, Trash2, Save, Loader2, GripVertical, Sparkles, Wand2 } from 'lucide-react';
+import { Plus, Trash2, Save, Loader2, GripVertical, Sparkles, Wand2 } from 'lucide-react';
 import { toast } from 'sonner';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
 
 interface SceneForm {
   id?: string;
@@ -263,29 +265,25 @@ const AdminStoryForm = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/admin/stories')}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <img src="/brand/ingleezy-icon.svg" alt="Ingleezy" className="h-8 w-8" />
-            <h1 className="text-xl font-bold font-heading">{isEdit ? 'Edit Story' : 'New Story'}</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setAiDialogOpen(true)} disabled={saving}>
-              <Wand2 className="h-4 w-4 me-2" />
-              Generate with AI
-            </Button>
-            <Button onClick={handleSave} disabled={saving}>
-              {saving ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Save className="h-4 w-4 me-2" />}
-              Save Story
-            </Button>
-          </div>
-        </div>
-      </header>
+      <AdminHeader
+        back="/admin/stories"
+        backLabel="Stories"
+        title={isEdit ? 'Edit Story' : 'New Story'}
+        actions={
+          <>
+          <Button variant="outline" onClick={() => setAiDialogOpen(true)} disabled={saving}>
+            <Wand2 className="h-4 w-4 me-2" />
+            Generate with AI
+          </Button>
+          <Button onClick={handleSave} disabled={saving}>
+            {saving ? <Loader2 className="h-4 w-4 me-2 animate-spin" /> : <Save className="h-4 w-4 me-2" />}
+            Save Story
+          </Button>
+          </>
+        }
+      />
 
-      <main className="container mx-auto px-4 py-8 max-w-4xl">
+      <main className={adminMain("default")}>
         {/* Story metadata */}
         <Card className="mb-6">
           <CardHeader>

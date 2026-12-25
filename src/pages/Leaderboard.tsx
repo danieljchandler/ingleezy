@@ -1,84 +1,33 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { AppShell } from "@/components/layout/AppShell";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { PageCorner } from "@/components/shell/PageCorner";
-import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { useAuth } from "@/hooks/useAuth";
-import { InfoHint } from "@/components/InfoHint";
-import { PAGE_HINTS } from "@/lib/pageHints";
-import {
-  useWeeklyLeaderboard,
-  useAllTimeLeaderboard,
-  useMyProfile,
-  useUpdateProfile,
-  useMyRank,
-  useInstitutions,
-  LeaderboardEntry,
-} from "@/hooks/useLeaderboard";
-import { cn } from "@/lib/utils";
+import { Link } from "react-router-dom";
+import { BadgeCheck, Building2, Loader2, Settings, Trophy, User } from "lucide-react";
 import { toast } from "sonner";
+import { AppShell } from "@/components/layout/AppShell";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { ChevronBack } from "@/components/shared/DirectionalIcon";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { useAuth } from "@/hooks/useAuth";
 import {
-  Trophy,
-  Medal,
-  Crown,
-  Flame,
-  Star,
-  Settings,
-  Loader2,
-  User,
-  Building2,
-  BadgeCheck,
-} from "lucide-react";
+  useAllTimeLeaderboard,
+  useInstitutions,
+  useMyProfile,
+  useMyRank,
+  useUpdateProfile,
+  useWeeklyLeaderboard,
+  type LeaderboardEntry,
+} from "@/hooks/useLeaderboard";
+import { PAGE_HINTS } from "@/lib/pageHints";
+import { cn } from "@/lib/utils";
 
 type Tab = "weekly" | "all-time";
-
-const RankBadge = ({ rank }: { rank: number }) => {
-  if (rank === 1) {
-    return (
-      <div className="w-8 h-8 rounded-full bg-tint-gold flex items-center justify-center">
-        <Crown className="h-4 w-4 text-accent-ink" />
-      </div>
-    );
-  }
-  if (rank === 2) {
-    return (
-      <div className="w-8 h-8 rounded-full bg-slate-400/20 flex items-center justify-center">
-        <Medal className="h-4 w-4 text-slate-400" />
-      </div>
-    );
-  }
-  if (rank === 3) {
-    return (
-      <div className="w-8 h-8 rounded-full bg-tint-clay flex items-center justify-center">
-        <Medal className="h-4 w-4 text-clay-ink" />
-      </div>
-    );
-  }
-  return (
-    <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
-      <span className="text-sm font-semibold text-muted-foreground">{rank}</span>
-    </div>
-  );
-};
 
 const LeaderboardRow = ({
   entry,
@@ -90,71 +39,56 @@ const LeaderboardRow = ({
   /** Which board this row is in — it decides which XP the row is about. */
   tab: Tab;
 }) => {
-  const showInst = entry.show_institution && entry.institution_name;
-
+  const name = entry.display_name || "مجهول";
   return (
-    <div
-      className={cn(
-        "flex items-center gap-3 p-3 rounded-xl transition-all",
-        isCurrentUser
-          ? "bg-primary/10 border-2 border-primary/30"
-          : "bg-card border border-border"
-      )}
+    <li
+      aria-current={isCurrentUser ? "true" : undefined}
+      className={cn("flex min-h-[68px] items-center gap-3 border-b border-border py-2.5 last:border-0", isCurrentUser && "-mx-3 rounded-2xl border-0 bg-card px-3")}
     >
-      <RankBadge rank={entry.rank} />
-
-      <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center shrink-0 overflow-hidden">
-        {entry.avatar_url ? (
-          <img src={entry.avatar_url} alt={`صورة ${entry.display_name || "مجهول"}`} loading="lazy" width={40} height={40} className="w-full h-full object-cover" />
-        ) : (
-          <User className="h-5 w-5 text-muted-foreground" />
+      <span
+        className={cn(
+          "w-9 shrink-0 text-center font-display font-bold tabular-nums",
+          entry.rank <= 3 ? "text-2xl leading-8" : "text-base leading-6 text-muted-foreground",
         )}
-      </div>
-
-      <div className="flex-1 min-w-0">
-        <p className="font-semibold text-foreground truncate">
-          {entry.display_name || "مجهول"}
-          {isCurrentUser && (
-            <span className="text-primary text-xs ms-1.5">(أنت)</span>
+      >
+        {entry.rank}
+      </span>
+      <span className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-full bg-muted">
+        {entry.avatar_url ? (
+          <img src={entry.avatar_url} alt={`صورة ${name}`} loading="lazy" width={40} height={40} className="h-full w-full object-cover" />
+        ) : (
+          <User className="h-5 w-5 text-muted-foreground" aria-hidden />
+        )}
+      </span>
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-semibold leading-6">
+          {entry.display_name && entry.display_name !== "مجهول" ? <bdi data-no-translate>{entry.display_name}</bdi> : name}
+          {isCurrentUser && <span className="ms-1.5 text-xs text-muted-foreground">(أنت)</span>}
+        </p>
+        <p className="flex items-center gap-1.5 text-[13px] leading-5 text-muted-foreground">
+          <span className="shrink-0">{`المستوى ${entry.level}`}</span>
+          {entry.show_institution && entry.institution_name && (
+            <span className="flex min-w-0 items-center gap-1">
+              <Building2 className="h-3 w-3 shrink-0" aria-hidden />
+              <span className="truncate" data-no-translate>{entry.institution_name}</span>
+              {entry.institution_verified && <BadgeCheck className="h-3.5 w-3.5 shrink-0" aria-label="مؤسسة موثّقة" />}
+            </span>
           )}
         </p>
-        <div className="flex items-center gap-1.5">
-          <p className="text-xs text-muted-foreground">Level {entry.level}</p>
-          {showInst && (
-            <>
-              <span className="text-muted-foreground/40 text-xs">·</span>
-              <span className="text-xs text-muted-foreground flex items-center gap-0.5 truncate">
-                <Building2 className="h-3 w-3 shrink-0" />
-                <span className="truncate">{entry.institution_name}</span>
-                {entry.institution_verified && (
-                  <BadgeCheck className="h-3 w-3 text-primary shrink-0" />
-                )}
-              </span>
-            </>
-          )}
-        </div>
       </div>
-
-      {/* The number the board is sorted by, and the label that says which one
-          it is. Both used to be fixed to the weekly figure, so the all-time
-          tab ranked by lifetime XP while showing this week's: Omar led on
-          8,000 lifetime and was displayed with 10 beside Layla's 900, which
-          reads as a broken sort. The data was right and only the column was
-          wrong, which is why it would never show up in the query. */}
-      <div className="text-end shrink-0">
-        <p className="font-bold text-primary">
-          {(tab === "weekly" ? entry.xp_this_week : entry.total_xp).toLocaleString()}
+      {/* The number the board is sorted by, and the label that says which one it is. */}
+      <div className="shrink-0 text-end">
+        <p className="font-display text-xl font-bold leading-7 tabular-nums">
+          {(tab === "weekly" ? entry.xp_this_week : entry.total_xp).toLocaleString("en-US")}
         </p>
-        <p className="text-xs text-muted-foreground">
-          {tab === "weekly" ? "نقاط هذا الأسبوع" : "كل النقاط"}
-        </p>
+        <p className="text-xs leading-5 text-muted-foreground">{tab === "weekly" ? "نقاط هذا الأسبوع" : "كل النقاط"}</p>
       </div>
-    </div>
+    </li>
   );
 };
 
 const ProfileEditDialog = () => {
-  const { data: profile, isLoading } = useMyProfile();
+  const { data: profile, isError, error, refetch } = useMyProfile();
   const { data: institutions } = useInstitutions();
   const updateProfile = useUpdateProfile();
   const [displayName, setDisplayName] = useState("");
@@ -196,7 +130,7 @@ const ProfileEditDialog = () => {
       });
       toast.success("تم تحديث الملف الشخصي!");
       setOpen(false);
-    } catch (e) {
+    } catch {
       toast.error("تعذّر تحديث الملف الشخصي");
     }
   };
@@ -206,14 +140,17 @@ const ProfileEditDialog = () => {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <Settings className="h-4 w-4" />
+        <Button variant="ghost" className="min-h-11 gap-1.5">
+          <Settings className="h-4 w-4" aria-hidden />
+          كيف تظهر
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>تعديل الملف الشخصي</DialogTitle>
+          <DialogTitle>كيف تظهر للآخرين</DialogTitle>
+          <DialogDescription>الاسم والصورة والمؤسسة يراها المتعلّمون الآخرون في لوحة الصدارة وفي بحث الأصدقاء.</DialogDescription>
         </DialogHeader>
+        {isError && !profile && <QueryErrorState size="inline" error={error} onRetry={() => void refetch()} />}
         <div className="space-y-4 pt-4">
           <div className="space-y-2">
             <Label htmlFor="displayName">الاسم الظاهر</Label>
@@ -228,12 +165,9 @@ const ProfileEditDialog = () => {
 
           {/* Institution Selection */}
           <div className="space-y-2">
-            <Label className="flex items-center gap-1.5">
-              <Building2 className="h-4 w-4 text-muted-foreground" />
-              Institution / School
-            </Label>
+            <Label htmlFor="institution">المؤسسة أو المدرسة</Label>
             <Select value={institutionId} onValueChange={setInstitutionId}>
-              <SelectTrigger>
+              <SelectTrigger id="institution">
                 <SelectValue placeholder="اختر مؤسستك" />
               </SelectTrigger>
               <SelectContent>
@@ -241,12 +175,12 @@ const ProfileEditDialog = () => {
                 {institutions?.map((inst) => (
                   <SelectItem key={inst.id} value={inst.id}>
                     <span className="flex items-center gap-1.5">
-                      {inst.name}
+                      <span data-no-translate>{inst.name}</span>
                       {inst.verified && <BadgeCheck className="h-3.5 w-3.5 text-primary inline" />}
                     </span>
                   </SelectItem>
                 ))}
-                <SelectItem value="other">Other (type your own)</SelectItem>
+                <SelectItem value="other">أخرى (اكتب اسمها)</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -285,7 +219,7 @@ const ProfileEditDialog = () => {
 
           <Button
             onClick={handleSave}
-            className="w-full"
+            className="min-h-11 w-full"
             // Gated on the profile itself rather than on `isLoading`: if the
             // query fails outright, `isLoading` goes false with nothing to
             // seed from, and saving would write the defaults over real
@@ -303,114 +237,100 @@ const ProfileEditDialog = () => {
   );
 };
 
+const TABS: { id: Tab; label: string }[] = [
+  { id: "weekly", label: "هذا الأسبوع" },
+  { id: "all-time", label: "كل الأوقات" },
+];
+
 const Leaderboard = () => {
-  const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
   const [tab, setTab] = useState<Tab>("weekly");
-
-  const { data: weeklyData, isLoading: weeklyLoading } = useWeeklyLeaderboard();
-  const { data: allTimeData, isLoading: allTimeLoading } = useAllTimeLeaderboard();
+  const weekly = useWeeklyLeaderboard();
+  const allTime = useAllTimeLeaderboard();
   const { data: myRank } = useMyRank();
 
-  const data = tab === "weekly" ? weeklyData : allTimeData;
-  const isLoading = tab === "weekly" ? weeklyLoading : allTimeLoading;
+  const board = tab === "weekly" ? weekly : allTime;
+  const rank = tab === "weekly" ? myRank?.weeklyRank : myRank?.allTimeRank;
 
   return (
     <AppShell>
-      <PageCorner />
+      <PageHeader
+        title="لوحة الصدارة"
+        word="Ranking"
+        section={
+          <Link to="/me" className="-my-3 inline-flex min-h-11 min-w-11 items-center gap-0.5 text-muted-foreground no-underline hover:text-foreground">
+            <ChevronBack className="h-3.5 w-3.5" aria-hidden />
+            أنا
+          </Link>
+        }
+        hint={PAGE_HINTS["leaderboard"]}
+        subtitle="نافس متعلمين آخرين"
+        action={isAuthenticated ? <ProfileEditDialog /> : undefined}
+      />
 
-      <div className="py-4 space-y-6">
-        <PageHeader
-          title="لوحة الصدارة"
-          icon={<InfoHint {...PAGE_HINTS["leaderboard"]} />}
-          subtitle="نافس متعلمين آخرين"
-          action={isAuthenticated ? <ProfileEditDialog /> : undefined}
-          className="mb-0"
-        />
-
-        {/* My Rank Card */}
-        {isAuthenticated && myRank && (
-          <div className="bg-gradient-to-r from-primary/10 to-primary/5 border border-primary/20 rounded-2xl p-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <Flame className="h-6 w-6 text-primary" />
-                <div>
-                  <p className="text-sm text-muted-foreground">ترتيبك</p>
-                  <p className="text-2xl font-bold text-foreground">
-                    #{tab === "weekly" ? myRank.weeklyRank : myRank.allTimeRank}
-                  </p>
-                </div>
+      {isAuthenticated && myRank && (
+        <div className="mb-5 flex min-h-20 items-center gap-4 rounded-[28px] bg-accent px-5 py-3 text-accent-foreground">
+          {rank ? (
+            <>
+              <p className="font-display text-[40px] font-bold leading-[48px] tabular-nums" dir="ltr">{`#${rank}`}</p>
+              <div>
+                <p className="font-semibold leading-7">ترتيبك</p>
+                <p className="text-[13px] leading-5">{tab === "weekly" ? "بين كل المتعلّمين هذا الأسبوع" : "بين كل المتعلّمين منذ البداية"}</p>
               </div>
-              <div className="text-end">
-                <p className="text-xs text-muted-foreground">
-                  {tab === "weekly" ? "هذا الأسبوع" : "كل الأوقات"}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Tab Switcher */}
-        <div className="flex gap-2 p-1 bg-muted rounded-xl">
-          <button
-            onClick={() => setTab("weekly")}
-            className={cn(
-              "flex-1 py-2.5 rounded-lg text-sm font-medium transition-all",
-              tab === "weekly"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Flame className="h-4 w-4 inline me-1.5" />
-            هذا الأسبوع
-          </button>
-          <button
-            onClick={() => setTab("all-time")}
-            className={cn(
-              "flex-1 py-2.5 rounded-lg text-sm font-medium transition-all",
-              tab === "all-time"
-                ? "bg-background text-foreground shadow-sm"
-                : "text-muted-foreground hover:text-foreground"
-            )}
-          >
-            <Star className="h-4 w-4 inline me-1.5" />
-            كل الأوقات
-          </button>
-        </div>
-
-        {/* Leaderboard List */}
-        <div className="space-y-2">
-          {isLoading ? (
-            <div className="flex items-center justify-center py-12">
-              <Loader2 className="h-8 w-8 animate-spin text-primary" />
-            </div>
-          ) : data && data.length > 0 ? (
-            data.map((entry) => (
-              <LeaderboardRow
-                key={entry.user_id}
-                entry={entry}
-                isCurrentUser={entry.user_id === user?.id}
-                tab={tab}
-              />
-            ))
+            </>
           ) : (
-            <div className="text-center py-12">
-              <Trophy className="h-12 w-12 text-muted-foreground/30 mx-auto mb-3" />
-              <p className="text-muted-foreground">لا ترتيب بعد</p>
-              <p className="text-sm text-muted-foreground/70">
-                ابدأ التعلم لتظهر في لوحة الصدارة!
-              </p>
-            </div>
+            <p className="font-semibold leading-7">{tab === "weekly" ? "لا نقاط لك هذا الأسبوع بعد. راجع أو شاهد مقطعاً وتدخل الترتيب." : "لا نقاط لك بعد. راجع أو شاهد مقطعاً وتدخل الترتيب."}</p>
           )}
         </div>
+      )}
 
-        {/* CTA for non-authenticated users */}
-        {!isAuthenticated && (
-          <Button onClick={() => navigate("/auth")} className="w-full">
-            سجّل الدخول للانضمام إلى لوحة الصدارة
-          </Button>
-        )}
+      <div role="group" aria-label="مدة الترتيب" className="mb-3 flex gap-1 rounded-2xl bg-muted p-1">
+        {TABS.map(({ id, label }) => (
+          <button
+            key={id}
+            type="button"
+            aria-pressed={tab === id}
+            onClick={() => setTab(id)}
+            className={cn(
+              "min-h-11 flex-1 rounded-xl text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              tab === id ? "bg-card text-foreground shadow-soft" : "text-muted-foreground hover:text-foreground",
+            )}
+          >
+            {label}
+          </button>
+        ))}
       </div>
+
+      {board.isPending ? (
+        <LoadingPanel variant="page" />
+      ) : board.isError && !board.data ? (
+        <QueryErrorState error={board.error} onRetry={() => void board.refetch()} title="تعذّر تحميل لوحة الصدارة" />
+      ) : board.data.length > 0 ? (
+        <ol>
+          {board.data.map((entry) => (
+            <LeaderboardRow key={entry.user_id} entry={entry} isCurrentUser={entry.user_id === user?.id} tab={tab} />
+          ))}
+        </ol>
+      ) : (
+        <EmptyState
+          icon={Trophy}
+          title="لا ترتيب بعد"
+          body={tab === "weekly" ? "الأسبوع جديد ولم يجمع أحد نقاطاً بعد. أول مراجعة تضعك في الصدارة." : "لم يجمع أحد نقاطاً بعد."}
+          action={
+            isAuthenticated ? (
+              <Button asChild className="min-h-11">
+                <Link to="/review">راجع الآن</Link>
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+
+      {!isAuthenticated && (
+        <Button asChild className="mt-6 min-h-11 w-full">
+          <Link to="/auth">سجّل الدخول للانضمام إلى لوحة الصدارة</Link>
+        </Button>
+      )}
     </AppShell>
   );
 };

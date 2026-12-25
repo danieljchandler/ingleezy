@@ -1,8 +1,8 @@
 import { TopicWithWords, VocabularyWord } from "@/hooks/useTopic";
-import { Button } from "@/components/design-system";
+import { Check, X } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
-import { cn } from "@/lib/utils";
-import { Trophy, RotateCcw, Home, CheckCircle2, XCircle } from "lucide-react";
+import { ExerciseSummary } from "@/components/practice/ExerciseSummary";
+import { Button } from "@/components/ui/button";
 
 interface QuizResultsProps {
   topic: TopicWithWords;
@@ -45,92 +45,39 @@ export const QuizResults = ({ topic, quizState, onRestart, onHome }: QuizResults
 
   return (
     <AppShell compact>
-      {/* Header */}
-      <div className="text-center mb-8">
-        <div className="inline-block px-4 py-2 rounded-full bg-card shadow-soft">
-          <span className="text-sm font-semibold text-foreground font-arabic">
-            {topic.name_arabic}
-          </span>
+      <ExerciseSummary
+        title={message}
+        figure={<>{quizState.score} / {total}</>}
+        caption={total > 0 ? `${percentage}% صحيحة` : undefined}
+        actions={
+          <>
+            <Button onClick={onRestart} variant="outline">حاول مرة أخرى</Button>
+            <Button onClick={onHome}>العودة إلى المواضيع</Button>
+          </>
+        }
+      >
+        <div className="flex items-baseline justify-between gap-3 border-b border-foreground/70 pb-1.5">
+          <h2 className="font-sans text-lg font-semibold leading-7">راجع إجاباتك</h2>
+          <span data-no-translate className="text-[15px] leading-7 text-muted-foreground">{topic.name_arabic}</span>
         </div>
-      </div>
-
-      <div className="max-w-sm mx-auto">
-        {/* Score card */}
-        <div className="text-center mb-8">
-          <Trophy className={cn(
-            "h-14 w-14 mx-auto mb-4",
-            percentage >= 80 ? "text-primary" : "text-muted-foreground"
-          )} />
-          
-          <h2 className="text-xl font-bold mb-2 text-foreground">{message}</h2>
-          
-          <div className="text-4xl font-bold my-4 text-foreground">
-            {quizState.score} / {total}
-          </div>
-
-          {total > 0 && (
-            <p className="text-muted-foreground">
-              {percentage}% correct
-            </p>
-          )}
-        </div>
-
-        {/* Answer review */}
-        <div className="mb-8">
-          <h3 className="text-sm font-medium text-muted-foreground mb-3 text-center">
-            راجع إجاباتك
-          </h3>
-          <div className="space-y-2">
-            {quizState.answers.map((answer, index) => (
-              <div
-                key={index}
-                className={cn(
-                  "flex items-center gap-3 p-3 rounded-lg",
-                  answer.correct ? "bg-success/5" : "bg-destructive/5"
-                )}
-              >
-                {answer.correct ? (
-                  <CheckCircle2 className="h-4 w-4 text-success shrink-0" />
-                ) : (
-                  <XCircle className="h-4 w-4 text-destructive shrink-0" />
-                )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold truncate text-foreground font-arabic" dir="rtl">
-                    {answer.word.word_arabic}
-                  </p>
-                  <p className="text-xs text-muted-foreground truncate">
-                    {answer.correct ? (
-                      answer.word.word_english
-                    ) : (
-                      <>
-                        {answer.userAnswer && (
-                          <>
-                            <span className="text-destructive line-through">{answer.userAnswer}</span>
-                            {" → "}
-                          </>
-                        )}
-                        <span className="text-success">{answer.word.word_english}</span>
-                      </>
-                    )}
-                  </p>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Action buttons */}
-        <div className="space-y-3">
-          <Button onClick={onRestart} variant="outline" className="w-full">
-            <RotateCcw className="h-4 w-4 me-2" />
-            حاول مرة أخرى
-          </Button>
-          <Button onClick={onHome} className="w-full">
-            <Home className="h-4 w-4 me-2" />
-            العودة إلى المواضيع
-          </Button>
-        </div>
-      </div>
+        <ul data-no-translate>
+          {quizState.answers.map((answer, index) => {
+            const Icon = answer.correct ? Check : X;
+            return (
+              <li key={index} className="flex min-h-14 items-center gap-3 border-b border-border py-2">
+                <Icon className={answer.correct ? "h-5 w-5 shrink-0 text-success" : "h-5 w-5 shrink-0 text-destructive"} aria-hidden />
+                <p dir="rtl" lang="ar" className="min-w-0 flex-1 font-arabic text-[17px] leading-8">{answer.word.word_arabic}</p>
+                <p dir="ltr" lang="en" className="min-w-0 text-end font-english text-[17px] font-semibold leading-7">
+                  {!answer.correct && answer.userAnswer && (
+                    <del className="me-2 font-normal text-destructive">{answer.userAnswer}</del>
+                  )}
+                  <span>{answer.word.word_english}</span>
+                </p>
+              </li>
+            );
+          })}
+        </ul>
+      </ExerciseSummary>
     </AppShell>
   );
 };

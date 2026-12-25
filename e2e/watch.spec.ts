@@ -104,6 +104,33 @@ test.describe("an English video", () => {
       sentence_english: "Honestly, that was rough.",
       sentence_text: "بصراحة، كانت صعبة.",
       source: "discover",
+      // The seconds it was heard in, so its card can go back to them.
+      moment_video_id: videoId(0),
+      moment_start_ms: 4000,
+      moment_end_ms: 7000,
+      moment_title: "The long drive home",
+    });
+  });
+
+  test("opens at the line ?t= names, and saves it once with its moment @phone", async ({ page, db }) => {
+    db.seed("user_phrases", []);
+    await page.goto(`/discover/${videoId(0)}?t=4.5`);
+
+    const line = transcript(page).nth(1);
+    const save = page.getByRole("button", { name: "احفظ السطر" });
+    await expect(line.getByRole("button", { name: "احفظ السطر" })).toBeVisible();
+    await expectPhoneSafe(page);
+    await save.click();
+
+    await expect(line.getByRole("button", { name: "السطر محفوظ" })).toBeDisabled();
+    expect(db.rows("user_phrases")).toHaveLength(1);
+    expect(db.rows("user_phrases")[0]).toMatchObject({
+      phrase_english: "Honestly, that was rough.",
+      phrase_arabic: "بصراحة، كانت صعبة.",
+      source: "discover",
+      moment_video_id: videoId(0),
+      moment_start_ms: 4000,
+      moment_end_ms: 7000,
     });
   });
 
@@ -123,6 +150,51 @@ test.describe("an Arabic video", () => {
     await expect(page.getByRole("switch", { name: "الترجمة بالإنجليزية" })).toBeVisible();
     await expectPhoneSafe(page);
   });
+});
+
+test.describe("the video stays put while the lines move", () => {
+  const LONG = Array.from({ length: 40 }, (_, i) => ({
+    ...ENGLISH_LINES[1],
+    id: `l${i}`,
+    startMs: i * 3000,
+    endMs: i * 3000 + 3000,
+  }));
+
+  test.beforeEach(async ({ db, page }) => {
+    seedVideo(db, LONG);
+    await page.goto(`/discover/${videoId(0)}`);
+    await transcript(page).last().scrollIntoViewIfNeeded();
+  });
+
+  test("on a phone it sticks to the top @phone", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await transcript(page).last().scrollIntoViewIfNeeded();
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+    await expect(page.getByRole("navigation", { name: "أدوات المقطع" })).toBeInViewport();
+  });
+
+  test("on a wide screen it sits beside them, with its controls under it", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await transcript(page).last().scrollIntoViewIfNeeded();
+    const bar = page.getByRole("navigation", { name: "أدوات المقطع" });
+    await expect(bar).toBeInViewport();
+    await expect(page.getByRole("heading", { level: 1 })).toBeInViewport();
+    const [tools, line] = [(await bar.boundingBox())!, (await transcript(page).last().boundingBox())!];
+    // The chrome reads right to left, so the video is on the right.
+    expect(tools.x).toBeGreaterThanOrEqual(line.x + line.width);
+  });
+});
+
+test("a failed load offers another try rather than a missing video", async ({ db, page, expectConsoleErrors }) => {
+  expectConsoleErrors([/.*/]);
+  seedVideo(db, ENGLISH_LINES);
+  db.failAlways("discover_videos", 400);
+  await page.goto(`/discover/${videoId(0)}`);
+  await expect(page.getByText("تعذّر تحميل الفيديو")).toBeVisible();
+
+  db.clearFailure("discover_videos");
+  await page.getByRole("button", { name: "حاول مرة أخرى" }).click();
+  await expect(transcript(page).first()).toContainText("So how was the drive back?");
 });
 
 test.describe("the toolbar", () => {

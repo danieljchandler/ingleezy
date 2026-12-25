@@ -98,11 +98,11 @@ const describeSituation = (text: string) =>
 
 const generate = async () => {
   await act(async () => {
-    fireEvent.click(screen.getByRole("button", { name: "ولّد عبارات" }));
+    fireEvent.click(screen.getByRole("button", { name: "اكتب لي عبارات" }));
   });
 };
 
-const saveButtons = () => screen.getAllByRole("button", { name: /^Save$/ });
+const saveButtons = () => screen.getAllByRole("button", { name: /^احفظ$/ });
 
 const phrasesWrittenTo = (backend: SupabaseBackend) =>
   backend.db.writesTo("user_phrases").flatMap((write) => write.payload);
@@ -113,7 +113,7 @@ describe("asking for phrases", () => {
 
     // "Natural English phrases" means nothing without saying whose Arabic
     // explains them.
-    expect(screen.getByText(/glossed in Egyptian Arabic/)).toBeInTheDocument();
+    expect(screen.getByText(/بلهجتك \(مصري\)/)).toBeInTheDocument();
   });
 
   it("offers situations to start from", async () => {
@@ -175,7 +175,7 @@ describe("asking for phrases", () => {
 
     await generate();
 
-    expect(screen.getByText("2 phrases")).toBeInTheDocument();
+    expect(screen.getByText("عبارتان")).toBeInTheDocument();
   });
 
   it("says so when the model returned nothing usable", async () => {
@@ -213,7 +213,7 @@ describe("asking for phrases", () => {
     await generate();
 
     expect(toasts.error).toHaveBeenCalled();
-    expect(screen.queryByText("2 phrases")).toBeNull();
+    expect(screen.queryByText("عبارتان")).toBeNull();
   });
 
   it("clears the previous answer before the next one", async () => {
@@ -314,19 +314,17 @@ describe("keeping a phrase", () => {
     await waitFor(() => expect(phrasesWrittenTo(backend)).toHaveLength(2));
   });
 
-  it("reports saving them all even when none of them saved", async () => {
+  it("says nothing was kept when none of them saved", async () => {
     await generated({ seed: (b) => b.db.failInserts("user_phrases") });
 
     await act(async () => {
       fireEvent.click(screen.getByRole("button", { name: /احفظ الكل/ }));
     });
 
-    // Pinned: Save all swallows each failure so that one duplicate cannot stop
-    // the rest, then reports success unconditionally. When every insert fails —
-    // signed out, offline, RLS — the learner is told the set was saved and finds
-    // an empty deck later.
-    await waitFor(() => expect(toasts.success).toHaveBeenCalledWith("حُفظت كل العبارات"));
-    expect(toasts.error).not.toHaveBeenCalled();
+    // Save all used to report success whatever happened: signed out, offline
+    // or refused, the learner was told the set was kept and found an empty deck.
+    await waitFor(() => expect(toasts.error).toHaveBeenCalledWith("لم تُحفظ العبارات. حاول مرة أخرى."));
+    expect(toasts.success).not.toHaveBeenCalled();
     for (const button of saveButtons()) expect(button).toBeInTheDocument();
   });
 

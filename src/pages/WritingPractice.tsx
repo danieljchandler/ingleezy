@@ -1,11 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Loader2, RefreshCw } from "lucide-react";
+import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { ExerciseSummary } from "@/components/practice/ExerciseSummary";
+import { SpeakButton } from "@/components/shared/SpeakButton";
 import { PageCorner } from "@/components/shell/PageCorner";
-import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SoundAudioButton } from "@/components/sounds/SoundAudioButton";
+import { Button } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Textarea } from "@/components/ui/textarea";
+import { useDialect } from "@/contexts/DialectContext";
+import { supabase } from "@/integrations/supabase/client";
+import { chromeDir } from "@/lib/interfaceLanguage";
+import { labelForKind } from "@/lib/mistakes";
 import {
   buildDrill,
   keystrokeMatches,
@@ -13,11 +21,7 @@ import {
   SPELLING_STAGES,
   type DrillItem,
 } from "@/lib/typingDrills";
-import { supabase } from "@/integrations/supabase/client";
-import { useDialect } from "@/contexts/DialectContext";
-import { labelForKind } from "@/lib/mistakes";
-import { CheckCircle2, Ear, Loader2, PenLine, RefreshCw, Sparkles } from "lucide-react";
-import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 /**
  * Written production (C3) — the fourth skill.
@@ -25,10 +29,7 @@ import { toast } from "sonner";
  * Two halves. "Write": reply in ENGLISH to an incoming English text message
  * and get the reply corrected, with each mistake explained in the learner's
  * dialect (and quietly fed into the weak-set loop the rest of the app drills
- * from). "Typing": progressive Arabic keyboard drills — a Hakiya leftover
- * that still teaches the Arabic script to Arabic speakers, kept running only
- * until the English Sounds rebuild decides whether it becomes a Latin
- * keyboard drill or goes.
+ * from). "Spelling": hear a word and type it.
  */
 
 interface WritingPrompt {
@@ -109,96 +110,112 @@ const WriteTab = () => {
     setReview(data.review as WritingReview);
   };
 
-  return (
-    <div className="space-y-4">
-      {promptLoading ? (
-        <div className="flex items-center gap-2 rounded-3xl bg-card shadow-card p-4 text-sm text-muted-foreground">
-          <Loader2 className="h-4 w-4 animate-spin" /> نجلب لك رسالة لترد عليها…
-        </div>
-      ) : prompt ? (
-        <div className="rounded-3xl bg-card shadow-card p-4">
-          <p className="text-xs text-muted-foreground">{prompt.scenario_arabic}</p>
-          <div className="mt-2 max-w-[85%] rounded-2xl rounded-ss-sm bg-primary/10 px-4 py-3">
-            <p className="font-english text-lg leading-relaxed">{prompt.message_english}</p>
-            {showGloss && (
-              <p className="mt-2 text-sm text-muted-foreground">{prompt.message_arabic}</p>
-            )}
-          </div>
-          <button
-            type="button"
-            className="mt-2 text-xs text-primary underline-offset-2 hover:underline"
-            onClick={() => setShowGloss((s) => !s)}
-          >
-            {showGloss ? "أخفِ الترجمة" : "أظهر الترجمة"}
-          </button>
-        </div>
-      ) : (
-        <div className="rounded-3xl bg-card shadow-card p-4 text-sm text-muted-foreground">
-          تعذّر جلب رسالة. اكتب أي شيء بالإنجليزية في الأسفل وسنصحّحه لك على أي حال.
-        </div>
-      )}
+  const isShort = text.length < MAX_CHARS * 0.8;
 
-      <div className="space-y-2">
-        <Textarea
-          dir="ltr"
-          lang="en"
-          value={text}
-          onChange={(e) => setText(e.target.value.slice(0, MAX_CHARS))}
-          placeholder="اكتب ردك بالإنجليزية هنا…"
-          className="min-h-28 font-english text-lg"
-          disabled={busy}
-        />
-        <div className="flex items-center justify-between">
-          <span className="text-xs text-muted-foreground">{text.length}/{MAX_CHARS}</span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" onClick={() => void loadPrompt()} disabled={busy}>
-              <RefreshCw className="me-1 h-3.5 w-3.5" /> سؤال جديد
-            </Button>
-            <Button size="sm" onClick={() => void submit()} disabled={busy || !text.trim()}>
-              {busy ? <Loader2 className="me-1 h-3.5 w-3.5 animate-spin" /> : <Sparkles className="me-1 h-3.5 w-3.5" />}
-              صحّح لي
+  return (
+    <div className="lg:grid lg:grid-cols-2 lg:items-start lg:gap-10">
+      <div className="space-y-5">
+        {promptLoading ? (
+          <p role="status" className="flex min-h-24 items-center gap-2 text-[15px] text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" aria-hidden />
+            نجلب لك رسالة لترد عليها…
+          </p>
+        ) : prompt ? (
+          <div>
+            <p dir="rtl" lang="ar" data-no-translate className="text-[13px] leading-5 text-muted-foreground">{prompt.scenario_arabic}</p>
+            <div data-no-translate dir="ltr" className="mt-2 w-fit max-w-[92%] rounded-[22px] rounded-es-md bg-card px-4 py-3">
+              <p lang="en" className="font-english text-lg leading-7">{prompt.message_english}</p>
+              {showGloss && (
+                <p dir="rtl" lang="ar" className="mt-2 border-t border-border pt-2 font-arabic text-[15px] leading-7 text-muted-foreground">{prompt.message_arabic}</p>
+              )}
+            </div>
+            <div className="flex items-center">
+              <SpeakButton text={prompt.message_english} label="استمع إلى الرسالة" className="-ms-3" />
+              <button
+                type="button"
+                className="min-h-11 px-2 text-[13px] font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                onClick={() => setShowGloss((s) => !s)}
+              >
+                {showGloss ? "أخفِ الترجمة" : "أظهر الترجمة"}
+              </button>
+              <Button variant="ghost" className="ms-auto" onClick={() => void loadPrompt()} disabled={busy}>
+                <RefreshCw /> سؤال جديد
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <div role="alert" className="border-b border-border pb-4">
+            <p className="text-[15px] font-semibold leading-7">تعذّر جلب رسالة</p>
+            <p className="text-sm leading-6 text-muted-foreground">
+              اكتب أي شيء بالإنجليزية وسنصحّحه لك على أي حال.
+            </p>
+            <Button variant="outline" className="mt-3" onClick={() => void loadPrompt()} disabled={busy}>
+              حاول مرة أخرى
             </Button>
           </div>
+        )}
+
+        <div>
+          <Textarea
+            dir="ltr"
+            lang="en"
+            value={text}
+            onChange={(e) => setText(e.target.value.slice(0, MAX_CHARS))}
+            placeholder="اكتب ردك بالإنجليزية هنا…"
+            aria-label="ردك بالإنجليزية"
+            className="min-h-36 font-english text-lg leading-7 placeholder:text-end"
+            disabled={busy}
+          />
+          <p dir="ltr" className={cn("mt-1 h-5 text-xs tabular-nums text-muted-foreground", isShort && "invisible")}>
+            {text.length}/{MAX_CHARS}
+          </p>
+          <Button size="lg" className="mt-1 w-full" onClick={() => void submit()} disabled={busy || !text.trim()}>
+            {busy && <Loader2 className="animate-spin" />}
+            صحّح لي
+          </Button>
         </div>
       </div>
 
-      {review && (
-        <div className="space-y-3 rounded-3xl bg-card shadow-card p-4">
-          <p className="text-sm font-medium">{review.verdict_arabic}</p>
-
-          <div className="rounded-lg bg-success/10 px-4 py-3">
-            <p className="font-english text-lg leading-relaxed">{review.corrected_english}</p>
-            <p className="mt-1 text-sm text-muted-foreground">{review.corrected_arabic}</p>
+      {review ? (
+        <section aria-label="التصحيح" className="mt-8 lg:mt-0">
+          <p dir="rtl" lang="ar" data-no-translate className="text-[17px] font-semibold leading-8">{review.verdict_arabic}</p>
+          <div data-no-translate className="mt-3 rounded-3xl bg-success px-4 py-4 text-success-foreground">
+            <p dir="ltr" lang="en" className="font-english text-lg font-semibold leading-7">{review.corrected_english}</p>
+            <p dir="rtl" lang="ar" className="mt-1 font-arabic text-[15px] leading-7">{review.corrected_arabic}</p>
+          </div>
+          <div className="flex justify-end">
+            <SpeakButton text={review.corrected_english} label="استمع إلى الجملة المصحّحة" />
           </div>
 
           {review.corrections.length === 0 ? (
-            <p className="flex items-center gap-1.5 text-sm text-success">
-              <CheckCircle2 className="h-4 w-4" /> لا يوجد ما نصحّحه، فكتابتك طبيعية.
-            </p>
+            <p className="text-[15px] leading-7">لا يوجد ما نصحّحه، فكتابتك طبيعية.</p>
           ) : (
-            <ul className="space-y-2">
+            <ul className="border-t border-border">
               {review.corrections.map((c, i) => (
-                <li key={i} className="rounded-2xl bg-muted p-3 text-sm">
-                  <div className="font-english">
-                    <span className="text-destructive line-through decoration-destructive/60">{c.original}</span>
-                    <span className="mx-2 text-muted-foreground">←</span>
-                    <span className="text-success">{c.corrected}</span>
-                  </div>
-                  <div className="mt-1 flex items-start gap-2">
-                    <Badge variant="outline" className="shrink-0 text-[10px]">{labelForKind(c.kind)}</Badge>
-                    <p className="text-muted-foreground">{c.explanation}</p>
-                  </div>
+                <li key={i} className="border-b border-border py-3">
+                  <p dir="ltr" lang="en" data-no-translate className="font-english text-[17px] leading-7">
+                    <del className="text-destructive decoration-1">{c.original}</del>
+                    <span className="mx-2 text-muted-foreground" aria-hidden>→</span>
+                    <ins className="font-semibold text-success no-underline">{c.corrected}</ins>
+                  </p>
+                  <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">{labelForKind(c.kind)}</p>
+                  <p dir="rtl" lang="ar" data-no-translate className="mt-1 font-arabic text-[15px] leading-7">{c.explanation}</p>
                 </li>
               ))}
             </ul>
           )}
 
           {(review.tips?.length ?? 0) > 0 && (
-            <ul className="list-disc space-y-1 ps-5 text-sm text-muted-foreground">
+            <ul dir="rtl" lang="ar" data-no-translate className="mt-3 list-disc space-y-1 ps-5 text-[15px] leading-7 text-muted-foreground">
               {review.tips!.map((tip, i) => <li key={i}>{tip}</li>)}
             </ul>
           )}
-        </div>
+        </section>
+      ) : (
+        // Beside the box on a wide screen; on a phone the correction simply appears under it.
+        <p className="hidden border-t border-border pt-3 text-[15px] leading-7 text-muted-foreground lg:block">
+          هنا يظهر التصحيح، وشرح كل خطأ بلهجتك.
+        </p>
       )}
     </div>
   );
@@ -206,11 +223,8 @@ const WriteTab = () => {
 
 // ── Spelling tab ─────────────────────────────────────────────────────────────
 //
-// Was a progressive Arabic-keyboard drill — a Hakiya leftover that taught the
-// Arabic script to Arabic speakers, which the English Sounds rebuild retired.
-// This is its replacement: hear the word, type its spelling. See
-// src/lib/typingDrills.ts for why English needed a spelling drill rather than
-// a keyboard-layout one.
+// Hear the word, type its spelling. See src/lib/typingDrills.ts for why English
+// needs a spelling drill rather than a keyboard-layout one.
 
 const BEST_KEY = "spelling-trainer-best";
 
@@ -319,71 +333,86 @@ const SpellingTab = () => {
     }
   };
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap gap-2">
-        {SPELLING_STAGES.map((stage) => (
-          <button
-            key={stage.index}
-            type="button"
-            onClick={() => reset(stage.index)}
-            className={
-              stage.index === stageIndex
-                ? "rounded-full border border-primary bg-primary/10 px-3 py-1 text-xs font-medium text-primary"
-                : "rounded-full border border-border px-3 py-1 text-xs text-muted-foreground hover:bg-muted"
-            }
-          >
-            المرحلة {stage.index + 1} · <span className="font-english" dir="ltr">{stage.title}</span>
-            {best[String(stage.index)] !== undefined && (
-              <span className="ms-1 text-[10px]">الأفضل {best[String(stage.index)]}%</span>
+  if (done) {
+    return (
+      <ExerciseSummary
+        titleAs="h2"
+        title="أنهيت المرحلة!"
+        figure={`${score.accuracy}%`}
+        caption="دقة التهجئة"
+        note={`كتبت ${score.typed} حرفاً، والأخطاء ${score.errors}.`}
+        actions={
+          <>
+            <Button variant="outline" onClick={() => reset(stageIndex)}>إعادة</Button>
+            {stageIndex + 1 < SPELLING_STAGES.length && (
+              <Button onClick={() => reset(stageIndex + 1)}>المرحلة التالية</Button>
             )}
-          </button>
-        ))}
+          </>
+        }
+      />
+    );
+  }
+
+  return (
+    <div className="lg:grid lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-12">
+      <div role="group" aria-label="المراحل" className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:block lg:border-t lg:border-border lg:px-0">
+        {SPELLING_STAGES.map((stage) => {
+          const on = stage.index === stageIndex;
+          const bestScore = best[String(stage.index)];
+          return (
+            <button
+              key={stage.index}
+              type="button"
+              aria-pressed={on}
+              onClick={() => reset(stage.index)}
+              className={cn(
+                "flex min-h-14 shrink-0 flex-col justify-center rounded-2xl px-4 py-2 text-start transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                "lg:mt-1 lg:w-full",
+                on ? "bg-primary text-primary-foreground" : "bg-card hover:bg-muted lg:bg-transparent",
+              )}
+            >
+              <span lang="en" dir="ltr" data-no-translate className="whitespace-nowrap font-english text-[15px] font-semibold leading-6">{stage.title}</span>
+              <span className="whitespace-nowrap text-xs leading-5 opacity-80">
+                {bestScore === undefined ? `المرحلة ${stage.index + 1}` : `المرحلة ${stage.index + 1} · الأفضل ${bestScore}%`}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
-      {done ? (
-        <div className="rounded-3xl bg-card shadow-card p-6 text-center">
-          <CheckCircle2 className="mx-auto h-8 w-8 text-success" />
-          <p className="mt-2 text-lg font-semibold">دقة {score.accuracy}%</p>
-          <p className="text-sm text-muted-foreground">
-            {score.typed} حرف، {score.errors} أخطاء.
+      {item ? (
+        <div className="mt-6 lg:mt-0">
+          <p className="flex justify-between text-[13px] leading-5 tabular-nums text-muted-foreground">
+            <span dir="ltr">{itemIndex + 1} / {drill.length}</span>
+            <span dir="ltr">{score.accuracy}%</span>
           </p>
-          <div className="mt-4 flex justify-center gap-2">
-            <Button variant="outline" size="sm" onClick={() => reset(stageIndex)}>
-              <RefreshCw className="me-1 h-3.5 w-3.5" /> إعادة
-            </Button>
-            {stageIndex + 1 < SPELLING_STAGES.length && (
-              <Button size="sm" onClick={() => reset(stageIndex + 1)}>المرحلة التالية</Button>
-            )}
+          <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-foreground/15" aria-hidden>
+            <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${((itemIndex + 1) / drill.length) * 100}%` }} />
           </div>
-        </div>
-      ) : item ? (
-        <div
-          className={`rounded-xl border bg-card p-6 text-center transition-colors ${flash ? "border-destructive" : "border-border"}`}
-        >
-          <p className="text-xs text-muted-foreground">
-            {itemIndex + 1} / {drill.length} · {score.accuracy}%
-          </p>
-          <div className="mt-3 flex justify-center">
+          <div className="mt-8 flex flex-col items-center text-center">
             <SoundAudioButton text={item.display} size="lg" autoplay label="شغّل الكلمة" />
+            <p data-no-translate lang="ar" dir="rtl" className="mt-4 font-arabic text-2xl font-semibold leading-9">{item.ar}</p>
+            <input
+              ref={inputRef}
+              dir="ltr"
+              lang="en"
+              autoCapitalize="off"
+              autoComplete="off"
+              autoCorrect="off"
+              spellCheck={false}
+              value={inputValue}
+              onChange={handleChange}
+              aria-label="اكتب الكلمة"
+              className={cn(
+                "mt-4 h-16 w-full max-w-md rounded-3xl border-2 bg-card px-4 text-center font-english text-3xl font-semibold outline-none transition-colors",
+                flash ? "border-destructive" : "border-input focus:border-foreground",
+              )}
+            />
+            <p className="mt-3 text-[13px] leading-5 text-muted-foreground">استمع إلى الكلمة ثم اكتب تهجئتها.</p>
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">{item.ar}</p>
-          <input
-            ref={inputRef}
-            dir="ltr"
-            lang="en"
-            autoCapitalize="off"
-            autoCorrect="off"
-            spellCheck={false}
-            value={inputValue}
-            onChange={handleChange}
-            aria-label="اكتب الكلمة"
-            className="font-english mt-4 w-full max-w-[240px] rounded-lg border-2 border-border bg-background px-4 py-2 text-center text-2xl tracking-wide outline-none focus:border-primary"
-          />
-          <p className="mt-2 text-[11px] text-muted-foreground">استمع إلى الكلمة ثم اكتب تهجئتها.</p>
         </div>
       ) : (
-        <p className="text-sm text-muted-foreground">لا يوجد تمرين لهذه المرحلة.</p>
+        <p className="mt-6 text-[15px] text-muted-foreground">لا يوجد تمرين لهذه المرحلة.</p>
       )}
     </div>
   );
@@ -393,35 +422,26 @@ const SpellingTab = () => {
 
 const WritingPractice = () => {
   return (
-    <AppShell>
-      <div className="mx-auto max-w-2xl space-y-4 px-4 py-6">
-        <div className="flex items-center justify-between">
-          <div>
-            <h1 className="text-2xl font-bold">الكتابة</h1>
-            <p className="text-sm text-muted-foreground">
-              راسل بإنجليزية طبيعية — وتدرّب على تهجئة أصعب أصواتها في نفس الوقت.
-            </p>
-          </div>
-          <PageCorner />
-        </div>
-
-        <Tabs defaultValue="write">
-          <TabsList className="grid w-full grid-cols-2">
-            <TabsTrigger value="write">
-              <PenLine className="me-1.5 h-4 w-4" /> اكتب
-            </TabsTrigger>
-            <TabsTrigger value="spelling">
-              <Ear className="me-1.5 h-4 w-4" /> التهجئة
-            </TabsTrigger>
-          </TabsList>
-          <TabsContent value="write" className="mt-4">
-            <WriteTab />
-          </TabsContent>
-          <TabsContent value="spelling" className="mt-4">
-            <SpellingTab />
-          </TabsContent>
-        </Tabs>
-      </div>
+    <AppShell wide>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader
+        section="كتابة"
+        title="الكتابة"
+        word="Write"
+        subtitle="ردّ على رسالة بالإنجليزية ونصحّحها لك، أو تدرّب على التهجئة."
+      />
+      <Tabs dir={chromeDir()} defaultValue="write">
+        <TabsList className="grid w-full grid-cols-2 md:max-w-md">
+          <TabsTrigger value="write">اكتب</TabsTrigger>
+          <TabsTrigger value="spelling">التهجئة</TabsTrigger>
+        </TabsList>
+        <TabsContent value="write" className="mt-6">
+          <WriteTab />
+        </TabsContent>
+        <TabsContent value="spelling" className="mt-6">
+          <SpellingTab />
+        </TabsContent>
+      </Tabs>
     </AppShell>
   );
 };

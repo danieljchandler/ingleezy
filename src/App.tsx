@@ -13,10 +13,12 @@ import { AiAssistantProvider } from "@/contexts/AiAssistantContext";
 import { AssistantMount } from "@/components/assistant/AssistantMount";
 import { InterfaceLanguageMount } from "@/components/i18n/InterfaceLanguageMount";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
+import { SessionStalledNotice } from "@/components/shared/SessionStalledNotice";
 import { RecapNudge } from "@/components/recap/RecapNudge";
 import { lazyRetry } from "@/lib/lazyRetry";
 import { PageSkeleton } from "@/components/ui/skeleton-page";
 import { logClientError } from "@/lib/errorLog";
+import { describeCrash, isBenignRejection } from "@/lib/crashFilter";
 
 // ─── Lazy-loaded page components ─────────────────────────────────────────────
 // Each page is loaded on-demand so the initial bundle stays small.
@@ -27,7 +29,6 @@ const lazyPage = <T extends ComponentType<any>>(loader: () => Promise<{ default:
 const Index = lazyPage(() => import("./pages/Index"));
 const Feed = lazyPage(() => import("./pages/Feed"));
 const Library = lazyPage(() => import("./pages/Library"));
-const Talk = lazyPage(() => import("./pages/Talk"));
 const Learn = lazyPage(() => import("./pages/Learn"));
 const Curriculum = lazyPage(() => import("./pages/Curriculum"));
 const MeHub = lazyPage(() => import("./pages/MeHub"));
@@ -60,6 +61,13 @@ const Progress = lazyPage(() => import("./pages/Progress"));
 const VideoDebrief = lazyPage(() => import("./pages/VideoDebrief"));
 const Recap = lazyPage(() => import("./pages/Recap"));
 const CultureGuide = lazyPage(() => import("./pages/CultureGuide"));
+const Skill = lazyPage(() => import("./pages/Skill"));
+const Monologue = lazyPage(() => import("./pages/Monologue"));
+const SoundPairs = lazyPage(() => import("./pages/SoundPairs"));
+const CTest = lazyPage(() => import("./pages/CTest"));
+const CameraWords = lazyPage(() => import("./pages/CameraWords"));
+const WordClips = lazyPage(() => import("./pages/WordClips"));
+const PrintWorksheet = lazyPage(() => import("./pages/PrintWorksheet"));
 const Pricing = lazyPage(() => import("./pages/Pricing"));
 const PronunciationPractice = lazyPage(() => import("./pages/PronunciationPractice"));
 const NativeFeedback = lazyPage(() => import("./pages/NativeFeedback"));
@@ -145,11 +153,12 @@ const App = () => {
   useEffect(() => {
     const CRASH_KEY = "__app_last_crash";
 
-    const persistCrash = (payload: unknown) => {
+    const persistCrash = (reason: unknown) => {
       try {
         sessionStorage.setItem(
           CRASH_KEY,
-          JSON.stringify({ at: new Date().toISOString(), url: window.location.href, payload }),
+          // An Error stringifies to `{}`, so its name and message are kept by hand.
+          JSON.stringify({ at: new Date().toISOString(), url: window.location.href, payload: describeCrash(reason) }),
         );
       } catch {
         // ignore
@@ -162,12 +171,7 @@ const App = () => {
       if (raw) {
         sessionStorage.removeItem(CRASH_KEY);
         const parsed = JSON.parse(raw) as { at?: string; url?: string; payload?: unknown };
-        const msg =
-          parsed?.payload instanceof Error
-            ? parsed.payload.message
-            : typeof parsed?.payload === "string"
-              ? parsed.payload
-              : "";
+        const msg = describeCrash(parsed?.payload).message;
 
         toast.error("توقّف التطبيق فجأة قبل قليل", {
           description: msg || "سجّلنا التفاصيل في وحدة التحكم. حاول مرة أخرى.",
@@ -179,6 +183,11 @@ const App = () => {
     }
 
     const onUnhandledRejection = (event: PromiseRejectionEvent) => {
+      // An aborted request or a skipped transition is a cancellation, not a crash.
+      if (isBenignRejection(event.reason)) {
+        event.preventDefault();
+        return;
+      }
       console.error("Unhandled promise rejection:", event.reason);
       persistCrash(event.reason);
       void logClientError({
@@ -201,6 +210,10 @@ const App = () => {
         return;
       }
       if (!event.error && !event.message) {
+        return;
+      }
+      if (isBenignRejection(event.error ?? event.message)) {
+        event.preventDefault();
         return;
       }
       console.error("Global error:", event.error ?? event.message);
@@ -237,14 +250,20 @@ const App = () => {
           <Routes>
             {/* Public learning app */}
             {/* Home is the clips feed when signed in, and the landing page when
-                signed out. Today's daily plan lives at /today. The four dock
-                tabs are المقاطع · المكتبة · تكلّم · كلماتي (see AppDock). */}
+                signed out. Today's daily plan lives at /today. The dock
+                is المقاطع · تعلّم · اسأل · مراجعة · أنا (see AppDock). */}
             <Route path="/" element={<ErrorBoundary name="HomeRoute"><Feed /></ErrorBoundary>} />
             <Route path="/index" element={<Navigate to="/today" replace />} />
             <Route path="/today" element={<ErrorBoundary name="TodayRoute"><Index /></ErrorBoundary>} />
             <Route path="/feed" element={<Navigate to="/" replace />} />
             <Route path="/library" element={<ErrorBoundary name="LibraryRoute"><Library /></ErrorBoundary>} />
-            <Route path="/talk" element={<ErrorBoundary name="TalkRoute"><Talk /></ErrorBoundary>} />
+            <Route path="/skills/:skillId" element={<ErrorBoundary name="SkillRoute"><Skill /></ErrorBoundary>} />
+            {/* The Talk tab became the Speak skill page. */}
+            <Route path="/talk" element={<Navigate to="/skills/speak" replace />} />
+            <Route path="/monologue" element={<ErrorBoundary name="MonologueRoute"><ProtectedRoute><Monologue /></ProtectedRoute></ErrorBoundary>} />
+            <Route path="/camera" element={<ErrorBoundary name="CameraWordsRoute"><ProtectedRoute><CameraWords /></ProtectedRoute></ErrorBoundary>} />
+            <Route path="/clips" element={<ErrorBoundary name="WordClipsRoute"><ProtectedRoute><WordClips /></ProtectedRoute></ErrorBoundary>} />
+            <Route path="/print/worksheet" element={<ErrorBoundary name="PrintWorksheetRoute"><ProtectedRoute><PrintWorksheet /></ProtectedRoute></ErrorBoundary>} />
             {/* The chooser became the library. Kept as a redirect: it was a
                 dock tab, so it is in bookmarks and muscle memory. */}
             <Route path="/choose" element={<Navigate to="/library" replace />} />
@@ -437,6 +456,9 @@ const App = () => {
             <Route path="/placement" element={
               <ErrorBoundary name="PlacementQuizRoute"><PlacementQuiz /></ErrorBoundary>
             } />
+            <Route path="/placement/c-test" element={
+              <ErrorBoundary name="CTestRoute"><ProtectedRoute><CTest /></ProtectedRoute></ErrorBoundary>
+            } />
             <Route path="/my-transcriptions" element={
               <ErrorBoundary name="MyTranscriptionsRoute"><ProtectedRoute><MyTranscriptions /></ProtectedRoute></ErrorBoundary>
             } />
@@ -450,6 +472,9 @@ const App = () => {
               <ErrorBoundary name="PrivacyRoute"><Privacy /></ErrorBoundary>
             } />
 
+            <Route path="/sounds/pairs" element={
+              <ErrorBoundary name="SoundPairsRoute"><SoundPairs /></ErrorBoundary>
+            } />
             <Route path="/sounds/checkpoint/:index" element={
               <ErrorBoundary name="SoundsCheckpointRoute"><ProtectedRoute><SoundsCheckpoint /></ProtectedRoute></ErrorBoundary>
             } />
@@ -517,6 +542,7 @@ const App = () => {
               which does not use AppShell at all. Mounting it here is what
               makes the first-run tour reachable from the front door. It gates
               itself on a localStorage flag, so it costs nothing elsewhere. */}
+          <SessionStalledNotice />
           <OnboardingTour />
           {/* The strip offering the day's recap: app-wide for the same reason
               as the tour, and it gates itself on route and sign-in. */}

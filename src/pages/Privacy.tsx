@@ -1,16 +1,15 @@
 import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { Footer } from "@/components/Footer";
 
 const Privacy = () => {
   return (
     <AppShell>
-      <div className="mb-6">
-        <PageCorner />
-      </div>
-      <article className="prose prose-sm sm:prose max-w-none">
-        <h1>Privacy Policy</h1>
-        <p className="text-sm text-muted-foreground">Last updated: May 29, 2026</p>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader title="سياسة الخصوصية" word="Privacy" section="Ingleezy" subtitle="آخر تحديث: 29 مايو 2026. النص بالإنجليزية." />
+      {/* The text is in English, so it reads left to right. */}
+      <article dir="ltr" lang="en" className="max-w-none font-english text-[15px] leading-7 [&_h2]:mb-1 [&_h2]:mt-8 [&_h2]:text-lg [&_h2]:font-semibold [&_li]:mt-1 [&_p]:mt-2 [&_ul]:list-disc [&_ul]:ps-5">
 
         <p>
           We respect your privacy. This page explains what we collect, why, and who
@@ -80,19 +79,24 @@ const Privacy = () => {
         <p>You can at any time:</p>
         <ul>
           <li>Export your data by emailing us.</li>
-          <li>Delete your account and all associated data.</li>
+          <li>
+            Delete your account yourself: Settings → Account and privacy → Delete my account. This
+            cancels any subscription, then permanently removes your account, your learning data,
+            your recordings and your uploads. It can't be undone.
+          </li>
+          <li>Read and clear what the tutor remembers about you, on the same page.</li>
           <li>Ask what data we hold about you.</li>
         </ul>
         <p>
-          Email <a href="mailto:hello@ingleezy.app">hello@ingleezy.app</a> for
-          any of the above. We'll respond within 30 days.
+          For an export, a question, or help with deleting your account, email{" "}
+          <a href="mailto:hello@ingleezy.app">hello@ingleezy.app</a>. We'll respond within 30 days.
         </p>
 
         <h2>Data retention</h2>
         <p>
           We keep your account and learning data until you delete your account.
           Transcriptions, uploaded audio and generated images are retained while
-          they're useful for your account, and deleted on request.
+          they're useful for your account, and deleted with it.
         </p>
 
         <h2>Children</h2>

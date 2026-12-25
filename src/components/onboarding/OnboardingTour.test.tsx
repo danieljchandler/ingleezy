@@ -23,7 +23,7 @@ const TRIGGER_KEY = "ingleezy:showTour";
 // The tour titles each slot with the word the slot itself uses — a tour that
 // renames the thing it is pointing at is describing a screen the reader cannot
 // find.
-const STEP_TITLES = ["اليوم", "المكتبة", "تكلّم", "حسابك"];
+const STEP_TITLES = ["المقاطع", "تعلّم", "اسأل", "مراجعة", "أنا"];
 const LAST = STEP_TITLES.length - 1;
 
 let cleanup: (() => void) | undefined;
@@ -49,10 +49,10 @@ afterEach(async () => {
   vi.useRealTimers();
 });
 
-/** Stands in for the dock and the profile emblem the tour points at. */
+/** Stands in for the dock the tour points at. */
 function mountNav() {
   nav = document.createElement("div");
-  for (const slot of ["nav-today", "nav-library", "nav-talk", "emblem"]) {
+  for (const slot of ["nav-feed", "nav-library", "nav-ask", "nav-review", "nav-me"]) {
     const el = document.createElement("button");
     el.setAttribute("data-tour", slot);
     el.textContent = slot;
@@ -123,15 +123,15 @@ describe("deciding whether to run", () => {
 });
 
 describe("walking through the shell", () => {
-  it("starts on Today and says what it is", () => {
+  it("starts on the clips and says what they are", () => {
     render();
 
     openTour();
 
-    expect(screen.getByRole("heading", { name: "اليوم" })).toBeInTheDocument();
-    expect(screen.getByText(/خطتك لليوم في مكان واحد/)).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "المقاطع" })).toBeInTheDocument();
+    expect(screen.getByText(/إنجليزية حقيقية، مقطعاً بعد مقطع/)).toBeInTheDocument();
     // Interpolated, so the text arrives in several nodes.
-    expect(screen.getByText(/خطوة\s*1\s*من\s*4/)).toBeInTheDocument();
+    expect(screen.getByText(/خطوة\s*1\s*من\s*5/)).toBeInTheDocument();
   });
 
   it("advances through every slot in dock order", () => {
@@ -142,7 +142,7 @@ describe("walking through the shell", () => {
       // Reading in the same order as the slots on screen is the point — a tour
       // that jumps around teaches the learner nothing about where things are.
       expect(screen.getByRole("heading", { name: title })).toBeInTheDocument();
-      expect(screen.getByText(new RegExp(`خطوة\\s*${index + 1}\\s*من\\s*4`))).toBeInTheDocument();
+      expect(screen.getByText(new RegExp(`خطوة\\s*${index + 1}\\s*من\\s*5`))).toBeInTheDocument();
       if (index < LAST) next();
     }
   });
@@ -151,7 +151,7 @@ describe("walking through the shell", () => {
     render();
     openTour();
 
-    expect(dots()).toHaveLength(4);
+    expect(dots()).toHaveLength(5);
     expect(dots()[0].className).toContain("w-5");
     next();
 

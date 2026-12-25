@@ -18,8 +18,8 @@ interface RatingButtonsProps {
 }
 
 /**
- * The four spaced-repetition ratings, each with the interval it would
- * schedule, so the choice is about when to see the card again rather than
+ * The four spaced-repetition ratings as one bar, each with the interval it
+ * would schedule, so the choice is about when to see the card again rather than
  * about grading oneself.
  */
 export const RatingButtons = ({
@@ -40,56 +40,58 @@ export const RatingButtons = ({
     stabilityMultiplier: baseOptions.stabilityMultiplier,
     weights: baseOptions.weights,
   };
-  // Four pills under the thumb. "Good" is the filled one: it is the answer
-  // to most cards, and the one a learner should not have to look for.
-  const buttons: { rating: Rating; label: string; color: string }[] = [
-    { rating: "again", label: "من جديد", color: "bg-tint-clay text-clay-ink hover:bg-tint-clay/70" },
-    { rating: "hard", label: "صعب", color: "bg-tint-gold text-accent-ink hover:bg-tint-gold/70" },
-    { rating: "good", label: "جيد", color: "bg-primary text-primary-foreground hover:bg-primary/90" },
-    { rating: "easy", label: "سهل", color: "bg-tint-sage text-success-ink hover:bg-tint-sage/70" },
+  // "Good" is the filled one: it is the answer to most cards, and the one a
+  // learner should not have to look for. "Again" is the amber of a miss.
+  const buttons: { rating: Rating; label: string; tone: string }[] = [
+    { rating: "again", label: "من جديد", tone: "bg-card text-destructive hover:bg-muted" },
+    { rating: "hard", label: "صعب", tone: "bg-card text-foreground hover:bg-muted" },
+    { rating: "good", label: "جيد", tone: "bg-primary text-primary-foreground hover:bg-primary/90" },
+    { rating: "easy", label: "سهل", tone: "bg-card text-foreground hover:bg-muted" },
   ];
 
   return (
-    <div className="mx-auto w-full max-w-md">
-      <p className="mb-2.5 text-center text-sm text-muted-foreground">ما مدى تذكّرك لها؟</p>
-      <div className="grid grid-cols-4 gap-2">
-        {buttons.map(({ rating, label, color }) => {
-          const nextInterval = estimateNextInterval(
-            rating,
-            stability,
-            difficulty,
-            intervalDays,
-            repetitions,
-            elapsedDays,
-            previewOptions,
-          );
+    <div
+      role="group"
+      aria-label="ما مدى تذكّرك لها؟"
+      className="grid w-full grid-cols-4 divide-x divide-border overflow-hidden rounded-[22px] border border-border rtl:divide-x-reverse"
+    >
+      {buttons.map(({ rating, label, tone }) => {
+        const nextInterval = estimateNextInterval(
+          rating,
+          stability,
+          difficulty,
+          intervalDays,
+          repetitions,
+          elapsedDays,
+          previewOptions,
+        );
 
-          return (
-            <button
-              key={rating}
-              type="button"
-              onClick={() => {
-                if (disabled) {
-                  onBlocked?.();
-                  return;
-                }
-                onRate(rating);
-              }}
-              disabled={disabled && !onBlocked}
-              aria-disabled={disabled || undefined}
-              className={cn(
-                "flex h-16 flex-col items-center justify-center gap-0.5 rounded-full px-1",
-                color,
-                "transition-[transform,background-color] duration-150 active:scale-[0.97]",
-                disabled && "cursor-not-allowed opacity-50",
-              )}
-            >
-              <span className="text-[15px] font-semibold leading-5">{label}</span>
-              <span className="text-xs leading-4 opacity-80">{nextInterval}</span>
-            </button>
-          );
-        })}
-      </div>
+        return (
+          <button
+            key={rating}
+            type="button"
+            onClick={() => {
+              if (disabled) {
+                onBlocked?.();
+                return;
+              }
+              onRate(rating);
+            }}
+            disabled={disabled && !onBlocked}
+            aria-disabled={disabled || undefined}
+            className={cn(
+              "flex min-h-16 flex-col items-center justify-center gap-0.5 px-1 transition-colors",
+              // Inset, because the bar clips anything drawn outside a key.
+              "focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-current",
+              tone,
+              disabled && "cursor-not-allowed opacity-50",
+            )}
+          >
+            <span className="text-[15px] font-semibold leading-6">{label}</span>
+            <span className="text-xs leading-4 tabular-nums">{nextInterval}</span>
+          </button>
+        );
+      })}
     </div>
   );
 };

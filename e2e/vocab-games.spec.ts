@@ -270,7 +270,7 @@ test.describe("word matching", () => {
     await playMatching(page);
 
     await expect(page.getByRole("heading", { name: "أنهيت توصيل الكلمات!" })).toBeVisible();
-    await expect(page.getByText("6 / 6 صحيحة")).toBeVisible();
+    await expect(page.getByText("6 من 6 صحيحة")).toBeVisible();
     await expect(page.getByText("100%")).toBeVisible();
   });
 
@@ -287,7 +287,7 @@ test.describe("word matching", () => {
 
     // Six pairs found, one mistake made — the score is the board minus the
     // errors, not the pairs found.
-    await expect(page.getByText("5 / 6 صحيحة")).toBeVisible();
+    await expect(page.getByText("5 من 6 صحيحة")).toBeVisible();
   });
 
   test("offers another go and a way back", async ({ page }) => {
@@ -362,7 +362,7 @@ test.describe("fill in the blank", () => {
     }
 
     await expect(page.getByRole("heading", { name: "أنهيت أكمل الفراغ!" })).toBeVisible();
-    await expect(page.getByText("6 / 6 صحيحة")).toBeVisible();
+    await expect(page.getByText("6 من 6 صحيحة")).toBeVisible();
   });
 });
 
@@ -379,11 +379,11 @@ test.describe("memory cards", () => {
     // Six pairs means twelve cards; a board with an odd count has an
     // unmatchable card on it.
     await expect(page.getByRole("heading", { name: "بطاقات الذاكرة" })).toBeVisible();
-    await expect(page.locator("div.grid-cols-3 > button")).toHaveCount(12);
+    await expect(page.getByRole("button", { name: /^بطاقة \d+$/ })).toHaveCount(12);
   });
 
   test("goes back to the menu without finishing", async ({ page }) => {
-    await page.getByRole("button", { name: /العودة إلى الألعاب/ }).click();
+    await page.getByRole("button", { name: "إغلاق الجلسة" }).click();
 
     await expect(page.getByText("توصيل الكلمات")).toBeVisible();
   });

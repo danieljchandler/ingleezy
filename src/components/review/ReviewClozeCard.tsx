@@ -1,6 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
-import { Check, X, Volume2, Play, Loader2, Quote } from "lucide-react";
+import { Check, X, Volume2, Loader2, Quote } from "lucide-react";
+import { quizOptionClass } from "@/components/review/quizOption";
+import { ReviewCard } from "@/components/review/ReviewCard";
+import { ReviewStage } from "@/components/review/ReviewStage";
 import { useAzureTTS } from "@/hooks/useAzureTTS";
 import { buildChoices } from "@/lib/quizDistractors";
 import { findEnglishWordSpan } from "@/lib/quizGrading";
@@ -22,6 +25,15 @@ interface Props {
   seed?: string;
   /** Strip TTS/translation/AI extras (used in lightning round). */
   bare?: boolean;
+  /** The other end of the card's top line: the quiz step. */
+  detail?: ReactNode;
+  /** The bottom bar: "continue", once answered. */
+  action?: ReactNode;
+  /** The flashcard's own tool row and details, under the options. */
+  tools?: ReactNode;
+  details?: ReactNode;
+  /** Turned without a pick ("I don't know"): the answer shows and nothing is graded here. */
+  revealed?: boolean;
   onAnswered?: (correct: boolean) => void;
 }
 
@@ -55,10 +67,17 @@ export const ReviewClozeCard = ({
   hintArabic,
   seed,
   bare = false,
+  detail,
+  action,
+  tools,
+  details,
+  revealed = false,
   onAnswered,
 }: Props) => {
   const [selected, setSelected] = useState<string | null>(null);
   const [showTranslation, setShowTranslation] = useState(false);
+  const done = selected != null || revealed;
+  const right = selected == null || selected === wordEnglish;
 
   const cloze = useMemo(() => buildCloze(sentenceText, wordEnglish), [sentenceText, wordEnglish]);
 
@@ -101,12 +120,12 @@ export const ReviewClozeCard = ({
   // Full-sentence TTS fallback (used after answering, when no recording exists).
   const { ttsUrl: fullTtsUrl, isLoading: fullTtsLoading } = useAzureTTS({
     text: sentenceText,
-    skip: bare || Boolean(sentenceAudioUrl) || selected == null,
+    skip: bare || Boolean(sentenceAudioUrl) || !done,
     voice: "en-US-JennyNeural",
   });
   const fullAudioUrl = sentenceAudioUrl || fullTtsUrl;
-  const audioUrl = selected == null ? maskedUrl : fullAudioUrl;
-  const ttsLoading = selected == null ? maskedLoading : fullTtsLoading;
+  const audioUrl = !done ? maskedUrl : fullAudioUrl;
+  const ttsLoading = !done ? maskedLoading : fullTtsLoading;
 
   const playAudio = (url: string) => {
     const a = new Audio(url);
@@ -124,123 +143,117 @@ export const ReviewClozeCard = ({
   }
 
   const handleSelect = (opt: string) => {
-    if (selected) return;
+    if (done) return;
     setSelected(opt);
     onAnswered?.(opt === wordEnglish);
   };
 
   return (
-    <div className="rounded-3xl bg-card border border-primary/15 p-7 text-center shadow-elegant">
-      <div className="flex flex-wrap items-center justify-center gap-2 mb-6">
-        <span className="rounded-full bg-tint-firoza px-3 py-1 text-xs font-semibold leading-[18px] text-primary dark:text-foreground">
-          أكمل الكلمة الناقصة
-        </span>
-        {hintArabic && (
-          <span className="rounded-full bg-muted px-3 py-1 text-xs font-medium text-muted-foreground">
-            المعنى: {hintArabic}
-          </span>
-        )}
-      </div>
-
-      {/* Sentence with blank */}
-      <div dir="ltr" className="font-english text-3xl leading-loose text-foreground mb-7">
-        <span>{cloze.before}</span>
-        <span
-          className={cn(
-            "inline-block min-w-[5.5rem] mx-1.5 px-3 py-1 rounded-lg border-2 border-dashed align-middle transition-colors",
-            selected == null && "border-primary/50 bg-primary/10 text-primary/60",
-            selected != null && selected === wordEnglish && "border-success bg-success/15 text-success border-solid",
-            selected != null && selected !== wordEnglish && "border-destructive bg-destructive/15 text-destructive border-solid"
+    <ReviewStage
+      card={
+        <ReviewCard label="أكمل الكلمة الناقصة" detail={detail}>
+          {hintArabic && (
+            <span className="rounded-full bg-muted px-3 py-1 text-[13px] font-medium leading-5 text-muted-foreground">
+              المعنى: {hintArabic}
+            </span>
           )}
-        >
-          {selected ?? "___"}
-        </span>
-        <span>{cloze.after}</span>
-      </div>
 
-      {/* Circular audio button */}
-      {!bare && (
-        <div className="flex flex-col items-center justify-center gap-1.5 mb-7">
-          <button
-            type="button"
-            onClick={() => audioUrl && playAudio(audioUrl)}
-            disabled={!audioUrl || ttsLoading}
-            aria-label={selected == null ? "شغّل الجملة مع حجب الكلمة" : "شغّل الجملة كاملة"}
+          {/* Sentence with blank */}
+          <div
+            dir="ltr"
+            lang="en"
             className={cn(
-              "h-14 w-14 rounded-full flex items-center justify-center",
-              "bg-primary text-primary-foreground shadow-elegant",
-              "transition-all hover:scale-105 active:scale-95",
-              "disabled:opacity-50 disabled:cursor-not-allowed"
+              "font-english font-semibold leading-relaxed text-foreground",
+              sentenceText.length > 60 ? "text-xl lg:text-3xl" : "text-[26px] lg:text-4xl",
             )}
           >
-            {ttsLoading ? <Loader2 className="h-6 w-6 animate-spin" /> : <Play className="h-6 w-6 ms-0.5" />}
-          </button>
-          <span className="text-[10px] text-muted-foreground font-medium">
-            {selected == null ? "الكلمة محجوبة" : "الجملة كاملة"}
-          </span>
-        </div>
-      )}
-
-      {/* Choices */}
-      <div className="grid grid-cols-2 gap-2.5 mb-2">
-        {options.map((opt) => {
-          const isPicked = selected === opt;
-          const isTarget = opt === wordEnglish;
-          const reveal = selected != null;
-          return (
-            <button
-              key={opt}
-              onClick={() => handleSelect(opt)}
-              disabled={selected != null}
+            <span>{cloze.before}</span>
+            <span
               className={cn(
-                "font-english rounded-xl border-2 border-primary/15 bg-card px-3 min-h-[56px] text-xl transition-all",
-                "hover:border-primary/40 hover:bg-primary/5 hover:-translate-y-0.5",
-                "disabled:hover:translate-y-0",
-                reveal && isTarget && "border-success bg-success/15",
-                reveal && isPicked && !isTarget && "border-destructive bg-destructive/15",
-                reveal && !isTarget && !isPicked && "opacity-50",
+                "mx-1 inline-block min-w-[4.5rem] rounded-lg border-2 px-2 align-baseline leading-normal transition-colors",
+                !done && "border-dashed border-muted-foreground text-muted-foreground",
+                done && right && "border-solid border-success bg-success text-success-foreground",
+                done && !right && "border-solid border-destructive bg-destructive text-destructive-foreground",
               )}
             >
-              <span className="inline-flex items-center gap-1.5">
-                {opt}
-                {reveal && isTarget && <Check className="h-4 w-4 text-success" />}
-                {reveal && isPicked && !isTarget && <X className="h-4 w-4 text-destructive" />}
-              </span>
-            </button>
-          );
-        })}
-      </div>
+              {selected ?? (done ? wordEnglish : "___")}
+            </span>
+            <span>{cloze.after}</span>
+          </div>
 
-      {selected != null && !bare && (
-        <div className="animate-in fade-in slide-in-from-bottom-2 duration-300 mt-5 text-center">
-          <p className="text-base text-foreground">
-            <span className="font-english font-semibold">{wordEnglish}</span>
-            <span className="text-muted-foreground"> — {wordArabic}</span>
-          </p>
-          {sentenceArabic && (
-            <div className="mt-3">
-              {!showTranslation ? (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="gap-1.5 text-muted-foreground"
-                  onClick={() => setShowTranslation(true)}
-                >
-                  <Quote className="h-4 w-4" />
-                  أظهر الترجمة
-                </Button>
-              ) : (
-                <p
-                  className="text-sm text-muted-foreground"
-                >
-                  {sentenceArabic}
-                </p>
-              )}
+          {!bare && (
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => audioUrl && playAudio(audioUrl)}
+                disabled={!audioUrl || ttsLoading}
+                aria-label={!done ? "شغّل الجملة مع حجب الكلمة" : "شغّل الجملة كاملة"}
+                className="grid h-11 w-11 place-items-center rounded-full bg-muted text-foreground transition-colors hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
+              >
+                {ttsLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Volume2 className="h-5 w-5" />}
+              </button>
+              <span className="text-[13px] text-muted-foreground">{!done ? "الكلمة محجوبة" : "الجملة كاملة"}</span>
             </div>
           )}
-        </div>
-      )}
-    </div>
+
+          {done && !bare && (
+            <div className="animate-in fade-in duration-300">
+              <p className="text-lg text-foreground">
+                <span dir="ltr" className="font-english font-bold">{wordEnglish}</span>
+                <span data-no-translate className="text-muted-foreground"> — {wordArabic}</span>
+              </p>
+              {sentenceArabic &&
+                (!showTranslation ? (
+                  <Button
+                    variant="ghost"
+                    className="h-11 gap-1.5 text-muted-foreground"
+                    onClick={() => setShowTranslation(true)}
+                  >
+                    <Quote className="h-4 w-4" />
+                    أظهر الترجمة
+                  </Button>
+                ) : (
+                  <p data-no-translate className="mt-1 text-sm leading-6 text-muted-foreground">
+                    {sentenceArabic}
+                  </p>
+                ))}
+            </div>
+          )}
+        </ReviewCard>
+      }
+      tools={
+        <>
+          <div className="mb-3 grid grid-cols-2 gap-2 lg:grid-cols-1">
+            {options.map((opt) => {
+              const isPicked = selected === opt;
+              const isTarget = opt === wordEnglish;
+              return (
+                <button
+                  key={opt}
+                  type="button"
+                  dir="ltr"
+                  onClick={() => handleSelect(opt)}
+                  disabled={done}
+                  className={cn(
+                    "flex min-h-16 items-center justify-center gap-2 px-3 py-2 font-english text-xl font-bold max-[359px]:px-2 max-[359px]:text-base",
+                    // On a phone the answered question gives its room to the ratings.
+                    done && !isTarget && !isPicked && "max-lg:hidden",
+                    done && (isTarget || isPicked) && (selected === wordEnglish || selected === null) && "max-lg:col-span-2",
+                    quizOptionClass({ answered: done, isAnswer: isTarget, isPicked }),
+                  )}
+                >
+                  {opt}
+                  {done && isTarget && <Check className="h-5 w-5 shrink-0" aria-hidden />}
+                  {done && isPicked && !isTarget && <X className="h-5 w-5 shrink-0" aria-hidden />}
+                </button>
+              );
+            })}
+          </div>
+          {tools}
+        </>
+      }
+      details={details}
+      action={action}
+    />
   );
 };
-

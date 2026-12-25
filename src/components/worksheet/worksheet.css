@@ -1,0 +1,141 @@
+/*
+ * The printed worksheet. Plain CSS, because most of it is about paper: sizes in
+ * millimetres and points, and what may break across a page. Always black on
+ * white, in the dark theme too: it is a picture of the paper.
+ */
+.ws-sheet {
+  --ws-ink: #111;
+  --ws-soft: #555;
+  --ws-rule: #999;
+  max-width: 210mm;
+  margin-inline: auto;
+  padding: 12mm;
+  color: var(--ws-ink);
+  background: #fff;
+  color-scheme: light;
+  font-size: 12pt;
+  line-height: 1.7;
+}
+@media (max-width: 640px) {
+  .ws-sheet { padding: 5mm 4mm; }
+}
+
+.ws-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 3mm 8mm;
+  padding-bottom: 3mm;
+  margin-bottom: 6mm;
+  border-bottom: 1.5pt solid var(--ws-ink);
+}
+.ws-head h2, .ws-key > h2 { font-size: 20pt; font-weight: 700; line-height: 1.6; }
+.ws-fields { display: flex; gap: 8mm; font-size: 11pt; }
+.ws-fields span::after {
+  content: "";
+  display: inline-block;
+  width: 30mm;
+  margin-inline-start: 2mm;
+  border-bottom: 0.75pt solid var(--ws-rule);
+}
+
+.ws-section { margin-bottom: 8mm; break-inside: avoid; }
+.ws-section h3 { font-size: 14pt; font-weight: 700; line-height: 1.7; }
+.ws-section > p { margin-bottom: 2mm; font-size: 11pt; color: var(--ws-soft); }
+
+.ws-en { font-family: 'Inter Tight', 'Readex Pro', system-ui, sans-serif; font-weight: 500; }
+
+/* A number in a box: a list marker's full stop lands on the wrong side of a line. */
+.ws-num {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 6.5mm;
+  height: 6.5mm;
+  border: 0.75pt solid var(--ws-rule);
+  border-radius: 1.5mm;
+  font-size: 10pt;
+  line-height: 1;
+}
+.ws-row { display: flex; align-items: center; gap: 3mm; min-height: 9.5mm; }
+.ws-answer-box {
+  display: inline-block;
+  flex: none;
+  width: 9mm;
+  height: 7mm;
+  margin-inline-start: auto;
+  border-bottom: 1pt solid var(--ws-ink);
+}
+/* English on the left, where its reader starts; the meanings on the right. */
+.ws-match { display: grid; grid-template-columns: 1fr 1fr; gap: 0 10mm; }
+
+.ws-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 1mm 7mm;
+  margin-bottom: 2mm;
+  padding: 1.5mm 4mm;
+  border: 0.75pt solid var(--ws-ink);
+  border-radius: 2.5mm;
+}
+.ws-blank {
+  display: inline-block;
+  width: 30mm;
+  margin-inline: 1mm;
+  border-bottom: 1pt solid var(--ws-ink);
+}
+.ws-gap { padding-block: 1mm; line-height: 2; }
+
+.ws-search { display: flex; flex-wrap: wrap; gap: 5mm 10mm; align-items: flex-start; }
+.ws-search > ol { flex: 1 1 55mm; }
+.ws-grid { border: 1pt solid var(--ws-ink); border-collapse: collapse; }
+.ws-grid td {
+  width: 7mm;
+  height: 7mm;
+  padding: 0;
+  text-align: center;
+  font-size: 12pt;
+  line-height: 1;
+}
+.ws-line { flex: 1; min-width: 28mm; height: 7mm; border-bottom: 0.75pt solid var(--ws-rule); }
+
+.ws-trace { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0 5mm; padding-block: 1.5mm; }
+.ws-trace > span {
+  height: 12mm;
+  border-bottom: 0.75pt solid var(--ws-rule);
+  font-size: 19pt;
+  line-height: 12mm;
+  white-space: nowrap;
+}
+.ws-trace > .ws-ghost { color: #b5b5b5; }
+
+.ws-key { margin-top: 10mm; padding-top: 6mm; border-top: 1.5pt solid var(--ws-ink); }
+.ws-key section { margin-top: 4mm; break-inside: avoid; }
+.ws-key h3 { font-size: 12pt; font-weight: 700; }
+.ws-key-list { display: flex; flex-wrap: wrap; gap: 1mm 9mm; }
+.ws-key .ws-grid td { width: 5mm; height: 5mm; font-size: 9pt; color: #aaa; }
+.ws-key .ws-grid td.ws-hit { color: #111; font-weight: 700; background: #e4e4e4; }
+
+@page {
+  size: A4;
+  margin: 12mm;
+}
+
+@media print {
+  html, body, #root { background: #fff !important; }
+  .ws-screen, [data-sonner-toaster] { display: none !important; }
+  .ws-sheet {
+    max-width: none;
+    padding: 0;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+  .ws-key {
+    margin-top: 0;
+    padding-top: 0;
+    border-top: 0;
+    break-before: page;
+  }
+}

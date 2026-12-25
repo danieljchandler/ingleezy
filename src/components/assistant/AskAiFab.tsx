@@ -1,29 +1,29 @@
-import { useEffect, useMemo } from "react";
+import { useEffect } from "react";
 import { useLocation } from "react-router-dom";
 import { Sparkles } from "lucide-react";
 import { useAiAssistant } from "@/contexts/AiAssistantContext";
-import { shouldShowDock } from "@/components/shell/AppDock";
+import { useAskAiFabVisible } from "@/hooks/useAskAiFab";
+import { useAuth } from "@/hooks/useAuth";
+import { isAssistantOffRoute } from "@/lib/assistantRoutes";
 import { cn } from "@/lib/utils";
 
 /**
- * Floating "Ask AI" button, mounted in AppShell next to the feedback FAB.
- * Stacks above it (the feedback widget owns bottom-24 / md:bottom-6), clear
- * of the floating dock.
+ * Floating "Ask AI" button for the full-screen pages that hide the dock.
+ * Wherever the dock is on screen its middle slot is Ask, and this steps aside
+ * (useHideAskAiFab). It stacks above the feedback button.
  *
- * On a session screen it sits higher. Those routes hide the dock — the app
- * already treats them as immersive — and SessionFrame puts a full-width
- * primary action at the bottom of them, which bottom-20 lands directly on
- * top of. Hiding the button there instead would take Ask AI away from
- * curriculum review, which has no other way in (MyWordsReview does: an
- * AskAISentence inside the card).
- * Cmd/Ctrl+K opens the assistant from anywhere (Cmd+/ belongs to feedback).
- * Must do no fetching on mount — the route sweep renders every page.
+ * Cmd/Ctrl+K opens the assistant from anywhere it is on (Cmd+/ belongs to
+ * feedback). Must do no fetching on mount: the route sweep renders every page.
  */
 export function AskAiFab({ className }: { className?: string }) {
   const { openChat, isOpen, close } = useAiAssistant();
+  const { isAuthenticated } = useAuth();
   const { pathname } = useLocation();
+  const visible = useAskAiFabVisible();
+  const enabled = isAuthenticated && !isAssistantOffRoute(pathname);
 
   useEffect(() => {
+    if (!enabled) return;
     const onKey = (e: KeyboardEvent) => {
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
@@ -33,21 +33,9 @@ export function AskAiFab({ className }: { className?: string }) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [isOpen, openChat, close]);
+  }, [enabled, isOpen, openChat, close]);
 
-  const hidden = useMemo(
-    () =>
-      pathname.startsWith("/auth") ||
-      pathname.startsWith("/onboarding") ||
-      pathname.startsWith("/admin") ||
-      pathname.startsWith("/reset-password"),
-    [pathname],
-  );
-
-  if (hidden) return null;
-
-  // Where the dock is hidden, a SessionFrame owns the bottom of the screen.
-  const ownsItsBottom = !shouldShowDock(pathname);
+  if (!visible) return null;
 
   return (
     <button
@@ -56,20 +44,13 @@ export function AskAiFab({ className }: { className?: string }) {
       data-feedback-ignore="true"
       onClick={() => openChat()}
       className={cn(
-        // end-3, not right-3: in RTL the right edge is where lines start, so a
-        // button parked there sat on checkmarks and icons (/pricing's list).
         // The inline end (left in RTL) is where Arabic lines run out short.
         "fixed end-3 z-40 flex items-center justify-center gap-1.5 rounded-full",
         "bg-primary text-primary-foreground shadow-lg transition-transform hover:scale-105",
         "md:end-6",
-        // The dock sits at safe-area-inset + 12px and is 68px tall; without the
-        // inset here the button overlapped it on phones with a home bar.
-        ownsItsBottom
-          ? "bottom-[calc(env(safe-area-inset-bottom)+9rem)] md:bottom-24"
-          : "bottom-[calc(env(safe-area-inset-bottom)+6rem)] md:bottom-6",
-        // A 44px circle on a phone, the labelled pill from md up. The pill was
-        // 150px of button floating over whatever card sat under it — a plan
-        // step, a pronunciation result — on every page at phone width.
+        // These routes hide the dock, and a SessionFrame puts a full-width
+        // primary action along the bottom, so the button sits above it.
+        "bottom-[calc(env(safe-area-inset-bottom)+9rem)] md:bottom-24",
         "h-11 w-11 md:w-auto md:pe-3 md:ps-2.5",
         className,
       )}

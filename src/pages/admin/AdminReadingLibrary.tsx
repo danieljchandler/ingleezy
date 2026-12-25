@@ -9,9 +9,12 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
-import { Loader2, Plus, ArrowLeft, BookOpen, Pencil, Trash2, Sparkles } from 'lucide-react';
+import { Loader2, Plus, Pencil, Trash2, Sparkles } from 'lucide-react';
 import { toast } from 'sonner';
 import type { Database } from '@/integrations/supabase/types';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 type AuthenticStory = Database['public']['Tables']['authentic_stories']['Row'];
 
@@ -50,7 +53,7 @@ const videoStatusLabel = (vs: string) => {
 
 const AdminReadingLibrary = () => {
   const navigate = useNavigate();
-  const { data: stories, isLoading } = useAuthenticStories();
+  const { data: stories, isLoading, isError, error, refetch } = useAuthenticStories();
   const queryClient = useQueryClient();
   const [suggestDialogOpen, setSuggestDialogOpen] = useState(false);
   const [suggestDialect, setSuggestDialect] = useState('Gulf');
@@ -134,35 +137,32 @@ const AdminReadingLibrary = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate('/admin')}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <BookOpen className="h-6 w-6 text-primary" />
-            <h1 className="text-xl font-bold font-heading">Reading Library</h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" onClick={() => setSuggestDialogOpen(true)}>
-              <Sparkles className="h-4 w-4 me-2" />
-              Suggest Stories
-            </Button>
-            <Button onClick={() => navigate('/admin/reading-library/new')}>
-              <Plus className="h-4 w-4 me-2" />
-              Import Story
-            </Button>
-          </div>
-        </div>
-      </header>
+      <AdminHeader
+        width="wide"
+        title="Reading Library"
+        actions={
+          <>
+          <Button variant="outline" onClick={() => setSuggestDialogOpen(true)}>
+            <Sparkles className="h-4 w-4 me-2" />
+            Suggest Stories
+          </Button>
+          <Button onClick={() => navigate('/admin/reading-library/new')}>
+            <Plus className="h-4 w-4 me-2" />
+            Import Story
+          </Button>
+          </>
+        }
+      />
 
-      <main className="container mx-auto px-4 py-8">
-        {stories && stories.length > 0 ? (
+      <main className={adminMain("wide")}>
+        {isError && !stories ? (
+          <AdminLoadFailed what="the library" error={error} onRetry={() => void refetch()} />
+        ) : stories && stories.length > 0 ? (
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
             {stories.map((story: AuthenticStory) => (
               <Card key={story.id} className="relative">
                 <CardHeader className="pb-3">
-                  <div className="flex items-start justify-between">
+                  <div className="flex items-start justify-between gap-2">
                     <CardTitle className="text-lg">{story.title}</CardTitle>
                     <Badge variant={statusColor(story.status)}>
                       {story.status}
@@ -189,7 +189,7 @@ const AdminReadingLibrary = () => {
                       <Pencil className="h-3.5 w-3.5 me-1" />
                       Edit
                     </Button>
-                    <Button size="sm" variant="ghost" className="text-destructive" onClick={() => handleDelete(story.id)}>
+                    <Button size="sm" variant="ghost" className="text-destructive" aria-label={`Delete ${story.title}`} onClick={() => handleDelete(story.id)}>
                       <Trash2 className="h-3.5 w-3.5" />
                     </Button>
                   </div>
@@ -199,7 +199,6 @@ const AdminReadingLibrary = () => {
           </div>
         ) : (
           <div className="text-center py-16">
-            <BookOpen className="h-16 w-16 text-muted-foreground/30 mx-auto mb-4" />
             <h2 className="text-xl font-bold mb-2">No Authentic Stories Yet</h2>
             <p className="text-muted-foreground mb-6">Import public domain Arabic literature for reading practice</p>
             <Button onClick={() => navigate('/admin/reading-library/new')}>

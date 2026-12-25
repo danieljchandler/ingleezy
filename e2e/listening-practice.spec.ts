@@ -14,9 +14,9 @@ import type { Page } from "@playwright/test";
  *
  * Dictation and speed ask the learner to type what they heard and compare it
  * to the source string; comprehension asks a multiple-choice question about it.
- * The comparison is the part worth pinning — it is an exact string match after
- * whitespace collapsing, so it is far stricter than a human marker would be,
- * and that strictness is invisible until you miss a single letter.
+ * The comparison is the part worth pinning — it is an exact match after
+ * case, spaces and punctuation are set aside (src/lib/dictation.ts), so a
+ * single wrong letter is a miss, and the page has to show which word it was.
  *
  * Audio comes from `azure-tts` over raw `fetch` rather than
  * `functions.invoke`, so it is stubbed at the request level. A session is also
@@ -209,7 +209,7 @@ test.describe("dictation", () => {
     await expect(page.getByText(/صحيح/).first()).toBeVisible();
   });
 
-  test("forgives only extra whitespace", async ({ page }) => {
+  test("forgives extra whitespace", async ({ page }) => {
     const expected: string = await page.evaluate(() => {
       const raw = localStorage.getItem("session_listening_practice");
       return raw ? JSON.parse(raw).data.questions[0].audioText : "";
@@ -218,72 +218,70 @@ test.describe("dictation", () => {
     await answerBox(page).fill(`  ${expected.replace(/\s+/g, "   ")}  `);
     await page.getByRole("button", { name: /تحقق/ }).click();
 
-    // Runs of spaces are collapsed and the ends trimmed — the only leniency
-    // there is.
+    // Runs of spaces are collapsed and the ends trimmed.
     await expect(page.getByText(/صحيح/).first()).toBeVisible();
   });
 
-  test("marks a near-miss wrong with no partial credit", async ({ page }) => {
+  test("marks a near-miss wrong, and shows which word was missed", async ({ page }) => {
     const expected: string = await page.evaluate(() => {
       const raw = localStorage.getItem("session_listening_practice");
       return raw ? JSON.parse(raw).data.questions[0].audioText : "";
     });
 
-    // Pinned, not fixed. The comparison is an exact string match, so one
-    // missing letter — or a hamza, or a tashkeel mark the learner typed and the
-    // source did not — scores the same as typing nothing at all. There is no
-    // partial credit and no diff showing what was missed, which is most of what
-    // a dictation exercise is for.
+    // Spelling still counts and there is no partial credit, but the sentence
+    // comes back with the missed word marked, so the learner knows what to
+    // listen for.
     await answerBox(page).fill(expected.slice(0, -1));
     await page.getByRole("button", { name: /تحقق/ }).click();
 
-    await expect(page.getByText(expected).first()).toBeVisible();
-    await expect(page.getByText(/صحيح!/).first()).toHaveCount(0);
+    await expect(page.getByText("ليست صحيحة تماماً")).toBeVisible();
+    await expect(page.locator("mark")).toHaveText(expected.split(" ").at(-1)!);
+    await expect(page.getByText(/إجابة صحيحة/)).toHaveCount(0);
   });
 
-  test("moves through the session and reports a score", async ({ page }) => {
-    const complete = page.getByRole("heading", { name: "انتهت الجلسة!" });
-
-    // Four Next clicks, then a fifth Check that ends the session — see the
-    // pinned test below for why there is no fifth Next.
-    for (let i = 0; i < 4; i++) {
+  async function missThemAll(page: Page) {
+    for (let i = 0; i < 5; i++) {
       await answerBox(page).fill("something wrong");
       await page.getByRole("button", { name: /تحقق/ }).click();
-      await page.getByRole("button", { name: /^التالي/ }).click();
+      // The last answer is shown like every other one before the score.
+      await expect(page.getByText("ليست صحيحة تماماً")).toBeVisible();
+      await page.getByRole("button", { name: i < 4 ? "التالي" : "إنهاء" }).click();
     }
-    await answerBox(page).fill("something wrong");
-    await page.getByRole("button", { name: /تحقق/ }).click();
+  }
 
-    await expect(complete).toBeVisible();
+  test("moves through the session, reports a score and what to hear again", async ({ page }) => {
+    await missThemAll(page);
+
+    await expect(page.getByRole("heading", { name: "انتهت الجلسة" })).toBeVisible();
     // Five wrong out of five: the score is reported, not hidden.
-    await expect(page.getByText("0/5", { exact: false })).toBeVisible();
+    await expect(page.getByText("0/5")).toBeVisible();
+    await expect(page.getByRole("region", { name: "ما فاتك" }).getByRole("listitem")).toHaveCount(5);
   });
 
-  test("swallows the feedback on the very last answer", async ({ page }) => {
-    for (let i = 0; i < 4; i++) {
-      await answerBox(page).fill("something wrong");
-      await page.getByRole("button", { name: /تحقق/ }).click();
-      await page.getByRole("button", { name: /^التالي/ }).click();
-    }
+  test("a finished session is not resumed", async ({ page }) => {
+    await missThemAll(page);
+    await expect(page.getByRole("heading", { name: "انتهت الجلسة" })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText("استمع واكتب ما تسمعه")).toBeVisible();
+  });
 
-    const expected: string = await page.evaluate(() => {
-      const raw = localStorage.getItem("session_listening_practice");
-      const data = raw ? JSON.parse(raw).data : null;
-      return data ? data.questions[data.currentIndex].audioText : "";
+  test("asks for the sound as the learner, not as a visitor, and once per sentence", async ({ page }) => {
+    const asked: string[] = [];
+    page.on("request", (r) => {
+      if (r.url().includes("azure-tts")) asked.push(r.headers()["authorization"]);
     });
-
-    await answerBox(page).fill("something wrong");
-    await page.getByRole("button", { name: /تحقق/ }).click();
-
-    // Pinned, not fixed. The completion screen renders on
-    // `currentIndex >= questions.length - 1 && showResult`, which is the exact
-    // condition Check sets on the last question — so pressing Check replaces
-    // the result panel with the score screen. The learner never sees whether
-    // the final answer was right, and never sees what the sentence actually
-    // was. Every other question in the session shows both.
-    await expect(page.getByRole("heading", { name: "انتهت الجلسة!" })).toBeVisible();
-    await expect(page.getByText(expected)).toHaveCount(0);
-    await expect(page.getByText(/ليس تماماً|صحيح!/)).toHaveCount(0);
+    const play = page.getByRole("button", { name: "شغّل الجملة" });
+    await play.click();
+    // The stub is not real audio, so playing it fails, and the page says so.
+    await expect(page.getByRole("alert").filter({ hasText: "تعذّر تشغيل الصوت" })).toBeVisible();
+    await play.click();
+    await expect(play).toBeEnabled();
+    expect(asked).toHaveLength(1);
+    const session = await page.evaluate(() => {
+      const key = Object.keys(localStorage).find((k) => k.endsWith("-auth-token"))!;
+      return JSON.parse(localStorage.getItem(key)!).access_token as string;
+    });
+    expect(asked[0]).toBe(`Bearer ${session}`);
   });
 });
 
@@ -304,16 +302,12 @@ test.describe("comprehension", () => {
     await expect(answerBox(page)).toHaveCount(0);
   });
 
-  test("marks the right option by highlighting it", async ({ page }) => {
+  test("marks the right option and says so", async ({ page }) => {
     await page.getByRole("button", { name: "بخير" }).click();
 
-    // Pinned. Comprehension gives no verbal feedback at all — no "Correct!",
-    // no "Not quite", just a green border on the right option. A learner who
-    // picked correctly and one who did not see the same green border in the
-    // same place, and colour is the only thing distinguishing their answer
-    // from the truth.
+    // The border is not the only sign: the verdict is in words too.
     await expect(page.getByRole("button", { name: "بخير" })).toHaveClass(/border-success/);
-    await expect(page.getByText(/صحيح!|ليس تماماً/)).toHaveCount(0);
+    await expect(page.getByText("إجابة صحيحة")).toBeVisible();
   });
 
   test("highlights the right option after a wrong choice too", async ({ page }) => {
@@ -321,6 +315,7 @@ test.describe("comprehension", () => {
 
     await expect(page.getByRole("button", { name: "بخير" })).toHaveClass(/border-success/);
     await expect(page.getByRole("button", { name: "مع السلامة" })).not.toHaveClass(/border-success/);
+    await expect(page.getByText("ليست صحيحة تماماً")).toBeVisible();
   });
 
   test("takes no second answer", async ({ page }) => {

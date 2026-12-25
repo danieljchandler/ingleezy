@@ -1,8 +1,9 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
+import { Loader2, Trash2 } from "lucide-react";
+import { toast } from "sonner";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { IconBack } from "@/components/shared/DirectionalIcon";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -13,38 +14,19 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { TappableEnglishText } from "@/components/shared/TappableEnglishText";
-import { AskAISentence } from "@/components/shared/AskAISentence";
+import { Button } from "@/components/ui/button";
+import { DIALECT_LABELS, dialectModuleOf } from "@/config";
 import { useSavedTranslations, type SavedTranslation } from "@/hooks/useSavedTranslations";
-import { useAddUserVocabulary } from "@/hooks/useUserVocabulary";
-import { toast } from "sonner";
-import { BookOpen, Info, Loader2, Trash2 } from "lucide-react";
-import { IconBack } from "@/components/shared/DirectionalIcon";
-import { ChevronOpen } from "@/components/shared/DirectionalIcon";
+import { shortDay } from "@/lib/shortDay";
+import { arCount } from "@/lib/strings";
+import { SentenceBreakdown } from "./SentenceBreakdown";
 
-/**
- * Saved translations, as the Ask page's Saved tab: the old page's list and
- * reader without the page around it.
- */
+const sentenceCount = (n: number) =>
+  arCount(n, { one: "جملة واحدة", two: "جملتان", few: "جمل", many: "جملة" });
+
+/** Saved translations, as the Ask page's Saved tab: the list, and one opened back up. */
 const SavedMode = () => {
-  const { items, loading, remove } = useSavedTranslations();
-  const addVocab = useAddUserVocabulary();
-
-  const saveWord = (word: { english: string; arabic: string; sentenceText?: string; sentenceEnglish?: string }) => {
-    addVocab.mutate(
-      {
-        word_english: word.english,
-        word_arabic: word.arabic,
-        source: "translate-text",
-        sentence_text: word.sentenceText || undefined,
-        sentence_english: word.sentenceEnglish || undefined,
-      },
-      {
-        onSuccess: () => toast.success("حُفظت في كلماتي!"),
-        onError: () => toast.error("تعذّر الحفظ"),
-      },
-    );
-  };
+  const { items, loading, error, refresh, remove } = useSavedTranslations();
   const [active, setActive] = useState<SavedTranslation | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
@@ -56,156 +38,116 @@ const SavedMode = () => {
     setDeletingId(id);
     try {
       await remove(id);
-      if (active?.id === id) setActive(null);
       toast.success("حُذفت");
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "تعذّر الحذف");
+    } catch {
+      toast.error("تعذّر الحذف");
     } finally {
       setDeletingId(null);
     }
   };
 
-  return (
-    <div>
-      <div className="space-y-4">
-        <div className="flex items-center justify-between gap-3">
-          {active ? (
-            <Button variant="ghost" size="sm" onClick={() => setActive(null)}>
-              <IconBack className="h-4 w-4 me-1" /> رجوع
-            </Button>
-          ) : null}
-          <h2 className="text-xl font-bold flex items-center gap-2">
-            <BookOpen className="h-5 w-5 text-primary" />
-            الترجمات المحفوظة
-          </h2>
+  if (active) {
+    return (
+      <section>
+        <Button variant="ghost" className="-ms-3 mb-2" onClick={() => setActive(null)}>
+          <IconBack /> رجوع
+        </Button>
+        <div className="flex justify-between gap-3 border-t border-foreground/70 pt-2 text-xs leading-5 text-muted-foreground">
+          <span>{shortDay(active.created_at)}</span>
+          {active.detected_dialect && <span>{`الشرح بال${DIALECT_LABELS[dialectModuleOf(active.detected_dialect)]}`}</span>}
         </div>
+        <SentenceBreakdown sentences={active.sentences} />
+      </section>
+    );
+  }
 
-        {!active && (
-          <>
-            {loading ? (
-              <div className="flex justify-center py-10">
-                <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-              </div>
-            ) : items.length === 0 ? (
-              <Card>
-                <CardContent className="p-6 text-center space-y-3">
-                  <p className="text-sm text-muted-foreground">
-                    لم تحفظ أي ترجمة بعد.
-                  </p>
-                  <Button asChild size="sm">
-                    <Link to="/translate">ترجم شيئاً</Link>
-                  </Button>
-                </CardContent>
-              </Card>
-            ) : (
-              <div className="space-y-2">
-                {items.map((it) => (
-                  <Card key={it.id} className="hover:border-primary/40 transition-colors">
-                    <CardContent className="p-3 flex items-center gap-3">
-                      <button
-                        type="button"
-                        onClick={() => setActive(it)}
-                        className="flex-1 min-w-0 text-start flex items-center gap-3"
-                      >
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium truncate" dir="rtl">
-                            {it.title || it.source_text.slice(0, 60)}
-                          </p>
-                          <p className="text-[11px] text-muted-foreground mt-0.5">
-                            {new Date(it.created_at).toLocaleDateString()} ·{" "}
-                            {it.sentences.length} sentence
-                            {it.sentences.length === 1 ? "" : "s"}
-                            {it.detected_dialect ? ` · ${it.detected_dialect}` : ""}
-                          </p>
-                        </div>
-                        <ChevronOpen className="h-4 w-4 text-muted-foreground shrink-0" />
-                      </button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-muted-foreground hover:text-destructive"
-                        onClick={() => setPendingDeleteId(it.id)}
-                        disabled={deletingId === it.id}
-                        aria-label="احذف الترجمة المحفوظة"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-            )}
-          </>
-        )}
-
-        {active && (
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-3 flex-wrap">
-              {active.detected_dialect && (
-                <Badge variant="secondary" className="text-xs">
-                  {active.detected_dialect}
-                </Badge>
-              )}
-              <p className="text-xs text-muted-foreground">
-                Saved {new Date(active.created_at).toLocaleString()}
-              </p>
-            </div>
-            {active.sentences.map((s, i) => (
-              <Card key={i} className="overflow-hidden">
-                <CardContent className="p-4 space-y-3">
-                  <p className="font-english text-lg leading-relaxed">
-                    <TappableEnglishText
-                      text={s.english}
-                      sentenceArabic={s.arabic}
-                      source="translate-text"
-                      onSaveWord={saveWord}
-                    />
-                  </p>
-                  <div className="pt-1 border-t border-border/40 space-y-1">
-                    <p dir="rtl" className="font-arabic text-base text-foreground">{s.arabic}</p>
-                    {s.literal && (
-                      <p dir="rtl" className="font-arabic text-sm text-muted-foreground/80">{s.literal}</p>
-                    )}
-                  </div>
-                  {s.note && (
-                    <div className="rounded-md bg-accent/15 border border-accent/15 p-2.5 flex gap-2 text-xs text-accent-ink dark:bg-accent/30 dark:border-accent/40 dark:text-accent-ink/15">
-                      <Info className="h-3.5 w-3.5 mt-0.5 shrink-0" />
-                      <p dir="rtl" className="font-arabic flex-1">{s.note}</p>
-                    </div>
-                  )}
-                  <div className="flex justify-start pt-1 border-t border-border/40">
-                    <AskAISentence arabic={s.arabic} english={s.english} variant="chip" />
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
+  if (loading && items.length === 0) {
+    return (
+      <div role="status" aria-label="جارٍ التحميل" className="flex justify-center py-12">
+        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" aria-hidden />
       </div>
+    );
+  }
+  if (error) {
+    return (
+      <EmptyState
+        variant="inline"
+        title="تعذّر تحميل ترجماتك"
+        body="تحقّق من اتصالك ثم أعد المحاولة."
+        action={
+          <Button variant="outline" onClick={() => void refresh()}>
+            أعد المحاولة
+          </Button>
+        }
+      />
+    );
+  }
+  if (items.length === 0) {
+    return (
+      <EmptyState
+        variant="inline"
+        title="لم تحفظ أي ترجمة بعد"
+        body="احفظ ترجمة نص إنجليزي وستجدها هنا لتقرأها متى شئت."
+        action={
+          <Button asChild>
+            <Link to="/translate">ترجم شيئاً</Link>
+          </Button>
+        }
+      />
+    );
+  }
 
-      <AlertDialog
-        open={!!pendingDeleteId}
-        onOpenChange={(open) => !open && setPendingDeleteId(null)}
-      >
+  return (
+    <>
+      <ul className="border-t border-border">
+        {items.map((it) => (
+          <li key={it.id} className="flex items-center border-b border-border">
+            <button
+              type="button"
+              onClick={() => setActive(it)}
+              className="min-h-[68px] min-w-0 flex-1 rounded-lg px-1 py-2.5 text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <span data-no-translate dir="auto" className="block truncate text-start font-english text-[15px] font-semibold leading-6">
+                {it.title || it.source_text.slice(0, 60)}
+              </span>
+              <span className="flex gap-3 text-xs leading-5 text-muted-foreground">
+                <span>{shortDay(it.created_at)}</span>
+                <span>{sentenceCount(it.sentences.length)}</span>
+                {it.detected_dialect && <span>{DIALECT_LABELS[dialectModuleOf(it.detected_dialect)]}</span>}
+              </span>
+            </button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-11 w-11 shrink-0 text-muted-foreground"
+              onClick={() => setPendingDeleteId(it.id)}
+              disabled={deletingId === it.id}
+              aria-label="احذف الترجمة المحفوظة"
+            >
+              <Trash2 />
+            </Button>
+          </li>
+        ))}
+      </ul>
+
+      <AlertDialog open={!!pendingDeleteId} onOpenChange={(open) => !open && setPendingDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>هل تريد حذف هذه الترجمة؟</AlertDialogTitle>
-            <AlertDialogDescription>
-              لا يمكن التراجع عن ذلك.
-            </AlertDialogDescription>
+            <AlertDialogDescription>لا يمكن التراجع عن ذلك.</AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>إلغاء</AlertDialogCancel>
             <AlertDialogAction
-              onClick={confirmDelete}
+              onClick={() => void confirmDelete()}
               className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
             >
-              Delete
+              احذف
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </div>
+    </>
   );
 };
 

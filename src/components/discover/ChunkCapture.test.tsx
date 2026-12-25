@@ -4,7 +4,22 @@ import { ChunkCapture } from "./ChunkCapture";
 
 const text = "Well, on the other hand, it's fine.";
 
+vi.mock("@/components/practice/ChunkCoachSheet", () => ({
+  ChunkCoachSheet: ({ phrase }: { phrase: unknown }) => <output>{JSON.stringify(phrase)}</output>,
+}));
+
 describe("ChunkCapture", () => {
+  it("opens practice on the picked phrase, even when no meaning came back", async () => {
+    render(<ChunkCapture text={text} translate={vi.fn().mockRejectedValue(new Error("down"))} onSave={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "تدرّب عليها" })).toBeDisabled();
+    fireEvent.click(screen.getByRole("button", { name: "on" }));
+    fireEvent.click(screen.getByRole("button", { name: "hand," }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "تدرّب عليها" }));
+    });
+    expect(JSON.parse(screen.getByRole("status").textContent!)).toEqual({ english: "on the other hand", line: text });
+  });
+
   it("saves the picked run as one phrase with its Arabic meaning", async () => {
     const translate = vi.fn().mockResolvedValue("من ناحية أخرى");
     const onSave = vi.fn();

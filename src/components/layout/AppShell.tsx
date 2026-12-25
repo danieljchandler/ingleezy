@@ -1,9 +1,9 @@
 import { ReactNode } from "react";
-import { useLocation } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { AppDock, shouldShowDock } from "@/components/shell/AppDock";
+import { AppDock, useDockVisible } from "@/components/shell/AppDock";
 import { FeedbackWidget } from "@/components/feedback/FeedbackWidget";
 import { AskAiFab } from "@/components/assistant/AskAiFab";
+import { useAskAiFabVisible } from "@/hooks/useAskAiFab";
 import { useAiAssistant } from "@/contexts/AiAssistantContext";
 
 interface AppShellProps {
@@ -11,6 +11,11 @@ interface AppShellProps {
   className?: string;
   /** Use compact padding for learning/review screens */
   compact?: boolean;
+  /**
+   * More than a reading column from `lg` up: `true` for a grid of cards,
+   * "full" for side-by-side layouts such as a video beside its transcript.
+   */
+  wide?: boolean | "full";
 }
 
 /**
@@ -19,9 +24,9 @@ interface AppShellProps {
  * Provides unified spacing on the plain brand ground.
  * Use compact mode for immersive learning screens.
  */
-export function AppShell({ children, className, compact = false }: AppShellProps) {
-  const { pathname } = useLocation();
-  const showNav = shouldShowDock(pathname);
+export function AppShell({ children, className, compact = false, wide = false }: AppShellProps) {
+  const showNav = useDockVisible();
+  const fabVisible = useAskAiFabVisible();
   // The Ask AI panel is non-modal, so the page has to make room for it rather
   // than sit underneath it.
   const { isOpen: aiOpen } = useAiAssistant();
@@ -34,6 +39,8 @@ export function AppShell({ children, className, compact = false }: AppShellProps
         // Only from lg: below that there isn't room to inset without squeezing
         // the text column, so the rail simply overlaps (still readable — no scrim).
         aiOpen && "lg:pe-[28rem]",
+        // The dock stands up into a rail along the inline start from lg.
+        showNav && "lg:ps-24",
         className,
       )}
       style={{
@@ -48,19 +55,18 @@ export function AppShell({ children, className, compact = false }: AppShellProps
           it. */}
       <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 h-[320px] bg-wash-page" />
       <div className={cn(
-        "relative mx-auto w-full max-w-2xl animate-fade-up",
+        // `backwards`, not `both`: a retained final keyframe leaves a transform
+        // on this column, which would anchor every position:fixed descendant
+        // to it instead of to the window.
+        "relative mx-auto w-full max-w-2xl animate-fade-up [animation-fill-mode:backwards]",
+        wide && (wide === "full" ? "lg:max-w-[88rem] lg:px-10" : "lg:max-w-5xl"),
         compact ? "px-4 py-5 sm:px-5 sm:py-6" : "px-4 pt-4 pb-8 sm:px-6 md:pt-6 md:pb-12",
-        // Clearance for the dock, at every width. The md: variant above is a
-        // separate group as far as tailwind-merge is concerned, so a bare
-        // pb-24 loses to md:pb-12 from 768px up — which left 48px of room
-        // under a bar that is taller than that, and put whatever sat at the
-        // bottom of a page underneath it. The old five-tab bar happened to be
-        // 47px and cleared it by one pixel, so nothing showed until the bar
-        // was replaced.
-        // pb-36 rather than pb-24 on a phone: the Ask AI button sits above
-        // the dock (bottom-24), and the last card has to be able to scroll
-        // clear of both.
-        showNav && "pb-36 md:pb-24",
+        // Clearance for the dock and its raised middle at every width below
+        // lg, where it is a bottom bar. The md: padding above is a separate
+        // group for tailwind-merge, so the clearance is restated there. From
+        // lg the dock is a rail and the page only clears the corner buttons.
+        showNav && "pb-36 md:pb-36 lg:pb-24",
+        !showNav && fabVisible && "pb-28 md:pb-28",
         // Let the page scroll clear of the bottom sheet, or its lower half is
         // unreachable while the panel is open.
         aiOpen && "max-sm:pb-[60dvh]",

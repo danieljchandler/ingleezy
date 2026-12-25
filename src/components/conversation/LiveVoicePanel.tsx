@@ -3,12 +3,16 @@
 // Streams partial transcripts inline; final turns get pushed back to the
 // parent for inclusion in the saved chat log.
 
-import { useEffect, useMemo } from "react";
+import { callErrorText } from "@/lib/aiFailure";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2, Mic, MicOff, PhoneOff, Radio, AlertCircle } from "lucide-react";
+import { Mic, MicOff, Phone, PhoneOff } from "lucide-react";
+import { DIALECT_LABELS, dialectModuleOf } from "@/config";
 import { cn } from "@/lib/utils";
-import { Art } from "@/components/brand/Art";
-import { useOpenAIRealtime } from "@/hooks/useOpenAIRealtime";
+import { arCount } from "@/lib/strings";
+import { CallOrb } from "./CallOrb";
+import { clock, useCallTimer } from "./useCallTimer";
+import { ENGINE_NAME, useLiveVoice } from "@/hooks/useLiveVoice";
 import { TappableEnglishText } from "@/components/shared/TappableEnglishText";
 
 interface Props {
@@ -26,13 +30,25 @@ export function LiveVoicePanel({
   onTurnFinalized,
   onExitLive,
 }: Props) {
-  const { status, error, turns, muted, setMuted, start, stop } = useOpenAIRealtime({
+  const { status, error, turns, muted, setMuted, start, stop, engine } = useLiveVoice({
     onTurnFinalized,
   });
 
+  const [ended, setEnded] = useState(false);
+  const seconds = useCallTimer(status === "live");
+  const last = turns[turns.length - 1];
+  const captionsRef = useRef<HTMLDivElement>(null);
+  const dial = () => start({ dialect, difficulty, topicHint });
+
+  // Follow the captions down as they arrive.
+  useEffect(() => {
+    const el = captionsRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [turns]);
+
   // Auto-start when mounted.
   useEffect(() => {
-    start({ dialect, difficulty, topicHint });
+    dial();
     return () => stop();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -47,57 +63,73 @@ export function LiveVoicePanel({
     }
   }, [status, muted]);
 
+  // Hanging up on a call nobody spoke in is just leaving; one with something
+  // in it closes on what was said.
   const handleEnd = () => {
     stop();
-    onExitLive();
+    if (turns.length === 0) onExitLive();
+    else setEnded(true);
   };
 
-  return (
-    <section
-      aria-label="مكالمة مع المعلّم"
-      className="flex flex-col overflow-hidden rounded-[28px] bg-card shadow-card"
-    >
-      {/* The microphone over the wash, as on the Talk tab, floating while the
-          tutor is listening. The status sits under it, large enough to read at
-          arm's length while talking. */}
-      <div className="flex flex-col items-center bg-wash-panel px-5 pb-5 pt-5 text-center">
-        <Art
-          name="mic"
-          eager
-          className={cn("h-36 w-36", status === "live" && !muted && "animate-float")}
-        />
-        <div className="mt-1 flex items-center gap-2">
-          <span
-            aria-hidden
-            className={cn(
-              "grid h-9 w-9 shrink-0 place-items-center rounded-full bg-card shadow-soft",
-              status === "error" ? "text-destructive" : "text-primary",
-            )}
+  if (ended) {
+    const spoken = turns.filter((t) => t.role === "user").length;
+    return (
+      <section aria-label="ملخص المكالمة" className="rounded-[28px] bg-card p-5">
+        <h2 className="text-[22px] font-semibold leading-8">انتهت المكالمة</h2>
+        <dl className="mt-4 flex gap-8">
+          <div>
+            <dt className="text-[13px] leading-5 text-muted-foreground">المدة</dt>
+            <dd className="font-english text-4xl font-extrabold tabular-nums leading-tight">{clock(seconds)}</dd>
+          </div>
+          <div>
+            <dt className="text-[13px] leading-5 text-muted-foreground">تكلّمت</dt>
+            <dd className="text-xl font-semibold leading-[3rem]">
+              {spoken === 0
+                ? "لم تتكلم بعد"
+                : arCount(spoken, { one: "مرة واحدة", two: "مرتين", few: "مرات", many: "مرة" })}
+            </dd>
+          </div>
+        </dl>
+        <p className="mt-4 text-[15px] leading-6 text-muted-foreground">
+          كل ما قيل محفوظ في المحادثة. أكملها كتابةً لتعيد قراءته وتحفظ منه ما يعجبك.
+        </p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          <Button onClick={onExitLive}>أكمل كتابةً</Button>
+          <Button
+            variant="outline"
+            onClick={() => {
+              setEnded(false);
+              dial();
+            }}
           >
-            {status === "connecting" ? (
-              <Loader2 className="h-5 w-5 animate-spin" />
-            ) : status === "live" ? (
-              <Radio className={cn("h-5 w-5", muted ? "text-muted-foreground" : "animate-pulse")} />
-            ) : status === "error" ? (
-              <AlertCircle className="h-5 w-5" />
-            ) : (
-              <Mic className="h-5 w-5" />
-            )}
-          </span>
-          <p className="font-heading text-[22px] leading-8">{statusLabel}</p>
+            <Phone />
+            اتصل من جديد
+          </Button>
         </div>
-        <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">مكالمة مباشرة • {dialect}</p>
+      </section>
+    );
+  }
+
+  return (
+    <section aria-label="مكالمة مع المعلّم" className="flex flex-1 flex-col">
+      <div className="flex flex-col items-center px-5 pb-5 pt-4 text-center">
+        <CallOrb status={status} muted={muted} speaking={!!last?.partial && last.role === "assistant"} className="w-32" />
+        <p role="status" className="mt-5 font-heading text-[22px] font-semibold leading-8">
+          {statusLabel}
+        </p>
+        <p className="flex items-center gap-2 text-[13px] leading-5 text-muted-foreground">
+          <span>{`مكالمة مباشرة • ${DIALECT_LABELS[dialectModuleOf(dialect)]}`}</span>
+          {seconds > 0 && <span className="font-english tabular-nums">{clock(seconds)}</span>}
+        </p>
       </div>
 
-      <div className="flex flex-col gap-4 p-5 pt-4">
+      <div className="flex flex-1 flex-col gap-4">
         {error && (
-          <div className="rounded-2xl bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
-          </div>
+          <p className="rounded-2xl border border-destructive px-4 py-3 text-sm leading-6 text-destructive">{callErrorText(error)}</p>
         )}
 
-        {/* Transcript */}
-        <div className="flex min-h-[160px] max-h-[40dvh] flex-col gap-2 overflow-y-auto rounded-3xl bg-muted/60 p-3">
+        {/* Captions */}
+        <div ref={captionsRef} className="flex max-h-[40dvh] min-h-[160px] flex-1 flex-col gap-4 overflow-y-auto border-y border-border py-4">
           {turns.length === 0 ? (
             <p className="m-auto py-8 text-center text-sm text-muted-foreground">
               {status === "live"
@@ -112,25 +144,23 @@ export function LiveVoicePanel({
                 key={i}
                 data-turn={t.role}
                 className={cn(
-                  "max-w-[85%] rounded-[20px] px-3.5 py-2.5",
-                  t.role === "user"
-                    ? "self-end rounded-se-md bg-tint-firoza"
-                    : "self-start rounded-ss-md bg-card shadow-soft",
+                  "max-w-[90%]",
+                  t.role === "user" ? "self-end rounded-3xl bg-card px-4 py-2.5" : "self-start",
                   t.partial && "opacity-70",
                 )}
               >
-                <div className="mb-0.5 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+                <div className="mb-0.5 flex items-center gap-1.5 text-xs leading-5 text-muted-foreground">
                   <span>{t.role === "user" ? "أنت" : "المعلّم"}</span>
                   {t.role === "assistant" && t.hasDialectDrift && (
-                    <span className="rounded-full bg-tint-gold px-1.5 py-0.5 text-[10px] font-semibold text-accent-ink">
+                    <span className="rounded border border-current px-1.5 text-destructive">
                       خرج عن الإنجليزية
                     </span>
                   )}
                 </div>
                 {t.role === "assistant" ? (
-                  <TappableEnglishText text={t.text} source="conversation-live" className="text-base leading-6" />
+                  <TappableEnglishText text={t.text} source="conversation-live" className="text-lg font-medium leading-7" />
                 ) : (
-                  <div dir="auto" className="font-english text-base leading-6">{t.text}</div>
+                  <div dir="auto" data-no-translate className="font-english text-base leading-6">{t.text}</div>
                 )}
               </div>
             ))
@@ -142,15 +172,14 @@ export function LiveVoicePanel({
           <Button
             variant={muted ? "default" : "outline"}
             size="icon"
-            className="h-14 w-14"
+            className="h-14 w-14 shrink-0"
             onClick={() => setMuted(!muted)}
             disabled={status !== "live"}
             aria-label={muted ? "إلغاء الكتم" : "كتم الميكروفون"}
           >
-            {muted ? <MicOff className="h-6 w-6" /> : <Mic className="h-6 w-6" />}
+            {muted ? <MicOff className="!size-6" /> : <Mic className="!size-6" />}
           </Button>
           <Button
-            variant="destructive"
             onClick={handleEnd}
             className="h-14 flex-1 gap-2 text-base font-semibold sm:flex-none sm:px-8"
           >
@@ -160,7 +189,7 @@ export function LiveVoicePanel({
         </div>
 
         <p className="text-center text-xs text-muted-foreground">
-          الصوت عبر ChatGPT Realtime. الأفضل على Chrome أو Edge.
+          <span data-no-translate>{ENGINE_NAME[engine]}</span> · الأفضل على Chrome أو Edge أو Safari.
         </p>
       </div>
     </section>

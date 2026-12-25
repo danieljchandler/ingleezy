@@ -30,13 +30,13 @@ export const QuizBossBanner = ({
   return (
     <section
       aria-label="بطاقة التحدي"
-      className={cn("rounded-2xl border border-primary/30 bg-primary/5 p-4 mb-4 text-center", className)}
+      className={cn("mb-3 rounded-2xl bg-card px-4 py-3 text-center", className)}
     >
-      <p className="flex items-center justify-center gap-1.5 text-xs font-semibold tracking-wide text-primary">
+      <p className="flex items-center justify-center gap-1.5 text-xs font-semibold text-foreground">
         <Crown className="h-3.5 w-3.5" aria-hidden />
         بطاقة التحدي
       </p>
-      <p className="text-sm text-muted-foreground mt-1">
+      <p className="mt-0.5 text-[13px] leading-5 text-muted-foreground">
         أكثر كلمة أخطأت فيها اليوم: أخطأت فيها {lapses === 1 ? "مرة واحدة" : `${lapses} مرات`}. أجب عنها بشكل صحيح لبدء الجلسة.
       </p>
       {hasAid && !shown && (

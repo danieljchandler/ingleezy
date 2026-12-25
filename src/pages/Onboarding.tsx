@@ -1,58 +1,102 @@
-import { useState, useEffect } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Check, Loader2 } from 'lucide-react';
+import { toast } from 'sonner';
+import { IngleezyLogo } from '@/components/brand/IngleezyLogo';
+import { WordArt } from '@/components/caption';
+import { AppShell } from '@/components/layout/AppShell';
+import { LoadingPanel } from '@/components/loading/LoadingPanel';
+import { markTourPending } from '@/components/onboarding/OnboardingTour';
+import { ChevronOpen } from '@/components/shared/DirectionalIcon';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { DIALECT_OPTIONS, type Dialect } from '@/config';
+import { useDialect } from '@/contexts/DialectContext';
+import { LEARNING_REASONS, reasonLabel } from '@/data/learningReasons';
+import { getTopicCategories } from '@/data/listenTopics';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
-import { markTourPending } from '@/components/onboarding/OnboardingTour';
-import { AppShell } from '@/components/layout/AppShell';
-import { Button } from '@/components/ui/button';
+import { clearOnboardingDraft, readOnboardingDraft, saveOnboardingDraft } from '@/lib/onboardingDraft';
+import { clearPendingInvite, readPendingInvite } from '@/lib/pendingInvite';
 import { cn } from '@/lib/utils';
-import { toast } from 'sonner';
-import {
-  Loader2,
-  Sparkles,
-  Globe2,
-  GraduationCap,
-  Target,
-  Check
-} from 'lucide-react';
-import { DIALECT_OPTIONS, type Dialect } from '@/config';
-import { getTopicCategories } from '@/data/listenTopics';
-import { LEARNING_REASONS, reasonLabel } from '@/data/learningReasons';
-import { ChevronBack, ChevronOpen } from '@/components/shared/DirectionalIcon';
-import { IngleezyLogo } from '@/components/brand/IngleezyLogo';
-import { Art } from '@/components/brand/Art';
-const lahjaIcon = "/brand/ingleezy-icon.svg";
 
 type Step = 'welcome' | 'dialect' | 'level' | 'purpose' | 'goal';
 
 const STEPS: Step[] = ['welcome', 'dialect', 'level', 'purpose', 'goal'];
 
 const LEVELS = [
-  { id: 'beginner', label: 'مبتدئ تماماً', desc: 'لا أعرف أي إنجليزية', icon: '🌱', cefr: 'Pre-A1' },
-  { id: 'basic', label: 'أساسي', desc: 'أعرف بعض الكلمات والتحيات', icon: '📖', cefr: 'A1' },
-  { id: 'elementary', label: 'ابتدائي', desc: 'أستطيع تكوين جمل بسيطة', icon: '🗣️', cefr: 'A2' },
-  { id: 'intermediate', label: 'متوسط', desc: 'أستطيع إجراء محادثات بسيطة', icon: '💬', cefr: 'B1' },
-  { id: 'advanced', label: 'متقدم', desc: 'أفهم معظم الإنجليزية المحكية', icon: '🎯', cefr: 'B2+' },
+  { id: 'beginner', label: 'مبتدئ تماماً', desc: 'لا أعرف أي إنجليزية', cefr: 'Pre-A1' },
+  { id: 'basic', label: 'أساسي', desc: 'أعرف بعض الكلمات والتحيات', cefr: 'A1' },
+  { id: 'elementary', label: 'ابتدائي', desc: 'أستطيع تكوين جمل بسيطة', cefr: 'A2' },
+  { id: 'intermediate', label: 'متوسط', desc: 'أستطيع إجراء محادثات بسيطة', cefr: 'B1' },
+  { id: 'advanced', label: 'متقدم', desc: 'أفهم معظم الإنجليزية المحكية', cefr: 'B2+' },
 ];
 
 const GOALS = [
-  { id: 'casual', label: 'خفيف', desc: '5 دقائق يومياً · 2-3 أيام أسبوعياً', icon: '☕', reviewTarget: 20, xpTarget: 100 },
-  { id: 'regular', label: 'منتظم', desc: '10 دقائق يومياً · 4-5 أيام أسبوعياً', icon: '📚', reviewTarget: 50, xpTarget: 300 },
-  { id: 'serious', label: 'جاد', desc: '20 دقيقة يومياً · كل يوم', icon: '🔥', reviewTarget: 100, xpTarget: 500 },
-  { id: 'intensive', label: 'مكثّف', desc: '+30 دقيقة يومياً · كل يوم', icon: '🚀', reviewTarget: 150, xpTarget: 750 },
+  { id: 'casual', label: 'خفيف', desc: '5 دقائق يومياً · 2-3 أيام أسبوعياً', reviewTarget: 20, xpTarget: 100 },
+  { id: 'regular', label: 'منتظم', desc: '10 دقائق يومياً · 4-5 أيام أسبوعياً', reviewTarget: 50, xpTarget: 300 },
+  { id: 'serious', label: 'جاد', desc: '20 دقيقة يومياً · كل يوم', reviewTarget: 100, xpTarget: 500 },
+  { id: 'intensive', label: 'مكثّف', desc: '+30 دقيقة يومياً · كل يوم', reviewTarget: 150, xpTarget: 750 },
 ];
 
+/** One answer: its name, what it means, and a tick when it is the one. */
+function Option({ selected, title, desc, tag, onClick }: { selected: boolean; title: string; desc?: string; tag?: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cn(
+        'flex min-h-[60px] w-full items-center gap-3 rounded-2xl px-4 py-2.5 text-start transition-colors',
+        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background',
+        selected ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted',
+      )}
+    >
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className="font-semibold leading-6">{title}</span>
+          {tag && <span dir="ltr" className={cn('text-xs', !selected && 'text-muted-foreground')}>{tag}</span>}
+        </span>
+        {desc && <span className={cn('block text-[13px] leading-5', !selected && 'text-muted-foreground')}>{desc}</span>}
+      </span>
+      {selected && <Check className="h-5 w-5 shrink-0" aria-hidden />}
+    </button>
+  );
+}
+
+function StepPage({ title, lead, children }: { title: string; lead: string; children: ReactNode }) {
+  return (
+    <div>
+      <h1 className="font-heading text-[28px] font-semibold leading-[42px]">{title}</h1>
+      <p className="mb-5 mt-1 text-[15px] leading-7 text-muted-foreground">{lead}</p>
+      {children}
+    </div>
+  );
+}
 
 const Onboarding = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading } = useAuth();
-  const [step, setStep] = useState<Step>('welcome');
-  const [dialect, setDialect] = useState<Dialect>('Gulf');
-  const [level, setLevel] = useState('beginner');
-  const [goal, setGoal] = useState('regular');
-  const [reason, setReason] = useState<string | null>(null);
-  const [interests, setInterests] = useState<string[]>([]);
+  const { activeDialect, setDialect: applyDialect } = useDialect();
+  // Answers survive a trip to the placement test and back (onboardingDraft.ts).
+  const [draft] = useState(readOnboardingDraft);
+  const [step, setStep] = useState<Step>(() => STEPS.find((s) => s === draft?.step) ?? 'welcome');
+  const [name, setName] = useState(draft?.name ?? '');
+  const [dialect, setDialect] = useState<Dialect>(draft?.dialect ?? activeDialect);
+  const [level, setLevel] = useState(draft?.level ?? 'beginner');
+  const [goal, setGoal] = useState(draft?.goal ?? 'regular');
+  const [reason, setReason] = useState<string | null>(draft?.reason ?? null);
+  const [interests, setInterests] = useState<string[]>(draft?.interests ?? []);
   const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    saveOnboardingDraft({ step, dialect, level, goal, reason, interests, name });
+  }, [step, dialect, level, goal, reason, interests, name]);
+
+  // A new question starts at its top, not where the last list was scrolled to.
+  useEffect(() => {
+    window.scrollTo?.(0, 0);
+  }, [step]);
 
   // Same taxonomy the Listen catalog uses, scoped to the dialect just picked —
   // no second topic vocabulary to keep in sync.
@@ -69,8 +113,19 @@ const Onboarding = () => {
     }
   }, [loading, isAuthenticated, navigate]);
 
+  // A code given at sign-up, before the address was confirmed (pendingInvite.ts).
+  // Best effort: the account exists either way.
+  const email = user?.email;
+  useEffect(() => {
+    const code = readPendingInvite(email);
+    if (!code) return;
+    clearPendingInvite();
+    void supabase.rpc('redeem_invite_code', { _code: code }).then(({ error }) => {
+      if (error) console.warn('[onboarding] invite code not redeemed', error.message);
+    });
+  }, [email]);
+
   const currentStepIndex = STEPS.indexOf(step);
-  const progress = ((currentStepIndex + 1) / STEPS.length) * 100;
 
   const next = () => {
     const nextIndex = currentStepIndex + 1;
@@ -96,6 +151,8 @@ const Onboarding = () => {
         .from('profiles' as any)
         .update({
           onboarding_completed: true,
+          // Left blank, the name the account started with stays.
+          ...(name.trim() ? { display_name: name.trim() } : {}),
           preferred_dialect: dialect,
           proficiency_level: level,
           weekly_goal: goal,
@@ -125,8 +182,11 @@ const Onboarding = () => {
         if (goalError) throw goalError;
       }
 
+      // The rest of the app reads the dialect from its context, not the profile.
+      if (dialect !== activeDialect) applyDialect(dialect);
+      clearOnboardingDraft();
       markTourPending();
-      toast.success('أهلاً بك في إنجليزي! 🎉');
+      toast.success('أهلاً بك في إنجليزي!');
       navigate('/');
     } catch (e) {
       console.error(e);
@@ -139,303 +199,144 @@ const Onboarding = () => {
   if (loading) {
     return (
       <AppShell>
-        <div className="flex items-center justify-center py-24">
-          <Loader2 className="h-10 w-10 animate-spin text-primary" />
-        </div>
+        <LoadingPanel variant="page" />
       </AppShell>
     );
   }
 
+  const last = currentStepIndex === STEPS.length - 1;
+
   return (
     <AppShell>
-      <div className="max-w-lg mx-auto py-6">
-        {/* Progress bar */}
-        <div className="mb-8">
-          <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full bg-primary rounded-full transition-all duration-500"
-              style={{ width: `${progress}%` }}
-            />
+      <div className="mx-auto max-w-lg py-4">
+        <div className="mb-7 flex items-center gap-3">
+          <div aria-hidden className="flex flex-1 gap-1.5">
+            {STEPS.map((id, i) => (
+              <span key={id} className={cn('h-1.5 flex-1 rounded-full', i <= currentStepIndex ? 'bg-foreground' : 'bg-muted')} />
+            ))}
           </div>
-          <p className="text-xs text-muted-foreground mt-2 text-center">
-            الخطوة {currentStepIndex + 1} من {STEPS.length}
-          </p>
+          <p className="shrink-0 text-[13px] leading-5 text-muted-foreground">{`الخطوة ${currentStepIndex + 1} من ${STEPS.length}`}</p>
         </div>
 
-        {/* ─── WELCOME ─────────────────────────── */}
         {step === 'welcome' && (
-          <div className="text-center space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-            <IngleezyLogo className="text-[30px]" />
-            <Art name="bubbles" eager className="mx-auto -mt-2 h-52 w-52" />
-            <div>
-              <h1 className="text-[34px] font-normal leading-[52px] text-foreground mb-1">
-                أهلاً وسهلاً!
-              </h1>
-              <h2 className="font-sans text-lg font-semibold text-foreground mb-2">
-                مرحباً بك في إنجليزي
-              </h2>
-              <p className="text-muted-foreground leading-relaxed">
-                تعلّم الإنجليزية من محادثات حقيقية وفيديوهات ودروس تفاعلية.
-                لنخصص تجربة تعلمك.
-              </p>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4">
-              <div className="bg-card rounded-3xl shadow-soft p-3 text-center">
-                <Globe2 className="h-6 w-6 text-primary mx-auto mb-1" />
-                <p className="text-xs text-muted-foreground">شرح بلهجتك</p>
-              </div>
-              <div className="bg-card rounded-3xl shadow-soft p-3 text-center">
-                <GraduationCap className="h-6 w-6 text-primary mx-auto mb-1" />
-                <p className="text-xs text-muted-foreground">6 مراحل تعلم</p>
-              </div>
-              <div className="bg-card rounded-3xl shadow-soft p-3 text-center">
-                <Sparkles className="h-6 w-6 text-primary mx-auto mb-1" />
-                <p className="text-xs text-muted-foreground">مدعوم بالذكاء الاصطناعي</p>
-              </div>
-            </div>
-            <Button onClick={next} className="w-full h-[54px] text-base">
-              لنبدأ <ChevronOpen className="h-5 w-5 ms-1" />
+          <div>
+            <div className="mb-8"><IngleezyLogo className="text-[30px]" /></div>
+            <div className="[container-type:inline-size]"><WordArt word="Hello." arabic="أهلاً" max={7} className="text-end" /></div>
+            <h1 className="mt-2 font-heading text-[28px] font-semibold leading-[42px]">مرحباً بك في إنجليزي</h1>
+            <p className="mt-1 text-[15px] leading-7 text-muted-foreground">
+              تتعلّم الإنجليزية من مقاطع ومحادثات حقيقية، والشرح بلهجتك. أربعة أسئلة قصيرة ونبدأ.
+            </p>
+            <label htmlFor="onboarding-name" className="mt-6 block text-sm font-semibold leading-6">بماذا نناديك؟ (اختياري)</label>
+            <Input
+              id="onboarding-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              maxLength={50}
+              autoComplete="given-name"
+              dir="auto"
+              className="mt-1.5 h-12 text-base"
+            />
+            <p className="mt-1.5 text-[13px] leading-5 text-muted-foreground">يظهر هذا الاسم للمتعلّمين الآخرين في لوحة الصدارة.</p>
+            <Button onClick={next} className="mt-6 h-[54px] w-full bg-accent text-base text-accent-foreground hover:bg-accent/90">
+              لنبدأ
             </Button>
           </div>
         )}
 
-        {/* ─── DIALECT ─────────────────────────── */}
         {step === 'dialect' && (
-          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
-            <div className="text-center">
-              <h2 className="text-2xl font-bold font-heading text-foreground mb-2">
-                ما لهجتك؟
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                سنشرح الإنجليزية بلهجتك — ويمكنك تغييرها لاحقاً
-              </p>
-            </div>
-
+          <StepPage title="ما لهجتك؟" lead="نشرح لك الإنجليزية بلهجتك. تغيّرها لاحقاً من الإعدادات.">
             <div className="space-y-2">
               {DIALECT_OPTIONS.map((d) => (
-                <button
+                <Option
                   key={d.id}
-                  onClick={() => setDialect(d.id)}
-                  className={cn(
-                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-start',
-                    dialect === d.id
-                      ? 'border-primary bg-primary/5 shadow-sm'
-                      : 'border-border bg-card hover:border-primary/30'
-                  )}
-                >
-                  <span className="text-2xl">{d.flag}</span>
-                  <div className="flex-1 min-w-0">
-                    <span className="font-semibold text-foreground block">{d.labelAr}</span>
-                    <p className="text-xs text-muted-foreground">{d.desc}</p>
-                  </div>
-                  {dialect === d.id && (
-                    <Check className="h-5 w-5 text-primary shrink-0" />
-                  )}
-                </button>
+                  selected={dialect === d.id}
+                  title={d.labelAr}
+                  desc={d.desc}
+                  onClick={() => {
+                    setDialect(d.id);
+                    // At once: the placement test, one step on, explains in it.
+                    applyDialect(d.id);
+                  }}
+                />
               ))}
             </div>
-
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={prev} className="h-11">
-                <ChevronBack className="h-4 w-4" />
-              </Button>
-              <Button onClick={next} className="flex-1 h-11">
-                متابعة <ChevronOpen className="h-4 w-4 ms-1" />
-              </Button>
-            </div>
-          </div>
+          </StepPage>
         )}
 
-        {/* ─── LEVEL ─────────────────────────── */}
         {step === 'level' && (
-          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
-            <div className="text-center">
-              <h2 className="text-2xl font-bold font-heading text-foreground mb-2">
-                ما مستواك في الإنجليزية؟
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                سنكيّف المحتوى ليناسب مهاراتك
-              </p>
-            </div>
-
-            {/* Placement Quiz CTA */}
+          <StepPage title="ما مستواك في الإنجليزية؟" lead="نختار لك محتوى يناسبك، ويتغيّر مع تقدّمك.">
             <button
-              onClick={() => navigate('/placement')}
-              className="w-full flex items-center gap-3 p-3.5 rounded-xl border-2 border-primary/30 bg-primary/5 hover:bg-primary/10 transition-all duration-200 text-start"
+              type="button"
+              onClick={() => navigate('/placement?from=onboarding')}
+              className="mb-5 flex min-h-[60px] w-full items-center gap-3 border-y border-border py-2.5 text-start hover:border-foreground/40"
             >
-              <span className="text-2xl">🧠</span>
-              <div className="flex-1">
-                <span className="font-semibold text-foreground">غير متأكد؟ خذ اختبار تحديد المستوى</span>
-                <p className="text-xs text-muted-foreground">20 سؤالاً متكيّفاً لتحديد مستواك</p>
-              </div>
-              <ChevronOpen className="h-5 w-5 text-primary shrink-0" />
+              <span className="min-w-0 flex-1">
+                <span className="block font-semibold leading-6">غير متأكد؟ خذ اختبار تحديد المستوى</span>
+                <span className="block text-[13px] leading-5 text-muted-foreground">20 سؤالاً، نحو 5 دقائق، ثم تعود إلى هنا</span>
+              </span>
+              <ChevronOpen className="h-5 w-5 shrink-0" aria-hidden />
             </button>
-
             <div className="space-y-2">
               {LEVELS.map((l) => (
-                <button
-                  key={l.id}
-                  onClick={() => setLevel(l.id)}
-                  className={cn(
-                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-start',
-                    level === l.id
-                      ? 'border-primary bg-primary/5 shadow-sm'
-                      : 'border-border bg-card hover:border-primary/30'
-                  )}
-                >
-                  <span className="text-2xl">{l.icon}</span>
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="font-semibold text-foreground">{l.label}</span>
-                      <span className="text-[10px] bg-muted px-1.5 py-0.5 rounded text-muted-foreground">{l.cefr}</span>
-                    </div>
-                    <p className="text-xs text-muted-foreground">{l.desc}</p>
-                  </div>
-                  {level === l.id && (
-                    <Check className="h-5 w-5 text-primary shrink-0" />
-                  )}
-                </button>
+                <Option key={l.id} selected={level === l.id} title={l.label} tag={l.cefr} desc={l.desc} onClick={() => setLevel(l.id)} />
               ))}
             </div>
-
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={prev} className="h-11">
-                <ChevronBack className="h-4 w-4" />
-              </Button>
-              <Button onClick={next} className="flex-1 h-11">
-                متابعة <ChevronOpen className="h-4 w-4 ms-1" />
-              </Button>
-            </div>
-          </div>
+          </StepPage>
         )}
 
-        {/* ─── PURPOSE ─────────────────────────── */}
         {step === 'purpose' && (
-          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
-            <div className="text-center">
-              <h2 className="text-2xl font-bold font-heading text-foreground mb-2">
-                لماذا تريد تعلم الإنجليزية؟
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                يحدد هذا المواقف والمواضيع التي نكتب عنها. الاختياران غير إلزاميين.
-              </p>
-            </div>
-
+          <StepPage title="لماذا تريد تعلم الإنجليزية؟" lead="يحدد هذا المواقف والمواضيع التي نكتب عنها. السؤالان اختياريان.">
             <div className="space-y-2">
               {LEARNING_REASONS.map((r) => (
-                <button
+                <Option
                   key={r.id}
+                  selected={reason === r.id}
+                  title={r.labelAr}
+                  desc={r.descAr}
                   onClick={() => setReason((prev) => (prev === r.id ? null : r.id))}
-                  aria-pressed={reason === r.id}
-                  className={cn(
-                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-start',
-                    reason === r.id
-                      ? 'border-primary bg-primary/5 shadow-sm'
-                      : 'border-border bg-card hover:border-primary/30'
-                  )}
-                >
-                  <span className="text-2xl">{r.icon}</span>
-                  <div className="flex-1 min-w-0">
-                    <span className="font-semibold text-foreground block">{r.labelAr}</span>
-                    <p className="text-xs text-muted-foreground">{r.descAr}</p>
-                  </div>
-                  {reason === r.id && <Check className="h-5 w-5 text-primary shrink-0" />}
-                </button>
+                />
               ))}
             </div>
-
-            <div>
-              <p className="text-sm font-semibold text-foreground mb-1">
-                مواضيع تستمتع بها
-              </p>
-              <p className="text-xs text-muted-foreground mb-3">
-                اختر ما يعجبك — سنعتمد عليها في القصص والاستماع.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {topicCategories.map((c) => {
-                  const selected = interests.includes(c.id);
-                  return (
-                    <button
-                      key={c.id}
-                      onClick={() => toggleInterest(c.id)}
-                      aria-pressed={selected}
-                      className={cn(
-                        'flex items-center gap-1.5 px-3 py-2 rounded-full border-2 text-sm transition-all duration-200',
-                        selected
-                          ? 'border-primary bg-primary/5 text-foreground font-medium'
-                          : 'border-border bg-card text-muted-foreground hover:border-primary/30'
-                      )}
-                    >
-                      <span>{c.emoji}</span>
-                      <span>{c.labelAr}</span>
-                    </button>
-                  );
-                })}
-              </div>
+            <h2 className="mt-7 font-sans text-base font-semibold leading-7">مواضيع تستمتع بها</h2>
+            <p className="mb-3 text-[13px] leading-5 text-muted-foreground">نعتمد عليها في القصص والاستماع.</p>
+            <div className="flex flex-wrap gap-2">
+              {topicCategories.map((c) => {
+                const selected = interests.includes(c.id);
+                return (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => toggleInterest(c.id)}
+                    aria-pressed={selected}
+                    className={cn(
+                      'min-h-11 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                      selected ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted',
+                    )}
+                  >
+                    {c.labelAr}
+                  </button>
+                );
+              })}
             </div>
-
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={prev} className="h-11">
-                <ChevronBack className="h-4 w-4" />
-              </Button>
-              <Button onClick={next} className="flex-1 h-11">
-                متابعة <ChevronOpen className="h-4 w-4 ms-1" />
-              </Button>
-            </div>
-          </div>
+          </StepPage>
         )}
 
-        {/* ─── GOAL ─────────────────────────── */}
         {step === 'goal' && (
-          <div className="space-y-5 animate-in fade-in slide-in-from-right-4 duration-300">
-            <div className="text-center">
-              <h2 className="text-2xl font-bold font-heading text-foreground mb-2">
-                حدد هدفك الأسبوعي
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                كم من الوقت يمكنك تخصيصه للتعلم؟
-              </p>
-            </div>
-
+          <StepPage title="حدد هدفك الأسبوعي" lead="كم من الوقت يمكنك تخصيصه للتعلم؟">
             <div className="space-y-2">
               {GOALS.map((g) => (
-                <button
-                  key={g.id}
-                  onClick={() => setGoal(g.id)}
-                  className={cn(
-                    'w-full flex items-center gap-3 p-3.5 rounded-xl border-2 transition-all duration-200 text-start',
-                    goal === g.id
-                      ? 'border-primary bg-primary/5 shadow-sm'
-                      : 'border-border bg-card hover:border-primary/30'
-                  )}
-                >
-                  <span className="text-2xl">{g.icon}</span>
-                  <div className="flex-1">
-                    <span className="font-semibold text-foreground block">{g.label}</span>
-                    <p className="text-xs text-muted-foreground">{g.desc}</p>
-                  </div>
-                  {goal === g.id && (
-                    <Check className="h-5 w-5 text-primary shrink-0" />
-                  )}
-                </button>
+                <Option key={g.id} selected={goal === g.id} title={g.label} desc={g.desc} onClick={() => setGoal(g.id)} />
               ))}
             </div>
+          </StepPage>
+        )}
 
-            <div className="flex gap-3">
-              <Button variant="outline" onClick={prev} className="h-11">
-                <ChevronBack className="h-4 w-4" />
-              </Button>
-              <Button onClick={finish} disabled={saving} className="flex-1 h-11">
-                {saving ? (
-                  <Loader2 className="h-4 w-4 animate-spin" />
-                ) : (
-                  <>
-                    <Target className="h-4 w-4 me-1" />
-                    ابدأ التعلم!
-                  </>
-                )}
-              </Button>
-            </div>
+        {step !== 'welcome' && (
+          <div className="mt-6 flex gap-3">
+            <Button variant="outline" onClick={prev} className="h-12 px-6">رجوع</Button>
+            <Button onClick={last ? () => void finish() : next} disabled={saving} className="h-12 flex-1 text-base">
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-label="جارٍ الحفظ" /> : last ? 'ابدأ التعلم' : 'متابعة'}
+            </Button>
           </div>
         )}
       </div>

@@ -11,8 +11,8 @@ import { MIN_KNOWN_WORDS } from "@/lib/comprehension";
  */
 
 const decks = vi.hoisted(() => ({
-  words: [] as Array<{ word_arabic: string }>,
-  phrases: [] as Array<{ phrase_arabic: string }>,
+  words: [] as Array<{ word_english: string }>,
+  phrases: [] as Array<{ phrase_english: string }>,
 }));
 
 vi.mock("@/hooks/useUserVocabulary", () => ({
@@ -23,17 +23,16 @@ vi.mock("@/hooks/useUserPhrases", () => ({
 }));
 
 /** Ten distinct known words, and a transcript long enough to score. */
-const KNOWN_WORDS = ["كبسه", "مطعم", "قهوه", "شاهي", "سياره", "مدرسه", "شغل", "بحر", "سوق", "عشا"];
+const KNOWN_WORDS = ["kitchen", "airport", "coffee", "tea", "car", "school", "job", "sea", "market", "dinner"];
 
 const video = (id: string, over: Record<string, unknown> = {}) => ({
   id,
-  dialect: "Gulf",
-  transcript_lines: Array.from({ length: 12 }, () => ({ arabic: "كبسه مطعم قهوه" })),
+  transcript_lines: Array.from({ length: 12 }, () => ({ english: "kitchen airport coffee", arabic: "لا تعرف منها شيئاً" })),
   ...over,
 });
 
 function fill(words: string[]) {
-  decks.words = words.map((w) => ({ word_arabic: w }));
+  decks.words = words.map((w) => ({ word_english: w }));
   decks.phrases = [];
 }
 

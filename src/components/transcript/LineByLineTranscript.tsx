@@ -17,6 +17,7 @@ import { FushaLine } from "@/components/shared/FushaLine";
 import { TappableEnglishText } from "@/components/shared/TappableEnglishText";
 import { useDisplayPrefs } from "@/hooks/useDisplayPrefs";
 import { useFushaLines } from "@/hooks/useFushaLines";
+import { arCount } from "@/lib/strings";
 
  interface LineByLineTranscriptProps {
    lines: TranscriptLine[];
@@ -174,7 +175,7 @@ const InlineToken = ({
             <div className="text-center border-b border-border pb-2">
               <div className="flex items-center justify-center gap-1 mb-1">
                 <Link2 className="h-3 w-3 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground">compound phrase</span>
+                <span className="text-xs text-muted-foreground">عبارة مركّبة</span>
               </div>
               <p
                 className="text-xl font-bold text-foreground mb-1"
@@ -547,19 +548,18 @@ interface TranscriptLineCardProps {
      <div
        className={cn(
          "rounded-xl border p-4 transition-all duration-200",
-         "hover:shadow-md",
          isOverlay
-           ? "bg-accent/15 dark:bg-accent/20 border-accent/15 dark:border-accent/50"
+           ? "bg-card border-foreground/40"
            : "bg-card border-border",
          isActive && !isOverlay && "ring-2 ring-primary/50 border-primary bg-primary/5",
-         isActive && isOverlay && "ring-2 ring-accent/50"
+         isActive && isOverlay && "ring-2 ring-foreground/50"
        )}
      >
        {/* On-screen text badge */}
        {isOverlay && (
          <div className="flex items-center gap-1.5 mb-2">
-           <MonitorPlay className="h-3.5 w-3.5 text-accent" />
-           <span className="text-xs font-medium text-accent">
+           <MonitorPlay className="h-3.5 w-3.5 text-muted-foreground" />
+           <span className="text-xs font-medium text-muted-foreground">
              على الشاشة
            </span>
          </div>
@@ -573,7 +573,7 @@ interface TranscriptLineCardProps {
              variant="ghost"
              size="icon"
              className={cn(
-               "h-8 w-8 shrink-0 rounded-full transition-colors",
+               "h-11 w-11 shrink-0 rounded-full transition-colors",
                isActive 
                  ? "bg-primary text-primary-foreground hover:bg-primary/90" 
                  : "bg-muted hover:bg-muted/80"
@@ -723,7 +723,7 @@ interface TranscriptLineCardProps {
 
        {/* Selection hint */}
        {selectedIndices.length > 0 && (
-         <p className="text-xs text-secondary/70 text-center mt-2 animate-pulse italic">
+         <p className="text-xs text-muted-foreground text-center mt-2">
            اضغط على كلمة مجاورة لترى ترجمتهما معاً
          </p>
        )}
@@ -753,7 +753,7 @@ const EnglishLineCard = ({
     <div
       className={cn(
         "rounded-xl border p-4 transition-colors",
-        isActive ? "border-primary/60 bg-primary/5" : "border-border bg-card",
+        isActive ? "border-foreground/60 bg-card" : "border-border bg-card",
       )}
     >
       <div className="flex items-start gap-3">
@@ -762,7 +762,7 @@ const EnglishLineCard = ({
             type="button"
             onClick={onPlay}
             className={cn(
-              "mt-1 shrink-0 rounded-full p-2 transition-colors",
+              "grid h-11 w-11 shrink-0 place-items-center rounded-full transition-colors",
               isPlaying ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground hover:bg-primary/15",
             )}
             aria-label={isPlaying ? "أوقف السطر" : "شغّل السطر"}
@@ -771,7 +771,7 @@ const EnglishLineCard = ({
           </button>
         )}
         <div className="flex-1 min-w-0">
-          <p className="font-english text-lg leading-relaxed">
+          <p className="font-english text-lg leading-8">
             <TappableEnglishText
               text={line.english ?? ""}
               sentenceArabic={line.arabic}
@@ -797,19 +797,22 @@ const EnglishLineCard = ({
           {fusha && <FushaLine dialect={line.arabic} fusha={fusha} />}
           {line.literal && (
             <p dir="rtl" className="font-arabic text-sm text-muted-foreground">
-              <span className="text-[10px] uppercase tracking-wide ms-1" dir="ltr">word by word</span>{" "}
+              <span>كلمة كلمة:</span>{" "}
               {line.literal}
             </p>
           )}
         </div>
       </div>
 
-      <div className="flex justify-center mt-2 cursor-pointer" onClick={onToggle}>
-        {showTranslation ? (
-          <ChevronUp className="h-4 w-4 text-muted-foreground/50" />
-        ) : (
-          <ChevronDown className="h-4 w-4 text-muted-foreground/50" />
-        )}
+      <div className="-mb-3 mt-1 flex justify-center" onClick={onToggle}>
+        <button
+          type="button"
+          aria-expanded={showTranslation}
+          aria-label={showTranslation ? "أخفِ المعنى" : "أظهر المعنى"}
+          className="grid h-11 w-full place-items-center rounded-xl text-muted-foreground"
+        >
+          {showTranslation ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
+        </button>
       </div>
     </div>
   );
@@ -1004,7 +1007,7 @@ export const LineByLineTranscript = ({
        </div>
  
        <p className="text-xs text-muted-foreground text-center">
-         {lines.length} {lines.length === 1 ? "sentence" : "sentences"}
+         {arCount(lines.length, { one: "جملة واحدة", two: "جملتان", few: "جمل", many: "جملة" })}
        </p>
      </div>
    );

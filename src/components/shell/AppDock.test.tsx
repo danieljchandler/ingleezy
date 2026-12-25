@@ -1,11 +1,12 @@
-import { act, screen, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { renderWithProviders } from "@/test/support/react/harness";
-import { AppDock, shouldShowDock, slotOwns } from "./AppDock";
+import { AskAiFab } from "@/components/assistant/AskAiFab";
+import { useAiAssistant } from "@/contexts/AiAssistantContext";
+import { AppDock, activeSlot, shouldShowDock, slotOwns } from "./AppDock";
 
 /**
- * The dock: four tabs — المقاطع · المكتبة · تكلّم · كلماتي — and أضِف, the
- * plus in the middle.
+ * The dock: المقاطع · تعلّم · اسأل · مراجعة · أنا.
  *
  * Each tab owns a family of routes, so the right one stays lit on the pages it
  * leads to. Getting that wrong is quiet: every link still works, but the
@@ -24,62 +25,83 @@ afterEach(async () => {
   cleanup = undefined;
 });
 
-function render(route: string) {
-  const harness = renderWithProviders(<AppDock />, { persona: "free", route });
+function AssistantState() {
+  return <output>{useAiAssistant().isOpen ? "open" : "closed"}</output>;
+}
+
+function render(route: string, persona: "free" | "anonymous" = "free") {
+  const harness = renderWithProviders(
+    <>
+      <AppDock />
+      <AskAiFab />
+      <AssistantState />
+    </>,
+    { persona, route },
+  );
   cleanup = harness.cleanup;
   return harness;
 }
 
-const dock = () => screen.getByRole("navigation", { name: "التنقل الرئيسي" });
-const current = () =>
-  within(dock()).getAllByRole("link").filter((link) => link.getAttribute("aria-current") === "page");
+const dock = () => screen.findByRole("navigation", { name: "التنقل الرئيسي" });
 
-describe("the tabs", () => {
-  it("are the four and the plus, in order, with profile not among them", () => {
-    render("/");
+describe("the slots", () => {
+  it("are four places and Ask between them, in order", async () => {
+    render("/library");
+    const nav = await dock();
 
-    expect(within(dock()).getAllByRole("link").map((link) => link.textContent)).toEqual([
-      "المقاطع", "المكتبة", "أضِف", "تكلّم", "كلماتي",
+    expect(within(nav).getAllByRole("listitem").map((li) => li.textContent?.replace(/\d.*/, ""))).toEqual([
+      "المقاطع", "تعلّم", "اسأل", "مراجعة", "أنا",
+    ]);
+    expect(within(nav).getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "/", "/library", "/review", "/me",
     ]);
   });
 
-  it("go where they say", () => {
-    render("/");
+  it("opens the assistant from Ask without leaving the page", async () => {
+    render("/library");
+    const nav = await dock();
 
-    const hrefs = within(dock()).getAllByRole("link").map((link) => link.getAttribute("href"));
-    expect(hrefs).toEqual(["/", "/library", "/add", "/talk", "/my-words"]);
+    fireEvent.click(within(nav).getByRole("button", { name: "اسأل الذكاء" }));
+    expect(screen.getByRole("status")).toHaveTextContent("open");
+  });
+
+  it("stands in for the floating Ask AI button while it is on screen", async () => {
+    render("/library");
+    await dock();
+    await waitFor(() => expect(screen.getAllByRole("button", { name: "اسأل الذكاء" })).toHaveLength(1));
+  });
+
+  it("is not drawn for a visitor who is not signed in", async () => {
+    render("/library", "anonymous");
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 20));
+    });
+    expect(screen.queryByRole("navigation")).toBeNull();
   });
 });
 
 describe("which tab is lit", () => {
-  it("lights المقاطع only on the front door and /feed", () => {
-    render("/");
-    expect(current().map((link) => link.textContent)).toEqual(["المقاطع"]);
+  it.each([
+    ["/", "/"],
+    ["/feed", "/"],
+    ["/library", "/library"],
+    ["/skills/speak", "/library"],
+    ["/discover", "/library"],
+    ["/how-do-i-say", "/library"],
+    ["/translate", "/library"],
+    // Yours, although its parent is a tool: the longer prefix wins.
+    ["/translate/saved", "/me"],
+    ["/my-words", "/me"],
+    ["/settings", "/me"],
+    ["/terms", null],
+  ])("%s lights %s", (path, slot) => {
+    expect(activeSlot(path)).toBe(slot);
   });
 
-  it("lights المقاطع on the old /feed address too", () => {
-    render("/feed");
-    expect(current().map((link) => link.textContent)).toEqual(["المقاطع"]);
-  });
-
-  it("lights the library on the shelves it owns", () => {
-    render("/discover");
-    expect(current().map((link) => link.textContent)).toEqual(["المكتبة"]);
-  });
-
-  it("lights تكلّم on the speaking tools", () => {
-    render("/how-do-i-say");
-    expect(current().map((link) => link.textContent)).toEqual(["تكلّم"]);
-  });
-
-  it("lights the plus on the Add page", () => {
-    render("/add");
-    expect(current().map((link) => link.textContent)).toEqual(["أضِف"]);
-  });
-
-  it("lights nothing on a page no tab owns", () => {
-    render("/settings");
-    expect(current()).toHaveLength(0);
+  it("marks the lit tab as the current page", async () => {
+    render("/skills/listen");
+    const nav = await dock();
+    expect(within(nav).getByRole("link", { name: "تعلّم" })).toHaveAttribute("aria-current", "page");
   });
 });
 
@@ -98,16 +120,11 @@ describe("matching a route to a tab", () => {
 
 describe("where the dock steps aside", () => {
   it("hides over full-screen flows and shows elsewhere", () => {
-    expect(shouldShowDock("/review")).toBe(false);
-    expect(shouldShowDock("/discover/abc")).toBe(false);
-    // The tutor chat has its own way out and a microphone where the dock sits.
-    expect(shouldShowDock("/conversation")).toBe(false);
-    // So does the pronunciation drill: a session, with its own exit and its
-    // mic at the bottom.
-    expect(shouldShowDock("/pronunciation")).toBe(false);
-    expect(shouldShowDock("/talk")).toBe(true);
-    expect(shouldShowDock("/library")).toBe(true);
-    expect(shouldShowDock("/today")).toBe(true);
-    expect(shouldShowDock("/")).toBe(true);
+    for (const path of ["/review", "/discover/abc", "/conversation", "/pronunciation", "/placement", "/placement/c-test", "/print/worksheet"]) {
+      expect(shouldShowDock(path), path).toBe(false);
+    }
+    for (const path of ["/", "/library", "/today", "/skills/speak", "/monologue", "/me"]) {
+      expect(shouldShowDock(path), path).toBe(true);
+    }
   });
 });

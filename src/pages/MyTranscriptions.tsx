@@ -4,14 +4,17 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { useDialect } from "@/contexts/DialectContext";
 import { AppShell } from "@/components/layout/AppShell";
-import { PageCorner } from "@/components/shell/PageCorner";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { RowsLoading } from "@/components/loading/RowsLoading";
+import { LoadFailed } from "@/components/shared/LoadFailed";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import { FileAudio, Trash2, Loader2, Eye, Shuffle } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { InfoHint } from "@/components/InfoHint";
+import { arCount } from "@/lib/strings";
 import { PAGE_HINTS } from "@/lib/pageHints";
+import { shortDay } from "@/lib/shortDay";
+import { dialectName } from "@/lib/watch";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -23,6 +26,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+
+const LINES = { one: "جملة واحدة", two: "جملتان", few: "جمل", many: "جملة" };
+const WORDS = { one: "كلمة واحدة", two: "كلمتان", few: "كلمات", many: "كلمة" };
+const NOTES = { one: "ملاحظة واحدة", two: "ملاحظتان", few: "ملاحظات", many: "ملاحظة" };
 
 type SavedRow = {
   id: string;
@@ -42,6 +49,7 @@ export default function MyTranscriptions() {
   const { activeDialect } = useDialect();
   const [rows, setRows] = useState<SavedRow[] | null>(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
   const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
@@ -57,15 +65,15 @@ export default function MyTranscriptions() {
   async function load() {
     if (!user) return;
     setLoading(true);
+    setFailed(false);
     const { data, error } = await supabase
       .from("saved_transcriptions")
       .select("id,title,created_at,raw_transcript_arabic,vocabulary,grammar_points,lines,dialect,engines_used")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false });
-    console.log("[MyTranscriptions] loaded for user", user.id, { count: data?.length, error });
     if (error) {
-      toast.error("تعذّر تحميل التفريغات", { description: error.message });
-      setRows([]);
+      console.warn("Could not load saved transcriptions", error);
+      setFailed(true);
     } else {
       setRows((data ?? []) as SavedRow[]);
     }
@@ -81,136 +89,106 @@ export default function MyTranscriptions() {
   async function handleDelete(id: string) {
     const { error } = await supabase.from("saved_transcriptions").delete().eq("id", id);
     if (error) {
-      toast.error("تعذّر الحذف", { description: error.message });
+      console.warn("Could not delete the transcription", error);
+      toast.error("تعذّر الحذف");
       return;
     }
     setRows((prev) => prev?.filter((r) => r.id !== id) ?? null);
     toast.success("حُذف التفريغ");
   }
 
+  const nothingSaved = !rows || rows.length === 0;
+
   return (
     <AppShell>
-      <div className="max-w-3xl mx-auto p-4 space-y-4">
-        <PageCorner />
-        <div className="flex items-start justify-between gap-3 flex-wrap">
-          <div>
-            <h1 className="text-2xl font-bold inline-flex items-center gap-2">نصوصي المفرّغة <InfoHint {...PAGE_HINTS["my-transcriptions"]} size="md" /></h1>
-            <p className="text-sm text-muted-foreground">
-              كل ما حفظته من أداة التفريغ.
-            </p>
-          </div>
-          <Button
-            variant={showAll ? "default" : "outline"}
-            size="sm"
-            className="gap-1.5"
-            onClick={() => setShowAll((v) => !v)}
-          >
-            <Shuffle className="h-3.5 w-3.5" />
-            {showAll ? "كل اللهجات" : activeDialect}
-          </Button>
-        </div>
+      <PageHeader
+        title="نصوصي المفرّغة"
+        word="Transcripts"
+        wordArabic="نصوص"
+        section="مراجعة"
+        hint={PAGE_HINTS["my-transcriptions"]}
+        subtitle="كل ما حفظته من أداة التفريغ."
+        action={
+          !failed && !nothingSaved && (
+            <Button variant="outline" aria-pressed={showAll} onClick={() => setShowAll((v) => !v)}>
+              {showAll ? "كل اللهجات" : dialectName(activeDialect)}
+            </Button>
+          )
+        }
+      />
 
-        {loading ? (
-          <div className="flex items-center justify-center py-16">
-            <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-          </div>
-        ) : visibleRows && visibleRows.length === 0 ? (
-          <Card>
-            <CardContent className="py-12 text-center space-y-3">
-              <FileAudio className="h-10 w-10 mx-auto text-muted-foreground" />
-              <p className="text-muted-foreground">
-                {rows && rows.length > 0
-                  ? `لا تفريغات محفوظة لـ${activeDialect}. بدّل لعرض الكل.`
-                  : "لا تفريغات محفوظة بعد."}
-              </p>
-              {(!rows || rows.length === 0) && (
-                <Button onClick={() => navigate("/transcribe")}>اذهب إلى التفريغ</Button>
-              )}
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-3">
-            {visibleRows?.map((r) => {
-              const vocabCount = Array.isArray(r.vocabulary) ? r.vocabulary.length : 0;
-              const grammarCount = Array.isArray(r.grammar_points) ? r.grammar_points.length : 0;
-              const lineCount = Array.isArray(r.lines) ? r.lines.length : 0;
-              return (
-                <Card key={r.id}>
-                  <CardHeader className="pb-2">
-                    <div className="flex items-start justify-between gap-3">
-                      <CardTitle className="text-base">{r.title}</CardTitle>
-                      <span className="text-xs text-muted-foreground shrink-0">
-                        {new Date(r.created_at).toLocaleDateString()}
-                      </span>
-                    </div>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <p
-                      className="text-sm text-muted-foreground line-clamp-2"
-                      dir="rtl"
-                      lang="ar"
-                    >
-                      {r.raw_transcript_arabic || "—"}
-                    </p>
-                    <div className="flex flex-wrap gap-2">
-                      {r.dialect && <Badge>{r.dialect}</Badge>}
-                      <Badge variant="secondary">{lineCount} lines</Badge>
-                      <Badge variant="secondary">{vocabCount} vocab</Badge>
-                      <Badge variant="secondary">{grammarCount} grammar</Badge>
-                    </div>
-                    {r.engines_used?.asr && r.engines_used.asr.length > 0 && (
-                      <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-                        <span className="font-medium">ASR:</span>
-                        {r.engines_used.asr.map((e) => (
-                          <Badge key={e} variant="outline" className="text-[10px] px-1.5 py-0">{e}</Badge>
-                        ))}
-                        {r.engines_used.translation && r.engines_used.translation.length > 0 && (
-                          <>
-                            <span className="ms-2 font-medium">Translation:</span>
-                            {r.engines_used.translation.map((e) => (
-                              <Badge key={e} variant="outline" className="text-[10px] px-1.5 py-0">{e}</Badge>
-                            ))}
-                          </>
-                        )}
-                      </div>
-                    )}
-                    <div className="flex gap-2">
-                      <Button
-                        size="sm"
-                        variant="default"
-                        onClick={() => navigate(`/transcribe?saved=${r.id}`)}
-                      >
-                        <Eye className="h-4 w-4 me-1" /> Open
+      {loading ? (
+        <RowsLoading />
+      ) : failed ? (
+        <LoadFailed title="تعذّر تحميل التفريغات" onRetry={() => void load()} />
+      ) : visibleRows?.length === 0 ? (
+        <EmptyState
+          title={nothingSaved ? "لا تفريغات محفوظة بعد." : `لا تفريغات محفوظة بلهجتك (${dialectName(activeDialect)}).`}
+          body={nothingSaved ? "فرّغ تسجيلاً واحفظه لتجده هنا." : undefined}
+          action={
+            nothingSaved ? (
+              <Button onClick={() => navigate("/transcribe")}>اذهب إلى التفريغ</Button>
+            ) : (
+              <Button onClick={() => setShowAll(true)}>اعرض كل اللهجات</Button>
+            )
+          }
+        />
+      ) : (
+        <ul className="border-t border-foreground/70">
+          {visibleRows?.map((r) => {
+            const lineCount = Array.isArray(r.lines) ? r.lines.length : 0;
+            const vocabCount = Array.isArray(r.vocabulary) ? r.vocabulary.length : 0;
+            const grammarCount = Array.isArray(r.grammar_points) ? r.grammar_points.length : 0;
+            const engines = [...(r.engines_used?.asr ?? []), ...(r.engines_used?.translation ?? [])];
+            return (
+              <li key={r.id} className="border-b border-border py-4">
+                <div className="flex items-baseline justify-between gap-3">
+                  <h2 data-no-translate dir="auto" className="min-w-0 font-sans text-[17px] font-semibold leading-7 [overflow-wrap:anywhere]">
+                    {r.title}
+                  </h2>
+                  <span className="shrink-0 text-[13px] leading-5 text-muted-foreground">{shortDay(r.created_at)}</span>
+                </div>
+                <p data-no-translate dir="auto" className="mt-1 line-clamp-2 text-[15px] leading-7 text-muted-foreground">
+                  {r.raw_transcript_arabic || "—"}
+                </p>
+                <p className="mt-1 flex flex-wrap gap-x-3 text-[13px] leading-6 text-muted-foreground">
+                  {r.dialect && <span>{dialectName(r.dialect)}</span>}
+                  <span>{arCount(lineCount, LINES)}</span>
+                  <span>{arCount(vocabCount, WORDS)}</span>
+                  <span>{arCount(grammarCount, NOTES)}</span>
+                </p>
+                {engines.length > 0 && (
+                  <p dir="ltr" data-no-translate className="text-end text-xs leading-5 text-muted-foreground">
+                    {engines.map((e) => <span key={e} className="ms-2">{e}</span>)}
+                  </p>
+                )}
+                <div className="mt-2 flex items-center gap-2">
+                  <Button size="sm" onClick={() => navigate(`/transcribe?saved=${r.id}`)}>افتح</Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button size="icon" variant="ghost" aria-label="احذف التفريغ">
+                        <Trash2 className="h-4 w-4" />
                       </Button>
-                      <AlertDialog>
-                        <AlertDialogTrigger asChild>
-                          <Button size="sm" variant="ghost">
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
-                        </AlertDialogTrigger>
-                        <AlertDialogContent>
-                          <AlertDialogHeader>
-                            <AlertDialogTitle>أتريد حذف هذا التفريغ؟</AlertDialogTitle>
-                            <AlertDialogDescription>
-                              سيُحذف «{r.title}» نهائياً. لا يمكن التراجع عن هذا.
-                            </AlertDialogDescription>
-                          </AlertDialogHeader>
-                          <AlertDialogFooter>
-                            <AlertDialogCancel>إلغاء</AlertDialogCancel>
-                            <AlertDialogAction onClick={() => handleDelete(r.id)}>
-                              Delete
-                            </AlertDialogAction>
-                          </AlertDialogFooter>
-                        </AlertDialogContent>
-                      </AlertDialog>
-                    </div>
-                  </CardContent>
-                </Card>
-              );
-            })}
-          </div>
-        )}
-      </div>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>أتريد حذف هذا التفريغ؟</AlertDialogTitle>
+                        <AlertDialogDescription>
+                          {`سيُحذف «${r.title}» نهائياً. لا يمكن التراجع عن هذا.`}
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>إلغاء</AlertDialogCancel>
+                        <AlertDialogAction onClick={() => handleDelete(r.id)}>احذف</AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
     </AppShell>
   );
 }

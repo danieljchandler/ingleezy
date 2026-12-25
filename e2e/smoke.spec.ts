@@ -34,9 +34,10 @@ test.describe("signed in — Today", () => {
     await stubSupabase(page, { myWordsDue: 3 });
     await page.goto("/today");
 
-    // The plan itself, with one button, not a dashboard of rings and rows.
-    await expect(page.getByRole("heading", { name: "خطة اليوم" })).toBeVisible();
-    await expect(page.getByRole("button", { name: /^(ابدأ|واصل): / })).toBeVisible();
+    // One next step, then the day's short list, not a dashboard of rings and rows.
+    await expect(page.getByRole("link", { name: /^التالي / })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "إذا كان لديك وقت" })).toBeVisible();
+    await expect(page.getByText(/^أنجزت \d من 3 في خطة اليوم$/)).toBeVisible();
   });
 
   test("the review step counts every deck and routes into the session", async ({ page }) => {
@@ -45,7 +46,7 @@ test.describe("signed in — Today", () => {
     await page.goto("/today");
 
     // 2 curriculum + 3 saved words — the old banner used to show only one deck.
-    const review = page.getByRole("button", { name: /^راجع 5 كلمات —/ });
+    const review = page.getByRole("link", { name: /راجع 5 كلمات/ });
     await expect(review).toBeVisible();
 
     await review.click();
@@ -72,9 +73,10 @@ test.describe("signed in — analytics", () => {
     });
     await page.goto("/analytics");
 
-    const mastered = page.locator("div").filter({ hasText: /^متقنة/ }).first();
-    await expect(mastered).toContainText("2");
-    await expect(mastered).toContainText("100%");
+    // Its bar's row, then the share of all words at the top of the page.
+    const count = (term: string) => page.getByRole("term").filter({ hasText: new RegExp(`^${term}$`) }).locator("xpath=following-sibling::dd | preceding-sibling::dd");
+    await expect(count("متقنة")).toHaveText("2");
+    await expect(count("أتقنتها")).toHaveText("100%");
   });
 });
 
@@ -250,7 +252,7 @@ test.describe("signed in — curriculum", () => {
     });
     await page.goto("/curriculum");
 
-    await expect(page.getByText(/Completed · best 90%/)).toBeVisible();
+    await expect(page.getByText(/اكتمل · أفضل نتيجة 90%/)).toBeVisible();
     const nextUp = page.getByRole("link", { name: /At the Market/ });
     await expect(nextUp).toContainText("التالي");
   });
@@ -312,7 +314,7 @@ test.describe("signed in — grammar drills", () => {
     await page.goto("/grammar");
 
     // The score used to be rendered once on the results screen and dropped.
-    await expect(page.getByText(/بداية الطريق · 30%/)).toBeVisible();
+    await expect(page.getByRole("button", { name: /النفي.*بداية الطريق.*30%/ })).toBeVisible();
   });
 
   test("shows nothing for categories never drilled", async ({ page }) => {
@@ -322,7 +324,7 @@ test.describe("signed in — grammar drills", () => {
 
     await expect(page.getByRole("button", { name: /Negation/ })).toBeVisible();
     // A zeroed-out bar on a category you've never opened is noise, not data.
-    await expect(page.getByText(/·\s*\d+%/)).toHaveCount(0);
+    await expect(page.getByText(/\d+%/)).toHaveCount(0);
   });
 
   test("nudges toward one category instead of six equal tiles", async ({ page }) => {
@@ -345,7 +347,7 @@ test.describe("signed in — grammar drills", () => {
     });
     await page.goto("/grammar");
 
-    await expect(page.getByText(/أضعف نقاطك/)).toContainText("النفي");
+    await expect(page.getByRole("button", { name: /النفي.*أضعف قواعدك حتى الآن: 20%/ })).toContainText("ابدأ بهذه");
   });
 });
 

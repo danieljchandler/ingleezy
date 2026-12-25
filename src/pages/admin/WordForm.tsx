@@ -8,10 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
-import { Loader2, ArrowLeft, Sparkles } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { ImageUploader } from '@/components/admin/ImageUploader';
 import { AudioUploader } from '@/components/admin/AudioUploader';
 import { ImagePositionEditor } from '@/components/admin/ImagePositionEditor';
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
+import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
 
 const WordForm = () => {
   const navigate = useNavigate();
@@ -94,7 +97,7 @@ const WordForm = () => {
   });
 
   // Fetch existing word if editing
-  const { data: existingWord, isLoading: loadingWord } = useQuery({
+  const { data: existingWord, isLoading: loadingWord, error: loadError, refetch: reload } = useQuery({
     queryKey: ['word', wordId],
     queryFn: async () => {
       if (!wordId) return null;
@@ -189,6 +192,15 @@ const WordForm = () => {
     mutation.mutate();
   };
 
+  // Never an empty form over a record that could not be read: saving it would wipe the record.
+  if (loadError && !existingWord) {
+    return (
+      <main className={adminMain("form")}>
+        <AdminLoadFailed what="this word" error={loadError} onRetry={() => void reload()} />
+      </main>
+    );
+  }
+
   if (loadingWord) {
     return (
       <div className="min-h-screen bg-background flex items-center justify-center">
@@ -199,19 +211,15 @@ const WordForm = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex items-center gap-3">
-          <Button variant="ghost" size="icon" onClick={() => navigate(`/admin/topics/${topicId}/words`)}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div className="flex items-center gap-2">
-            <span className="text-2xl">{topic?.icon}</span>
-            <h1 className="text-xl font-bold">{isEditing ? 'Edit Word' : 'New Word'}</h1>
-          </div>
-        </div>
-      </header>
+      <AdminHeader
+        width="form"
+        back={`/admin/topics/${topicId}/words`}
+        backLabel="Words"
+        title={isEditing ? 'Edit Word' : 'New Word'}
+        subtitle={topic && `${topic.icon} ${topic.name}`}
+      />
 
-      <main className="container mx-auto px-4 py-8 max-w-2xl">
+      <main className={adminMain("form")}>
         <Card>
           <CardHeader>
             <CardTitle>Word Details</CardTitle>

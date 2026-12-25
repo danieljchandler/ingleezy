@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
-import { AlertTriangle, CheckCircle2, GraduationCap, Languages, Link2, Loader2, Plus } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
+import { WordRow } from "@/components/caption/WordRow";
 import { AppShell } from "@/components/layout/AppShell";
-import { PageCorner } from "@/components/shell/PageCorner";
-import { InfoHint } from "@/components/InfoHint";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { usePageAiContext } from "@/contexts/AiAssistantContext";
@@ -57,13 +57,15 @@ const Add = () => {
   const navigate = useNavigate();
   const { isAdmin, loading: rolesLoading } = useAdminAuth();
   const [link, setLink] = useState("");
+  const [text, setText] = useState("");
   const [state, setState] = useState<LinkState>({ name: "idle" });
   const [searchParams, setSearchParams] = useSearchParams();
   const [shared, setShared] = useState(false);
 
   // A link shared from the phone's share menu (manifest share_target) arrives
   // as ?url= / ?text= / ?title=. Put it in the field and drop the query, so a
-  // reload doesn't refill it. Nothing runs until the user taps Add.
+  // reload doesn't refill it. Shared text with no link in it goes in the text
+  // box. Nothing runs until the user taps a button.
   useEffect(() => {
     if (!searchParams.has("url") && !searchParams.has("text") && !searchParams.has("title")) return;
     const sharedLink = sharedLinkFromParams(searchParams);
@@ -71,6 +73,8 @@ const Add = () => {
       setLink(sharedLink);
       setShared(true);
       setState({ name: "idle" });
+    } else if (searchParams.get("text")?.trim()) {
+      setText(searchParams.get("text")!.trim().slice(0, 4000));
     } else {
       setState({ name: "rejected" });
     }
@@ -126,77 +130,73 @@ const Add = () => {
   const working = state.name === "working";
 
   return (
-    <AppShell>
-      <div className="space-y-5">
-        <div className="flex items-center justify-between gap-3">
-          <div className="w-11" />
-          <h1 className="flex items-center gap-2 text-xl font-bold">
-            <Plus className="h-5 w-5 text-primary" />
-            أضِف
-            <InfoHint title={PAGE_HINT.title} body={PAGE_HINT.body} />
-          </h1>
-          <PageCorner />
-        </div>
-        <p className="text-center text-sm text-muted-foreground">ماذا لديك؟</p>
+    <AppShell wide>
+      <PageHeader title="أضِف" word="Add" section="أدوات" hint={PAGE_HINT} subtitle="ماذا لديك؟" />
 
-        <Card>
-          <CardContent className="space-y-3 p-4">
-            <div className="flex items-center gap-2 font-medium">
-              <Link2 className="h-4 w-4 text-primary" /> الصق رابطاً
-            </div>
-            <form
-              className="flex gap-2"
-              onSubmit={(e) => {
-                e.preventDefault();
-                onLink();
+      <div className="space-y-8 lg:grid lg:grid-cols-2 lg:items-start lg:gap-10 lg:space-y-0">
+        <section aria-labelledby="add-link">
+          <h2 id="add-link" className="border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">
+            الصق رابطاً
+          </h2>
+          <form
+            className="mt-3 flex gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              onLink();
+            }}
+          >
+            <Input
+              dir="ltr"
+              value={link}
+              onChange={(e) => {
+                setLink(e.target.value);
+                setShared(false);
+                if (state.name !== "working") setState({ name: "idle" });
               }}
-            >
-              <Input
-                dir="ltr"
-                value={link}
-                onChange={(e) => {
-                  setLink(e.target.value);
-                  setShared(false);
-                  if (state.name !== "working") setState({ name: "idle" });
-                }}
-                placeholder="رابط تيك توك أو يوتيوب أو منشور على X"
-                aria-label="الرابط"
-                inputMode="url"
-                disabled={working}
-              />
-              <Button type="submit" disabled={!link.trim() || working || rolesLoading}>
-                {working ? <Loader2 className="h-4 w-4 animate-spin" aria-label="جارٍ الإضافة" /> : "أضِف"}
-              </Button>
-            </form>
+              placeholder="https://"
+              aria-label="الرابط"
+              aria-describedby="add-link-help"
+              inputMode="url"
+              disabled={working}
+              className="min-w-0 flex-1"
+            />
+            <Button type="submit" disabled={!link.trim() || working || rolesLoading}>
+              {working ? <Loader2 className="animate-spin" aria-label="جارٍ الإضافة" /> : "أضِف"}
+            </Button>
+          </form>
+          <p id="add-link-help" className="mt-2 text-[13px] leading-6 text-muted-foreground">
+            رابط تيك توك أو يوتيوب أو منشور على X.
+          </p>
 
+          <div className="mt-3 empty:hidden">
             {shared && state.name === "idle" && (
-              <p className="text-sm text-muted-foreground" role="status">
+              <p className="text-[15px] leading-7" role="status">
                 وصل الرابط الذي شاركته. اضغط «أضِف» للمتابعة.
               </p>
             )}
 
             {working && (
-              <p className="flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> ننشئ الفيديو ونبدأ استخراج الصوت وتفريغه…
+              <p className="text-[15px] leading-7" role="status">
+                ننشئ الفيديو ونبدأ استخراج الصوت وتفريغه…
               </p>
             )}
 
             {state.name === "done" && (
-              <div className="space-y-3 rounded-xl border border-primary/40 p-3" role="status">
+              <div className="space-y-3 rounded-3xl bg-card p-5" role="status">
                 <p className="flex items-center gap-2 font-semibold">
-                  <CheckCircle2 className="h-5 w-5 text-primary" />
+                  <Check className="h-5 w-5 shrink-0 text-success" aria-hidden />
                   {state.alreadyExists ? "هذا الفيديو موجود في «اكتشف» من قبل" : "أُضيف الفيديو وبدأت المعالجة"}
                 </p>
-                <p className="text-sm text-muted-foreground">
+                <p className="text-[15px] leading-7 text-muted-foreground">
                   {state.alreadyExists
                     ? `«${state.title}» أُضيف سابقاً، فلم نُنشئ نسخة مكررة.`
                     : `«${state.title}» قيد التفريغ والترجمة الآن، وتظهر النتائج في صفحة الفيديو تلقائياً. يبقى غير منشور حتى تنشره.`}
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <Button asChild size="sm">
+                  <Button asChild>
                     <Link to={state.adminPath}>افتح الفيديو</Link>
                   </Button>
-                  <Button asChild size="sm" variant="outline">
+                  <Button asChild variant="outline">
                     <Link to="/admin/videos">كل الفيديوهات</Link>
                   </Button>
                 </div>
@@ -204,55 +204,61 @@ const Add = () => {
             )}
 
             {state.name === "failed" && (
-              <div className="space-y-2 rounded-xl border border-destructive/40 p-3" role="alert">
+              <div className="space-y-3 rounded-3xl bg-card p-5" role="alert">
                 <p className="flex items-center gap-2 font-semibold">
-                  <AlertTriangle className="h-5 w-5 text-destructive" /> تعذّرت إضافة الفيديو
+                  <X className="h-5 w-5 shrink-0 text-destructive" aria-hidden /> تعذّرت إضافة الفيديو
                 </p>
-                <p className="text-sm text-muted-foreground" dir="auto">{state.message}</p>
-                <Button size="sm" variant="outline" onClick={onLink} disabled={!link.trim()}>
+                <p className="text-[15px] leading-7 text-muted-foreground" dir="auto">{state.message}</p>
+                <Button variant="outline" onClick={onLink} disabled={!link.trim()}>
                   أعِد المحاولة
                 </Button>
               </div>
             )}
 
             {state.name === "needs-admin" && (
-              <p role="alert" className="text-sm text-muted-foreground">
+              <p role="alert" className="text-[15px] leading-7">
                 يتولى فريق المحتوى إضافة فيديوهات تيك توك ويوتيوب. تصفّح ما أُضيف منها في{" "}
-                <Link to="/discover" className="underline">اكتشف</Link>.
+                <Link to="/discover" className="underline underline-offset-4">اكتشف</Link>.
               </p>
             )}
 
             {state.name === "rejected" && (
-              <p role="alert" className="text-sm text-destructive">
+              <p role="alert" className="text-[15px] leading-7 text-destructive">
                 لا يبدو هذا رابطاً يمكننا فتحه. جرّب رابط تيك توك أو يوتيوب أو منشوراً على X.
               </p>
             )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
 
-        <Card>
-          <CardContent className="p-4">
-            <Link to="/tutor-upload" className="flex items-center gap-3">
-              <GraduationCap className="h-5 w-5 shrink-0 text-primary" />
-              <span>
-                <span className="block font-medium">درس مع معلّمي</span>
-                <span className="block text-sm text-muted-foreground">ارفع تسجيل الدرس وحوّله إلى بطاقات.</span>
-              </span>
-            </Link>
-          </CardContent>
-        </Card>
+        <div className="space-y-8">
+          <section aria-labelledby="add-text">
+            <h2 id="add-text" className="border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">
+              الصق نصاً إنجليزياً
+            </h2>
+            <Textarea
+              dir="ltr"
+              lang="en"
+              value={text}
+              onChange={(e) => setText(e.target.value)}
+              placeholder="Hey, long time no see!"
+              aria-label="النص الإنجليزي"
+              maxLength={4000}
+              className="mt-3 min-h-28 font-english text-base"
+            />
+            <Button
+              variant="outline"
+              className="mt-2 w-full"
+              disabled={!text.trim()}
+              onClick={() => navigate("/translate", { state: { askQuery: text.trim() } })}
+            >
+              اشرحه جملةً جملة
+            </Button>
+          </section>
 
-        <Card>
-          <CardContent className="p-4">
-            <Link to="/translate" className="flex items-center gap-3">
-              <Languages className="h-5 w-5 shrink-0 text-primary" />
-              <span>
-                <span className="block font-medium">نص إنجليزي</span>
-                <span className="block text-sm text-muted-foreground">الصقه في «ترجم واحفظ» لتحليله جملةً جملة.</span>
-              </span>
-            </Link>
-          </CardContent>
-        </Card>
+          <div className="border-t border-border">
+            <WordRow to="/tutor-upload" title="درس مع معلّمي" subtitle="ارفع تسجيل الدرس وحوّله إلى بطاقات." word="Lesson" />
+          </div>
+        </div>
       </div>
     </AppShell>
   );

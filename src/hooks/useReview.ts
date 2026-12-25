@@ -45,6 +45,8 @@ export interface WordReview {
   is_leech?: boolean | null;
   /** Learner's own memory hook for a stuck card; written by LeechHelperPanel. */
   mnemonic?: string | null;
+  /** The picture drawn for it (learner-tools `mnemonic_image`). */
+  mnemonic_image_url?: string | null;
   // Production schedule (meaning → Arabic). production_next_review_at is null
   // until the learner recognises the word reliably; see buildReviewUpdate.
   production_lapses?: number | null;
@@ -281,12 +283,16 @@ export const useReviewStats = (mixAll = false) => {
         wordsQuery = wordsQuery.eq('dialect_module', activeDialect);
       }
 
-      const { data: wordIds, count: totalWords } = await wordsQuery;
+      const { data: wordIds, count: totalWords, error: wordsError } = await wordsQuery;
+      // Thrown, not read as zero: "nothing due" is what the end of a session
+      // says, and it must not say it because a request failed.
+      if (wordsError) throw wordsError;
 
-      const { data: reviews } = await supabase
+      const { data: reviews, error: reviewsError } = await supabase
         .from('word_reviews')
         .select('*')
         .eq('user_id', user.id);
+      if (reviewsError) throw reviewsError;
 
       // If filtering by dialect, only count reviews for words in this dialect
       const wordIdSet = !mixAll && wordIds ? new Set(wordIds.map((w: any) => w.id)) : null;

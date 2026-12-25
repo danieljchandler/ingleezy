@@ -1,7 +1,8 @@
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, renderHook, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { renderWithProviders } from "@/test/support/react/harness";
 import { LiveVoicePanel } from "./LiveVoicePanel";
+import { clock, useCallTimer } from "./useCallTimer";
 import type { LiveStatus } from "@/hooks/useOpenAIRealtime";
 
 /**
@@ -14,7 +15,7 @@ import type { LiveStatus } from "@/hooks/useOpenAIRealtime";
  * and is not has a real privacy problem — and leaving has to actually tear the
  * connection down, not just navigate away from it.
  *
- * The realtime plumbing is `useOpenAIRealtime`'s job and has its own tests, so
+ * The voice plumbing is `useLiveVoice`'s (and its two clients') job and has its own tests, so
  * it stands in here and this file is about what the panel does with it.
  */
 
@@ -36,8 +37,9 @@ const live = vi.hoisted(() => ({
   onTurnFinalized: undefined as ((turn: Turn) => void) | undefined,
 }));
 
-vi.mock("@/hooks/useOpenAIRealtime", () => ({
-  useOpenAIRealtime: (opts: { onTurnFinalized?: (turn: Turn) => void } = {}) => {
+vi.mock("@/hooks/useLiveVoice", () => ({
+  ENGINE_NAME: { gemini: "Gemini Live", realtime: "ChatGPT Realtime" },
+  useLiveVoice: (opts: { onTurnFinalized?: (turn: Turn) => void } = {}) => {
     live.onTurnFinalized = opts.onTurnFinalized;
     return {
       status: live.status,
@@ -47,6 +49,7 @@ vi.mock("@/hooks/useOpenAIRealtime", () => ({
       setMuted: live.setMuted,
       start: live.start,
       stop: live.stop,
+      engine: "gemini",
     };
   },
 }));
@@ -151,7 +154,7 @@ describe("opening the call", () => {
   it("names the dialect being spoken", () => {
     render({ dialect: "Yemeni" });
 
-    expect(screen.getByText("مكالمة مباشرة • Yemeni")).toBeInTheDocument();
+    expect(screen.getByText("مكالمة مباشرة • يمني")).toBeInTheDocument();
   });
 });
 
@@ -369,5 +372,44 @@ describe("the controls", () => {
     expect(endButton()).toBeEnabled();
     fireEvent.click(endButton());
     expect(onExitLive).toHaveBeenCalled();
+  });
+
+  it("closes a call that was spoken in on what was said, and can dial again", () => {
+    live.turns = [
+      { role: "assistant", text: "Hi there!" },
+      { role: "user", text: "Hello." },
+      { role: "user", text: "I am tired." },
+    ];
+    const { onExitLive } = render();
+
+    fireEvent.click(endButton());
+
+    expect(live.stop).toHaveBeenCalled();
+    expect(onExitLive).not.toHaveBeenCalled();
+    const summary = screen.getByRole("region", { name: "ملخص المكالمة" });
+    expect(summary).toHaveTextContent("مرتين");
+    expect(summary).toHaveTextContent("0:00");
+
+    live.start.mockClear();
+    fireEvent.click(screen.getByRole("button", { name: "اتصل من جديد" }));
+    expect(live.start).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(endButton());
+    fireEvent.click(screen.getByRole("button", { name: "أكمل كتابةً" }));
+    expect(onExitLive).toHaveBeenCalledTimes(1);
+  });
+
+  it("times the call while the line is open, and stops when it closes", () => {
+    vi.useFakeTimers();
+    try {
+      const { result, rerender } = renderHook(({ live }) => useCallTimer(live), { initialProps: { live: true } });
+      act(() => vi.advanceTimersByTime(75_000));
+      expect(clock(result.current)).toBe("1:15");
+      rerender({ live: false });
+      act(() => vi.advanceTimersByTime(5_000));
+      expect(result.current).toBe(75);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

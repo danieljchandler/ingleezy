@@ -72,6 +72,23 @@ describe("streamChat", () => {
     expect(requests[0].url).toContain("/functions/v1/assistant-chat");
   });
 
+  it("hands over the app's own frames without writing them into the reply", async () => {
+    const actions = { ingleezy: { type: "actions", actions: [] } };
+    respond = () =>
+      new Response(sse([`data: ${JSON.stringify(actions)}\n`, frame("hello"), "data: [DONE]\n"]), { status: 200 });
+    const frames: unknown[] = [];
+
+    const full = await streamChat({
+      functionName: "assistant-chat",
+      body: {},
+      onDelta: () => {},
+      onFrame: (f) => frames.push(f),
+    });
+
+    expect(full).toBe("hello");
+    expect(frames).toEqual([actions]);
+  });
+
   it("survives a frame split across chunk boundaries", async () => {
     const whole = frame("مرحبا");
     const mid = Math.floor(whole.length / 2);

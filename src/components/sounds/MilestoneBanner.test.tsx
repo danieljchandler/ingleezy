@@ -15,15 +15,9 @@ import { MilestoneBanner } from "./MilestoneBanner";
 
 const STORAGE_KEY = "ingleezy:sounds:milestone-seen";
 
-const reduced = vi.hoisted(() => ({ value: false }));
-vi.mock("@/lib/uiPrefs", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/lib/uiPrefs")>()),
-  useReducedMotion: () => reduced.value,
-}));
 
 beforeEach(() => {
   localStorage.clear();
-  reduced.value = false;
 });
 
 afterEach(() => {
@@ -93,18 +87,6 @@ describe("MilestoneBanner — what it says", () => {
   it("marks the whole journey differently", () => {
     render(<MilestoneBanner masteredCount={30} />);
     expect(screen.getByText("أنهيت رحلة الأصوات كاملة")).toBeInTheDocument();
-  });
-
-  it("animates the shine by default", () => {
-    const { container } = render(<MilestoneBanner masteredCount={7} />);
-    expect(container.querySelector(".animate-banner-shine")).toBeInTheDocument();
-  });
-
-  it("drops the shine for a learner who asked for less motion", () => {
-    reduced.value = true;
-    const { container } = render(<MilestoneBanner masteredCount={7} />);
-    expect(container.querySelector(".animate-banner-shine")).not.toBeInTheDocument();
-    expect(screen.getByText(`أتقنت ${countText(7)}!`)).toBeInTheDocument();
   });
 });
 

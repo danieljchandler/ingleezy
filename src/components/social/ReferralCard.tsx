@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Check, Copy, Gift, Loader2, Share2, Users } from "lucide-react";
+import { Check, Copy, Gift, Loader2, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
@@ -104,7 +104,7 @@ export function ReferralCard() {
 
   if (!open) {
     return (
-      <Button variant="outline" className="w-full gap-2" onClick={load}>
+      <Button variant="outline" className="min-h-11 w-full gap-2 lg:w-auto" onClick={load}>
         <Gift className="h-4 w-4" />
         ادعُ أصدقاءك
       </Button>
@@ -112,13 +112,8 @@ export function ReferralCard() {
   }
 
   return (
-    <div className="rounded-3xl bg-card shadow-card p-4 space-y-3">
-      <div className="flex items-center gap-2">
-        <Gift className="h-4 w-4 text-primary" />
-        <p className="text-sm font-semibold">
-          {info?.rewards_enabled ? "اهدِ شهراً واكسب شهراً" : "ادعُ أصدقاءك"}
-        </p>
-      </div>
+    <div className="max-w-xl space-y-3 rounded-3xl bg-card p-5">
+      <p className="font-semibold leading-7">{info?.rewards_enabled ? "اهدِ شهراً واكسب شهراً" : "ادعُ أصدقاءك"}</p>
 
       {loading || !info ? (
         <div className="flex justify-center py-4">
@@ -126,28 +121,26 @@ export function ReferralCard() {
         </div>
       ) : (
         <>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-sm leading-6 text-muted-foreground">
             {info.rewards_enabled
-              ? "Friends who join with your code get their first month free — and when they subscribe, a month's credit lands on your account."
+              ? "من ينضم برمزك يحصل على شهره الأول مجاناً، وعندما يشترك يُضاف إلى حسابك رصيد شهر."
               : "شارك رمزك مع أصدقائك الذين يتعلّمون الإنجليزية."}
           </p>
 
           <div className="flex items-center gap-2">
-            <code className="flex-1 rounded-md border border-border bg-muted/50 px-3 py-2 text-center font-mono text-lg tracking-widest">
+            <code dir="ltr" data-no-translate className="flex min-h-11 flex-1 items-center justify-center rounded-xl bg-muted px-3 font-mono text-lg">
               {info.code}
             </code>
-            <Button size="icon" variant="outline" onClick={copy} aria-label="انسخ الدعوة">
+            <Button size="icon" variant="outline" className="h-11 w-11" onClick={copy} aria-label="انسخ الدعوة">
               {copied ? <Check className="h-4 w-4 text-success" /> : <Copy className="h-4 w-4" />}
             </Button>
-            <Button size="icon" variant="outline" onClick={share} aria-label="شارك الدعوة">
+            <Button size="icon" variant="outline" className="h-11 w-11" onClick={share} aria-label="شارك الدعوة">
               <Share2 className="h-4 w-4" />
             </Button>
           </div>
 
-          <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
-            <Users className="h-3.5 w-3.5" />
-            {info.referrals.pending + info.referrals.converted + info.referrals.rewarded} joined ·{" "}
-            {info.referrals.converted + info.referrals.rewarded} subscribed
+          <p className="text-[13px] leading-5 text-muted-foreground">
+            {`انضم ${info.referrals.pending + info.referrals.converted + info.referrals.rewarded}، واشترك ${info.referrals.converted + info.referrals.rewarded}`}
           </p>
 
           {!info.redeemed && (
@@ -156,11 +149,12 @@ export function ReferralCard() {
                 placeholder="لديك رمز دعوة؟ اكتبه هنا"
                 value={redeemInput}
                 onChange={(e) => setRedeemInput(e.target.value)}
-                className="h-8 text-sm"
+                dir="ltr"
+                className="h-11 text-start text-base rtl:placeholder:text-right"
                 aria-label="رمز الدعوة"
               />
-              <Button size="sm" onClick={redeem} disabled={redeeming || !redeemInput.trim()}>
-                {redeeming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "Redeem"}
+              <Button className="min-h-11" onClick={redeem} disabled={redeeming || !redeemInput.trim()}>
+                {redeeming ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : "فعّل"}
               </Button>
             </div>
           )}

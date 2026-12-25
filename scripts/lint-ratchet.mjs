@@ -23,7 +23,7 @@ import { execSync } from "node:child_process";
  * Last lowered: 512 → 510, measured when the ratchet first ran on Windows
  * (2026-12-07); earlier, 520 → 519, when Watch stopped reading the dialect through `as any`.
  */
-const BASELINE = 510;
+const BASELINE = 467;
 
 function runEslint() {
   try {

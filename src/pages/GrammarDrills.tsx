@@ -1,32 +1,31 @@
 import { useState, useEffect, useMemo, useRef } from "react";
-import { useDialect } from "@/contexts/DialectContext";
+import { Languages } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { BandTile } from "@/components/caption/BandTile";
+import { WordRow } from "@/components/caption/WordRow";
 import { AppShell } from "@/components/layout/AppShell";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
 import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { AnswerChoice } from "@/components/practice/AnswerChoice";
+import { ExerciseSummary } from "@/components/practice/ExerciseSummary";
+import { LevelPicker } from "@/components/practice/LevelPicker";
+import { QuizVerdict } from "@/components/review/QuizVerdict";
+import { SessionFrame } from "@/components/session/SessionFrame";
+import { LoadFailed } from "@/components/shared/LoadFailed";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { Button } from "@/components/ui/button";
-import { useAuth } from "@/hooks/useAuth";
-import { useUserLevel } from "@/hooks/useUserLevel";
-import { useGrammarMastery, useRecordGrammarOutcome } from "@/hooks/useGrammarMastery";
-import { buildCategoryProgress, GRAMMAR_CATEGORIES } from "@/lib/grammarCategories";
 import { usePageAiContext } from "@/contexts/AiAssistantContext";
-import type { PageAiContext } from "@/lib/pageAiContext";
+import { useDialect } from "@/contexts/DialectContext";
+import { useAuth } from "@/hooks/useAuth";
+import { useGrammarMastery, useRecordGrammarOutcome } from "@/hooks/useGrammarMastery";
+import { useInterfaceLanguage } from "@/hooks/useInterfaceLanguage";
+import { useUserLevel } from "@/hooks/useUserLevel";
 import { supabase } from "@/integrations/supabase/client";
-import { cn } from "@/lib/utils";
-import { InfoHint } from "@/components/InfoHint";
+import { buildCategoryProgress, GRAMMAR_CATEGORIES } from "@/lib/grammarCategories";
+import type { PageAiContext } from "@/lib/pageAiContext";
 import { PAGE_HINTS } from "@/lib/pageHints";
-import { toast } from "sonner";
-import { Switch } from "@/components/ui/switch";
-import {
-  BookOpen,
-  Check,
-  Languages,
-  RotateCcw,
-  Sparkles,
-  X,
-  Zap
-} from "lucide-react";
-import { ChevronOpen } from "@/components/shared/DirectionalIcon";
+import { cn } from "@/lib/utils";
 
 interface Choice {
   /** The English answer option. */
@@ -47,17 +46,12 @@ interface DrillQuestion {
   explanation_ar: string;
 }
 
-const DIFFICULTIES = [
-  { id: "beginner", label: "مبتدئ", color: "text-success" },
-  { id: "intermediate", label: "متوسط", color: "text-accent" },
-  { id: "advanced", label: "متقدم", color: "text-destructive" },
-];
-
 const GrammarDrills = () => {
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const { difficulty: userDifficulty } = useUserLevel();
   const { activeDialect } = useDialect();
+  const { language } = useInterfaceLanguage();
   // Restore persisted session
   const [savedSession] = useState<any>(() => {
     try {
@@ -79,8 +73,10 @@ const GrammarDrills = () => {
   const [selectedAnswer, setSelectedAnswer] = useState<number | null>(null);
   const [score, setScore] = useState(savedSession?.score ?? 0);
   const [isLoading, setIsLoading] = useState(false);
+  /** The category whose questions did not come, kept so "try again" knows which. */
+  const [failedCategory, setFailedCategory] = useState<string | null>(null);
   const [showResult, setShowResult] = useState(false);
-  const [showEnglish, setShowEnglish] = useState(false);
+  const [showArabic, setShowArabic] = useState(false);
   // One entry per question answered, in order. The order matters to the mastery
   // ladder — finishing on a miss is treated differently from finishing on a hit
   // — so this is kept rather than derived from `score`.
@@ -148,6 +144,7 @@ const GrammarDrills = () => {
 
   const fetchDrill = async (cat: string) => {
     setIsLoading(true);
+    setFailedCategory(null);
     setCategory(cat);
     setQuestions([]);
     setCurrentIndex(0);
@@ -193,9 +190,9 @@ const GrammarDrills = () => {
       } else {
         throw new Error("No questions returned");
       }
-    } catch (e: any) {
+    } catch (e) {
       console.error(e);
-      toast.error(e.message || "تعذّر توليد التمرين");
+      setFailedCategory(cat);
       setCategory(null);
     } finally {
       setIsLoading(false);
@@ -241,6 +238,8 @@ const GrammarDrills = () => {
   };
 
   const resetDrill = () => {
+    // Left on purpose, so there is nothing to resume.
+    localStorage.removeItem('session_grammar_drills');
     setCategory(null);
     setQuestions([]);
     setCurrentIndex(0);
@@ -254,12 +253,12 @@ const GrammarDrills = () => {
   if (!isAuthenticated) {
     return (
       <AppShell>
-        <PageCorner />
-        <div className="py-12 text-center space-y-4">
-          <BookOpen className="h-12 w-12 text-muted-foreground/30 mx-auto" />
-          <p className="text-muted-foreground">سجّل الدخول للتدرب على القواعد</p>
-          <Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>
-        </div>
+        <div className="mb-3 empty:hidden"><PageCorner /></div>
+        <PageHeader section="قواعد" title="تمارين القواعد" word="Grammar" />
+        <EmptyState
+          title="سجّل الدخول للتدرب على القواعد"
+          action={<Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>}
+        />
       </AppShell>
     );
   }
@@ -269,38 +268,37 @@ const GrammarDrills = () => {
     const pct = Math.round((score / questions.length) * 100);
     return (
       <AppShell>
-        <PageCorner />
-        <div className="py-8 space-y-6 text-center">
-          <div className="w-20 h-20 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-            <Zap className="h-10 w-10 text-primary" />
-          </div>
-          <h1 className="text-2xl font-bold text-foreground">أنهيت التمرين!</h1>
-          <p className="text-4xl font-bold text-primary">{pct}%</p>
-          <p className="text-muted-foreground">
-            {score} / {questions.length} صحيحة
-          </p>
-          {pct >= 80 && <p className="text-sm text-success">ممتاز! 🎉</p>}
-          {pct >= 50 && pct < 80 && <p className="text-sm text-accent">جهد طيب! واصل التدريب 💪</p>}
-          {pct < 50 && <p className="text-sm text-destructive">واصل — بالتدريب يأتي الإتقان! 📚</p>}
-
+        <ExerciseSummary
+          title="أنهيت التمرين!"
+          figure={`${pct}%`}
+          caption={`${score} من ${questions.length} صحيحة`}
+          note={
+            pct >= 80
+              ? "ممتاز! هذه القاعدة واضحة لك."
+              : pct >= 50
+                ? "جيد. جولة أخرى تثبّت القاعدة."
+                : "هذه القاعدة تحتاج تدريباً أكثر. اقرأ الشرح بعد كل سؤال."
+          }
+          actions={
+            <>
+              <Button variant="outline" onClick={resetDrill}>تمرين جديد</Button>
+              <Button onClick={() => fetchDrill(category!)}>إعادة</Button>
+            </>
+          }
+        >
           {/* The round's standing after this attempt, not just this attempt.
               Shown only once the write has landed — claiming a new strength
               before it saves would be a lie the next page load contradicts. */}
           {resultCategory?.strengthLabel && !recordOutcome.isPending && (
-            <p className="text-sm text-muted-foreground">
-              {resultCategory.labelAr}: <span className="text-foreground font-medium">{resultCategory.strengthLabel}</span>
-              {" "}إجمالاً — {resultCategory.mastery?.correct}/{resultCategory.mastery?.exposures} عبر كل تمارينك.
-            </p>
+            <dl className="flex items-baseline justify-between gap-4 border-y border-border py-3 text-[15px] leading-7">
+              <dt>{resultCategory.labelAr}</dt>
+              <dd className="text-end text-muted-foreground">
+                <span className="block font-semibold text-foreground">{resultCategory.strengthLabel}</span>
+                <span className="block text-[13px] leading-5">{`${resultCategory.mastery?.correct} من ${resultCategory.mastery?.exposures} في كل تمارينك`}</span>
+              </dd>
+            </dl>
           )}
-          <div className="flex gap-3 justify-center pt-4">
-            <Button variant="outline" onClick={resetDrill}>
-              <RotateCcw className="h-4 w-4 me-2" /> تمرين جديد
-            </Button>
-            <Button onClick={() => fetchDrill(category!)}>
-              <Sparkles className="h-4 w-4 me-2" /> إعادة
-            </Button>
-          </div>
-        </div>
+        </ExerciseSummary>
       </AppShell>
     );
   }
@@ -308,188 +306,138 @@ const GrammarDrills = () => {
   // Active question
   if (questions.length > 0 && !isLoading) {
     const q = questions[currentIndex];
+    const right = selectedAnswer === q.correct_index;
     return (
       <AppShell>
-        <PageCorner />
-        <div className="py-4 space-y-5">
-          {/* Progress */}
-          <div className="flex items-center justify-between">
-            <span className="text-sm text-muted-foreground">
-              سؤال {currentIndex + 1} من {questions.length}
-            </span>
-            <span className="text-sm font-medium text-primary">{score} صحيحة</span>
-          </div>
-          <div className="h-1.5 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full bg-primary rounded-full transition-all duration-300"
-              style={{ width: `${((currentIndex + (selectedAnswer !== null ? 1 : 0)) / questions.length) * 100}%` }}
-            />
-          </div>
-
-          {/* Grammar point badge + EN toggle */}
-          <div className="flex items-center justify-between">
-            <span className="text-xs px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium">
-              {q.grammar_point}
-            </span>
+        <SessionFrame
+          className="min-h-0"
+          onExit={resetDrill}
+          position={currentIndex + 1}
+          total={questions.length}
+          meta={`سؤال ${currentIndex + 1} من ${questions.length} · ${score} صحيحة`}
+          trailing={
             <button
-              onClick={() => setShowEnglish((v) => !v)}
+              type="button"
+              aria-pressed={showArabic}
+              aria-label="أظهر العربية"
+              onClick={() => setShowArabic((v) => !v)}
               className={cn(
-                "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium transition-all",
-                showEnglish
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-muted text-muted-foreground hover:bg-muted/80"
+                "grid h-11 w-11 place-items-center rounded-full transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                showArabic ? "bg-primary text-primary-foreground" : "hover:bg-muted",
               )}
             >
-              <Languages className="h-3.5 w-3.5" />
-              ع
+              <Languages className="h-5 w-5" aria-hidden />
             </button>
-          </div>
-
-          {/* Question */}
-          <div className="bg-card rounded-3xl shadow-card p-5 space-y-2">
-            <p className="font-english text-xl font-bold text-foreground leading-relaxed">
-              {q.question}
-            </p>
-            {showEnglish && <p dir="rtl" className="font-arabic text-sm text-muted-foreground">{q.question_ar}</p>}
-          </div>
-
-          {/* Choices */}
-          <div className="space-y-2">
-            {q.choices.map((choice, i) => {
-              const isCorrect = i === q.correct_index;
-              const isSelected = i === selectedAnswer;
-              const answered = selectedAnswer !== null;
-
-              return (
-                <button
-                  key={i}
-                  onClick={() => handleAnswer(i)}
-                  disabled={answered}
-                  className={cn(
-                    "w-full p-4 rounded-xl border text-left",
-                    "flex items-center gap-3 transition-all duration-200",
-                    !answered && "hover:border-primary/40 active:scale-[0.99] cursor-pointer",
-                    !answered && "bg-card border-border",
-                    answered && isCorrect && "bg-success/10 border-success/40",
-                    answered && isSelected && !isCorrect && "bg-destructive/10 border-destructive/40",
-                    answered && !isSelected && !isCorrect && "opacity-50"
-                  )}
-                >
-                  <div className="w-8 h-8 rounded-full border border-border flex items-center justify-center shrink-0">
-                    {answered && isCorrect && <Check className="h-4 w-4 text-success" />}
-                    {answered && isSelected && !isCorrect && <X className="h-4 w-4 text-destructive" />}
-                    {!answered && <span className="text-xs text-muted-foreground">{String.fromCharCode(65 + i)}</span>}
-                  </div>
-                  <div className="flex-1 text-left">
-                    <p className="font-english font-semibold text-foreground">{choice.text}</p>
-                    {showEnglish && <p dir="rtl" className="font-arabic text-xs text-muted-foreground">{choice.text_ar}</p>}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-
-          {/* Explanation + Next */}
-          {selectedAnswer !== null && (
-            <div className="space-y-3">
-              <div className="bg-primary/5 border border-primary/20 rounded-xl p-4">
-                <p dir="rtl" className="font-arabic text-sm text-foreground">{q.explanation_ar}</p>
+          }
+          action={
+            answered && (
+              <div className="space-y-4">
+                <div>
+                  <QuizVerdict correct={right}>{right ? "إجابة صحيحة" : "الإجابة الصحيحة هي المظللة بالأخضر"}</QuizVerdict>
+                  <p dir="rtl" lang="ar" data-no-translate className="mt-2 border-t border-border pt-3 font-arabic text-[17px] leading-8">
+                    {q.explanation_ar}
+                  </p>
+                </div>
+                <Button size="lg" onClick={nextQuestion} className="w-full">
+                  {currentIndex < questions.length - 1 ? "التالي" : "النتائج"}
+                </Button>
               </div>
-              <Button onClick={nextQuestion} className="w-full">
-                {currentIndex < questions.length - 1 ? (
-                  <>التالي <ChevronOpen className="h-4 w-4 ms-1" /></>
-                ) : (
-                  "النتائج"
-                )}
-              </Button>
-            </div>
-          )}
-        </div>
+            )
+          }
+        >
+          <div data-no-translate>
+            <p dir="auto" className="text-[13px] leading-5 text-muted-foreground">{q.grammar_point}</p>
+            <p dir="ltr" lang="en" className="mt-1 font-english text-2xl font-semibold leading-9">{q.question}</p>
+            {showArabic && (
+              <p dir="rtl" lang="ar" className="mt-1 font-arabic text-[15px] leading-7 text-muted-foreground">{q.question_ar}</p>
+            )}
+          </div>
+          <div className="mt-5 space-y-2">
+            {q.choices.map((choice, i) => (
+              <AnswerChoice
+                key={i}
+                gloss={showArabic ? choice.text_ar : undefined}
+                answered={answered}
+                isAnswer={i === q.correct_index}
+                isPicked={i === selectedAnswer}
+                onPick={() => handleAnswer(i)}
+              >
+                {choice.text}
+              </AnswerChoice>
+            ))}
+          </div>
+        </SessionFrame>
       </AppShell>
     );
   }
 
+  /** The rule's English name, for a learner who meets it in class or a book. */
+  const englishName = (label: string) =>
+    language === "en" ? null : <span dir="ltr" lang="en" className="inline-block font-english">{label}</span>;
+
   // Category selection
   return (
-    <AppShell>
-      <PageCorner />
-      <div className="py-4 space-y-6">
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <BookOpen className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-xl font-bold text-foreground inline-flex items-center gap-2">تمارين القواعد <InfoHint {...PAGE_HINTS["grammar-drills"]} /></h1>
-            <p className="text-sm text-muted-foreground">تدرّب على قواعد الإنجليزية التي تتعثر فيها</p>
-          </div>
-        </div>
+    <AppShell wide>
+      <div className="mb-3 empty:hidden"><PageCorner /></div>
+      <PageHeader
+        section="قواعد"
+        title="تمارين القواعد"
+        word="Grammar"
+        subtitle="تدرّب على قواعد الإنجليزية التي تتعثر فيها"
+        hint={PAGE_HINTS["grammar-drills"]}
+      />
+      <LevelPicker value={difficulty} onChange={setDifficulty} className="md:max-w-md" />
 
-        {/* Difficulty selector */}
-        <div className="flex gap-2">
-          {DIFFICULTIES.map((d) => (
-            <button
-              key={d.id}
-              onClick={() => setDifficulty(d.id)}
-              className={cn(
-                "flex-1 py-2 px-3 rounded-lg text-sm font-medium transition-all",
-                difficulty === d.id
-                  ? "bg-primary text-primary-foreground"
-                  : "bg-card border border-border text-muted-foreground hover:border-primary/30"
-              )}
-            >
-              {d.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Where the ladder pays off: one concrete suggestion instead of six
-            equally-weighted tiles. Silent when the learner is solid across the
-            board, or signed out with no mastery to read. */}
-        {!isLoading && focusCategory && (
-          <p className="text-xs text-muted-foreground">
-            {focusCategory.mastery
-              ? <>أضعف نقاطك <strong className="text-foreground">{focusCategory.labelAr}</strong> — {focusCategory.accuracyPct}% حتى الآن. تستحق جولة أخرى.</>
-              : <>لم تجرّب <strong className="text-foreground">{focusCategory.labelAr}</strong> بعد.</>}
-          </p>
-        )}
-
-        {/* Category grid */}
-        {isLoading ? (
-          <LoadingPanel task="grammarDrill" variant="inline" />
-        ) : (
-          <div className="grid grid-cols-2 gap-3">
-            {categories.map((cat) => (
-              <button
-                key={cat.id}
-                onClick={() => fetchDrill(cat.id)}
-                className={cn(
-                  "p-4 rounded-xl bg-card border",
-                  "flex flex-col items-center gap-2 text-center",
-                  "transition-all duration-200",
-                  "hover:border-primary/30 active:scale-[0.97]",
-                  cat.focus ? "border-primary/50 ring-1 ring-primary/20" : "border-border"
-                )}
-              >
-                <span className="text-2xl">{cat.icon}</span>
-                <p className="font-semibold text-foreground text-sm">{cat.labelAr}</p>
-                <p className="font-english text-xs text-muted-foreground">{cat.label}</p>
-                {/* Strength, once there's something to report. An untouched
-                    category shows nothing rather than a zeroed-out bar. */}
-                {cat.strengthLabel && (
-                  <span
-                    className={cn(
-                      "text-[10px] font-medium px-2 py-0.5 rounded-full",
-                      cat.strengthClass
-                    )}
-                  >
-                    {cat.strengthLabel} · {cat.accuracyPct}%
-                  </span>
-                )}
-              </button>
-            ))}
+      {isLoading ? (
+        <LoadingPanel task="grammarDrill" variant="inline" />
+      ) : (
+        <>
+          {failedCategory && (
+            <LoadFailed
+              variant="inline"
+              title="تعذّرت كتابة التمرين"
+              onRetry={() => fetchDrill(failedCategory)}
+            />
+          )}
+          <div className="mt-5 grid gap-x-10 gap-y-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] lg:items-start">
+            {/* Where the ladder pays off: one concrete suggestion before the
+                list. Absent when the learner is solid across the board. */}
+            {focusCategory && (
+              <BandTile
+                size="lead"
+                word={focusCategory.word}
+                title={focusCategory.labelAr}
+                badge="ابدأ بهذه"
+                subtitle={
+                  <>
+                    {englishName(focusCategory.label)}
+                    <span className="block">
+                      {focusCategory.mastery
+                        ? `أضعف قواعدك حتى الآن: ${focusCategory.accuracyPct}%`
+                        : "لم تجرّبها بعد"}
+                    </span>
+                  </>
+                }
+                onClick={() => fetchDrill(focusCategory.id)}
+              />
+            )}
+            <div className={cn("border-t border-border", !focusCategory && "lg:col-span-2")}>
+              {categories.filter((cat) => cat !== focusCategory).map((cat) => (
+                <WordRow
+                  key={cat.id}
+                  title={cat.labelAr}
+                  subtitle={englishName(cat.label)}
+                  // An untouched category says nothing rather than zero.
+                  note={cat.strengthLabel}
+                  meta={cat.strengthLabel ? `${cat.accuracyPct}%` : undefined}
+                  word={cat.word}
+                  onClick={() => fetchDrill(cat.id)}
+                />
+              ))}
+            </div>
           </div>
-        )}
-      </div>
+        </>
+      )}
     </AppShell>
   );
 };

@@ -95,8 +95,8 @@ test.describe("the story list", () => {
     await page.goto("/stories");
 
     await expect(page.getByRole("heading", { name: "Lost in the market" })).toBeVisible();
-    await expect(page.getByText("Gulf")).toBeVisible();
-    await expect(page.getByText("Beginner")).toBeVisible();
+    await expect(page.getByText(/خليجي/)).toBeVisible();
+    await expect(page.getByText(/مبتدئ/)).toBeVisible();
   });
 
   test("hides a draft", async ({ page, db }) => {
@@ -455,7 +455,7 @@ test.describe("saving a word from a scene", () => {
     await expect(page.getByRole("button", { name: "dates", exact: true })).toBeEnabled();
   });
 
-  test("gives a signed-out reader a dead button rather than a prompt", async ({
+  test("asks a signed-out reader to sign in", async ({
     page,
     signInAs,
     db,
@@ -465,11 +465,10 @@ test.describe("saving a word from a scene", () => {
 
     await page.goto(`/stories/${STORY}`);
 
-    // The handler opens with `if (!user) toast.error('سجّل دخولك لتحفظ الكلمات')`,
-    // but the same button is `disabled={isSaved || !user}` — so the click never
-    // lands and that message is unreachable. A signed-out reader sees a word
-    // pill with a plus on it that does nothing, and is told nothing.
-    await expect(page.getByRole("button", { name: "dates", exact: true })).toBeDisabled();
-    await expect(page.getByText("سجّل دخولك لتحفظ الكلمات")).toHaveCount(0);
+    // The pill used to be disabled without an account: a plus sign that did
+    // nothing and said nothing. The tap now explains what is missing.
+    await page.getByRole("button", { name: "dates", exact: true }).click();
+    await expect(page.getByText("سجّل دخولك لتحفظ الكلمات")).toBeVisible();
+    expect(db.rows("user_vocabulary")).toHaveLength(0);
   });
 });

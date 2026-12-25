@@ -128,7 +128,7 @@ describe("ContinueCard — the local entry", () => {
 
   it("says how long ago it was", () => {
     render({ entry: anEntry({ updatedAt: NOW.getTime() - 3 * 3600_000 }) });
-    expect(screen.getByText("· 3h ago")).toBeInTheDocument();
+    expect(screen.getByText("· منذ 3 ساعات")).toBeInTheDocument();
   });
 
   it.each([
@@ -197,20 +197,20 @@ describe("ContinueCard — falling back to the server", () => {
 
   it("says how far through the lesson the learner got", () => {
     render({ resumable: aResumable({ lastWordIndex: 3, wordsTotal: 10 }) });
-    expect(screen.getByText("Word 4 of 10")).toBeInTheDocument();
+    expect(screen.getByText("الكلمة 4 من 10")).toBeInTheDocument();
   });
 
   it("never claims a position past the end", () => {
     // last_word_index is written as the learner advances and can equal the
     // total once they finish the last word; "Word 11 of 10" reads as a bug.
     render({ resumable: aResumable({ lastWordIndex: 12, wordsTotal: 10 }) });
-    expect(screen.getByText("Word 10 of 10")).toBeInTheDocument();
+    expect(screen.getByText("الكلمة 10 من 10")).toBeInTheDocument();
   });
 
   it("omits the position when the lesson has no word count", () => {
     render({ resumable: aResumable({ wordsTotal: 0 }) });
     expect(screen.getByText("Ordering coffee")).toBeInTheDocument();
-    expect(screen.queryByText(/^Word /)).not.toBeInTheDocument();
+    expect(screen.queryByText(/^الكلمة /)).not.toBeInTheDocument();
   });
 
   it("prefers the local entry when both exist", () => {

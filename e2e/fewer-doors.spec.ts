@@ -27,9 +27,9 @@ const OLD_ADDRESSES = [
   ["/mistakes", /^تقدّمك$/, "أخطاؤك"],
 ] as const;
 
-/** The tab row on the page: the one navigation landmark that is not the dock. */
+/** The tab row on the page: the one navigation landmark that is not the dock (which links to the clips). */
 function tabRow(page: Page) {
-  return page.getByRole("navigation").filter({ hasNot: page.getByRole("link", { name: "المكتبة" }) });
+  return page.getByRole("navigation").filter({ hasNot: page.getByRole("link", { name: "المقاطع" }) });
 }
 
 test.describe("every old address lands on its tab", () => {
@@ -152,10 +152,11 @@ test.describe("the doors", () => {
     }
   });
 
-  test("the library's games shelf opens Play", async ({ page, signInAs }) => {
+  test("Learn reaches Play through words and grammar", async ({ page, signInAs }) => {
     await signInAs("free");
     await page.goto("/library");
 
+    await page.locator('a[href="/skills/words"]').first().click();
     await page.locator('a[href="/play"]').first().click();
     await expect(page).toHaveURL(/\/play$/);
   });

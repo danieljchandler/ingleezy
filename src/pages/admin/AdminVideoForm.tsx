@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Loader2, ArrowLeft, Sparkles, Save, Upload, Download, Plus, Trash2 } from "lucide-react";
+import { Loader2, Sparkles, Save, Upload, Download, Plus, Trash2 } from "lucide-react";
 import { AdminTranscriptEditor } from "@/components/admin/AdminTranscriptEditor";
 import { OnScreenTextEditor } from "@/components/admin/OnScreenTextEditor";
 import { splitTranscriptLines } from "@/lib/onScreenText";
@@ -24,6 +24,8 @@ import { TimeRangeSelector } from "@/components/transcript/TimeRangeSelector";
 import { extractFramesWithTimestamps } from "@/lib/videoFrameExtractor";
 import { extractAudioForAsr } from "@/lib/audioToWav";
 import { readFunctionError } from "@/lib/functionError";
+import { AdminHeader } from "@/components/admin/AdminHeader";
+import { adminMain } from "@/components/admin/adminPage";
 
 const DIALECTS = ["Saudi", "Kuwaiti", "UAE", "Bahraini", "Qatari", "Omani", "Gulf", "MSA", "Egyptian", "Yemeni", "Levantine", "Maghrebi"];
 const DIFFICULTIES = ["Beginner", "Intermediate", "Advanced", "Expert"];
@@ -1037,22 +1039,18 @@ const AdminVideoForm = () => {
 
   return (
     <div className="min-h-screen bg-background">
-      <header className="border-b bg-card">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate("/admin/videos")}>
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
-            <h1 className="text-xl font-bold">{isEditing ? "Edit Video" : "Add Video"}</h1>
-          </div>
-        </div>
-      </header>
+      <AdminHeader
+        width="form"
+        back="/admin/videos"
+        backLabel="Videos"
+        title={isEditing ? "Edit Video" : "Add Video"}
+      />
 
-      <main className="container mx-auto px-4 py-8 max-w-2xl space-y-6">
+      <main className={`${adminMain("form")} space-y-6`}>
         {/* Background transcription status banner */}
         {isEditing && existingVideo && (existingVideo as any).transcription_status === 'processing' && (
-          <Card className="border-blue-300 bg-blue-50 dark:bg-blue-950/30">
-            <CardContent className="py-3 flex items-center gap-2 text-blue-700 dark:text-blue-300">
+          <Card className="border-border bg-muted">
+            <CardContent className="py-3 flex items-center gap-2 text-foreground">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span className="text-sm font-medium">
                 Transcription is being processed on the server. This page will update automatically when complete.
@@ -1076,8 +1074,8 @@ const AdminVideoForm = () => {
           </Card>
         )}
         {isEditing && existingVideo && (existingVideo as any).transcription_status === 'pending' && (
-          <Card className="border-amber-300 bg-amber-50 dark:bg-amber-950/30">
-            <CardContent className="py-3 flex items-center gap-2 text-amber-700 dark:text-amber-300">
+          <Card className="border-destructive/40 bg-destructive/10">
+            <CardContent className="py-3 flex items-center gap-2 text-destructive">
               <Loader2 className="h-4 w-4 animate-spin" />
               <span className="text-sm font-medium">
                 Transcription is queued and will start shortly. You can safely leave this page.
@@ -1118,7 +1116,7 @@ const AdminVideoForm = () => {
             {/* Step 1: Download or Upload */}
             {!audioFile ? (
               <div className="space-y-2">
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
                   <Button
                     onClick={handleDownloadAndProcess}
                     disabled={!sourceUrl || isDownloading || isProcessing}
@@ -1219,7 +1217,7 @@ const AdminVideoForm = () => {
                 </Select>
               </div>
               <div className="space-y-2">
-                <div className="flex items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <Label>Difficulty *</Label>
                   <Button
                     type="button"

@@ -323,6 +323,6 @@ test.describe("what the page promises", () => {
 
     await expect(page.getByRole("heading", { name: "الأسئلة الشائعة" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "هل أستطيع تغيير الباقة أو الإلغاء لاحقاً؟" })).toBeVisible();
-    await expect(page.getByText(/7-day money-back guarantee/).first()).toBeVisible();
+    await expect(page.getByText(/ضمان استرداد المال خلال 7 أيام/).first()).toBeVisible();
   });
 });

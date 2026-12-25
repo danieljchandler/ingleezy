@@ -220,8 +220,9 @@ export function useRateSavedPhrase() {
       if (error) throw error;
     },
     onSuccess: () => {
+      // Not "user-phrases-due": the review page walks that list by index, and
+      // refetching it mid-session drops the rated card and skips the next one.
       queryClient.invalidateQueries({ queryKey: ["user-phrases"] });
-      queryClient.invalidateQueries({ queryKey: ["user-phrases-due"] });
       queryClient.invalidateQueries({ queryKey: ["user-phrases-due-count"] });
     },
   });
@@ -242,7 +243,6 @@ export function useRateSavedPhrase() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["user-phrases"] });
-      queryClient.invalidateQueries({ queryKey: ["user-phrases-due"] });
       queryClient.invalidateQueries({ queryKey: ["user-phrases-due-count"] });
     },
   });

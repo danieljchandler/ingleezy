@@ -1,425 +1,229 @@
-import { useNavigate } from "react-router-dom";
+import { Link } from "react-router-dom";
+import { BarChart3 } from "lucide-react";
+import { StatBand } from "@/components/caption";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { LoadingPanel } from "@/components/loading/LoadingPanel";
+import { BarsChart, GrowthLine, ShareRows } from "@/components/progress/BarsChart";
+import { Figures, ProgressSection } from "@/components/progress/ProgressSection";
+import { QueryErrorState } from "@/components/shared/QueryErrorState";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { useAuth } from "@/hooks/useAuth";
-import { useLearningAnalytics } from "@/hooks/useAnalytics";
+import { useLearningAnalytics, type AnalyticsData } from "@/hooks/useAnalytics";
 import { useSRSStats } from "@/hooks/useSRSStats";
-import { cn } from "@/lib/utils";
-import { InfoHint } from "@/components/InfoHint";
-import { PAGE_HINTS } from "@/lib/pageHints";
-import { SRSForecastChart } from "@/components/srs/SRSForecastChart";
-import { SRSStageBar } from "@/components/srs/SRSStageBar";
-import {
-  BarChart3,
-  BookOpen,
-  Brain,
-  Target,
-  Flame,
-  Trophy,
-  TrendingUp,
-  Loader2,
-  Zap,
-  Star,
-  Clock,
-  AlertTriangle,
-  Sparkles,
-} from "lucide-react";
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  ResponsiveContainer,
-  Tooltip,
-  Cell,
-  LineChart,
-  Line,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
-  AreaChart,
-  Area,
-} from "recharts";
+import { dayMonthText, fullDayText, weekdayShort, weekdayText } from "@/lib/dayText";
+import { arCount, AR } from "@/lib/strings";
 
-const StatCard = ({
-  icon: Icon,
-  label,
-  value,
-  sublabel,
-  accent,
-}: {
-  icon: any;
-  label: string;
-  value: string | number;
-  sublabel?: string;
-  accent?: boolean;
-}) => (
-  <div className={cn(
-    "rounded-xl p-4 space-y-1 border",
-    accent
-      ? "bg-primary/5 border-primary/20"
-      : "bg-card border-border"
-  )}>
-    <div className="flex items-center gap-2 text-muted-foreground">
-      <Icon className={cn("h-4 w-4", accent && "text-primary")} />
-      <span className="text-xs font-medium">{label}</span>
-    </div>
-    <p className={cn("text-2xl font-bold", accent ? "text-primary" : "text-foreground")}>{value}</p>
-    {sublabel && <p className="text-xs text-muted-foreground">{sublabel}</p>}
-  </div>
-);
+const reviewsText = (n: number) => arCount(n, { one: "مراجعة واحدة", two: "مراجعتان", few: "مراجعات", many: "مراجعة" });
+const cardsText = (n: number) => arCount(n, { one: "بطاقة واحدة", two: "بطاقتان", few: "بطاقات", many: "بطاقة" });
+const wordsText = (n: number) => arCount(n, { one: "كلمة واحدة", two: "كلمتان", few: "كلمات", many: "كلمة" });
 
-const STAGE_COLORS = [
-  "hsl(var(--muted-foreground))",
-  "hsl(210, 80%, 60%)",
-  "hsl(190, 70%, 50%)",
-  "hsl(160, 70%, 45%)",
-  "hsl(130, 65%, 45%)",
-  "hsl(80, 70%, 45%)",
-];
+/** What the figures add up to, in at most three sentences. */
+function insights(a: AnalyticsData): string[] {
+  const lines: string[] = [];
+  if (a.totalReviews > 10 && a.accuracy < 60) {
+    lines.push("دقتك تحت 60%. راجع كلمات أقل كل يوم، وخذ وقتك في كل بطاقة.");
+  } else if (a.totalReviews > 10 && a.accuracy >= 80) {
+    lines.push(`تتذكّر ${a.accuracy}% مما تراجعه. جاهز لكلمات جديدة.`);
+  }
+  if (a.currentStreak === 0 && a.longestStreak > 0) {
+    lines.push(`أطول سلسلة لك ${AR.streak.days(a.longestStreak)}. ابدأ سلسلة جديدة اليوم.`);
+  }
+  if (a.topMistakes.length > 0) {
+    lines.push("ابدأ بالكلمات التي تحتاج تركيزاً: هي أسرع طريق إلى دقة أعلى.");
+  }
+  return lines.slice(0, 3);
+}
 
+/**
+ * The statistics tab of Progress: every figure the app can actually back up,
+ * one plain chart to a question, and words instead of colours.
+ */
 const LearningAnalytics = () => {
-  const navigate = useNavigate();
-  const { isAuthenticated } = useAuth();
-  const { data: analytics, isLoading } = useLearningAnalytics();
-  const { data: srsStats } = useSRSStats();
+  const { data: analytics, isPending, isError, error, refetch } = useLearningAnalytics();
+  const srs = useSRSStats();
 
-  if (!isAuthenticated) {
-    return (
-      <>
-        <div className="py-12 text-center space-y-4">
-          <BarChart3 className="h-12 w-12 text-muted-foreground/30 mx-auto" />
-          <p className="text-muted-foreground">سجّل الدخول لرؤية إحصاءات تعلمك</p>
-          <Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>
-        </div>
-      </>
-    );
+  if (isPending) return <LoadingPanel variant="page" />;
+  if (isError && !analytics) {
+    return <QueryErrorState error={error} onRetry={() => void refetch()} title="تعذّر تحميل إحصاءاتك" />;
   }
 
-  if (isLoading || !analytics) {
-    return (
-      <>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <Loader2 className="h-8 w-8 animate-spin text-primary" />
-        </div>
-      </>
-    );
-  }
-
-  const masteryPercent = analytics.totalWords > 0
-    ? Math.round((analytics.masteredWords / analytics.totalWords) * 100)
-    : 0;
+  const { totalWords, masteredWords, totalReviews } = analytics;
+  const masteryPercent = totalWords > 0 ? Math.round((masteredWords / totalWords) * 100) : 0;
+  const maxDaily = Math.max(...analytics.dailyActivity.map((d) => d.reviews));
+  const lastDay = analytics.dailyActivity.length - 1;
+  const lastWeek = analytics.weeklyAccuracy.length - 1;
+  const growth = analytics.vocabGrowth;
+  const advice = insights(analytics);
 
   return (
-    <>
+    <div className="pb-10">
+      <StatBand
+        stats={[
+          { value: totalWords, label: "إجمالي الكلمات" },
+          { value: `${masteryPercent}%`, label: "أتقنتها" },
+          { value: totalReviews > 0 ? `${analytics.accuracy}%` : "—", label: "الدقة" },
+          { value: analytics.currentStreak, label: "أيام متتالية" },
+        ]}
+      />
 
-      <div className="py-4 space-y-6 pb-12">
-        {/* Header */}
-        <div className="flex items-center gap-3">
-          <div className="w-12 h-12 rounded-2xl bg-primary/10 flex items-center justify-center">
-            <BarChart3 className="h-6 w-6 text-primary" />
-          </div>
-          <div>
-            <h2 className="text-xl font-bold text-foreground inline-flex items-center gap-2">إحصاءات التعلم <InfoHint {...PAGE_HINTS["learning-analytics"]} /></h2>
-            <p className="text-sm text-muted-foreground">نظرة كاملة على تقدّمك</p>
-          </div>
-        </div>
-
-        {/* Hero Stats */}
-        <div className="grid grid-cols-2 gap-3">
-          <StatCard icon={BookOpen} label="إجمالي الكلمات" value={analytics.totalWords} accent />
-          <StatCard icon={Star} label="متقنة" value={analytics.masteredWords} sublabel={`${masteryPercent}%`} />
-          <StatCard icon={Target} label="الدقة" value={`${analytics.accuracy}%`} sublabel={`${analytics.totalReviews} مراجعة`} />
-          <StatCard icon={Zap} label="XP" value={analytics.totalXP.toLocaleString()} sublabel={`المستوى ${analytics.level}`} />
-          <StatCard icon={Flame} label="السلسلة" value={analytics.currentStreak} sublabel={`الأفضل: ${analytics.longestStreak}`} />
-          <StatCard icon={Clock} label="وقت الدراسة" value={`${analytics.studyMinutes}m`} sublabel="تقديري" />
-        </div>
-
-        {/* This Week Summary */}
-        <div className="bg-gradient-to-r from-primary/5 to-accent/5 border border-primary/20 rounded-2xl p-4 space-y-2">
-          <h2 className="font-semibold text-foreground flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-primary" />هذا الأسبوع</h2>
-          <div className="flex items-center gap-6 text-sm">
-            <div>
-              <span className="text-2xl font-bold text-primary">{analytics.wordsLearnedThisWeek}</span>
-              <span className="text-muted-foreground ms-1">new words</span>
-            </div>
-            <div>
-              <span className="text-2xl font-bold text-foreground">{analytics.challengesCompleted}</span>
-              <span className="text-muted-foreground ms-1">تحديات</span>
-            </div>
-          </div>
-        </div>
-
-        {/* Skill Radar Chart */}
-        <div className="bg-card rounded-3xl shadow-card p-4 space-y-3">
-          <h2 className="font-semibold text-foreground flex items-center gap-2">
-            <Target className="h-4 w-4 text-primary" />تفصيل المهارات</h2>
-          <div className="h-52">
-            <ResponsiveContainer width="100%" height="100%">
-              <RadarChart data={analytics.skillRadar} outerRadius="70%">
-                <PolarGrid stroke="hsl(var(--border))" />
-                <PolarAngleAxis
-                  dataKey="skill"
-                  tick={{ fontSize: 11, fill: "hsl(var(--muted-foreground))" }}
-                />
-                <PolarRadiusAxis
-                  angle={90}
-                  domain={[0, 100]}
-                  tick={false}
-                  axisLine={false}
-                />
-                <Radar
-                  dataKey="value"
-                  stroke="hsl(var(--primary))"
-                  fill="hsl(var(--primary))"
-                  fillOpacity={0.2}
-                  strokeWidth={2}
-                />
-              </RadarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Word Mastery Breakdown */}
-        <div className="bg-card rounded-3xl shadow-card p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <h2 className="font-semibold text-foreground flex items-center gap-2">
-              <Brain className="h-4 w-4 text-primary" />إتقان الكلمات</h2>
-            <span className="text-sm text-primary font-medium">{masteryPercent}%</span>
-          </div>
-          <Progress value={masteryPercent} className="h-3" />
-
-          <div className="space-y-2 pt-2">
-            {analytics.stageBreakdown.map((stage, i) => (
-              <div key={stage.stage} className="flex items-center gap-3">
-                <span className="text-xs text-muted-foreground w-16 shrink-0">{stage.stage}</span>
-                <div className="flex-1 h-5 bg-muted rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: analytics.totalWords > 0 ? `${(stage.count / analytics.totalWords) * 100}%` : "0%",
-                      backgroundColor: STAGE_COLORS[i],
-                      minWidth: stage.count > 0 ? "8px" : "0px",
-                    }}
-                  />
-                </div>
-                <span className="text-xs font-medium text-foreground w-8 text-end">{stage.count}</span>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* SRS Review Forecast */}
-        <div className="bg-card rounded-3xl shadow-card p-4 space-y-3">
-          <h2 className="font-semibold text-foreground flex items-center gap-2">
-            📅 Review Forecast (7 days)
-          </h2>
-          <p className="text-xs text-muted-foreground">مجموع المنهج مع كلماتك المحفوظة</p>
-          <div className="rounded-xl bg-primary/5 border border-primary/20 p-3">
-            <p className="text-xs text-muted-foreground">مستحقة اليوم</p>
-            <p className="text-2xl font-bold text-primary">{srsStats?.forecast[0]?.count ?? 0}</p>
-          </div>
-          <SRSForecastChart forecast={srsStats?.forecast ?? []} />
-        </div>
-
-        {/* SRS Card Health */}
-        <div className="bg-card rounded-3xl shadow-card p-4 space-y-3">
-          <h2 className="font-semibold text-foreground flex items-center gap-2">
-            🧠 Card Health
-          </h2>
-          <SRSStageBar
-            stages={srsStats?.stageBreakdown ?? {
-              new: 0,
-              learning: 0,
-              familiar: 0,
-              practiced: 0,
-              strong: 0,
-              mastered: 0,
-            }}
-            total={srsStats?.totalCards ?? 0}
-          />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
-            <div className="rounded-lg bg-muted/50 p-3">
-              <p className="text-xs text-muted-foreground">معدل الاحتفاظ</p>
-              <p className="text-lg font-bold text-foreground">{srsStats?.retentionRate ?? 0}%</p>
-            </div>
-            <div className="rounded-lg bg-muted/50 p-3">
-              <p className="text-xs text-muted-foreground">إجمالي البطاقات</p>
-              <p className="text-lg font-bold text-foreground">{srsStats?.totalCards ?? 0}</p>
-              <p className="text-xs text-muted-foreground">
-                curriculum: {srsStats?.curriculumCards ?? 0} · my words: {srsStats?.myWordsCards ?? 0}
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Vocab Growth Over Time */}
-        {analytics.vocabGrowth.length > 1 && (
-          <div className="bg-card rounded-3xl shadow-card p-4 space-y-3">
-            <h2 className="font-semibold text-foreground flex items-center gap-2">
-              <TrendingUp className="h-4 w-4 text-primary" />نمو المفردات</h2>
-            <div className="h-40">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={analytics.vocabGrowth}>
-                  <defs>
-                    <linearGradient id="vocabGrad" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
-                      <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
-                    </linearGradient>
-                  </defs>
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fontSize: 10 }}
-                    tickFormatter={(d: string) => {
-                      const date = new Date(d);
-                      return `${date.getMonth() + 1}/${date.getDate()}`;
-                    }}
-                  />
-                  <YAxis tick={{ fontSize: 10 }} width={30} />
-                  <Tooltip
-                    formatter={(value: number) => [`${value} كلمة`, "الإجمالي"]}
-                    labelFormatter={(label: string) =>
-                      new Date(label).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-                    }
-                  />
-                  <Area
-                    type="monotone"
-                    dataKey="total"
-                    stroke="hsl(var(--primary))"
-                    fillOpacity={1}
-                    fill="url(#vocabGrad)"
-                    strokeWidth={2}
-                  />
-                </AreaChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        )}
-
-        {/* Daily Activity */}
-        <div className="bg-card rounded-3xl shadow-card p-4 space-y-3">
-          <h2 className="font-semibold text-foreground flex items-center gap-2">
-            <BarChart3 className="h-4 w-4 text-primary" /> Daily Activity (14 days)
-          </h2>
-
-          {analytics.dailyActivity.some((d) => d.reviews > 0) ? (
-            <div className="h-40">
-              <ResponsiveContainer width="100%" height="100%">
-                <BarChart data={analytics.dailyActivity}>
-                  <XAxis
-                    dataKey="date"
-                    tick={{ fontSize: 10 }}
-                    tickFormatter={(d: string) => {
-                      const date = new Date(d);
-                      return `${date.getMonth() + 1}/${date.getDate()}`;
-                    }}
-                  />
-                  <YAxis tick={{ fontSize: 10 }} width={30} />
-                  <Tooltip
-                    formatter={(value: number, name: string) => [
-                      `${value}`,
-                      name === "reviews" ? "مراجعات" : "صحيحة",
-                    ]}
-                    labelFormatter={(label: string) =>
-                      new Date(label).toLocaleDateString("en-US", { month: "short", day: "numeric" })
-                    }
-                  />
-                  <Bar dataKey="reviews" radius={[4, 4, 0, 0]} fill="hsl(var(--primary))" opacity={0.8} />
-                </BarChart>
-              </ResponsiveContainer>
-            </div>
-          ) : (
-            <div className="h-40 flex items-center justify-center">
-              <p className="text-muted-foreground text-sm">لا نشاط بعد — ابدأ المراجعة!</p>
-            </div>
-          )}
-        </div>
-
-        {/* Weekly Accuracy Trend */}
-        {analytics.weeklyAccuracy.some((w) => w.accuracy > 0) && (
-          <div className="bg-card rounded-3xl shadow-card p-4 space-y-3">
-            <h2 className="font-semibold text-foreground flex items-center gap-2">
-              <Target className="h-4 w-4 text-primary" /> Accuracy Trend (4 weeks)
-            </h2>
-            <div className="h-36">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={analytics.weeklyAccuracy}>
-                  <XAxis dataKey="week" tick={{ fontSize: 11 }} />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} width={30} tickFormatter={(v) => `${v}%`} />
-                  <Tooltip formatter={(v: number) => [`${v}%`, "الدقة"]} />
-                  <Line
-                    type="monotone"
-                    dataKey="accuracy"
-                    stroke="hsl(var(--primary))"
-                    strokeWidth={2.5}
-                    dot={{ r: 4, fill: "hsl(var(--primary))" }}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          </div>
-        )}
-
-        {/* Top Mistakes */}
-        {analytics.topMistakes.length > 0 && (
-          <div className="bg-card rounded-3xl shadow-card p-4 space-y-3">
-            <h2 className="font-semibold text-foreground flex items-center gap-2">
-              <AlertTriangle className="h-4 w-4 text-destructive" />كلمات تحتاج تركيزاً</h2>
-            <div className="space-y-2">
-              {analytics.topMistakes.map((w, i) => (
-                <div key={i} className="flex items-center gap-3">
-                  <span className="text-base font-arabic text-foreground w-24 text-right" dir="rtl">{w.word}</span>
-                  <div className="flex-1 h-4 bg-muted rounded-full overflow-hidden">
-                    <div
-                      className="h-full rounded-full bg-destructive/60"
-                      style={{ width: `${w.errorRate}%` }}
-                    />
-                  </div>
-                  <span className="text-xs text-destructive font-medium w-10 text-end">{w.errorRate}%</span>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* Insights */}
-        <div className="bg-gradient-to-r from-primary/5 to-primary/10 border border-primary/20 rounded-2xl p-4 space-y-2">
-          <h2 className="font-semibold text-foreground">💡 Insights</h2>
-          <ul className="space-y-1.5 text-sm text-muted-foreground">
-            {analytics.totalWords === 0 && (
-              <li>• Start learning to see your progress here!</li>
-            )}
-            {analytics.accuracy < 60 && analytics.totalReviews > 10 && (
-              <li>• Your accuracy is below 60% — try reviewing at a slower pace</li>
-            )}
-            {analytics.accuracy >= 80 && analytics.totalReviews > 10 && (
-              <li>• Great accuracy ({analytics.accuracy}%)! You're retaining well 💪</li>
-            )}
-            {analytics.currentStreak >= 7 && (
-              <li>• Amazing {analytics.currentStreak}-day streak! Keep it up! 🔥</li>
-            )}
-            {analytics.currentStreak === 0 && analytics.longestStreak > 0 && (
-              <li>• Your best streak was {analytics.longestStreak} days — start a new one today!</li>
-            )}
-            {analytics.masteredWords > 0 && (
-              <li>• You've mastered {analytics.masteredWords} words — that's real progress! ⭐</li>
-            )}
-            {analytics.learningWords > analytics.masteredWords && analytics.totalWords > 5 && (
-              <li>• {analytics.learningWords} words in progress — keep reviewing daily</li>
-            )}
-            {analytics.wordsLearnedThisWeek >= 10 && (
-              <li>• {analytics.wordsLearnedThisWeek} new words this week — impressive pace! 🚀</li>
-            )}
-            {analytics.topMistakes.length > 0 && (
-              <li>• Focus on your challenging words above to boost accuracy</li>
-            )}
-          </ul>
-        </div>
+      <div className="mt-5 border-b border-border pb-5">
+        <Figures
+          items={[
+            { value: totalReviews.toLocaleString("en-US"), label: "المراجعات" },
+            { value: `≈ ${analytics.studyMinutes}`, label: "دقيقة دراسة (تقديري)" },
+            { value: analytics.totalXP.toLocaleString("en-US"), label: `نقطة، المستوى ${analytics.level}` },
+            { value: analytics.longestStreak, label: "أطول سلسلة بالأيام" },
+          ]}
+        />
       </div>
-    </>
+
+      {totalWords === 0 && (
+        <EmptyState
+          icon={BarChart3}
+          title="لا كلمات بعد"
+          body="احفظ أول كلمة وراجعها، وتبدأ الأرقام هنا بالحركة."
+          action={
+            <Button asChild className="min-h-11">
+              <Link to="/learn">ابدأ درساً</Link>
+            </Button>
+          }
+          variant="inline"
+        />
+      )}
+
+      <div className="mt-8 grid items-start gap-x-12 gap-y-10 lg:grid-cols-2">
+        <ProgressSection title="هذا الأسبوع">
+          <Figures
+            items={[
+              { value: analytics.wordsLearnedThisWeek, label: "كلمات جديدة" },
+              { value: analytics.challengeStreak, label: "أيام تحدٍّ متتالية" },
+              { value: analytics.challengesCompleted, label: "تحديات أكملتها منذ البداية" },
+            ]}
+          />
+          {advice.length > 0 && (
+            <ul className="mt-4 space-y-2 border-t border-border pt-4 text-[15px] leading-7">
+              {advice.map((line) => (
+                <li key={line}>{line}</li>
+              ))}
+            </ul>
+          )}
+        </ProgressSection>
+
+        <ProgressSection
+          title="إتقان الكلمات"
+          note="الكلمة تنتقل من صف إلى الذي تحته كلما طالت المدة التي تتذكّرها فيها. المتقنة تبقى معك شهرين أو أكثر."
+        >
+          <ShareRows
+            total={totalWords}
+            rows={analytics.stageBreakdown.map(({ stage, count }) => ({ key: stage, label: stage, count }))}
+          />
+        </ProgressSection>
+
+        <ProgressSection title="المراجعات القادمة" note="مجموع المنهج مع كلماتك المحفوظة، في الأيام السبعة القادمة.">
+          {srs.isPending ? (
+            <LoadingPanel variant="inline" />
+          ) : srs.isError && !srs.data ? (
+            <QueryErrorState size="inline" error={srs.error} onRetry={() => void srs.refetch()} title="تعذّر تحميل المراجعات القادمة" />
+          ) : (
+            <>
+              <BarsChart
+                label="البطاقات المستحقة في كل يوم"
+                bars={srs.data.forecast.map(({ date, count }, i) => ({
+                  key: date,
+                  value: count,
+                  label: i === 0 ? "اليوم" : i === 1 ? "غداً" : weekdayShort(date),
+                  title: `${i === 0 ? "اليوم" : i === 1 ? "غداً" : weekdayText(date)}: ${cardsText(count)}`,
+                  strong: i === 0,
+                }))}
+              />
+              <div className="mt-4">
+                <Figures
+                  items={[
+                    { value: srs.data.forecast[0]?.count ?? 0, label: "مستحقة اليوم" },
+                    { value: srs.data.totalCards, label: "كل البطاقات" },
+                    {
+                      value: srs.data.stageBreakdown.new === srs.data.totalCards ? "—" : `${srs.data.retentionRate}%`,
+                      label: "تتذكّرها عند المراجعة",
+                    },
+                  ]}
+                />
+              </div>
+            </>
+          )}
+        </ProgressSection>
+
+        <ProgressSection title="مراجعاتك في آخر 14 يوماً">
+          {analytics.historyFailed ? (
+            <QueryErrorState size="inline" error={null} onRetry={() => void refetch()} title="تعذّر تحميل سجل المراجعات" />
+          ) : maxDaily === 0 ? (
+            <p className="py-6 text-sm leading-6 text-muted-foreground">لا مراجعات في هذه المدة. راجع اليوم ويظهر أول عمود.</p>
+          ) : (
+            <BarsChart
+              label="المراجعات في كل يوم"
+              zeros={false}
+              bars={analytics.dailyActivity.map(({ date, reviews }, i) => ({
+                key: date,
+                value: reviews,
+                label: i === 0 ? dayMonthText(date) : i === lastDay ? "اليوم" : undefined,
+                title: `${fullDayText(date)}: ${reviews === 0 ? "لا مراجعات" : reviewsText(reviews)}`,
+                strong: i === lastDay,
+              }))}
+            />
+          )}
+        </ProgressSection>
+
+        {!analytics.historyFailed && analytics.weeklyAccuracy.some((w) => w.accuracy !== null) && (
+          <ProgressSection title="دقتك أسبوعاً بأسبوع" note="من كل 100 مراجعة، كم مرة تذكّرت الكلمة. تحت كل عمود اليوم الذي يبدأ به الأسبوع.">
+            <BarsChart
+              label="الدقة في كل أسبوع"
+              max={100}
+              format={(value) => `${value}%`}
+              bars={analytics.weeklyAccuracy.map(({ week, accuracy, reviews }, i) => ({
+                key: week,
+                value: accuracy,
+                label: dayMonthText(week),
+                title: `الأسبوع من ${dayMonthText(week)}: ${accuracy === null ? "لا مراجعات" : `${accuracy}%، ${reviewsText(reviews)}`}`,
+                strong: i === lastWeek,
+              }))}
+            />
+          </ProgressSection>
+        )}
+
+        {growth.length > 1 && (
+          <ProgressSection title="نمو المفردات">
+            <GrowthLine
+              label={`من ${wordsText(growth[0].total)} في ${dayMonthText(growth[0].date)} إلى ${wordsText(totalWords)} اليوم`}
+              points={growth.map((point) => point.total)}
+              start={`${dayMonthText(growth[0].date)}: ${growth[0].total}`}
+              end={`اليوم: ${totalWords}`}
+            />
+          </ProgressSection>
+        )}
+
+        {analytics.topMistakes.length > 0 && (
+          <ProgressSection
+            title="كلمات تحتاج تركيزاً"
+            note="النسبة هي عدد المرات التي نسيتها فيها من كل مراجعاتها."
+            action={
+              <Link to="/mistakes" className="inline-flex min-h-11 items-center text-sm font-semibold underline underline-offset-4 hover:text-accent-ink">
+                كل أخطائك
+              </Link>
+            }
+          >
+            <ul className="divide-y divide-border">
+              {analytics.topMistakes.map(({ word, meaning, errorRate }) => (
+                <li key={`${word}-${meaning}`} className="flex min-h-14 items-center gap-3 py-2">
+                  <span className="min-w-0 flex-1" data-no-translate>
+                    <bdi lang="en" dir="ltr" className="block truncate font-semibold leading-6 text-start rtl:text-right">{word}</bdi>
+                    <span dir="rtl" lang="ar" className="block truncate text-[13px] leading-5 text-muted-foreground ltr:text-left">{meaning}</span>
+                  </span>
+                  <span className="text-end text-sm font-semibold tabular-nums">{`نسيتها ${errorRate}%`}</span>
+                </li>
+              ))}
+            </ul>
+          </ProgressSection>
+        )}
+      </div>
+    </div>
   );
 };
 

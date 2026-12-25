@@ -417,6 +417,31 @@ export type Database = {
         }
         Relationships: []
       }
+      c_test_results: {
+        Row: {
+          detail: NonNullable<Json>
+          id: string
+          score: number
+          taken_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          detail?: NonNullable<Json>
+          id?: string
+          score: number
+          taken_at?: string
+          user_id: string
+        }
+        Update: {
+          detail?: NonNullable<Json>
+          id?: string
+          score?: number
+          taken_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       challenges: {
         Row: {
           challenge_type: string
@@ -1859,6 +1884,37 @@ export type Database = {
           },
         ]
       }
+      learner_ai_memory: {
+        Row: {
+          dialect: string
+          open_questions: NonNullable<Json>
+          summary: string
+          turns_seen: number
+          turns_total: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          dialect: string
+          open_questions?: NonNullable<Json>
+          summary?: string
+          turns_seen?: number
+          turns_total?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          dialect?: string
+          open_questions?: NonNullable<Json>
+          summary?: string
+          turns_seen?: number
+          turns_total?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       learner_errors: {
         Row: {
           created_at: string
@@ -2426,6 +2482,49 @@ export type Database = {
           title_arabic?: string
           updated_at?: string
           vocabulary?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      monologue_attempts: {
+        Row: {
+          asr_provider: string
+          created_at: string
+          dialect: string
+          duration_ms: number
+          id: string
+          metrics: NonNullable<Json>
+          prompt_text: string | null
+          timings_available: boolean
+          transcript: string
+          user_id: string
+          word_count: number
+        }
+        ComputedFields: never
+        Insert: {
+          asr_provider?: string
+          created_at?: string
+          dialect?: string
+          duration_ms: number
+          id?: string
+          metrics?: NonNullable<Json>
+          prompt_text?: string | null
+          timings_available?: boolean
+          transcript?: string
+          user_id: string
+          word_count?: number
+        }
+        Update: {
+          asr_provider?: string
+          created_at?: string
+          dialect?: string
+          duration_ms?: number
+          id?: string
+          metrics?: NonNullable<Json>
+          prompt_text?: string | null
+          timings_available?: boolean
+          transcript?: string
+          user_id?: string
+          word_count?: number
         }
         Relationships: []
       }
@@ -4015,6 +4114,55 @@ export type Database = {
         }
         Relationships: []
       }
+      user_perception_progress: {
+        Row: {
+          attempts: number
+          completed_at: string | null
+          contrast_id: string
+          correct: number
+          created_at: string
+          id: string
+          last_practiced_at: string
+          resurface_attempts: number
+          resurface_correct: number
+          resurfaced_at: string | null
+          seconds: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          completed_at?: string | null
+          contrast_id: string
+          correct?: number
+          created_at?: string
+          id?: string
+          last_practiced_at?: string
+          resurface_attempts?: number
+          resurface_correct?: number
+          resurfaced_at?: string | null
+          seconds?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attempts?: number
+          completed_at?: string | null
+          contrast_id?: string
+          correct?: number
+          created_at?: string
+          id?: string
+          last_practiced_at?: string
+          resurface_attempts?: number
+          resurface_correct?: number
+          resurfaced_at?: string | null
+          seconds?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_phrases: {
         Row: {
           created_at: string
@@ -4031,6 +4179,11 @@ export type Database = {
           last_result_at: string | null
           last_reviewed_at: string | null
           mnemonic: string | null
+          mnemonic_image_url: string | null
+          moment_end_ms: number | null
+          moment_start_ms: number | null
+          moment_title: string | null
+          moment_video_id: string | null
           next_review_at: string
           notes: string | null
           phonetic_ar: string | null
@@ -4058,6 +4211,11 @@ export type Database = {
           last_result_at?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
+          mnemonic_image_url?: string | null
+          moment_end_ms?: number | null
+          moment_start_ms?: number | null
+          moment_title?: string | null
+          moment_video_id?: string | null
           next_review_at?: string
           notes?: string | null
           phonetic_ar?: string | null
@@ -4084,6 +4242,11 @@ export type Database = {
           last_result_at?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
+          mnemonic_image_url?: string | null
+          moment_end_ms?: number | null
+          moment_start_ms?: number | null
+          moment_title?: string | null
+          moment_video_id?: string | null
           next_review_at?: string
           notes?: string | null
           phonetic_ar?: string | null
@@ -4283,6 +4446,11 @@ export type Database = {
           last_result_at: string | null
           last_reviewed_at: string | null
           mnemonic: string | null
+          mnemonic_image_url: string | null
+          moment_end_ms: number | null
+          moment_start_ms: number | null
+          moment_title: string | null
+          moment_video_id: string | null
           msa_form: string | null
           msa_note: string | null
           next_review_at: string
@@ -4334,6 +4502,11 @@ export type Database = {
           last_result_at?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
+          mnemonic_image_url?: string | null
+          moment_end_ms?: number | null
+          moment_start_ms?: number | null
+          moment_title?: string | null
+          moment_video_id?: string | null
           msa_form?: string | null
           msa_note?: string | null
           next_review_at?: string
@@ -4384,6 +4557,11 @@ export type Database = {
           last_result_at?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
+          mnemonic_image_url?: string | null
+          moment_end_ms?: number | null
+          moment_start_ms?: number | null
+          moment_title?: string | null
+          moment_video_id?: string | null
           msa_form?: string | null
           msa_note?: string | null
           next_review_at?: string
@@ -4950,6 +5128,7 @@ export type Database = {
           last_result: string | null
           last_reviewed_at: string | null
           mnemonic: string | null
+          mnemonic_image_url: string | null
           next_review_at: string
           production_difficulty: number
           production_ease_factor: number
@@ -4981,6 +5160,7 @@ export type Database = {
           last_result?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
+          mnemonic_image_url?: string | null
           next_review_at?: string
           production_difficulty?: number
           production_ease_factor?: number
@@ -5011,6 +5191,7 @@ export type Database = {
           last_result?: string | null
           last_reviewed_at?: string | null
           mnemonic?: string | null
+          mnemonic_image_url?: string | null
           next_review_at?: string
           production_difficulty?: number
           production_ease_factor?: number

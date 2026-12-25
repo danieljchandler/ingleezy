@@ -138,7 +138,7 @@ test.describe("the landing screen", () => {
 
     await page.goto("/daily-challenge");
 
-    await expect(page.getByText("1.5x XP Bonus! ⚡")).toBeVisible();
+    await expect(page.getByText("نقاط ×1.5")).toBeVisible();
   });
 
   test("promises a bigger bonus at a week", async ({ page, db }) => {
@@ -146,7 +146,7 @@ test.describe("the landing screen", () => {
 
     await page.goto("/daily-challenge");
 
-    await expect(page.getByText("2x XP Bonus! 🔥")).toBeVisible();
+    await expect(page.getByText("نقاط ×2")).toBeVisible();
   });
 
   test("offers no bonus below three days", async ({ page, db }) => {
@@ -154,7 +154,7 @@ test.describe("the landing screen", () => {
 
     await page.goto("/daily-challenge");
 
-    await expect(page.getByText(/XP Bonus/)).toHaveCount(0);
+    await expect(page.getByText(/نقاط ×/)).toHaveCount(0);
   });
 
   test("never actually pays the streak bonus it advertises", async ({ page, db }) => {
@@ -197,7 +197,7 @@ test.describe("the landing screen", () => {
     await page.goto("/daily-challenge");
 
     // One challenge a day is what makes the streak mean anything.
-    await expect(page.getByText("You earned 45 XP today. Come back tomorrow!")).toBeVisible();
+    await expect(page.getByText("كسبت 45 نقطة اليوم. عد غداً لتحدٍّ جديد.")).toBeVisible();
     await expect(startButton(page)).toHaveCount(0);
   });
 

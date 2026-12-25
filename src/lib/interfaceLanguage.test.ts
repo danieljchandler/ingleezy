@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   applyDocumentDirection,
+  chromeDir,
   isEnglishChrome,
   isInterfaceLanguage,
   loadInterfaceLanguage,
@@ -42,5 +43,11 @@ describe("interfaceLanguage", () => {
     applyDocumentDirection("ar");
     expect(document.documentElement.dir).toBe("rtl");
     expect(document.documentElement.lang).toBe("ar");
+  });
+
+  it("gives the chrome's direction for the saved mode", () => {
+    expect(chromeDir()).toBe("rtl");
+    saveInterfaceLanguage("hybrid");
+    expect(chromeDir()).toBe("ltr");
   });
 });

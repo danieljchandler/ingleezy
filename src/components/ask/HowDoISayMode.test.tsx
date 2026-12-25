@@ -82,6 +82,15 @@ describe("working the box itself", () => {
     await waitFor(() => expect(onAnswered).toHaveBeenLastCalledWith(null));
   });
 
+  it("fills the box from an example, without asking", () => {
+    const { backend } = renderMode();
+
+    fireEvent.click(screen.getByRole("button", { name: "شكراً جزيلاً" }));
+
+    expect(screen.getByRole("textbox")).toHaveValue("شكراً جزيلاً");
+    expect(backend.callsTo("how-do-i-say")).toHaveLength(0);
+  });
+
   it("folds the instructions away and back", () => {
     renderMode();
     const toggle = screen.getByRole("button", { name: /كيف تستخدم هذه الصفحة/ });
@@ -94,13 +103,19 @@ describe("working the box itself", () => {
 
   it("says so when the function fails, and shows no answer", async () => {
     const onAnswered = vi.fn();
-    renderMode({ onAnswered }, { success: false, error: "boom" });
+    const { backend } = renderMode({ onAnswered }, { success: false, error: "boom" });
 
     fireEvent.change(screen.getByRole("textbox"), { target: { value: "تعبان" } });
-    fireEvent.click(screen.getByRole("button", { name: /اسأل/ }));
+    fireEvent.click(screen.getByRole("button", { name: "اسأل" }));
 
-    await waitFor(() => expect(screen.getByRole("button", { name: /اسأل/ })).not.toBeDisabled());
+    const retry = await screen.findByRole("button", { name: "أعد المحاولة" });
     expect(screen.queryByText("I'm exhausted")).not.toBeInTheDocument();
+    // The function's own words are for the log, not the learner.
+    expect(screen.queryByText("boom")).not.toBeInTheDocument();
+
+    fireEvent.click(retry);
+    await waitFor(() => expect(backend.callsTo("how-do-i-say")).toHaveLength(2));
+    expect(backend.lastCallTo("how-do-i-say")?.body).toMatchObject({ phrase: "تعبان" });
     expect(onAnswered).toHaveBeenLastCalledWith(null);
   });
 });

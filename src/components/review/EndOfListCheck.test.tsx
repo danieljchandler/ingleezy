@@ -20,7 +20,7 @@ describe("EndOfListCheck", () => {
 
     expect(screen.getByRole("alert")).toHaveTextContent("تعذّر التحقق من وجود بطاقات أخرى");
     fireEvent.click(screen.getByRole("button", { name: "أعد المحاولة" }));
-    fireEvent.click(screen.getByRole("button", { name: "الرئيسية" }));
+    fireEvent.click(screen.getByRole("button", { name: "العودة إلى الرئيسية" }));
     expect(onRetry).toHaveBeenCalledTimes(1);
     expect(onHome).toHaveBeenCalledTimes(1);
   });

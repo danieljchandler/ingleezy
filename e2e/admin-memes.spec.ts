@@ -148,10 +148,8 @@ test.describe("the meme shelf", () => {
     await page.goto("/admin/memes");
 
     await expect(page.getByText(/failed to load memes/i)).toBeVisible();
-    // The empty state still shows underneath, because `load` writes `[]` on the
-    // error path too — the toast is the only thing distinguishing "no memes"
-    // from "could not read them".
-    await expect(page.getByText(/no memes yet/i)).toBeVisible();
+    await expect(page.getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(page.getByText(/no memes yet/i)).toHaveCount(0);
   });
 });
 

@@ -2,14 +2,18 @@ import { useEffect, useMemo, useState, useRef, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Upload, FileAudio, Download, Loader2, X, BookOpen, Languages, Sparkles, Save, Check, Plus, Link2, Type } from "lucide-react";
+import { Check, Loader2, Plus, Upload, X } from "lucide-react";
 import { toast } from "sonner";
 import { LoadingPanel } from "@/components/loading/LoadingPanel";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { supabase } from "@/integrations/supabase/client";
+import { AppShell } from "@/components/layout/AppShell";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { chromeDir } from "@/lib/interfaceLanguage";
 import { cn } from "@/lib/utils";
-import { Badge } from "@/components/ui/badge";
+import { shortDay } from "@/lib/shortDay";
+import { dialectName, difficultyName, formatClock } from "@/lib/watch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import type { TranscriptResult, VocabItem, GrammarPoint, OnScreenTextSegment } from "@/types/transcript";
 import { decodeAudioFile, clipToWav } from "@/lib/audioClipper";
@@ -21,7 +25,6 @@ import { useAdminAuth } from "@/hooks/useAdminAuth";
 import { useDialect } from "@/contexts/DialectContext";
 import { useAddUserVocabulary } from "@/hooks/useUserVocabulary";
 import { Input } from "@/components/ui/input";
-import { InfoHint } from "@/components/InfoHint";
 import { PAGE_HINTS } from "@/lib/pageHints";
 import {
   Dialog,
@@ -950,7 +953,7 @@ const Transcribe = () => {
       toast.error("سجّل الدخول أولاً", { description: "تحتاج إلى حساب لتحفظ التفريغات" });
       return;
     }
-    const defaultTitle = file?.name?.replace(/\.[^/.]+$/, "") || `Transcription ${new Date().toLocaleDateString('en-US')}`;
+    const defaultTitle = file?.name?.replace(/\.[^/.]+$/, "") || `تفريغ ${shortDay(new Date().toISOString())}`;
     setSaveTitle(defaultTitle);
     setShowSaveDialog(true);
   };
@@ -961,7 +964,7 @@ const Transcribe = () => {
     try {
       const { error } = await supabase.from("saved_transcriptions").insert({
         user_id: user.id,
-        title: saveTitle.trim() || `Transcription ${new Date().toLocaleDateString('en-US')}`,
+        title: saveTitle.trim() || `تفريغ ${shortDay(new Date().toISOString())}`,
         raw_transcript_arabic: transcriptResult.rawTranscriptArabic,
         lines: JSON.parse(JSON.stringify(transcriptResult.lines)),
         vocabulary: JSON.parse(JSON.stringify(transcriptResult.vocabulary)),
@@ -1099,165 +1102,130 @@ const Transcribe = () => {
 
   // Video uploads & URL imports are admin-only. Audio uploads remain available to everyone.
 
+  const saveActions = (
+    <div className="flex gap-2">
+      <Button onClick={handleSaveClick} variant={isSaved ? "secondary" : "default"} disabled={isSaved}>
+        {isSaved ? <><Check aria-hidden />محفوظ</> : "حفظ"}
+      </Button>
+      <Button onClick={exportTranscript} variant="outline">تصدير</Button>
+    </div>
+  );
+
   return (
     <ErrorBoundary name="Transcribe">
-    <div className="min-h-screen bg-background p-4 md:p-8">
-      <div className="max-w-2xl mx-auto space-y-6">
-        <div className="flex items-center gap-4">
-          <PageCorner />
-          <div>
-            <h1 className="text-2xl md:text-3xl font-bold text-foreground inline-flex items-center gap-2">تفريغ الصوت<InfoHint {...PAGE_HINTS["transcribe"]} size="md" />
-            </h1>
-            <p className="text-muted-foreground">
-              {isAdmin
-                ? "ارفع ملف صوت أو فيديو، أو الصق رابطاً من يوتيوب أو وسائل التواصل الاجتماعي"
-                : "ارفع ملفاً صوتياً لنفرّغه"}
-            </p>
-          </div>
-        </div>
+      <AppShell>
+        <div className="mb-3 empty:hidden"><PageCorner /></div>
+        <PageHeader
+          title="تفريغ الصوت"
+          word="Transcribe"
+          section="أدوات"
+          hint={PAGE_HINTS["transcribe"]}
+          subtitle={
+            isAdmin
+              ? "ارفع ملف صوت أو فيديو، أو الصق رابطاً من يوتيوب أو وسائل التواصل الاجتماعي"
+              : "ارفع ملفاً صوتياً لنفرّغه"
+          }
+        />
 
-        {/* Input Area with Tabs */}
-        <Card>
-          <CardHeader>
-            <CardTitle>مصدر المحتوى</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Tabs defaultValue="upload">
-              <TabsList className={cn("grid w-full", isAdmin ? "grid-cols-2" : "grid-cols-1")}>
-                <TabsTrigger value="upload" className="gap-2">
-                  <Upload className="h-4 w-4" />رفع ملف</TabsTrigger>
-                {isAdmin && (
-                  <TabsTrigger value="url" className="gap-2">
-                    <Link2 className="h-4 w-4" />رابط</TabsTrigger>
-                )}
-              </TabsList>
+        <Tabs dir={chromeDir()} defaultValue="upload">
+          <TabsList className={cn("grid w-full", isAdmin ? "grid-cols-2" : "grid-cols-1")}>
+            <TabsTrigger value="upload">رفع ملف</TabsTrigger>
+            {isAdmin && <TabsTrigger value="url">رابط</TabsTrigger>}
+          </TabsList>
 
-              {/* Upload Tab */}
-              <TabsContent value="upload">
-                <div
-                  onDrop={handleDrop}
-                  onDragOver={handleDragOver}
-                  className={`
-                    border-2 border-dashed rounded-lg p-8 text-center transition-colors
-                    ${file ? "border-primary bg-primary/5" : "border-muted-foreground/25 hover:border-primary/50"}
-                  `}
-                >
-                  <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept={isAdmin
-                      ? "audio/*,video/*,.mp3,.wav,.m4a,.ogg,.mp4,.webm,.mov"
-                      : "audio/*,.mp3,.wav,.m4a,.ogg"}
-                    onChange={handleFileSelect}
-                    className="hidden"
-                    id="file-upload"
-                  />
-                  
-                  {file ? (
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-center gap-3">
-                        <FileAudio className="h-8 w-8 text-primary" />
-                        <div className="text-end">
-                          <p className="font-medium text-foreground">{file.name}</p>
-                          <p className="text-sm text-muted-foreground">{formatFileSize(file.size)}</p>
-                        </div>
-                        <Button variant="ghost" size="icon" onClick={clearFile} disabled={isProcessing}>
-                          <X className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </div>
-                  ) : (
-                    <label htmlFor="file-upload" className="cursor-pointer">
-                      <Upload className="h-12 w-12 mx-auto text-muted-foreground mb-4" />
-                      <p className="text-foreground font-medium">المس أو اسحب ملفاً هنا</p>
-                      <p className="text-sm text-muted-foreground mt-1">
-                        {isAdmin ? "MP3, WAV, M4A, OGG, MP4, WebM, MOV" : "MP3, WAV, M4A, OGG"}
-                      </p>
-                    </label>
-                  )}
-                </div>
-              </TabsContent>
-
-              {/* URL Tab — admin only */}
-              {isAdmin && (
-                <TabsContent value="url">
-                  <div className="space-y-4">
-                    <div className="flex gap-2">
-                      <Input
-                        value={urlInput}
-                        onChange={(e) => setUrlInput(e.target.value)}
-                        placeholder="الصق رابط يوتيوب أو تيك توك أو إنستغرام أو أي فيديو..."
-                        dir="ltr"
-                        className="font-mono text-sm"
-                        disabled={isLoadingUrl || isProcessing}
-                      />
-                      <Button
-                        onClick={processUrl}
-                        disabled={!urlInput.trim() || isLoadingUrl || isProcessing}
-                        variant="secondary"
-                      >
-                        {isLoadingUrl ? <Loader2 className="h-4 w-4 animate-spin" /> : "استخرج"}
-                      </Button>
-                    </div>
-                    
-                    <p className="text-xs text-muted-foreground">
-                      Supports direct links and pages with embedded video/audio
-                    </p>
+          <TabsContent value="upload">
+            <div
+              onDrop={handleDrop}
+              onDragOver={handleDragOver}
+              className={cn("rounded-3xl", file ? "bg-card" : "border border-dashed border-foreground/40 hover:bg-card")}
+            >
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={isAdmin
+                  ? "audio/*,video/*,.mp3,.wav,.m4a,.ogg,.mp4,.webm,.mov"
+                  : "audio/*,.mp3,.wav,.m4a,.ogg"}
+                onChange={handleFileSelect}
+                className="peer sr-only"
+                id="file-upload"
+              />
+              {file ? (
+                <div className="flex min-h-16 items-center gap-3 px-4 py-3">
+                  <div data-no-translate className="min-w-0 flex-1">
+                    <p className="truncate font-semibold leading-7"><bdi>{file.name}</bdi></p>
+                    <p className="text-[13px] leading-5 text-muted-foreground"><bdi>{formatFileSize(file.size)}</bdi></p>
                   </div>
-                </TabsContent>
+                  <Button variant="ghost" size="icon" onClick={clearFile} disabled={isProcessing} aria-label="أزل الملف">
+                    <X className="h-4 w-4" />
+                  </Button>
+                </div>
+              ) : (
+                <label htmlFor="file-upload" className="flex cursor-pointer flex-col items-center px-6 py-14 text-center">
+                  <Upload className="mb-3 h-8 w-8 text-muted-foreground" aria-hidden />
+                  <span className="text-lg font-semibold leading-8">المس أو اسحب ملفاً هنا</span>
+                  <span dir="ltr" className="mt-1 text-[13px] leading-6 text-muted-foreground">
+                    {isAdmin ? "MP3, WAV, M4A, OGG, MP4, WebM, MOV" : "MP3, WAV, M4A, OGG"}
+                  </span>
+                </label>
               )}
-            </Tabs>
+            </div>
+          </TabsContent>
 
-            {/* Time Range Selector */}
-            {showTimeRange && hasInput && (
-              <div className="mt-4 p-4 rounded-lg border bg-muted/30">
-                <TimeRangeSelector
-                  duration={mediaDuration!}
-                  maxRange={MAX_DURATION}
-                  value={timeRange}
-                  onChange={setTimeRange}
+          {/* Video uploads and links are admin-only; anyone may upload audio. */}
+          {isAdmin && (
+            <TabsContent value="url">
+              <div className="flex gap-2">
+                <Input
+                  value={urlInput}
+                  onChange={(e) => setUrlInput(e.target.value)}
+                  placeholder="الصق رابط يوتيوب أو تيك توك أو إنستغرام أو أي فيديو..."
+                  aria-label="رابط المقطع"
+                  dir="ltr"
+                  className="min-w-0 flex-1"
+                  disabled={isLoadingUrl || isProcessing}
                 />
+                <Button onClick={processUrl} disabled={!urlInput.trim() || isLoadingUrl || isProcessing}>
+                  {isLoadingUrl ? <Loader2 className="animate-spin" aria-label="جارٍ الاستخراج" /> : "استخرج"}
+                </Button>
               </div>
-            )}
-
-            {/* Duration info */}
-            {mediaDuration !== null && hasInput && !showTimeRange && (
-              <p className="mt-3 text-xs text-muted-foreground text-center">
-                Duration: {Math.floor(mediaDuration / 60)}:{(mediaDuration % 60).toString().padStart(2, "0")}
+              <p className="mt-2 text-[13px] leading-6 text-muted-foreground">
+                تصلح الروابط المباشرة والصفحات التي فيها مقطع.
               </p>
-            )}
+            </TabsContent>
+          )}
+        </Tabs>
 
-            {/* Process Button */}
-            {hasInput && (
-              <Button
-                onClick={() => {
-                  try { void transcribeFile(); } catch (err) {
-                    console.error("transcribeFile handler error:", err);
-                    toast.error("حدث خطأ غير متوقع");
-                  }
-                }}
-                disabled={isProcessing}
-                className="w-full mt-4"
-              >
-                {isProcessing ? (
-                  <><Loader2 className="me-2 h-4 w-4 animate-spin" />جارٍ التفريغ...</>
-                ) : "ابدأ التفريغ"}
-              </Button>
-            )}
+        {showTimeRange && hasInput && (
+          <div className="mt-4 rounded-3xl bg-card p-4">
+            <TimeRangeSelector duration={mediaDuration!} maxRange={MAX_DURATION} value={timeRange} onChange={setTimeRange} />
+          </div>
+        )}
+        {mediaDuration !== null && hasInput && !showTimeRange && (
+          <p className="mt-2 text-[13px] leading-6 text-muted-foreground">{`المدة: ${formatClock(mediaDuration * 1000)}`}</p>
+        )}
 
-            {/* Progress Bar */}
-            {isProcessing && (
-              <div className="mt-4 space-y-2">
-                <Progress value={progress} className="h-2" />
-                <p className="text-sm text-muted-foreground text-center">
-                  {Math.round(progress)}% - Processing file...
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+        {hasInput && (
+          <Button
+            size="lg"
+            onClick={() => {
+              try { void transcribeFile(); } catch (err) {
+                console.error("transcribeFile handler error:", err);
+                toast.error("حدث خطأ غير متوقع");
+              }
+            }}
+            disabled={isProcessing}
+            className="mt-4 w-full"
+          >
+            {isProcessing ? <><Loader2 className="animate-spin" aria-hidden />جارٍ التفريغ...</> : "ابدأ التفريغ"}
+          </Button>
+        )}
+        {isProcessing && (
+          <div className="mt-3 flex items-center gap-3">
+            <Progress value={progress} className="h-2" aria-label="تقدّم التفريغ" />
+            <span className="text-[13px] tabular-nums text-muted-foreground">{Math.round(progress)}%</span>
+          </div>
+        )}
 
-        {/* Save Dialog */}
         <Dialog open={showSaveDialog} onOpenChange={setShowSaveDialog}>
           <DialogContent>
             <DialogHeader>
@@ -1265,250 +1233,146 @@ const Transcribe = () => {
               <DialogDescription>أدخل عنواناً لحفظ هذا التفريغ في حسابك</DialogDescription>
             </DialogHeader>
             <div className="py-4">
-              <Input value={saveTitle} onChange={(e) => setSaveTitle(e.target.value)} placeholder="عنوان التفريغ..." />
+              <Input dir="auto" value={saveTitle} onChange={(e) => setSaveTitle(e.target.value)} placeholder="عنوان التفريغ..." />
             </div>
             <DialogFooter className="gap-2 sm:gap-0">
               <Button variant="outline" onClick={() => setShowSaveDialog(false)}>إلغاء</Button>
               <Button onClick={saveTranscription} disabled={isSaving}>
-                {isSaving ? (<><Loader2 className="me-2 h-4 w-4 animate-spin" />جارٍ الحفظ...</>) : (<><Save className="me-2 h-4 w-4" />حفظ</>)}
+                {isSaving ? <><Loader2 className="animate-spin" aria-hidden />جارٍ الحفظ...</> : "حفظ"}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
 
-        {/* Cache Status Badge */}
-        {currentUrlFromParams && lines.length > 0 && (
-          <div className="mb-4">
-            <Badge variant="secondary" className="bg-accent text-accent-foreground border-border">
-              <Sparkles className="w-3 h-3 me-1" />نتيجة فورية من الذاكرة المؤقتة</Badge>
-          </div>
-        )}
+        <div className="mt-8 space-y-10 empty:hidden">
+          {(lines.length > 0 || transcript) && (
+            <section>
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-foreground/70 pb-3">
+                <div>
+                  <h2 className="font-sans text-lg font-semibold leading-7">النص</h2>
+                  {lines.length > 0 && (transcriptResult?.dialect || transcriptResult?.difficulty) && (
+                    <p className="text-[13px] leading-5 text-muted-foreground">
+                      {[dialectName(transcriptResult.dialect), difficultyName(transcriptResult.difficulty)].filter(Boolean).join(" · ")}
+                    </p>
+                  )}
+                </div>
+                {saveActions}
+              </div>
+              {lines.length > 0 ? (
+                <LineByLineTranscript
+                  lines={lines}
+                  audioUrl={audioUrl || undefined}
+                  onAddToVocabSection={handleAddToVocabSection}
+                  onSaveToMyWords={handleSaveToMyWords}
+                  savedWords={savedWords}
+                  vocabSectionWords={vocabSectionWords}
+                />
+              ) : (
+                <p data-no-translate dir="auto" className="whitespace-pre-line text-lg leading-9">{transcript}</p>
+              )}
+            </section>
+          )}
 
-        {/* Transcript Display */}
-        {lines.length > 0 ? (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div className="space-y-2">
-                <CardTitle>النص</CardTitle>
-                <CardDescription>{lines.length} {lines.length === 1 ? "sentence" : "sentences"}</CardDescription>
-                {(transcriptResult?.dialect || transcriptResult?.difficulty) && (
-                  <div className="flex gap-2 flex-wrap">
-                    {transcriptResult.dialect && (
-                      <Badge variant="secondary" className="text-xs">
-                        {transcriptResult.dialect === 'Saudi' ? '🇸🇦' :
-                         transcriptResult.dialect === 'Kuwaiti' ? '🇰🇼' :
-                         transcriptResult.dialect === 'UAE' ? '🇦🇪' :
-                         transcriptResult.dialect === 'Bahraini' ? '🇧🇭' :
-                         transcriptResult.dialect === 'Qatari' ? '🇶🇦' :
-                         transcriptResult.dialect === 'Omani' ? '🇴🇲' : '🌍'} {transcriptResult.dialect} Arabic
-                      </Badge>
-                    )}
-                    {transcriptResult.difficulty && (
-                      <Badge
-                        variant="outline"
-                        className={`text-xs ${
-                          transcriptResult.difficulty === 'Beginner' ? 'border-success text-success' :
-                          transcriptResult.difficulty === 'Intermediate' ? 'border-accent text-accent' :
-                          transcriptResult.difficulty === 'Advanced' ? 'border-accent text-accent' :
-                          'border-destructive text-destructive'
-                        }`}
-                      >
-                        {transcriptResult.difficulty}
-                      </Badge>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="flex gap-2">
-                <Button onClick={handleSaveClick} variant={isSaved ? "secondary" : "default"} disabled={isSaved}>
-                  {isSaved ? (<><Check className="me-2 h-4 w-4" />محفوظ</>) : (<><Save className="me-2 h-4 w-4" />حفظ</>)}
-                </Button>
-                <Button onClick={exportTranscript} variant="outline">
-                  <Download className="me-2 h-4 w-4" />تصدير</Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <LineByLineTranscript 
-                lines={lines} 
-                audioUrl={audioUrl || undefined}
-                onAddToVocabSection={handleAddToVocabSection}
-                onSaveToMyWords={handleSaveToMyWords}
-                savedWords={savedWords}
-                vocabSectionWords={vocabSectionWords}
-              />
-            </CardContent>
-          </Card>
-        ) : transcript ? (
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-              <div>
-                <CardTitle>النص</CardTitle>
-                <CardDescription>{transcript.length} characters</CardDescription>
-              </div>
-              <div className="flex gap-2">
-                <Button onClick={handleSaveClick} variant={isSaved ? "secondary" : "default"} disabled={isSaved}>
-                  {isSaved ? (<><Check className="me-2 h-4 w-4" />محفوظ</>) : (<><Save className="me-2 h-4 w-4" />حفظ</>)}
-                </Button>
-                <Button onClick={exportTranscript} variant="outline">
-                  <Download className="me-2 h-4 w-4" />تصدير</Button>
-              </div>
-            </CardHeader>
-            <CardContent>
-              <p className="text-right text-lg leading-relaxed text-foreground" dir="rtl">
-                {transcript}
-              </p>
-            </CardContent>
-          </Card>
-        ) : null}
-
-        {/* On-screen text overlays (POV captions, title cards, memes, etc.) */}
-        {transcriptResult?.onScreenText && transcriptResult.onScreenText.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Type className="h-5 w-5 text-primary" />نص على الشاشة</CardTitle>
-              <CardDescription>
-                Text overlays detected in the video — captions, title cards, or contextual graphics that aren't part of the spoken transcript.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
+          {/* On-screen text overlays (POV captions, title cards, memes, etc.) */}
+          {transcriptResult?.onScreenText && transcriptResult.onScreenText.length > 0 && (
+            <section>
+              <h2 className="border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">نص على الشاشة</h2>
+              <ul data-no-translate>
                 {transcriptResult.onScreenText.map((seg, i) => (
-                  <div key={i} className="p-3 rounded-lg bg-muted/50 border space-y-1">
-                    <div className="flex items-start justify-between gap-3">
-                      <p
-                        className="text-lg font-semibold text-foreground text-end flex-1"
-                        dir="rtl"
-                      >
-                        {seg.text}
-                      </p>
-                      <Badge variant="outline" className="text-xs shrink-0">
+                  <li key={i} className="border-b border-border py-3">
+                    <div className="flex items-baseline justify-between gap-3">
+                      <p dir="auto" className="min-w-0 flex-1 text-lg font-semibold leading-8">{seg.text}</p>
+                      <span dir="ltr" className="shrink-0 text-xs tabular-nums text-muted-foreground">
                         {seg.startSeconds.toFixed(1)}–{seg.endSeconds.toFixed(1)}s
-                      </Badge>
+                      </span>
                     </div>
-                    {seg.translation && (
-                      <p className="text-sm text-muted-foreground">{seg.translation}</p>
-                    )}
-                    {seg.transliteration && (
-                      <p className="text-xs text-muted-foreground italic">{seg.transliteration}</p>
-                    )}
-                  </div>
+                    {seg.translation && <p dir="auto" className="text-[15px] leading-7 text-muted-foreground">{seg.translation}</p>}
+                    {seg.transliteration && <p dir="auto" className="text-[13px] leading-6 text-muted-foreground">{seg.transliteration}</p>}
+                  </li>
                 ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+              </ul>
+            </section>
+          )}
 
-        {/* Analysis Loading */}
-        {isAnalyzing && (
-          <Card>
-            <CardContent className="py-8">
-              <LoadingPanel task="transcribeAnalysis" variant="inline" />
-            </CardContent>
-          </Card>
-        )}
+          {isAnalyzing && <LoadingPanel task="transcribeAnalysis" variant="inline" />}
 
-        {/* Vocabulary Section */}
-        {vocabulary.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <BookOpen className="h-5 w-5 text-primary" />مفردات أساسية</CardTitle>
-              <CardDescription>
-                {vocabulary.length} words extracted from the text
-                {isAuthenticated && " — tap + to add a word to your list"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid gap-3">
+          {vocabulary.length > 0 && (
+            <section>
+              <h2 className="flex items-baseline justify-between border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">
+                مفردات أساسية
+                <span className="text-[15px] font-normal tabular-nums text-muted-foreground">{vocabulary.length}</span>
+              </h2>
+              <ul>
                 {vocabulary.map((item, index) => {
-                  const wordKey = item.arabic;
-                  const isSavedWord = savedWords.has(wordKey);
-                  
+                  const isSavedWord = savedWords.has(item.arabic);
                   const handleAddWord = async () => {
-                    if (!isAuthenticated) { toast.error("سجّل الدخول أولاً"); return; }
-                    
-                    // Auto-match to a sentence containing this word
-                    const matchedLine = lines.find(l => 
-                      l.tokens?.some(t => t.surface === item.arabic) || 
+                    // The sentence the word was heard in travels with it.
+                    const matchedLine = lines.find(l =>
+                      l.tokens?.some(t => t.surface === item.arabic) ||
                       l.arabic.includes(item.arabic)
                     );
-                    
-                    const enrichedVocab: VocabItem = {
+                    await handleSaveToMyWords({
                       ...item,
                       sentenceText: matchedLine?.arabic,
                       sentenceEnglish: matchedLine?.translation,
                       startMs: matchedLine?.startMs,
                       endMs: matchedLine?.endMs,
-                    };
-                    
-                    try {
-                      await handleSaveToMyWords(enrichedVocab);
-                    } catch (error) {
-                      toast.error(error instanceof Error ? error.message : "تعذّرت إضافة الكلمة");
-                    }
+                    });
                   };
-                  
                   return (
-                    <div key={index} className="flex items-center justify-between p-3 rounded-lg bg-muted/50 border">
-                      <div className="flex items-center gap-3">
-                        <span className="text-2xl font-bold text-foreground">{item.arabic}</span>
-                        {item.root && <Badge variant="outline" className="font-mono text-xs">{item.root}</Badge>}
+                    <li key={index} className="flex min-h-16 items-center gap-3 border-b border-border py-2">
+                      <div data-no-translate className="min-w-0 flex-1">
+                        <span className="block text-lg font-semibold leading-7"><span lang="en" className="font-english">{item.english}</span></span>
+                        <span dir="rtl" lang="ar" className="block font-arabic text-[15px] leading-7 text-muted-foreground">
+                          {item.arabic}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-muted-foreground">{item.english}</span>
-                        {isAuthenticated && (
-                          <Button variant={isSavedWord ? "secondary" : "ghost"} size="icon" className="h-8 w-8" onClick={handleAddWord} disabled={isSavedWord || addUserVocabulary.isPending}>
-                            {isSavedWord ? <Check className="h-4 w-4 text-primary" /> : <Plus className="h-4 w-4" />}
-                          </Button>
-                        )}
-                      </div>
-                    </div>
+                      {isAuthenticated && (
+                        <Button
+                          variant="secondary"
+                          size="icon"
+                          className="shrink-0 rounded-full"
+                          onClick={handleAddWord}
+                          disabled={isSavedWord || addUserVocabulary.isPending}
+                          aria-label={isSavedWord ? "محفوظة" : "احفظ الكلمة"}
+                        >
+                          {isSavedWord ? <Check className="h-4 w-4" /> : <Plus className="h-4 w-4" />}
+                        </Button>
+                      )}
+                    </li>
                   );
                 })}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+              </ul>
+            </section>
+          )}
 
-        {/* Grammar Section */}
-        {grammarPoints.length > 0 && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Languages className="h-5 w-5 text-primary" />نقاط القواعد</CardTitle>
-              <CardDescription>أنماط القواعد الإنجليزية الموجودة في النص</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
+          {grammarPoints.length > 0 && (
+            <section>
+              <h2 className="border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">نقاط القواعد</h2>
+              <ul data-no-translate>
                 {grammarPoints.map((item, index) => (
-                  <div key={index} className="p-4 rounded-lg bg-muted/50 border">
-                    <h4 className="font-semibold text-foreground mb-2">{item.title}</h4>
-                    <p className="text-muted-foreground text-sm">{item.explanation}</p>
+                  <li key={index} className="border-b border-border py-4">
+                    <h3 dir="auto" className="font-sans text-[17px] font-semibold leading-7">{item.title}</h3>
+                    <p dir="auto" className="text-[15px] leading-7 text-muted-foreground">{item.explanation}</p>
                     {item.examples && item.examples.length > 0 && (
-                      <ul className="mt-2 text-sm text-muted-foreground list-disc list-inside">
-                        {item.examples.map((ex, i) => <li key={i}>{ex}</li>)}
+                      <ul className="mt-2 space-y-1 text-[15px] leading-7">
+                        {item.examples.map((ex, i) => <li key={i} dir="auto">{ex}</li>)}
                       </ul>
                     )}
-                  </div>
+                  </li>
                 ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+              </ul>
+            </section>
+          )}
 
-        {/* Cultural Context */}
-        {culturalContext && (
-          <Card>
-            <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Sparkles className="h-5 w-5 text-primary" />السياق الثقافي</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <p className="text-muted-foreground leading-relaxed">{culturalContext}</p>
-            </CardContent>
-          </Card>
-        )}
+          {culturalContext && (
+            <section>
+              <h2 className="border-b border-foreground/70 pb-1.5 font-sans text-lg font-semibold leading-7">السياق الثقافي</h2>
+              <p data-no-translate dir="auto" className="mt-3 text-[15px] leading-7">{culturalContext}</p>
+            </section>
+          )}
 
-        {debugEnabled && (
+          {debugEnabled && (
           <Card>
             <CardHeader>
               <CardTitle>تشخيص</CardTitle>
@@ -1534,8 +1398,8 @@ const Transcribe = () => {
             </CardContent>
           </Card>
         )}
-      </div>
-    </div>
+        </div>
+      </AppShell>
     </ErrorBoundary>
   );
 };

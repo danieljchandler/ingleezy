@@ -12,6 +12,8 @@
  * unit-tested here rather than asserted through a rendered page.
  */
 
+import { isDrillable, whyFrom } from "../../supabase/functions/_shared/mistakeDrillCore";
+
 /** A row of `learner_errors`, in the columns the UI needs. */
 export interface LearnerErrorRow {
   id: string;
@@ -21,6 +23,8 @@ export interface LearnerErrorRow {
   produced_text: string | null;
   error_kind: string;
   created_at: string;
+  /** What the scorer said about it; each source keeps its own shape. */
+  detail?: unknown;
 }
 
 export interface MistakeGroup {
@@ -38,6 +42,8 @@ export interface MistakeGroup {
   kinds: string[];
   /** ISO timestamp of the most recent occurrence. */
   lastAt: string;
+  /** Why it was wrong, in the learner's dialect, when a correction explained it. */
+  why: string | null;
   /** Every row id in the group, so dismissing clears all of them at once. */
   ids: string[];
 }
@@ -50,6 +56,11 @@ const SOURCE_LABEL: Record<string, string> = {
   set_phrase_voice: "العبارات الجاهزة",
   quiz: "اختبار",
   writing: "الكتابة",
+  monologue: "تحدّث دقيقة",
+  mistake_drill: "تدريب الأخطاء",
+  chunk_coach: "العبارات",
+  conversation: "المحادثة",
+  voice: "المكالمة",
 };
 
 /**
@@ -117,6 +128,7 @@ export function groupMistakes(rows: LearnerErrorRow[]): MistakeGroup[] {
         sources: [row.source],
         kinds: [row.error_kind],
         lastAt: row.created_at,
+        why: whyFrom(row.detail),
         ids: [row.id],
       });
       continue;
@@ -124,6 +136,7 @@ export function groupMistakes(rows: LearnerErrorRow[]): MistakeGroup[] {
 
     existing.count += 1;
     existing.ids.push(row.id);
+    existing.why ??= whyFrom(row.detail);
     const produced = row.produced_text?.trim();
     if (produced && !existing.attempts.includes(produced)) existing.attempts.push(produced);
     if (!existing.sources.includes(row.source)) existing.sources.push(row.source);
@@ -135,6 +148,31 @@ export function groupMistakes(rows: LearnerErrorRow[]): MistakeGroup[] {
     return Date.parse(b.lastAt) - Date.parse(a.lastAt);
   });
 }
+
+export interface MistakeSection {
+  kind: string;
+  groups: MistakeGroup[];
+}
+
+/**
+ * The groups under what went wrong, the kind that has cost most first.
+ *
+ * A target that failed in two ways sits under its latest one, so it is on the
+ * page once.
+ */
+export function sectionMistakes(groups: MistakeGroup[]): MistakeSection[] {
+  const byKind = new Map<string, MistakeGroup[]>();
+  for (const group of groups) {
+    const kind = group.kinds[0];
+    byKind.set(kind, [...(byKind.get(kind) ?? []), group]);
+  }
+  const total = (section: MistakeSection) => section.groups.reduce((sum, g) => sum + g.count, 0);
+  return [...byKind].map(([kind, list]) => ({ kind, groups: list })).sort((a, b) => total(b) - total(a));
+}
+
+/** Whether the drill has anything to ask about this one. */
+export const canDrill = (group: MistakeGroup): boolean =>
+  isDrillable({ sources: group.sources, target: group.target, kind: group.kinds[0] });
 
 /**
  * One-line summary of how often and how recently a target has gone wrong.
