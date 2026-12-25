@@ -23,7 +23,7 @@ import { decideCriticOutcome } from './criticDecision.ts';
 import { emitMetric } from './featureMetrics.ts';
 import { extractUsage } from './llmUsageCore.ts';
 import { logLlmUsage } from './llmUsageLogger.ts';
-import { chatTarget, type AiRoute } from './aiGateway.ts';
+import { chatTarget, outputLimit, type AiRoute } from './aiGateway.ts';
 import { logRepairPair } from './trainingExampleLogger.ts';
 import {
   DEFAULT_FAST,
@@ -467,7 +467,7 @@ async function callModel(opts: CallOptions): Promise<{ raw: string; parsed: unkn
   };
   const tokens = opts.maxTokens ?? 1024;
   if (isGpt5) body.max_completion_tokens = tokens;
-  else body.max_tokens = tokens;
+  else Object.assign(body, outputLimit(target, tokens));
   // GPT-5 models only support default temperature; skip the field for them.
   if (!isGpt5) body.temperature = opts.temperature ?? 0.5;
 
@@ -1086,6 +1086,9 @@ export interface StreamBrainTask {
   signal?: AbortSignal;
 }
 
+/** Stands in for the learner's first turn when the model is to speak first. */
+const OPENER = '(The learner has just opened this conversation. You speak first.)';
+
 /** Stream a single-model dialect-aware chat response. Routed like callModel:
  *  anthropic/qwen/etc. via OpenRouter, everything else via the Lovable gateway
  *  (both speak OpenAI-shaped SSE, so the passthrough and tap are unchanged).
@@ -1115,6 +1118,9 @@ export async function streamBrain(task: StreamBrainTask): Promise<Response> {
 
   // Drop any client-supplied system messages — we own the system prompt here.
   const userMessages = task.messages.filter((m) => m.role !== 'system');
+  // Gemini refuses a conversation that the user does not open, which is what a
+  // tutor asked to speak first is given.
+  if (userMessages[0]?.role !== 'user') userMessages.unshift({ role: 'user', content: OPENER });
 
   const body: Record<string, unknown> = {
     model: target.model,
@@ -1129,7 +1135,7 @@ export async function streamBrain(task: StreamBrainTask): Promise<Response> {
   };
   const tokens = task.maxTokens ?? 1024;
   if (isGpt5) body.max_completion_tokens = tokens;
-  else body.max_tokens = tokens;
+  else Object.assign(body, outputLimit(target, tokens));
   if (!isGpt5) body.temperature = task.temperature ?? 0.7;
   // OpenRouter reports tokens and spend in the final SSE chunk when asked;
   // the tap below picks it up for cost telemetry. Only sent on the OpenRouter
@@ -1210,7 +1216,7 @@ export async function streamBrain(task: StreamBrainTask): Promise<Response> {
                   headers: repair.headers,
                   body: JSON.stringify({
                     model: repair.model,
-                    max_tokens: 600,
+                    ...outputLimit(repair, 600),
                     temperature: 0.2,
                     messages: [
                       { role: 'system', content: repairSys },

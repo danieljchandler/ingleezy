@@ -123,7 +123,7 @@ test.describe("starting a conversation", () => {
 
     // A blank chat box in a language the learner cannot yet write is a dead
     // start; the tutor opens the conversation instead.
-    for (const topic of ["حديث حر", "قهوة", "العائلة", "العمل", "السفر", "الطعام"]) {
+    for (const topic of ["حديث حر", "في المقهى", "العائلة", "العمل", "السفر", "الطعام"]) {
       await expect(page.getByRole("button", { name: topic })).toBeVisible();
     }
     await expectPhoneSafe(page);
@@ -159,7 +159,7 @@ test.describe("starting a conversation", () => {
   test("passes the chosen topic as a hint", async ({ page, backend }) => {
     await page.goto("/conversation");
     await exitLive(page);
-    await startTopic(page, "قهوة");
+    await startTopic(page, "في المقهى");
 
     await expectSaid(page, OPENER);
     expect(backend.lastCallTo("free-chat")?.body).toMatchObject({

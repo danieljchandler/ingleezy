@@ -3,7 +3,7 @@ import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { MODEL_LINEUPS } from "../_shared/modelRegistry.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { DIALECTS, InputTooLargeError, boundedText, clampText, inputTooLargeResponse, oneOf } from "../_shared/inputLimits.ts";
-import { chatTarget } from '../_shared/aiGateway.ts';
+import { chatTarget, outputLimit } from '../_shared/aiGateway.ts';
 
 
 // Strip punctuation from edges of Arabic text
@@ -89,7 +89,7 @@ serve(async (req) => {
               { role: 'system', content: systemPrompt },
               { role: 'user', content: userContent },
             ],
-            max_tokens: maxTokens,
+            ...outputLimit(ai, maxTokens),
             temperature: 0.1,
           }),
         });
