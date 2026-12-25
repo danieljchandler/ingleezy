@@ -49,6 +49,20 @@ Deno.test("a Lovable-backed project routes exactly as before", async () => {
   });
 });
 
+Deno.test("Gemini 3 gets room to think on top of the answer's own limit", async () => {
+  // Its thinking counts against max_tokens: a 900-token limit was spent before
+  // the JSON was finished, and every such call failed on the live site.
+  await withGateway(ONLY_GEMINI, (gw) => {
+    const limit = (model: string, tokens: number) => gw.outputLimit(gw.chatTarget(model), tokens);
+    assertEquals(limit("google/gemini-3-flash-preview", 900), { max_tokens: 4996, reasoning_effort: "low" });
+    assertEquals(limit("google/gemini-3-flash-preview", 8000), { max_tokens: 12096 });
+    assertEquals(limit(GEMINI, 900), { max_tokens: 4996 });
+    // Only Google's own API is asked for light thinking.
+    assertEquals(gw.outputLimit({ route: "openrouter", model: "google/gemini-3-flash-preview" }, 900), { max_tokens: 4996 });
+    assertEquals(gw.outputLimit({ route: "openrouter", model: "qwen/qwen3-max" }, 900), { max_tokens: 900 });
+  });
+});
+
 Deno.test("without a Lovable key, Gemini goes through OpenRouter under its own id", async () => {
   await withGateway(ONLY_OPENROUTER, (gw) => {
     const target = gw.chatTarget(GEMINI);

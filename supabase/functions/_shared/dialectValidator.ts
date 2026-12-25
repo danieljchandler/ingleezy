@@ -10,7 +10,7 @@ import {
   getDialectLabel,
   type Dialect,
 } from './dialectHelpers.ts';
-import { chatTarget } from './aiGateway.ts';
+import { chatTarget, outputLimit } from './aiGateway.ts';
 
 const VALIDATOR_MODEL = 'google/gemini-3.1-pro-preview';
 // Arabic-native second opinion. Mistral Saba is a 24B Arabic-focused model on
@@ -128,7 +128,7 @@ Be harsh. When in doubt between 4 and 3, choose 3.`;
       body: JSON.stringify({
         model: target.model,
         temperature: 0.2,
-        max_tokens: 600,
+        ...outputLimit(target, 600),
         messages: [
           { role: 'system', content: system },
           { role: 'user', content: `Candidate text in ${dialect} Arabic to judge:\n\n${snippet}` },

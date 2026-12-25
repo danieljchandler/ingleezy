@@ -5,7 +5,7 @@ import { askBrain, BrainHttpError } from "../_shared/aiBrain.ts";
 import { getDialectIdentity, getDialectVocabRules, getDialectLabel, type Dialect } from "../_shared/dialectHelpers.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
-import { chatTarget, missingAiKey } from '../_shared/aiGateway.ts';
+import { chatTarget, outputLimit, missingAiKey } from '../_shared/aiGateway.ts';
 
 
 function generateId(): string {
@@ -177,7 +177,7 @@ async function callAI(
       body: JSON.stringify({
         model: ai.model,
         messages,
-        max_tokens: maxTokens,
+        ...outputLimit(ai, maxTokens),
         temperature: 0.3,
         response_format: { type: 'json_object' },
       }),

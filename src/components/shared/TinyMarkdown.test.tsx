@@ -33,10 +33,37 @@ describe("TinyMarkdown with renderEnglishRun", () => {
     expect(english("الماضي go (went) وليس goed").runs).toEqual(["go (went)", "goed"]);
   });
 
+  it("keeps an English sentence with a bold word in one left-to-right piece", () => {
+    // Seen live on 2026-12-25 as "your pen? borrow Can I".
+    const { container } = english("مثال: Can I **borrow** your pen? (ممكن أستعير قلمك؟)");
+
+    const outer = container.querySelectorAll("bdi[dir='ltr']");
+    expect(outer).toHaveLength(1);
+    expect(outer[0]).toHaveTextContent("Can I borrow your pen?");
+    expect(outer[0].querySelector("strong")).toHaveTextContent("borrow");
+  });
+
+  it("does not join English words with Arabic between them", () => {
+    const { container } = english("قل **make** وليس **do** هنا");
+    expect(container.querySelector("bdi[dir='ltr']")).toBeNull();
+    expect(container.querySelectorAll("bdi")).toHaveLength(2);
+  });
+
   it("lets each paragraph and list item choose its own direction", () => {
     const { container } = english("هذه جملة\n\n- It's raining.\n- الجو ممطر");
 
-    expect([...container.querySelectorAll("p, li")].map((el) => el.getAttribute("dir"))).toEqual(["auto", "auto", "auto"]);
+    expect([...container.querySelectorAll("p, li")].map((el) => el.getAttribute("dir"))).toEqual(["auto", "ltr", "auto"]);
+  });
+
+  it("reads an English reply left to right even with an Arabic word in it", () => {
+    const { container } = english("Tap the lend (ليند) card below.\n\nBorrow (بورو): يعني تأخذ شيء من شخص وترجعه");
+    expect([...container.querySelectorAll("p")].map((el) => el.getAttribute("dir"))).toEqual(["ltr", "auto"]);
+  });
+
+  it("draws a line of dashes as a rule, not as text", () => {
+    const { container } = render(<TinyMarkdown source={"First\n---\nSecond"} />);
+    expect(container.querySelectorAll("hr")).toHaveLength(1);
+    expect([...container.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["First", "Second"]);
   });
 
   it("leaves text alone without a renderer", () => {

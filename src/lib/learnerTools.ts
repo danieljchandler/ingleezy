@@ -23,7 +23,10 @@ export class LearnerToolError extends Error {
   }
 }
 
-const FALLBACK = "تعذّر الاتصال. تحقّق من الإنترنت وحاول مرة أخرى.";
+/** The request got no answer at all. */
+const NO_ANSWER = "تعذّر الاتصال. تحقّق من الإنترنت وحاول مرة أخرى.";
+/** The function answered that it failed, which the learner's connection has no part in. */
+const OUR_SIDE = "المشكلة عندنا. حاول مرة أخرى بعد قليل.";
 
 /**
  * Call one of the small AI tools.
@@ -40,7 +43,7 @@ export async function callLearnerTool<T>(action: LearnerToolAction, body: Record
     if (response instanceof Response) detail = await response.clone().json().catch(() => ({}));
     throw new LearnerToolError(
       typeof detail.error === "string" ? detail.error : "tool_failed",
-      typeof detail.message === "string" ? detail.message : FALLBACK,
+      typeof detail.message === "string" ? detail.message : response instanceof Response ? OUR_SIDE : NO_ANSWER,
     );
   }
   return data as T;

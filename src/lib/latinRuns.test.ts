@@ -19,6 +19,16 @@ describe("splitLatinRuns", () => {
     ]);
   });
 
+  it("keeps the punctuation inside an English sentence in its run", () => {
+    expect(splitLatinRuns("قل Hi, Sam! It's 5 now, right? بدل hello.")).toEqual([
+      { text: "قل ", latin: false },
+      { text: "Hi, Sam! It's 5 now, right?", latin: true },
+      { text: " بدل ", latin: false },
+      { text: "hello", latin: true },
+      { text: ".", latin: false },
+    ]);
+  });
+
   it("returns all-Arabic and all-English text whole", () => {
     expect(splitLatinRuns("كلام عربي بس")).toEqual([{ text: "كلام عربي بس", latin: false }]);
     expect(splitLatinRuns("Just English")).toEqual([{ text: "Just English", latin: true }]);

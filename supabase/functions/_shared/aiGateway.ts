@@ -143,6 +143,28 @@ export function chatTarget(model: string): ChatTarget {
   };
 }
 
+/** Room for a Gemini 3 model to think in, on top of the answer the caller sized. */
+const THINKING_ROOM = 4096;
+/** An answer this short does not need the model's deepest thinking. */
+const SHORT_ANSWER = 2048;
+/** Documented to think at "high" unless told otherwise, and to accept "low". */
+const THINKS_HIGH_BY_DEFAULT = /gemini-3-flash-preview|gemini-3\.1-pro-preview/;
+
+/**
+ * The length limit to send for an answer of up to `tokens`.
+ *
+ * Gemini 3 counts its thinking against max_tokens, so a limit sized to the
+ * answer alone is spent before the answer is finished: the JSON arrives cut
+ * off, or not at all. These models get room to think as well, and on Google's
+ * own API a short answer asks for light thinking.
+ * https://ai.google.dev/gemini-api/docs/thinking
+ */
+export function outputLimit(target: Pick<ChatTarget, 'model' | 'route'>, tokens: number): { max_tokens: number; reasoning_effort?: 'low' } {
+  if (!/(^|\/)gemini-3/.test(target.model)) return { max_tokens: tokens };
+  const light = target.route === 'gemini' && tokens <= SHORT_ANSWER && THINKS_HIGH_BY_DEFAULT.test(target.model);
+  return { max_tokens: tokens + THINKING_ROOM, ...(light ? { reasoning_effort: 'low' as const } : {}) };
+}
+
 function missingKeyName(route: AiRoute): string {
   // With no gateway key at all, name every option rather than the one a
   // non-Lovable project should not be told to go and find.

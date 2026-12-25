@@ -37,6 +37,7 @@
 
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
+import { deepgramSpeechAvailable, englishToSpeak, synthesizeDeepgram } from "../_shared/deepgramSpeech.ts";
 import { boundedText, InputTooLargeError, inputTooLargeResponse } from "../_shared/inputLimits.ts";
 
 
@@ -147,6 +148,10 @@ Deno.serve(async (req: Request) => {
     }
 
     if (!AZURE_SPEECH_KEY) {
+      if (voice.startsWith('en-') && deepgramSpeechAvailable() && englishToSpeak(text)) {
+        const audio = await synthesizeDeepgram(text, voice, 'azure-tts');
+        return new Response(audio, { headers: { ...corsHeaders, 'Content-Type': 'audio/mpeg' } });
+      }
       console.error('AZURE_SPEECH_KEY is not configured');
       return new Response(
         JSON.stringify({ error: 'Azure Speech key not configured (AZURE_SPEECH_KEY)' }),

@@ -4,6 +4,7 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 import { boundedText, InputTooLargeError, inputTooLargeResponse } from "../_shared/inputLimits.ts";
 import { EMPTY_USAGE } from "../_shared/llmUsageCore.ts";
 import { logLlmUsage } from "../_shared/llmUsageLogger.ts";
+import { deepgramSpeechAvailable, englishToSpeak, synthesizeDeepgram } from "../_shared/deepgramSpeech.ts";
 
 // Voices this function is allowed to synthesize. Callers can only pick from
 // this set; anything else falls back to the default, so an attacker can't
@@ -60,6 +61,10 @@ serve(async (req) => {
 
     const ELEVENLABS_API_KEY = Deno.env.get("ELEVENLABS_API_KEY");
     if (!ELEVENLABS_API_KEY) {
+      if (deepgramSpeechAvailable() && englishToSpeak(text)) {
+        const audio = await synthesizeDeepgram(text, "", "elevenlabs-tts");
+        return new Response(audio, { headers: { ...corsHeaders, "Content-Type": "audio/mpeg" } });
+      }
       console.error("ELEVENLABS_API_KEY not configured");
       return new Response(
         JSON.stringify({ error: "ElevenLabs API key not configured" }),

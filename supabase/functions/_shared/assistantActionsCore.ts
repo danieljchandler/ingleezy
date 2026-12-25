@@ -269,7 +269,7 @@ export function actionsPlannerGuide(): string {
 ${ACTION_ROUTES.map((r) => `  ${r.to} (${r.about})`).join("\n")}
   "query" only for an ASK MODE: what to ask it, in the learner's own words.
 - start_review {}: they ask to review, be tested on their words, or what is due.
-- save_word {english, arabic}: they ask to save, keep or remember a word or phrase. Copy the English exactly from the question, the screen or the tutor's previous reply; "arabic" is its short meaning in their dialect. Never offer English that is in none of those.
+- save_word {english, arabic}: they ask to save, keep or remember a word or phrase, or for a flashcard of it (saving a word makes its flashcard). Copy the English exactly from the question, the screen or the tutor's previous reply; "arabic" is its short meaning in their dialect. Never offer English that is in none of those.
 - start_scene {title, setting, role, goal}: they ask to act out or practise a situation. "title" and "goal" in short simple Arabic, "setting" and "role" (who the tutor plays) in short English. The goal is one small task.
 - Never a web address.`;
 }

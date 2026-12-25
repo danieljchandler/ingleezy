@@ -51,7 +51,7 @@ const STORAGE_TTL_MS = 4 * 60 * 60 * 1000;
 // English prompt sent to the tutor, so they stay English.
 const TOPIC_SEEDS = [
   { key: "free", label: "حديث حر", word: "Anything", hint: undefined },
-  { key: "coffee", label: "قهوة", word: "Coffee", hint: "ordering at a café" },
+  { key: "coffee", label: "في المقهى", word: "Coffee", hint: "ordering at a café" },
   { key: "family", label: "العائلة", word: "Family", hint: "talking about family" },
   { key: "work", label: "العمل", word: "Work", hint: "talking about work and daily routine" },
   { key: "travel", label: "السفر", word: "Travel", hint: "planning a trip" },

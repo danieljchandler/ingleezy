@@ -39,7 +39,7 @@ import {
   buildFushaSystemPrompt,
 } from "../_shared/fushaBridge.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
-import { chatTarget, missingAiKey } from '../_shared/aiGateway.ts';
+import { chatTarget, outputLimit, missingAiKey } from '../_shared/aiGateway.ts';
 
 // Helper to generate unique IDs
 function generateId(): string {
@@ -818,7 +818,7 @@ async function callAI({
             { role: 'system', content: systemPrompt },
             { role: 'user', content: userContent },
           ],
-          max_tokens: maxTokens,
+          ...outputLimit(target, maxTokens),
           temperature: 0.2,
         }),
       });

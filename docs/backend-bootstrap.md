@@ -185,7 +185,7 @@ told apart from the ones that can wait.
 | --- | --- |
 | `OPENROUTER_API_KEY` | if Gemini goes direct: the Claude/Qwen/Saba leg of every lineup; ensembles fall back to one drafter |
 | `GEMINI_API_KEY` | direct Gemini, and the dialect validator's escalation path |
-| `ELEVENLABS_API_KEY` | English TTS and the Scribe ASR leg |
+| `ELEVENLABS_API_KEY` | English TTS and the Scribe ASR leg. Optional: with neither this nor `AZURE_SPEECH_KEY`, English is read by Deepgram Aura-2 on `DEEPGRAM_API_KEY` |
 | `AZURE_SPEECH_KEY` + `AZURE_SPEECH_REGION` | pronunciation assessment and Azure TTS |
 | `DEEPGRAM_API_KEY` | transcription (English video pipeline, Transcribe, memes). Optional: without it `deepgram-transcribe` and `process-english-video` transcribe on Gemini (`GEMINI_API_KEY`), with coarser timings |
 

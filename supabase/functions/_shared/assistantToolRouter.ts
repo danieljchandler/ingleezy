@@ -15,12 +15,12 @@ import type { Dialect } from "./dialectTypes.ts";
 import { DEFAULT_FAST } from "./modelRegistry.ts";
 
 const ENGLISH_INTENT =
-  /\b(save|keep (this|that|it)|remember (this|that|it)|add|review|quiz|test me|practi[cs]e|drill|exercises?|open|take me|role-?play|pretend|act out|scene|have a conversation|to watch|what'?s next|due|(should|can) i (do|study|learn)|my (weak|mistakes|words))\b/i;
+  /\b(flash ?cards?|save|keep (this|that|it)|remember (this|that|it)|add|review|quiz|test me|practi[cs]e|drill|exercises?|open|take me|role-?play|pretend|act out|scene|have a conversation|to watch|what'?s next|due|(should|can) i (do|study|learn)|my (weak|mistakes|words))\b/i;
 // Asking for a clip, not about the one on screen.
 const ENGLISH_CLIP = /\b(find|show|search|another|more|any|give|want|recommend|suggest)\b.{0,40}\b(clips?|videos?)\b/i;
 // Stems, not words: the dialects differ in the ending ("احفظها", "بحفظ").
 const ARABIC_INTENT =
-  /(حفظ|سجل|ضيف|أضف|اضف|راجع|مستحق|اختبر|امتحن|تمرين|تمارين|درب|تمرن|افتح|فتح لي|وديني|نمثل|تمثيل|مثل معي|مثل دور|نتكلم|محادثة|مكالمة|كلماتي|أغلاطي|اغلاطي|أخطائي|اخطائي|(ماذا|وش|شنو|ايش|إيش|ايه|إيه).{0,12}(أدرس|ادرس|أذاكر|اذاكر|أسوي|اسوي|أفعل|أعمل|اعمل))/;
+  /(بطاق|فلاش ?كار|حفظ|سجل|ضيف|أضف|اضف|راجع|مستحق|اختبر|امتحن|تمرين|تمارين|درب|تمرن|افتح|فتح لي|وديني|نمثل|تمثيل|مثل معي|مثل دور|نتكلم|محادثة|مكالمة|كلماتي|أغلاطي|اغلاطي|أخطائي|اخطائي|(ماذا|وش|شنو|ايش|إيش|ايه|إيه).{0,12}(أدرس|ادرس|أذاكر|اذاكر|أسوي|اسوي|أفعل|أعمل|اعمل))/;
 const ARABIC_CLIP =
   /(دور|ابحث|بحث|شوف|لقى|لاقي|عطني|اعطني|أعطني|هات|أبغى|ابغى|أبي|ابي|عايز|عاوز|أريد|اريد|اقترح|هل هناك|في عندك|ثاني|تاني|آخر).{0,30}(مقطع|مقاطع|فيديو)|(مقطع|مقاطع|فيديو\S*) (عن|فيه|فيها|ثاني|تاني|آخر)/;
 
