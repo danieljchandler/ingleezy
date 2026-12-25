@@ -67,9 +67,14 @@ def effects(name,d):
     if name=='houston': e(z('a2')+.12,boom(),.75); e(a('a5')-.2,beep(),.25); e(a('d1')+3.2,whoosh(),.2); e(a('d2')+2.2,scratch(),.35); e(a('d2')+2.9,pop(4),.5)
     if name=='break-a-leg': e(a('b2')+(z('b2')-a('b2'))*.5+.9,scratch(),.35); e(a('b2')+(z('b2')-a('b2'))*.5+1.5,boom()[:SR],.16); e(a('d3')+.6,buzz(),.4); e(a('e1')+1.6,clap(),.55)
     if name=='may-the-force': e(a('d1')+C['d1']['parts'][3][0]-a('d1')+.25,buzz(),.3); e(a('e1')+.3,pop(2),.4)
+    if name=='already-taken': e(a('h3')+1.6,scratch(),.4); [e(a('c1')+3.1+i*.95,buzz(),.22) for i in range(3)]; e(z('d1')-.75,pop(4),.5)
+    if name=='fear-itself': e(a('h1')+.1,boom()[:SR],.2); e(a('b2')+1.3,whoosh(),.25); e(a('d1')+2.2,clap(),.3)
+    if name=='how-you-doin': e(z('h2')-.05,ding(),.3); e(z('a2')-.05,ding(),.3); [e(z('a2')+.5+i*.28,pop(-3),.35) for i in range(3)]; e(C['b3']['parts'][1][0]+.6,pop(-4),.5); e(a('b5')+3.7,ding(),.3); e(a('d1')+.7,ding(),.3); e(a('d1')+1.7,whoosh(),.3)
+    if name=='nine-lives': e(a('h1')+1.9,pop(5),.6); e(a('a1')+1.1,whoosh(),.35); e(a('a1')+2.1,boom()[:SR//2],.25); e(a('b2')+2,whoosh(),.3); e(a('b4')-.3,buzz(),.25); e(a('c2')+1.7,boom()[:SR],.4); e(a('d1')+3.6,pop(-4),.5)
+    if name=='coffee': [e(a(i)+.1,whoosh(),.2) for i in('a2','a3','a4')]; [e(a('b1')+q,pop(k),.45) for k,q in enumerate((1.2,2.4,3.7))]; e(C['d1']['parts'][1][0]-.1,scratch(),.3); e(a('d2')+1.9,whoosh(),.3)
     e(d['speech_end']+.2,ding(),.35)
     return E
-SWIPES={'how-are-you':'a1 c1 c2 c3 d1 e1','can-i-bark-here':'b1 c1 d1 e1 f1','houston':'a1 a3 a4 b1 c1 d1 d2','break-a-leg':'a1 b1 b2 b4 c1 d1 d3 e1','may-the-force':'a1 b1 c1 c3 c5 d1 e1 e2'}
+SWIPES={'how-are-you':'a1 c1 c2 c3 d1 e1','can-i-bark-here':'b1 c1 d1 e1 f1','houston':'a1 a3 a4 b1 c1 d1 d2','break-a-leg':'a1 b1 b2 b4 c1 d1 d3 e1','already-taken':'a1 b1 c1 c3 d1','fear-itself':'a1 b1 c1 c2 d1','how-you-doin':'a1 b1 b2 b5 c1','nine-lives':'a1 b1 b3 c1 d1','coffee':'a1 b1 c1 d1','may-the-force':'a1 b1 c1 c3 c5 d1 e1 e2'}
 def main(name):
     B=f'build/{name}'; d=json.load(open(B+'/cues.json')); v,_=sf.read(B+'/voice.wav',dtype='float32'); n=int(d['dur']*SR); V=np.zeros(n); V[:min(n,len(v))]=v[:n]
     m=music(*FILMS[name]['music'],d['dur'])[:n]

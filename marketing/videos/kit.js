@@ -48,6 +48,10 @@ const PEOPLE = {
   q1:     { skin: 'c', hair: '#141212', style: 'bun', top: '#b7b7b7', leg: '#555', shoe: '#111', lash: 1 },
   q2:     { skin: 'd', hair: '#8a8a8a', style: 'bald', top: '#5f5f5f', leg: '#333', shoe: '#111', mous: 1 },
   q3:     { skin: 'a', hair: '#2b211c', style: 'bob', top: '#d5d5d5', leg: '#3b3b3b', shoe: '#111', lash: 1 },
+  wilde:  { skin: 'd', hair: '#3a2c24', style: 'bob', top: '#3a3a3a', leg: '#2c2c2c', shoe: '#111' },
+  pres:   { skin: 'd', hair: '#8a8a8a', style: 'short', top: '#3b3b3b', leg: '#2c2c2c', shoe: '#111', glasses: 1 },
+  guy:    { skin: 'd', hair: '#1c1817', style: 'short', top: '#4a4a4a', leg: '#2f2f2f', shoe: '#111' },
+  clerk:  { skin: 'd', hair: '#8a8a8a', style: 'bald', top: '#6a6a6a', leg: '#333', shoe: '#111', mous: 1, glasses: 1 },
   kid:    { skin: 'a', hair: '#2b211c', style: 'curly', top: '#dedede', leg: '#555', shoe: '#111' },
 };
 function ik(ax, ay, bx, by, l1, l2, flip) {                   // elbow or knee between a and b
@@ -113,7 +117,7 @@ function person(name, o = {}) {
       for (const k of [-1, 1]) {
         const cx = ex + k * 28; 
         if (mood == 'shock' ) oval(cx, ey, 15, 18, '#fff');
-        if (mood == 'happy') line([[cx - 11, ey + 3], [cx, ey - 8], [cx + 11, ey + 3]], 7, '#1a1412');
+        if (mood == 'happy' || o.wink && k == 1) line([[cx - 11, ey + 3], [cx, ey - 8], [cx + 11, ey + 3]], 7, '#1a1412');
         else oval(cx + look[0] * (mood == 'shock' ? 4 : 2), ey + look[1] * 3, 8, 11 * bl * (mood == 'shock' ? .8 : 1), '#1a1412');
         if (P.lash && mood != 'happy') line([[cx + k * 7, ey - 9], [cx + k * 15, ey - 14]], 4, '#1a1412');
         const by = ey - 28 * (big > 1 ? 1.35 : 1) - talk * 4, w = { worry: 9, sad: 9, shock: 2, flat: 0, smile: 2, happy: 3 }[mood] || 0;
@@ -178,6 +182,8 @@ function endcard() {
   save(() => { g.fillStyle = INK; g.beginPath(); g.rect(0, H * (1 - out(k)), W, H); g.fill(); g.clip(); 
     wordmark(W / 2, 880, 210, LIGHT, out(ramp(t + .35, .35))); const q = ramp(t + .7, .3); g.globalAlpha = q; text('الإنجليزية لمن يفكّر بالعربية', W / 2, 1140, 58, LIGHT, { weight: 500 }); text('ingleezy.pages.dev', W / 2, 1240, 44, ASH, { weight: 600 }); });
 }
+// A word on a card. k pops it in.
+function card(s, x, y, size, c = LIGHT, k = 1, { ink = INK, tilt = c == RED ? -.035 : 0, dir } = {}) { if (k > 0) put(x, y, back(k), () => { g.font = `800 ${size}px ${MIX}`; const n = g.measureText(s).width; rr(-n / 2 - size * .3, -size * .72, n + size * .6, size * 1.44, size * .2, c); text(s, 0, size * .03, size, ink, { weight: 800, dir }); }, tilt); }
 // A red highlighter stroke across the screen, used where the story changes place.
 function swipe(t0) { const k = (T - t0 + .22) / .44; if (k <= 0 || k >= 1) return; save(() => { g.translate(W / 2, H / 2); g.rotate(-.12); const w = 1700; g.fillStyle = RED; g.fillRect(-w / 2 + (k < .5 ? 0 : (k - .5) * 2 * w), -1300, k < .5 ? k * 2 * w : w * (1 - (k - .5) * 2), 2600); }); }
 function bubble(x, y, w, h, c, tx, ty, r = 44) { poly([[x + (tx > x ? 1 : -1) * w * .12 - 30, y + h / 2 - 12], [x + (tx > x ? 1 : -1) * w * .12 + 34, y + h / 2 - 12], [tx, ty]], c); rr(x - w / 2, y - h / 2, w, h, r, c); }

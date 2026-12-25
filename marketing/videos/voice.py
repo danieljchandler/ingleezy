@@ -11,7 +11,7 @@ import sherpa_onnx as so
 M=os.environ.get('MODELS','/home/claude/dl')
 S=M+'/st3/sherpa-onnx-supertonic-3-tts-int8-2026-05-11/'; K=M+'/kok/kokoro-multi-lang-v1_0/'; W=M+'/wh/sherpa-onnx-whisper-turbo/turbo-'
 SR=44100; NARRATOR=7
-CAST=dict(mia=3,sami=16,ben=11,khalid=16,khalid2=16,guard=17,fem=2,film=14,jack=13,amy=1)   # Kokoro speaker numbers
+CAST=dict(mia=3,sami=16,ben=11,khalid=16,khalid2=16,guard=17,fem=2,film=14,jack=13,amy=1,clerk=14)   # Kokoro speaker numbers
 def load():
     m=so.OfflineTtsSupertonicModelConfig(duration_predictor=S+'duration_predictor.int8.onnx',text_encoder=S+'text_encoder.int8.onnx',vector_estimator=S+'vector_estimator.int8.onnx',vocoder=S+'vocoder.int8.onnx',tts_json=S+'tts.json',unicode_indexer=S+'unicode_indexer.bin',voice_style=S+'voice.bin')
     a=so.OfflineTts(so.OfflineTtsConfig(model=so.OfflineTtsModelConfig(supertonic=m,num_threads=2)))
@@ -25,8 +25,8 @@ def rs(x,sr):
     n=int(len(x)*SR/sr); return np.interp(np.arange(n)*sr/SR,np.arange(len(x)),x).astype(np.float32)
 def level(x):
     v=x[np.abs(x)>.02]; return x*(.11/ (np.sqrt((v**2).mean())+1e-6)) if len(v) else x
-def ar(t,text,seed=0,speed=.97):
-    g=so.GenerationConfig(); g.sid=NARRATOR; g.num_steps=16; g.speed=speed; g.extra['lang']='ar'
+def ar(t,text,seed=0,speed=.97,lang='ar'):
+    g=so.GenerationConfig(); g.sid=NARRATOR; g.num_steps=16; g.speed=speed; g.extra['lang']=lang
     a=t.generate(text,g); return level(trim(np.array(a.samples,np.float32),a.sample_rate)) if a.sample_rate==SR else level(rs(trim(np.array(a.samples,np.float32),a.sample_rate),a.sample_rate))
 def en(t,text,who,speed=1.0):
     a=t.generate(text,sid=CAST[who],speed=speed); return level(rs(trim(np.array(a.samples,np.float32),a.sample_rate),a.sample_rate))
@@ -56,6 +56,7 @@ def main(names):
                 if w=='n':
                     r,x,h=best(s); 
                     if r<.97: print(f'  {name}/{id} {r:.2f} heard: {h}',flush=True)
+                elif w in('tr','nl'): x=ar(ta,s,speed=.9,lang=w); print(f'  {name}/{id} [{w}]',hear(x,'en'),flush=True)   # one foreign word, same narrator
                 else:
                     x=en(te,s.replace('*','').replace('| ',''),w,o.get('speed',1.0))
                     if who!='n': print(f'  {name}/{id} [{w}] {hear(x,"en")}',flush=True)
