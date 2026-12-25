@@ -12,6 +12,8 @@ const KEY = "ingleezy_onboarding_draft";
 export interface OnboardingDraft {
   step: string;
   dialect: Dialect;
+  /** Set when theirs is none of the three: see otherDialects.ts. */
+  otherDialect: string | null;
   level: string;
   goal: string;
   reason: string | null;

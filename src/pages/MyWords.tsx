@@ -58,6 +58,8 @@ const SOURCE_NAMES: Record<string, string> = {
   "tutor-upload": "دروس المعلّم",
   "free-chat": "المحادثة",
   "how-do-i-say": "كيف أقول",
+  "everyday-phrases": "عبارات كل يوم",
+  "known-words": "كلمات تعرفها",
   manual: "أضفتها بنفسك",
   anki_import: "Anki",
 };

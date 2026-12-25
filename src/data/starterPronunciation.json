@@ -1,0 +1,86 @@
+[
+  {
+    "id": "starter-park",
+    "word_english": "park",
+    "word_arabic": "حديقة",
+    "sentence_english": "Let's meet at the park.",
+    "sentence_text": "لنلتقِ في الحديقة."
+  },
+  {
+    "id": "starter-people",
+    "word_english": "people",
+    "word_arabic": "ناس",
+    "sentence_english": "There are a lot of people here.",
+    "sentence_text": "يوجد ناس كثيرون هنا."
+  },
+  {
+    "id": "starter-very",
+    "word_english": "very",
+    "word_arabic": "جداً",
+    "sentence_english": "It's very hot today.",
+    "sentence_text": "الجو حار جداً اليوم."
+  },
+  {
+    "id": "starter-video",
+    "word_english": "video",
+    "word_arabic": "فيديو",
+    "sentence_english": "I watched a funny video.",
+    "sentence_text": "شاهدت فيديو مضحكاً."
+  },
+  {
+    "id": "starter-street",
+    "word_english": "street",
+    "word_arabic": "شارع",
+    "sentence_english": "I live on this street.",
+    "sentence_text": "أسكن في هذا الشارع."
+  },
+  {
+    "id": "starter-spring",
+    "word_english": "spring",
+    "word_arabic": "الربيع",
+    "sentence_english": "I love the spring.",
+    "sentence_text": "أحب الربيع."
+  },
+  {
+    "id": "starter-chicken",
+    "word_english": "chicken",
+    "word_arabic": "دجاج",
+    "sentence_english": "I'd like the chicken, please.",
+    "sentence_text": "أريد الدجاج من فضلك."
+  },
+  {
+    "id": "starter-think",
+    "word_english": "think",
+    "word_arabic": "أظن",
+    "sentence_english": "I think so.",
+    "sentence_text": "أظن ذلك."
+  },
+  {
+    "id": "starter-three",
+    "word_english": "three",
+    "word_arabic": "ثلاثة",
+    "sentence_english": "I have three brothers.",
+    "sentence_text": "عندي ثلاثة إخوة."
+  },
+  {
+    "id": "starter-sing",
+    "word_english": "sing",
+    "word_arabic": "يغنّي",
+    "sentence_english": "She likes to sing.",
+    "sentence_text": "هي تحب الغناء."
+  },
+  {
+    "id": "starter-next",
+    "word_english": "next",
+    "word_arabic": "التالي",
+    "sentence_english": "See you next week.",
+    "sentence_text": "أراك الأسبوع القادم."
+  },
+  {
+    "id": "starter-usually",
+    "word_english": "usually",
+    "word_arabic": "عادةً",
+    "sentence_english": "I usually wake up at six.",
+    "sentence_text": "أستيقظ عادةً الساعة السادسة."
+  }
+]

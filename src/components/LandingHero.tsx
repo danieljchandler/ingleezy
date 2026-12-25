@@ -69,6 +69,8 @@ export function LandingHero() {
           <h2 id="landing-open" className="border-b border-foreground pb-2 font-sans text-lg font-semibold leading-8">مفتوح لك الآن</h2>
           <WordRow to="/discover" title="شاهد المقاطع" subtitle="مقاطع قصيرة مع النص والترجمة" word="Watch" />
           <WordRow to="/placement" title="اعرف مستواك" subtitle="20 سؤالاً في 5 دقائق تقريباً" word="Level" />
+          <WordRow to="/words-you-know" title="كلمات إنجليزية تعرفها" subtitle="تستعملها بالعربية كل يوم" word="You know" />
+          <WordRow to="/everyday-phrases" title="كيف تقول «نعيماً»؟" subtitle="عبارات نقولها كل يوم، وما يقابلها" word="Every day" />
           <WordRow to="/sounds" title="أصوات الإنجليزية" subtitle="الأصوات غير الموجودة في العربية" word="Sounds" />
         </section>
 

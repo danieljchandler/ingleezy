@@ -662,6 +662,13 @@ export const SOUNDS_BY_CODE: Record<string, EnglishSound> = Object.fromEntries(
 );
 
 /** Indices of sounds that anchor each checkpoint (stages of 7, 7, 7, 9 → 4 checkpoints). */
+/**
+ * The consonants Arabic does not have. Open from the start: they are what an
+ * Arabic speaker most needs and gets wrong most, and waiting behind twenty
+ * mastered stops to reach /p/ helps nobody. The journey keeps its order.
+ */
+export const SOUNDS_NOT_IN_ARABIC: readonly string[] = ["p", "v", "ch", "ng", "zh"];
+
 export const CHECKPOINT_INDICES = [6, 13, 20, 29];
 
 /** The 6 mini-lesson step ids, in order. */

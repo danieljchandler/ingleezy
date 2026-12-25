@@ -1,27 +1,14 @@
 import { useCallback, useState } from "react";
+import { keepExplainIn, readExplainIn, type ExplainIn } from "@/lib/explainIn";
 
-const KEY = "ingleezy:explainIn";
-
-export type ExplainIn = "dialect" | "fusha";
-
-function read(): ExplainIn {
-  try {
-    return localStorage.getItem(KEY) === "fusha" ? "fusha" : "dialect";
-  } catch {
-    return "dialect";
-  }
-}
+export type { ExplainIn };
 
 /** Whether lessons explain in the learner's dialect or in Fusha. Asked once, then remembered here. */
 export function useExplainIn(): [ExplainIn, (value: ExplainIn) => void] {
-  const [value, setValue] = useState(read);
+  const [value, setValue] = useState(readExplainIn);
   const change = useCallback((next: ExplainIn) => {
     setValue(next);
-    try {
-      localStorage.setItem(KEY, next);
-    } catch {
-      /* holds for this screen */
-    }
+    keepExplainIn(next);
   }, []);
   return [value, change];
 }

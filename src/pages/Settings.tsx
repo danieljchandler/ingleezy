@@ -40,6 +40,7 @@ import { TutorMemoryCard } from '@/components/settings/TutorMemoryCard';
 import { DeleteAccountCard } from '@/components/settings/DeleteAccountCard';
 import { InterfaceLanguagePicker } from '@/components/i18n/InterfaceLanguagePicker';
 import { useDialect } from '@/contexts/DialectContext';
+import { useExplainIn } from '@/hooks/useExplainIn';
 import { useHideAskAiFab } from '@/hooks/useAskAiFab';
 import { useLeechPrefs } from '@/hooks/useLeechPrefs';
 import { useRootFamilyPrefs } from '@/hooks/useRootFamilyPrefs';
@@ -126,6 +127,7 @@ const Settings = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading: authLoading, signOut } = useAuth();
   const { setDialect: applyDialect } = useDialect();
+  const [explainIn, setExplainIn] = useExplainIn();
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<unknown>(null);
   const [attempt, setAttempt] = useState(0);
@@ -453,6 +455,11 @@ const Settings = () => {
                 {DIALECT_OPTIONS.map((d) => (
                   <Choice key={d.id} label={d.labelAr} mark={d.flag} selected={dialect === d.id} onClick={() => setDialect(d.id)} />
                 ))}
+              </div>
+              <p className="mt-2 text-sm font-semibold leading-6">شرح الدروس ومعاني الكلمات</p>
+              <div className="grid gap-2 sm:grid-cols-2">
+                <Choice label="بلهجتي" selected={explainIn === 'dialect'} onClick={() => setExplainIn('dialect')} />
+                <Choice label="بالعربية البسيطة" selected={explainIn === 'fusha'} onClick={() => setExplainIn('fusha')} />
               </div>
             </SettingDisclosure>
 

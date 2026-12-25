@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { DIALECT_LABELS, DIALECT_OPTIONS, type Dialect } from '@/config';
 import { useDialect } from '@/contexts/DialectContext';
+import { OTHER_DIALECTS } from '@/data/otherDialects';
 import { LEARNING_REASONS, reasonLabel } from '@/data/learningReasons';
 import { getTopicCategories } from '@/data/listenTopics';
 import { useAuth } from '@/hooks/useAuth';
@@ -21,6 +22,7 @@ import { forgetReferral, readReferral } from '@/lib/joinLink';
 import { clearPendingInvite, readPendingInvite } from '@/lib/pendingInvite';
 import { useAllLessons } from '@/hooks/useLessons';
 import { useLessonProgress } from '@/hooks/useLessonProgress';
+import { keepExplainIn } from '@/lib/explainIn';
 import { firstLessonFor } from '@/lib/firstLesson';
 import { findNextUpLessonId, indexProgress } from '@/lib/lessonPath';
 import { cn } from '@/lib/utils';
@@ -85,7 +87,7 @@ function StepPage({ title, lead, children }: { title: string; lead: string; chil
  * It opens a lesson and not the feed, because the clips assume words that the
  * lessons teach. The clips stay one tap away.
  */
-function Plan({ dialect, level, goal, reason }: { dialect: Dialect; level: string; goal: string; reason: string | null }) {
+function Plan({ dialect, otherDialect, level, goal, reason }: { dialect: Dialect; otherDialect: string | null; level: string; goal: string; reason: string | null }) {
   const navigate = useNavigate();
   const { data: lessons } = useAllLessons();
   const { data: rows } = useLessonProgress();
@@ -109,7 +111,8 @@ function Plan({ dialect, level, goal, reason }: { dialect: Dialect; level: strin
         {finished ? 'درسك الأول محفوظ في حسابك. نكمل من بعده.' : 'نبدأ بدرس واحد الآن، نحو 15 دقيقة.'}
       </p>
       <dl className="border-t border-border">
-        <PlanRow name="لهجتك" value={DIALECT_LABELS[dialect]} />
+        <PlanRow name="لهجتك" value={OTHER_DIALECTS.find((d) => d.id === otherDialect)?.labelAr ?? DIALECT_LABELS[dialect]} />
+        {otherDialect && <PlanRow name="الشرح" value="بالعربية البسيطة" />}
         {why && <PlanRow name="هدفك" value={why} />}
         {pace && <PlanRow name="وقتك" value={pace.desc} />}
       </dl>
@@ -153,6 +156,7 @@ const Onboarding = () => {
   const [step, setStep] = useState<Step>(() => STEPS.find((s) => s === draft?.step) ?? 'welcome');
   const [name, setName] = useState(draft?.name ?? '');
   const [dialect, setDialect] = useState<Dialect>(draft?.dialect ?? activeDialect);
+  const [otherDialect, setOtherDialect] = useState<string | null>(draft?.otherDialect ?? null);
   const [level, setLevel] = useState(draft?.level ?? 'beginner');
   const [goal, setGoal] = useState(draft?.goal ?? 'regular');
   const [reason, setReason] = useState<string | null>(draft?.reason ?? null);
@@ -163,8 +167,8 @@ const Onboarding = () => {
 
   useEffect(() => {
     if (saved) return;
-    saveOnboardingDraft({ step, dialect, level, goal, reason, interests, name });
-  }, [saved, step, dialect, level, goal, reason, interests, name]);
+    saveOnboardingDraft({ step, dialect, otherDialect, level, goal, reason, interests, name });
+  }, [saved, step, dialect, otherDialect, level, goal, reason, interests, name]);
 
   // A new question starts at its top, not where the last list was scrolled to.
   useEffect(() => {
@@ -251,6 +255,14 @@ const Onboarding = () => {
 
       if (error) throw error;
 
+      // Which dialect to write next. On its own, so it can never cost anyone
+      // the answers above.
+      const { error: wantedError } = await supabase
+        .from('profiles')
+        .update({ wanted_dialect: otherDialect })
+        .eq('user_id', user.id);
+      if (wantedError) console.warn('[onboarding] dialect wish not kept', wantedError.message);
+
       // Set weekly goal based on selection.
       //
       // Through the RPC, not a direct upsert: 20260529150401 dropped the
@@ -292,7 +304,7 @@ const Onboarding = () => {
     return (
       <AppShell>
         <div className="mx-auto max-w-lg py-4">
-          <Plan dialect={dialect} level={level} goal={goal} reason={reason} />
+          <Plan dialect={dialect} otherDialect={otherDialect} level={level} goal={goal} reason={reason} />
         </div>
       </AppShell>
     );
@@ -343,10 +355,12 @@ const Onboarding = () => {
               {DIALECT_OPTIONS.map((d) => (
                 <Option
                   key={d.id}
-                  selected={dialect === d.id}
+                  selected={!otherDialect && dialect === d.id}
                   title={d.labelAr}
                   desc={d.desc}
                   onClick={() => {
+                    if (otherDialect) keepExplainIn('dialect');
+                    setOtherDialect(null);
                     setDialect(d.id);
                     // At once: the placement test, one step on, explains in it.
                     applyDialect(d.id);
@@ -354,6 +368,33 @@ const Onboarding = () => {
                 />
               ))}
             </div>
+            <h2 className="mt-7 font-sans text-base font-semibold leading-7">لهجتي ليست هنا</h2>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {OTHER_DIALECTS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={otherDialect === d.id}
+                  onClick={() => {
+                    setOtherDialect(d.id);
+                    setDialect(d.closest);
+                    applyDialect(d.closest);
+                    keepExplainIn('fusha');
+                  }}
+                  className={cn(
+                    'min-h-11 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    otherDialect === d.id ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted',
+                  )}
+                >
+                  {d.labelAr}
+                </button>
+              ))}
+            </div>
+            {otherDialect && (
+              <p role="status" className="mt-3 text-[15px] leading-7">
+                {`لا نشرح بلهجتك بعد، فتكون شروح الدروس بالعربية البسيطة. وحيث تحتاج أداة إلى لهجة نستعمل الأقرب إليك (${DIALECT_LABELS[dialect]})، وتغيّرها من الإعدادات. نحفظ اختيارك لنعرف أي لهجة نضيف.`}
+              </p>
+            )}
           </StepPage>
         )}
 

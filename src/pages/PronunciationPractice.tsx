@@ -10,7 +10,7 @@ import { SessionFrame } from "@/components/session/SessionFrame";
 import { PronunciationResultCard } from "@/components/pronunciation/PronunciationResultCard";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Mic, MicOff, RotateCcw, Loader2 } from "lucide-react";
+import { Mic, MicOff, Play, RotateCcw, Loader2, Volume2 } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
@@ -21,7 +21,8 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { arabicMessage } from "@/lib/arabicMessage";
 import { InfoHint } from "@/components/InfoHint";
 import { PAGE_HINTS } from "@/lib/pageHints";
-import { englishSpeechUrl } from "@/lib/englishSpeech";
+import { sayLine, stopSaying } from "@/lib/lessonVoice";
+import starterWords from "@/data/starterPronunciation.json";
 import { arCount } from "@/lib/strings";
 import { ShadowPlayer } from "@/components/pronunciation/ShadowPlayer";
 import { useShadowQueue } from "@/hooks/useShadowQueue";
@@ -93,7 +94,8 @@ const PronunciationPractice = () => {
       .limit(20);
 
     if (error) console.error(error);
-    else setWords(data ?? []);
+    // Nothing saved yet: words with the sounds Arabic does not have.
+    else setWords(data?.length ? data : starterWords);
     setWordsFailed(!!error);
     setWordsLoading(false);
   }, [userId]);
@@ -117,6 +119,9 @@ const PronunciationPractice = () => {
   }, []);
 
   const startRecording = useCallback(async () => {
+    // The model's voice must not end up in the take.
+    stopSaying();
+    playerRef.current?.pause();
     reset();
     setMicProblem(null);
     chunksRef.current = [];
@@ -172,6 +177,7 @@ const PronunciationPractice = () => {
   }, [referenceText, assess, reset, assessLocale, activeDialect]);
 
   const play = (url: string) => {
+    stopSaying();
     playerRef.current?.pause();
     const audio = new Audio(url);
     playerRef.current = audio;
@@ -181,12 +187,13 @@ const PronunciationPractice = () => {
   };
 
   const playModel = async () => {
+    playerRef.current?.pause();
     setModelLoading(true);
     try {
-      play(await englishSpeechUrl(referenceText));
+      await sayLine(referenceText);
     } catch (err) {
       console.warn("Model pronunciation unavailable:", err);
-      toast.error("تعذّر تشغيل الصوت");
+      toast.error("لا يوجد صوت إنجليزي على هذا الجهاز");
     } finally {
       setModelLoading(false);
     }
@@ -198,6 +205,7 @@ const PronunciationPractice = () => {
   useEffect(
     () => () => {
       playerRef.current?.pause();
+      stopSaying();
     },
     [],
   );
@@ -208,13 +216,19 @@ const PronunciationPractice = () => {
     [takeUrl],
   );
 
-  const goToNext = () => {
+  // A take belongs to the word it was a take of.
+  const startOver = () => {
     reset();
+    setTakeUrl(null);
+  };
+
+  const goToNext = () => {
+    startOver();
     setCurrentIndex((prev) => Math.min(prev + 1, words.length - 1));
   };
 
   const goToPrev = () => {
-    reset();
+    startOver();
     setCurrentIndex((prev) => Math.max(prev - 1, 0));
   };
 
@@ -246,7 +260,7 @@ const PronunciationPractice = () => {
         {header}
         <EmptyState
           title="سجّل الدخول للتدرب على نطقك بالإنجليزية"
-          body="تتدرّب على الكلمات التي حفظتها، ونخبرك أي صوت يحتاج تدريباً."
+          body="تسمع الكلمة وتسجّل صوتك، ثم تقارن بينهما."
           action={<Button onClick={() => navigate("/auth")}>تسجيل الدخول</Button>}
         />
       </AppShell>
@@ -274,22 +288,9 @@ const PronunciationPractice = () => {
     );
   }
 
-  if (words.length === 0) {
-    return (
-      <AppShell>
-        {header}
-        <EmptyState
-          title="لا كلمات لتنطقها بعد"
-          body="احفظ بعض الكلمات أولاً، ثم عد للتدرب على نطقها!"
-          action={<Button onClick={() => navigate("/my-words")}>اذهب إلى كلماتي</Button>}
-        />
-      </AppShell>
-    );
-  }
-
   const switchMode = (next: typeof mode) => {
     setMode(next);
-    reset();
+    startOver();
   };
 
   const recordControl = (
@@ -429,12 +430,28 @@ const PronunciationPractice = () => {
                 )}
               </section>
 
+              {/* Hear it, say it, hear yourself: this much needs no scoring. */}
+              {!result && (
+                <div className="flex gap-2">
+                  <Button variant="outline" className="h-12 flex-1 gap-1.5" onClick={() => void playModel()} disabled={isRecording || modelLoading}>
+                    {modelLoading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Volume2 className="h-4 w-4" aria-hidden />}
+                    اسمع النطق
+                  </Button>
+                  {takeUrl && (
+                    <Button variant="outline" className="h-12 flex-1 gap-1.5" onClick={() => play(takeUrl)} disabled={isRecording}>
+                      <Play className="h-4 w-4" aria-hidden />
+                      اسمع تسجيلك
+                    </Button>
+                  )}
+                </div>
+              )}
+
               {(error || micProblem) && (
                 <div
                   role="alert"
                   className="flex flex-wrap items-center justify-between gap-2 rounded-[20px] border-2 border-destructive px-4 py-3 text-[15px] leading-7"
                 >
-                  <span>{micProblem ?? arabicMessage(error, "لم نستطع تقييم التسجيل.")}</span>
+                  <span>{micProblem ?? arabicMessage(error, "لم نستطع تقييم التسجيل. قارنه أنت: اسمع النطق ثم اسمع تسجيلك.")}</span>
                   <Button
                     variant="outline"
                     onClick={() => {

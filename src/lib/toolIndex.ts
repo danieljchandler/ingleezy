@@ -67,6 +67,8 @@ export const TOOL_INDEX: readonly ToolEntry[] = [
   { label: "حلقات", en: "Episodes", to: "/listen", home: "استماع", requires: "auth" },
   { label: "دليل الثقافة", en: "Culture guide", to: "/culture-guide", home: "اسأل" },
   { label: "صورة إلى كلمات", en: "Photo to words", to: "/camera", home: "كلمات وقواعد", requires: "admin" },
+  { label: "عبارات نقولها كل يوم", en: "Everyday phrases", to: "/everyday-phrases", home: "تحدّث" },
+  { label: "كلمات إنجليزية تعرفها", en: "Words you know", to: "/words-you-know", home: "كلمات وقواعد" },
   { label: "عبارات جاهزة", en: "Set phrases", to: "/set-phrases", home: "كلمات وقواعد" },
   { label: "فيديوهات أعجبتني", en: "Liked videos", to: "/liked-videos", home: "أنا", requires: "auth" },
   { label: "قصص تفاعلية", en: "Interactive stories", to: "/stories", home: "قراءة" },

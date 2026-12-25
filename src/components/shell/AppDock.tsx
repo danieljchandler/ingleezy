@@ -45,7 +45,7 @@ const SLOTS: Slot[] = [
       "/library", "/skills", "/today", "/discover", "/listening", "/listen", "/reading",
       "/reading-library", "/stories", "/write", "/play", "/vocab-games", "/battles",
       "/daily-challenge", "/souq-news", "/tutor-upload", "/add", "/curriculum", "/learn",
-      "/sounds", "/set-phrases", "/grammar", "/monologue", "/clips", "/camera",
+      "/sounds", "/set-phrases", "/everyday-phrases", "/words-you-know", "/grammar", "/monologue", "/clips", "/camera",
       "/how-do-i-say", "/translate", "/culture-guide", "/meme", "/learn-from-x",
     ],
     tourId: "nav-library",

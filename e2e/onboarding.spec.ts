@@ -127,6 +127,26 @@ test.describe("onboarding", () => {
     expect(profile.learning_reason).toBe("Family & partner");
   });
 
+  test("takes a dialect that is not one of the three", async ({ page, db }) => {
+    await page.goto("/onboarding");
+    await advanceTo(page, "dialect");
+
+    await page.getByRole("button", { name: "عراقي" }).click();
+    await expect(page.getByRole("status")).toContainText("لا نشرح بلهجتك بعد");
+    await expect(page.getByRole("button", { name: /خليجي/ })).toHaveAttribute("aria-pressed", "false");
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "متابعة", exact: true }).click();
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
+
+    // The plan names their own dialect and says how lessons are explained;
+    // tools that need one of the three get the closest.
+    await expect(page.getByText("عراقي")).toBeVisible();
+    await expect(page.getByText("بالعربية البسيطة")).toBeVisible();
+    const profile = db.rows("profiles")[0];
+    expect(profile.preferred_dialect).toBe("Gulf");
+    expect(profile.wanted_dialect).toBe("Iraqi");
+    expect(await page.evaluate(() => localStorage.getItem("ingleezy:explainIn"))).toBe("fusha");
+  });
+
   test("turns the goal into concrete weekly targets", async ({ page, db }) => {
     await page.goto("/onboarding");
     await advanceTo(page, "goal");

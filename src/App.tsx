@@ -127,6 +127,8 @@ const AdminInviteCodes = lazyPage(() => import("./pages/admin/AdminInviteCodes")
 const AdminFeedback = lazyPage(() => import("./pages/admin/AdminFeedback"));
 const AdminReadingLibrary = lazyPage(() => import("./pages/admin/AdminReadingLibrary"));
 const AdminReadingLibraryForm = lazyPage(() => import("./pages/admin/AdminReadingLibraryForm"));
+const EverydayPhrases = lazyPage(() => import("./pages/EverydayPhrases"));
+const KnownWords = lazyPage(() => import("./pages/KnownWords"));
 const SetPhrases = lazyPage(() => import("./pages/SetPhrases"));
 const SetPhrasesPractice = lazyPage(() => import("./pages/SetPhrasesPractice"));
 const SetPhrasesReview = lazyPage(() => import("./pages/SetPhrasesReview"));
@@ -529,6 +531,8 @@ const App = () => {
               <Route path="reading-library/:id/edit" element={<AdminReadingLibraryForm />} />
             </Route>
 
+            <Route path="/everyday-phrases" element={<ErrorBoundary name="EverydayPhrasesRoute"><EverydayPhrases /></ErrorBoundary>} />
+            <Route path="/words-you-know" element={<ErrorBoundary name="KnownWordsRoute"><KnownWords /></ErrorBoundary>} />
             <Route path="/set-phrases" element={<ErrorBoundary name="SetPhrasesRoute"><SetPhrases /></ErrorBoundary>} />
             <Route path="/set-phrases/practice" element={<ErrorBoundary name="SetPhrasesPracticeRoute"><SetPhrasesPractice /></ErrorBoundary>} />
             <Route path="/set-phrases/review" element={<ErrorBoundary name="SetPhrasesReviewRoute"><SetPhrasesReview /></ErrorBoundary>} />

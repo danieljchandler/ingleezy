@@ -1,13 +1,14 @@
 import { Check, Lock, Volume2, VolumeX } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { BandTile, WordRow } from "@/components/caption";
 import { LoadError } from "@/components/discover/LoadError";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
+import { ChevronOpen } from "@/components/shared/DirectionalIcon";
 import { PageCorner } from "@/components/shell/PageCorner";
 import { MilestoneBanner } from "@/components/sounds/MilestoneBanner";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CHECKPOINT_INDICES, ENGLISH_SOUNDS, SOUND_STEPS } from "@/data/englishSounds";
+import { CHECKPOINT_INDICES, ENGLISH_SOUNDS, SOUND_STEPS, SOUNDS_NOT_IN_ARABIC } from "@/data/englishSounds";
 import { useCheckpointProgress, useSoundProgress } from "@/hooks/useSoundProgress";
 import { tapFeedback } from "@/lib/tapFeedback";
 import { useSoundPref } from "@/lib/uiPrefs";
@@ -19,6 +20,8 @@ const GROUPS = CHECKPOINT_INDICES.map((last, i) => ({
   last,
   sounds: ENGLISH_SOUNDS.slice(i === 0 ? 0 : CHECKPOINT_INDICES[i - 1] + 1, last + 1),
 }));
+
+const NEW_SOUNDS = ENGLISH_SOUNDS.filter((s) => SOUNDS_NOT_IN_ARABIC.includes(s.code));
 
 /**
  * The English Sounds journey: 30 stops through the English sound system, in
@@ -56,7 +59,7 @@ const EnglishSounds = () => {
         word="Sounds"
         hint={{
           title: "رحلة أصوات الإنجليزية",
-          body: `${ENGLISH_SOUNDS.length} محطة لأصوات الإنجليزية، وأغلبها أصوات لا توجد في العربية أو نستبدلها بصوت عربي قريب. في كل محطة تسمع الصوت، وتتعلّم كيف تشكّله وكيف يُكتب، ثم تتدرّب عليه. أتقن محطة لتفتح التي تليها.`,
+          body: `${ENGLISH_SOUNDS.length} محطة لأصوات الإنجليزية، وأغلبها أصوات لا توجد في العربية أو نستبدلها بصوت عربي قريب. في كل محطة تسمع الصوت، وتتعلّم كيف تشكّله وكيف يُكتب، ثم تتدرّب عليه. أتقن محطة لتفتح التي تليها. أما الأصوات التي ليست في العربية فمفتوحة لك من البداية.`,
         }}
         action={
           <button
@@ -110,6 +113,27 @@ const EnglishSounds = () => {
             </div>
 
             <div className="space-y-10">
+              <section aria-labelledby="sounds-new">
+                <div className="flex items-baseline justify-between gap-3 border-t border-foreground/70 pt-2">
+                  <h2 id="sounds-new" className="text-subtitle font-semibold">أصوات ليست في العربية</h2>
+                  <span className="text-xs text-muted-foreground">مفتوحة لك الآن</span>
+                </div>
+                <ul className="mt-1">
+                  {NEW_SOUNDS.map((sound) => (
+                    <li key={sound.code}>
+                      <Link
+                        to={`/sounds/${sound.code}`}
+                        className="flex min-h-14 items-center gap-3 border-b border-border py-2 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      >
+                        <span dir="ltr" lang="en" data-no-translate className="w-12 shrink-0 text-end font-english text-2xl font-bold leading-8">{sound.display}</span>
+                        <span dir="ltr" lang="en" data-no-translate className="min-w-0 flex-1 text-start font-english text-[17px] leading-7">{sound.keyword}</span>
+                        {progress[sound.code]?.mastered_at && <Check className="h-4 w-4 shrink-0 text-success-ink" role="img" aria-label="أتقنته" />}
+                        <ChevronOpen className="h-5 w-5 shrink-0 text-muted-foreground" aria-hidden />
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
               {GROUPS.map(({ checkpoint, last, sounds }) => {
                 const groupDone = sounds.filter((s) => progress[s.code]?.mastered_at).length;
                 const open = !!progress[ENGLISH_SOUNDS[last].code]?.mastered_at;
