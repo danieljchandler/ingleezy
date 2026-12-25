@@ -52,7 +52,18 @@ describe("TinyMarkdown with renderEnglishRun", () => {
   it("lets each paragraph and list item choose its own direction", () => {
     const { container } = english("هذه جملة\n\n- It's raining.\n- الجو ممطر");
 
-    expect([...container.querySelectorAll("p, li")].map((el) => el.getAttribute("dir"))).toEqual(["auto", "auto", "auto"]);
+    expect([...container.querySelectorAll("p, li")].map((el) => el.getAttribute("dir"))).toEqual(["auto", "ltr", "auto"]);
+  });
+
+  it("reads an English reply left to right even with an Arabic word in it", () => {
+    const { container } = english("Tap the lend (ليند) card below.\n\nBorrow (بورو): يعني تأخذ شيء من شخص وترجعه");
+    expect([...container.querySelectorAll("p")].map((el) => el.getAttribute("dir"))).toEqual(["ltr", "auto"]);
+  });
+
+  it("draws a line of dashes as a rule, not as text", () => {
+    const { container } = render(<TinyMarkdown source={"First\n---\nSecond"} />);
+    expect(container.querySelectorAll("hr")).toHaveLength(1);
+    expect([...container.querySelectorAll("p")].map((p) => p.textContent)).toEqual(["First", "Second"]);
   });
 
   it("leaves text alone without a renderer", () => {
