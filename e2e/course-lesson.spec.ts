@@ -1,9 +1,10 @@
 import { idFor, loadCurriculum, wordKey } from "../scripts/curriculum/build-seed.mjs";
 import { lessonSteps } from "../src/lib/courseLesson";
 import type { LessonContent } from "../src/lib/lessonContent";
-import { aLesson, aStage, aVocabularyWord } from "../src/test/support/factories";
+import { aLesson, aLessonProgress, aProfile, aStage, aVocabularyWord } from "../src/test/support/factories";
 import type { MemoryDb } from "../src/test/support/postgrest/store";
 import { expect, test, type Page } from "./support/fixtures";
+import { expectPhoneSafe } from "./support/phoneChecks";
 
 /**
  * The English course, with its real lessons: from the library's door to the end
@@ -62,6 +63,66 @@ async function pass(page: Page, index: number) {
 test.beforeEach(async ({ signInAs, db }) => {
   await signInAs("free");
   seedCourse(db);
+});
+
+test("a visitor does the whole first lesson from the landing page, and signing up keeps it @phone", async ({ page, db, signInAs }) => {
+  test.slow();
+  db.seed("review_streaks", []);
+  await signInAs("anonymous");
+  await page.goto("/");
+  await expectPhoneSafe(page);
+  await page.getByRole("link", { name: "جرّب الدرس الأول كاملاً دون حساب" }).click();
+  await expect(page).toHaveURL(new RegExp(`/learn/${idFor("en-a1-01")}$`));
+  for (let i = 0; i < steps.length; i++) await pass(page, i);
+
+  await expect(page.getByRole("heading", { name: "احفظ هذا الدرس" })).toBeVisible();
+  await expectPhoneSafe(page);
+  expect(db.rows("lesson_progress")).toHaveLength(0);
+  await page.getByRole("button", { name: "أنشئ حساباً لتكمل" }).click();
+  await expect(page).toHaveURL(/\/auth\?mode=signup$/);
+
+  await signInAs("free");
+  await page.goto("/curriculum");
+  await expect.poll(() => db.rows("lesson_progress")).toMatchObject([{ lesson_id: idFor("en-a1-01"), status: "completed", best_score: 100 }]);
+  await expect.poll(() => db.rows("word_reviews").length).toBe(unit.words.length);
+  await expect.poll(() => db.rows("review_streaks")[0]?.current_streak).toBe(1);
+});
+
+test("onboarding ends in the first lesson of the learner's level @phone", async ({ page, db }) => {
+  db.seed("profiles", [aProfile({ onboarding_completed: false })]);
+  await page.goto("/onboarding");
+  await page.getByRole("button", { name: "لنبدأ" }).click();
+  await page.getByRole("button", { name: "متابعة", exact: true }).click();
+  await page.getByRole("button", { name: /ابتدائي/ }).click();
+  await page.getByRole("button", { name: "متابعة", exact: true }).click();
+  await page.getByRole("button", { name: /العائلة والشريك/ }).click();
+  await page.getByRole("button", { name: "متابعة", exact: true }).click();
+  await page.getByRole("button", { name: "أرني خطتي" }).click();
+
+  await expect(page.getByRole("heading", { name: "خطتك جاهزة" })).toBeVisible();
+  const first = units.find((u) => u.key === "en-a2-01")!;
+  await expect(page.getByRole("listitem").first()).toContainText(first.titleAr);
+  await expectPhoneSafe(page);
+  await page.getByRole("button", { name: "ابدأ الدرس الأول" }).click();
+  await expect(page).toHaveURL(new RegExp(`/learn/${idFor(first.key)}$`));
+  await expect(page.getByText(first.scene)).toBeVisible();
+
+  // The walkthrough of the dock waits until there is a dock to point at.
+  await page.reload();
+  await expect(page.getByText(first.scene)).toBeVisible();
+  await page.waitForTimeout(600);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+});
+
+test("onboarding goes on from a lesson already finished", async ({ page, db }) => {
+  db.seed("profiles", [aProfile({ onboarding_completed: false })]);
+  db.seed("lesson_progress", [aLessonProgress({ lesson_id: idFor("en-a1-01"), status: "completed", completed_at: new Date().toISOString() })]);
+  await page.goto("/onboarding");
+  await page.getByRole("button", { name: "لنبدأ" }).click();
+  for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "متابعة", exact: true }).click();
+  await page.getByRole("button", { name: "أرني خطتي" }).click();
+  await page.getByRole("button", { name: "ابدأ الدرس التالي" }).click();
+  await expect(page).toHaveURL(new RegExp(`/learn/${idFor("en-a1-02")}$`));
 });
 
 test("a learner goes from the library through the whole first lesson", async ({ page, db }) => {

@@ -72,7 +72,10 @@ export function OnboardingTour() {
     try {
       const done = localStorage.getItem(TOUR_KEY);
       const pending = localStorage.getItem(TRIGGER_KEY);
-      if (!done && pending) {
+      // Onboarding leads into a lesson, and reloading one must not cover it.
+      // The flag stays, so the tour runs on the next visit anywhere else.
+      const inLesson = window.location.pathname.startsWith("/learn/");
+      if (!done && pending && !inLesson) {
         // Defer to let nav mount
         setTimeout(() => setActive(true), 400);
       }

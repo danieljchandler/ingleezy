@@ -1,7 +1,7 @@
 import { Fragment } from "react";
 
-/** A run of English, with the question or exclamation mark that belongs to it. A full stop is left to the Arabic. */
-const ENGLISH = /([A-Za-z][A-Za-z0-9'’…]*(?:[ ,]+[A-Za-z0-9'’…]+)*[?!]?)/;
+/** A run of English, with the question or exclamation mark that belongs to it. A list with slashes is one run, or it reads backwards. A full stop is left to the Arabic. */
+const ENGLISH = /([A-Za-z][A-Za-z0-9'’…]*(?:(?:[ ,]+| \/ )[A-Za-z0-9'’…]+)*[?!]?)/;
 
 /**
  * Arabic that quotes English. Each English run is set apart left to right:

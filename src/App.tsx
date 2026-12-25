@@ -12,6 +12,7 @@ import { DialectProvider } from "@/contexts/DialectContext";
 import { AiAssistantProvider } from "@/contexts/AiAssistantContext";
 import { AssistantMount } from "@/components/assistant/AssistantMount";
 import { InterfaceLanguageMount } from "@/components/i18n/InterfaceLanguageMount";
+import { GuestLessonClaim } from "@/components/course/GuestLessonClaim";
 import { OnboardingTour } from "@/components/onboarding/OnboardingTour";
 import { SessionStalledNotice } from "@/components/shared/SessionStalledNotice";
 import { RecapNudge } from "@/components/recap/RecapNudge";
@@ -547,6 +548,7 @@ const App = () => {
           {/* The strip offering the day's recap: app-wide for the same reason
               as the tour, and it gates itself on route and sign-in. */}
           <RecapNudge />
+          <GuestLessonClaim />
           <AssistantMount />
           <InterfaceLanguageMount />
           </AiAssistantProvider>

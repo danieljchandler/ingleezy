@@ -1,18 +1,21 @@
 import { useEffect } from "react";
+import { Check, X } from "lucide-react";
 import { Link, useNavigate } from "react-router-dom";
 import { IngleezyLogo } from "@/components/brand/IngleezyLogo";
 import { WordRow } from "@/components/caption";
 import { TryALine } from "@/components/landing/TryALine";
 import { IconNext } from "@/components/shared/DirectionalIcon";
 import { Button } from "@/components/ui/button";
+import { FIRST_LESSONS } from "@/lib/firstLesson";
 import { JOIN_PATH, rememberReferral } from "@/lib/joinLink";
 
 /**
  * The front door for someone signed out.
  *
- * It says what the app is in one line and then lets them do it: the lesson
- * beside the headline is three real phrases explained in the dialect they
- * pick. Below it, what else works with no account, and what an account adds.
+ * It says who the app is for, shows it with one mistake Arabic leads to, and
+ * then lets them do it: three real phrases explained in the dialect they pick,
+ * and the whole first lesson, both without an account. Below that, what else is
+ * open and what an account adds.
  *
  * Nothing here looks "Arab" on purpose: what appeals is the product.
  */
@@ -35,12 +38,12 @@ export function LandingHero() {
         <section>
           {/* The break is deliberate: left to wrap, the last word sits alone at 375px. */}
           <h1 className="text-balance font-heading text-[34px] font-semibold leading-[52px] sm:text-[46px] sm:leading-[70px]">
-            إنجليزية محكية حقيقية،
+            الإنجليزية
             <br />
-            كلمة كلمة.
+            لمن يفكّر بالعربية.
           </h1>
           <p className="mt-3 max-w-md text-[17px] leading-8 text-muted-foreground">
-            مقاطع حقيقية بالإنجليزية، وكل شرح بلهجتك: خليجي أو مصري أو يمني.
+            دروس ومقاطع حقيقية تريك أين تختلف الإنجليزية عن العربية، ومعنى كل كلمة بلهجتك: خليجي أو مصري أو يمني.
           </p>
           <button
             type="button"
@@ -52,6 +55,10 @@ export function LandingHero() {
               <IconNext className="h-5 w-5" aria-hidden />
             </span>
           </button>
+          <Button asChild variant="outline" className="mt-3 min-h-12 w-full max-w-md text-base">
+            <Link to={`/learn/${FIRST_LESSONS.A1}`}>جرّب الدرس الأول كاملاً دون حساب</Link>
+          </Button>
+          <Mistake />
         </section>
 
         <TryALine />
@@ -75,6 +82,26 @@ export function LandingHero() {
         </section>
       </div>
     </div>
+  );
+}
+
+/** One mistake from the first lesson, with the reason an Arabic speaker makes it. */
+function Mistake() {
+  return (
+    <section aria-labelledby="landing-mistake" className="mt-8 max-w-md rounded-2xl bg-card p-4">
+      <h2 id="landing-mistake" className="font-sans text-[15px] font-semibold leading-6">خطأ سببه العربية</h2>
+      <p data-no-translate dir="ltr" lang="en" className="mt-2 flex items-start gap-2 font-english text-[17px] leading-7 text-muted-foreground">
+        <X className="mt-1 h-5 w-5 shrink-0 text-destructive" aria-hidden />
+        <s>I engineer.</s>
+      </p>
+      <p data-no-translate dir="ltr" lang="en" className="flex items-start gap-2 font-english text-[17px] font-semibold leading-7">
+        <Check className="mt-1 h-5 w-5 shrink-0 text-success" aria-hidden />
+        <span>I'm an engineer.</span>
+      </p>
+      <p className="mt-2 text-[15px] leading-7">
+        نقول بالعربية «أنا مهندس» دون فعل، فننقلها كما هي. الإنجليزية تحتاج am وan. في كل درس خطأ مثل هذا، مع سببه.
+      </p>
+    </section>
   );
 }
 

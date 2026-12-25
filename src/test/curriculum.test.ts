@@ -84,6 +84,12 @@ describe("the course", () => {
   });
 });
 
+it("explains the whole first stage in all three dialects", () => {
+  for (const unit of course.units.filter((u) => u.stage === 1)) {
+    expect(Object.keys(unit.dialects ?? {}).sort(), unit.key).toEqual(["Egyptian", "Gulf", "Yemeni"]);
+  }
+});
+
 describe.each(units)("$name", ({ unit }) => {
   it("fits the format the player reads", () => {
     const parsed = unitSchema.safeParse(unit);
@@ -117,6 +123,16 @@ describe.each(units)("$name", ({ unit }) => {
     const said = ` ${plain(unit.dialogue.lines.map((l) => l.en).join(" "))}`;
     const used = unit.words.filter((w) => said.includes(` ${plain(w.en)}`));
     expect(used.length, unit.words.filter((w) => !used.includes(w)).map((w) => w.en).join(", ")).toBeGreaterThanOrEqual(7);
+  });
+
+  it("says the same thing in every dialect it is explained in", () => {
+    for (const own of Object.values(unit.dialects ?? {})) {
+      expect(own.grammar).toHaveLength(unit.grammar.explain.length);
+      // The English inside an explanation is the lesson: only the Arabic round it changes.
+      const english = (s: string) => (s.match(/[A-Za-z][A-Za-z' ]*[A-Za-z]/g) ?? []).sort();
+      expect(own.grammar.map(english)).toEqual(unit.grammar.explain.map(english));
+      expect(english(own.sound)).toEqual(english(unit.sound.explain));
+    }
   });
 
   it("has no dash that reads as machine-written", () => {

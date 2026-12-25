@@ -83,6 +83,17 @@ const soundSchema = z
   })
   .strict();
 
+/** The lesson's explanations as one dialect would say them, line for line with the simple Arabic. */
+const dialectSchema = z
+  .object({
+    /** True once a native speaker of the dialect has read it. */
+    reviewed: z.boolean(),
+    grammar: z.array(text).min(1).max(4),
+    mistake: text,
+    sound: text,
+  })
+  .strict();
+
 /** What `lessons.content` holds. The words are rows of their own. */
 export const lessonContentSchema = z
   .object({
@@ -91,6 +102,8 @@ export const lessonContentSchema = z
     dialogue: dialogueSchema,
     grammar: grammarSchema,
     sound: soundSchema,
+    /** Optional: a lesson without a dialect is explained in simple Arabic. */
+    dialects: z.object({ Gulf: dialectSchema, Egyptian: dialectSchema, Yemeni: dialectSchema }).partial().strict().optional(),
     /** Said aloud first, then checked against the model. */
     speak: z.array(z.object({ ar: text, en: text }).strict()).min(3).max(5),
     tryIt: z.array(text).min(2).max(3),
