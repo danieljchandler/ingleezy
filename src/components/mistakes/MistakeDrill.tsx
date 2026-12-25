@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { ArabicKeyboardHint } from "@/components/shared/ArabicKeyboardHint";
 import { Check, X } from "lucide-react";
 import { SpeakEnglish } from "@/components/shared/SpeakEnglish";
 import { Button } from "@/components/ui/button";
@@ -257,6 +258,8 @@ function ProduceStep({ card, headingRef, onAnswer, onNext }: ProduceStepProps) {
       {card.produce === "type" && (
         <Input {...field} aria-label="إجابتك بالإنجليزية" className="mt-5 h-14 rounded-2xl border-2 text-start font-english text-xl" />
       )}
+
+      {card.produce !== "build" && !answered && <ArabicKeyboardHint value={text} onFix={setText} />}
 
       {card.produce === "build" && (
         <>

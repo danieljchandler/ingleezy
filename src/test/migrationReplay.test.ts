@@ -990,3 +990,144 @@ describe.skipIf(DATABASE_URL)("migration replay (skipped)", () => {
     expect(DATABASE_URL).toBeUndefined();
   });
 });
+
+/** Points races count points, and only the server moves them (20261225100100_xp_races.sql). */
+describe.skipIf(!DATABASE_URL)("points races between friends", () => {
+  const SARA = "00000000-0000-4000-8000-00000000c001";
+  const OMAR = "00000000-0000-4000-8000-00000000c002";
+  const RACE = "00000000-0000-4000-8000-00000000c0aa";
+  const row = `SELECT 'race:' || status || ':' || challenger_progress || ':' || challenged_progress || ':' ||
+    COALESCE(CASE winner_id WHEN '${SARA}' THEN 'sara' WHEN '${OMAR}' THEN 'omar' END, 'none')
+    FROM public.challenges WHERE id = '${RACE}';`;
+  /** Sara challenges Omar to 100 points, trying to start with the race already won. */
+  const start = `
+    BEGIN;
+    CREATE TEMP TABLE outcomes (line text) ON COMMIT DROP;
+    GRANT ALL ON outcomes TO authenticated;
+    INSERT INTO auth.users (id) VALUES ('${SARA}'), ('${OMAR}') ON CONFLICT DO NOTHING;
+    -- Supabase grants these by default; a stock Postgres does not.
+    GRANT SELECT, INSERT, UPDATE ON public.challenges TO authenticated;
+    SET LOCAL ROLE authenticated;
+    ${asAuthUser(SARA)}
+    INSERT INTO public.challenges (id, challenger_id, challenged_id, target_xp, duration_days, status, challenger_progress, winner_id)
+      VALUES ('${RACE}', '${SARA}', '${OMAR}', 100, 7, 'active', 99, '${SARA}');`;
+  const accept = `${asAuthUser(OMAR)} SELECT 'answer:' || public.respond_to_challenge('${RACE}', true);`;
+
+  it("starts from nothing, counts both sides after it is accepted, and stops at the first to the target", () => {
+    const out = runSql(`
+      ${start}
+      ${row}
+      DO $$ BEGIN PERFORM public.award_xp(30); END $$;
+      ${row}
+      ${accept}
+      DO $$ BEGIN PERFORM public.award_xp(40); END $$;
+      ${asAuthUser(SARA)}
+      DO $$ BEGIN PERFORM public.award_xp(60); END $$;
+      ${row}
+      DO $$ BEGIN PERFORM public.award_xp(60); END $$;
+      ${row}
+      ${asAuthUser(OMAR)}
+      DO $$ BEGIN PERFORM public.award_xp(500); END $$;
+      ${row}
+      ROLLBACK;
+    `);
+    expect(sqlLines(out)).toEqual([
+      "race:pending:0:0:none",
+      "race:pending:0:0:none",
+      "answer:active",
+      "race:active:60:40:none",
+      "race:completed:100:40:sara",
+      "race:completed:100:40:sara",
+    ]);
+  });
+
+  it("lets only the challenged learner answer, once, and nobody write the score", () => {
+    const out = runSql(`
+      ${start}
+      ${attemptSql("own", `PERFORM public.respond_to_challenge('${RACE}', true)`)}
+      ${accept}
+      ${attemptSql("again", `PERFORM public.respond_to_challenge('${RACE}', false)`)}
+      UPDATE public.challenges SET challenged_progress = 100, winner_id = '${OMAR}' WHERE id = '${RACE}';
+      SELECT line FROM outcomes ORDER BY line;
+      ${row}
+      ROLLBACK;
+    `);
+    expect(sqlLines(out)).toEqual(["answer:active", "again:P0002", "own:P0002", "race:active:0:0:none"]);
+  });
+
+  it("counts nothing once the time is up", () => {
+    const out = runSql(`
+      ${start}
+      ${accept}
+      RESET ROLE;
+      UPDATE public.challenges SET expires_at = now() - interval '1 minute' WHERE id = '${RACE}';
+      DO $$ BEGIN PERFORM public.award_xp(100); END $$;
+      ${row}
+      ROLLBACK;
+    `);
+    expect(sqlLines(out)).toEqual(["answer:active", "race:active:0:0:none"]);
+  });
+});
+
+/** Asking for an invite (20261225100000_invite_requests.sql). */
+describe.skipIf(!DATABASE_URL)("invite requests", () => {
+  const ADMIN = "00000000-0000-4000-8000-00000000d001";
+  const NEWCOMER = "00000000-0000-4000-8000-00000000d002";
+  const asVisitor = `RESET ROLE; SET LOCAL ROLE anon; ${setClaims({ role: "anon" })}`;
+  const as = (id: string) => `RESET ROLE; SET LOCAL ROLE authenticated; ${asAuthUser(id)}`;
+  const open = `
+    BEGIN;
+    CREATE TEMP TABLE outcomes (line text) ON COMMIT DROP;
+    GRANT ALL ON outcomes TO anon, authenticated;
+    INSERT INTO auth.users (id) VALUES ('${ADMIN}'), ('${NEWCOMER}') ON CONFLICT DO NOTHING;
+    INSERT INTO public.user_roles (user_id, role) VALUES ('${ADMIN}', 'admin') ON CONFLICT DO NOTHING;`;
+  const requestId = "(SELECT id FROM public.invite_requests WHERE email = 'new@example.com')";
+
+  it("takes an address once from a visitor, who cannot read the list back", () => {
+    const out = runSql(`
+      ${open}
+      ${asVisitor}
+      SELECT 'asked:' || public.request_invite(' New@Example.com ', 'abcd2345');
+      SELECT 'asked again:' || public.request_invite('new@example.com');
+      ${attemptSql("not an address", "PERFORM public.request_invite('nope')")}
+      ${attemptSql("reading", "PERFORM 1 FROM public.invite_requests")}
+      ${as(NEWCOMER)}
+      SELECT 'learner sees:' || count(*) FROM public.invite_requests;
+      ${as(ADMIN)}
+      SELECT 'admin sees:' || string_agg(email || '/' || referral_code, ',') FROM public.invite_requests;
+      SELECT line FROM outcomes ORDER BY line;
+      ROLLBACK;
+    `);
+    expect(sqlLines(out)).toEqual([
+      "asked:true",
+      "asked again:true",
+      "learner sees:0",
+      "admin sees:new@example.com/ABCD2345",
+      "not an address:22023",
+      "reading:42501",
+    ]);
+  });
+
+  it("gives an admin one code per person, and forgets the address once the code is used", () => {
+    const out = runSql(`
+      ${open}
+      ${asVisitor}
+      DO $$ BEGIN PERFORM public.request_invite('new@example.com'); END $$;
+      ${as(NEWCOMER)}
+      ${attemptSql("learner invites", "PERFORM public.invite_requester(gen_random_uuid())")}
+      ${as(ADMIN)}
+      SELECT 'same code:' || (public.invite_requester(${requestId}) = public.invite_requester(${requestId}));
+      SELECT 'codes:' || count(*) || ':' || bool_and(max_uses = 1 AND code ~ '^[A-Z2-9]{10}$') FROM public.invite_codes WHERE note = 'Invite request';
+      RESET ROLE;
+      CREATE TEMP TABLE the_code ON COMMIT DROP AS SELECT code FROM public.invite_codes WHERE note = 'Invite request';
+      GRANT SELECT ON the_code TO authenticated;
+      ${as(NEWCOMER)}
+      DO $$ BEGIN PERFORM public.redeem_invite_code((SELECT code FROM the_code)); END $$;
+      RESET ROLE;
+      SELECT 'kept:' || count(*) FROM public.invite_requests;
+      SELECT line FROM outcomes;
+      ROLLBACK;
+    `);
+    expect(sqlLines(out)).toEqual(["same code:true", "codes:1:true", "kept:0", "learner invites:42501"]);
+  });
+});

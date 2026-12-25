@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { ArabicKeyboardHint } from "@/components/shared/ArabicKeyboardHint";
 import { useNavigate } from "react-router-dom";
 import { BandTile } from "@/components/caption/BandTile";
 import { toneAt } from "@/components/caption/tones";
@@ -321,6 +322,7 @@ const FillBlankGame = ({ words, onComplete, onExit }: GameProps) => {
           )}
           autoFocus
         />
+        {!showAnswer && <ArabicKeyboardHint value={input} onFix={setInput} />}
       </div>
     </SessionFrame>
   );

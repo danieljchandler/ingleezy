@@ -23,6 +23,11 @@ const Privacy = () => {
             data you provide.
           </li>
           <li>
+            <strong>Invite requests:</strong> if you ask for an invite, your email
+            address, used only to send you a code. It is deleted from the list
+            when the code is used.
+          </li>
+          <li>
             <strong>Learning data:</strong> your dialect preference, CEFR level,
             saved words, flashcard reviews, lesson progress, streak data.
           </li>

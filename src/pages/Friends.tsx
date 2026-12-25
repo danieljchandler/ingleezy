@@ -30,6 +30,7 @@ import { useLikedVideos } from "@/hooks/useVideoLikes";
 import { useCreateBattle } from "@/hooks/useVocabBattles";
 import { PAGE_HINTS } from "@/lib/pageHints";
 import { arCount, AR } from "@/lib/strings";
+import { sortRaces, type RaceEnd } from "@/lib/xpRace";
 import { cn } from "@/lib/utils";
 
 const UNNAMED = "مجهول";
@@ -156,12 +157,13 @@ function RaceBar({ label, value, target, mine }: { label: string; value: number;
   );
 }
 
-function ChallengeRow({ challenge, userId, friends }: { challenge: Challenge; userId: string; friends: FriendWithProfile[] }) {
+function ChallengeRow({ challenge, userId, friends, end }: { challenge: Challenge; userId: string; friends: FriendWithProfile[]; end?: RaceEnd }) {
   const accept = useAcceptChallenge();
   const decline = useDeclineChallenge();
   const sent = challenge.challenger_id === userId;
   const opponentId = sent ? challenge.challenged_id : challenge.challenger_id;
   const opponent = friends.find((friend) => friend.user_id === opponentId)?.display_name?.trim() || "متعلّم آخر";
+  const waiting = challenge.status === "pending" && sent;
   const incoming = challenge.status === "pending" && !sent;
   const daysLeft = Math.max(0, Math.ceil((new Date(challenge.expires_at).getTime() - Date.now()) / 86_400_000));
   const busy = accept.isPending || decline.isPending;
@@ -180,14 +182,24 @@ function ChallengeRow({ challenge, userId, friends }: { challenge: Challenge; us
     <li className="border-b border-border py-4 last:border-0">
       <p className="font-semibold leading-7">{incoming ? `${opponent} يتحدّاك` : `أنت و${opponent}`}</p>
       <p className="text-[13px] leading-5 text-muted-foreground">
-        {`أول من يجمع ${challenge.target_xp} نقطة يفوز. الوقت الباقي: ${daysText(daysLeft)}`}
+        {end === "won"
+          ? "فزت بالسباق!"
+          : end === "lost"
+            ? `فاز ${opponent} بالسباق`
+            : end === "timeout"
+              ? "انتهى الوقت قبل أن يصل أحد إلى الهدف"
+              : waiting
+                ? `أول من يجمع ${challenge.target_xp} نقطة يفوز. ننتظر رد ${opponent}.`
+                : incoming
+                  ? `أول من يجمع ${challenge.target_xp} نقطة خلال ${daysText(challenge.duration_days)} يفوز. يبدأ العدّ عندما تقبل.`
+                  : `أول من يجمع ${challenge.target_xp} نقطة يفوز. الوقت الباقي: ${daysText(daysLeft)}`}
       </p>
       {incoming ? (
         <div className="mt-3 flex gap-2">
           <Button className="min-h-11" onClick={() => void answer(true)} disabled={busy}>قبول</Button>
           <Button variant="outline" className="min-h-11" onClick={() => void answer(false)} disabled={busy}>رفض</Button>
         </div>
-      ) : (
+      ) : waiting ? null : (
         <div className="mt-3 space-y-3">
           <RaceBar mine label="أنت" value={sent ? challenge.challenger_progress : challenge.challenged_progress} target={challenge.target_xp} />
           <RaceBar label={opponent} value={sent ? challenge.challenged_progress : challenge.challenger_progress} target={challenge.target_xp} />
@@ -297,13 +309,13 @@ const Friends = () => {
   const challenges = useMyChallenges();
 
   const friends = friendsQuery.data ?? [];
-  const incoming = challenges.data?.filter((c) => c.status === "pending" && c.challenged_id === user?.id) ?? [];
-  const running = challenges.data?.filter((c) => c.status === "active") ?? [];
+  const { incoming, waiting, running, finished } = sortRaces(challenges.data ?? [], user?.id ?? "");
+  const current = [...running, ...waiting];
   const searching = searchTerm.trim().length >= 2;
   const list = (rows: FriendWithProfile[]) => (
     <ul className="-mt-1">{rows.map((friend) => <FriendRow key={friend.user_id} friend={friend} onChallenge={setTarget} />)}</ul>
   );
-  const hasChallenges = incoming.length > 0 || running.length > 0 || (challenges.isError && !challenges.data);
+  const hasChallenges = incoming.length > 0 || current.length > 0 || finished.length > 0 || (challenges.isError && !challenges.data);
 
   return (
     <AppShell wide>
@@ -331,9 +343,14 @@ const Friends = () => {
                 <ul className="-mt-3">{incoming.map((c) => <ChallengeRow key={c.id} challenge={c} userId={user!.id} friends={friends} />)}</ul>
               </ProgressSection>
             )}
-            {running.length > 0 && (
+            {current.length > 0 && (
               <ProgressSection title="تحديات جارية">
-                <ul className="-mt-3">{running.map((c) => <ChallengeRow key={c.id} challenge={c} userId={user!.id} friends={friends} />)}</ul>
+                <ul className="-mt-3">{current.map((c) => <ChallengeRow key={c.id} challenge={c} userId={user!.id} friends={friends} />)}</ul>
+              </ProgressSection>
+            )}
+            {finished.length > 0 && (
+              <ProgressSection title="تحديات انتهت">
+                <ul className="-mt-3">{finished.map(({ race, end }) => <ChallengeRow key={race.id} challenge={race} end={end} userId={user!.id} friends={friends} />)}</ul>
               </ProgressSection>
             )}
           </div>

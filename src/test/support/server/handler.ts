@@ -373,6 +373,9 @@ export class SupabaseBackend {
 
   // ── Auth ───────────────────────────────────────────────────────────────────
 
+  /** Whether the project's Google provider is on. */
+  googleSignIn = false;
+
   private async handleAuth(request: Request, url: URL): Promise<Response> {
     const { pathname } = url;
     const text = request.method === "GET" ? "" : await request.text();
@@ -425,6 +428,8 @@ export class SupabaseBackend {
     }
 
     if (pathname.endsWith("/recover")) return this.json(200, {});
+
+    if (pathname.endsWith("/settings")) return this.json(200, { external: { google: this.googleSignIn } });
 
     if (pathname.endsWith("/user")) {
       const userId =

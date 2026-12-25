@@ -15,7 +15,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { IconBack } from "@/components/shared/DirectionalIcon";
-import { Loader2, BookOpen, Check, ChevronDown, Pause, Play, Heart, SlidersHorizontal } from "lucide-react";
+import { Loader2, BookOpen, Check, ChevronDown, Pause, Play, Heart, Share2, SlidersHorizontal } from "lucide-react";
 import { useVideoLikeCount, useIsVideoLiked, useLikeVideo, useUnlikeVideo } from "@/hooks/useVideoLikes";
 import { useRecordVideoView } from "@/hooks/useDiscoverFeed";
 import { toast } from "sonner";
@@ -65,6 +65,7 @@ import { screenTextFor, splitTranscriptLines } from "@/lib/onScreenText";
 import { recordContinue } from "@/lib/continueProgress";
 import { useUserLevel } from "@/hooks/useUserLevel";
 import { useQueryClient } from "@tanstack/react-query";
+import { shareLink } from "@/lib/shareLink";
 import { Sparkles } from "lucide-react";
 
 declare global {
@@ -486,6 +487,25 @@ const LikeButton = ({ videoId, isAuthenticated }: { videoId: string; isAuthentic
       {likeCount > 0 && (
         <span className="font-english text-sm font-semibold tabular-nums">{likeCount}</span>
       )}
+    </button>
+  );
+};
+
+const ShareButton = ({ videoId, title }: { videoId: string; title: string }) => {
+  const share = async () => {
+    // The clip's own address, without whatever this visit added to it.
+    const result = await shareLink({ title, url: `${window.location.origin}/discover/${videoId}` });
+    if (result === "copied") toast.success("نُسخ رابط المقطع");
+    if (result === "failed") toast.error("تعذّر نسخ الرابط");
+  };
+  return (
+    <button
+      type="button"
+      onClick={() => void share()}
+      aria-label="شارك المقطع"
+      className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-foreground transition-colors hover:bg-muted"
+    >
+      <Share2 className="h-[22px] w-[22px]" aria-hidden />
     </button>
   );
 };
@@ -1819,6 +1839,7 @@ const VideoPage = () => {
               )}
             </p>
           </div>
+          {video.published && <ShareButton videoId={video.id} title={video.title} />}
           <LikeButton videoId={video.id} isAuthenticated={isAuthenticated} />
         </header>
 

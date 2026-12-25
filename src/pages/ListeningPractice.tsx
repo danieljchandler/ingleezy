@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from "react";
+import { ArabicKeyboardHint } from "@/components/shared/ArabicKeyboardHint";
 import { Check, Loader2, Play, Volume2, X } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -458,6 +459,7 @@ const ListeningPractice = () => {
                 spellCheck={false}
                 className="h-16 text-center font-english text-xl"
               />
+              <ArabicKeyboardHint value={answer} onFix={setAnswer} />
               {currentQuestion.hint && (
                 <p className="mt-2 text-center text-[15px] leading-7 text-muted-foreground">
                   {`تبدأ الجملة هكذا: ${currentQuestion.hint}`}

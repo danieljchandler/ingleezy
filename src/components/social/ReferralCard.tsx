@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { referralUrl } from "@/lib/joinLink";
 
 interface ReferralInfo {
   code: string;
@@ -72,8 +73,8 @@ export function ReferralCard() {
 
   const shareText = (i: ReferralInfo) =>
     i.rewards_enabled
-      ? `أتعلم الإنجليزية على Ingleezy — انضم عبر رمزي ${i.code} واحصل على شهرك الأول مجاناً: https://ingleezy.app/?ref=${i.code}`
-      : `أتعلم الإنجليزية على Ingleezy — انضم إليّ عبر رمزي ${i.code}: https://ingleezy.app/?ref=${i.code}`;
+      ? `أتعلم الإنجليزية على Ingleezy — انضم عبر رمزي ${i.code} واحصل على شهرك الأول مجاناً: ${referralUrl(i.code)}`
+      : `أتعلم الإنجليزية على Ingleezy — انضم إليّ عبر رمزي ${i.code}: ${referralUrl(i.code)}`;
 
   const redeem = async () => {
     const code = redeemInput.trim();

@@ -17,6 +17,7 @@ import { getTopicCategories } from '@/data/listenTopics';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { clearOnboardingDraft, readOnboardingDraft, saveOnboardingDraft } from '@/lib/onboardingDraft';
+import { forgetReferral, readReferral } from '@/lib/joinLink';
 import { clearPendingInvite, readPendingInvite } from '@/lib/pendingInvite';
 import { cn } from '@/lib/utils';
 
@@ -124,6 +125,18 @@ const Onboarding = () => {
       if (error) console.warn('[onboarding] invite code not redeemed', error.message);
     });
   }, [email]);
+
+  // The friend who sent them here, credited once. An answer of any kind (used,
+  // unknown, their own) is final; only a call that never arrived is kept.
+  const userId = user?.id;
+  useEffect(() => {
+    const code = userId ? readReferral() : null;
+    if (!code) return;
+    void supabase.functions.invoke('referral', { body: { action: 'redeem', code } }).then(({ error }) => {
+      if (error) console.warn('[onboarding] referral code not redeemed', error.message);
+      if (!error || error.name === 'FunctionsHttpError') forgetReferral();
+    });
+  }, [userId]);
 
   const currentStepIndex = STEPS.indexOf(step);
 

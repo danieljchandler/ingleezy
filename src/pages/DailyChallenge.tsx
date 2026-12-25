@@ -1,4 +1,5 @@
 import { useState, useEffect, type ReactNode } from "react";
+import { ArabicKeyboardHint } from "@/components/shared/ArabicKeyboardHint";
 import { Check, Languages } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
@@ -699,6 +700,7 @@ const DailyChallenge = () => {
                 showResult && (isCorrect ? "border-success" : "border-destructive"),
               )}
             />
+            {!showResult && <ArabicKeyboardHint value={typed} onFix={setTyped} />}
           </form>
         )}
       </SessionFrame>
