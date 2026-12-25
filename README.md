@@ -118,9 +118,10 @@ Whatever it is set to also belongs in the edge functions' `ALLOWED_ORIGINS`.
 Live since 2026-12-01 at **https://ingleezy.pages.dev** (Cloudflare Pages, free
 plan, project `ingleezy`), backed by the Supabase project `rawkvbehwsigjbjdqrhj`.
 Every merge to main deploys itself once CI is green
-(`.github/workflows/deploy.yml`): new migrations first (`supabase db push`, only
-to `rawkvbehwsigjbjdqrhj`, when `supabase/migrations` changed), then the site to
-Pages, and the edge functions to Supabase when `supabase/functions` changed. A
+(`.github/workflows/deploy.yml`): any unapplied migrations first (`supabase db push`,
+only to `rawkvbehwsigjbjdqrhj`), then the site to Pages and every edge function to
+Supabase. All three run on every deploy, so a merge whose CI failed is picked up by
+the next green one. A
 failed migration stops the site and functions from shipping. It needs three repository secrets
 and four variables, listed at the top of that file; a job whose secret is
 missing skips rather than fails. The Actions tab's "Run workflow" redeploys
