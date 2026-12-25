@@ -352,7 +352,7 @@ describe("when the coach fails", () => {
     );
   });
 
-  it("treats an error returned with a 200 as a failure", async () => {
+  it("treats an error returned with a 200 as a failure, in words for the learner", async () => {
     render((backend) =>
       backend.stubFunction("practice-sentence-coach", { error: "transcription unavailable" }),
     );
@@ -361,7 +361,7 @@ describe("when the coach fails", () => {
     await finishRecording({ blob: aTake() });
 
     await waitFor(() =>
-      expect(screen.getByText("transcription unavailable")).toBeInTheDocument(),
+      expect(screen.getByText("تعذّر جلب الملاحظات — حاول مرة أخرى")).toBeInTheDocument(),
     );
   });
 

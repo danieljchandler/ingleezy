@@ -18,6 +18,7 @@ import {
   useLogQuizAttempt,
   type QuizItem,
 } from "@/hooks/useSetPhrases";
+import { describeInvokeFailure } from "@/lib/invokeError";
 import { cn } from "@/lib/utils";
 import { Loader2, Mic, MicOff, RotateCcw, Star, Volume2 } from "lucide-react";
 import { toast } from "sonner";
@@ -96,7 +97,10 @@ const SetPhrasesPractice = ({ reviewMode = false }: Props) => {
               review.mutate({ phraseId: current.phrase_id, quality: res.quality });
               if (!res.accepted && current.expected_audio_url) playAudio(current.expected_audio_url);
             },
-            onError: (e: any) => toast.error(e.message || "تعذّر تقييم الصوت"),
+            onError: async (e) => {
+              const failure = await describeInvokeFailure(e, undefined, "تعذّر تقييم الصوت");
+              if (!failure.capped) toast.error(failure.message);
+            },
           },
         );
       };
