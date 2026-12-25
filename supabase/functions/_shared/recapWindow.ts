@@ -27,6 +27,7 @@
  * skips transcripts and guides. `full` loads the watched videos' spoken lines
  * and study guides, and writes a guide for at most one video that has none.
  */
+import { SHARED_MODULE } from "./sharedModule.ts";
 import {
   guideIsCurrent,
   parseStoredGuide,
@@ -343,7 +344,7 @@ export async function collectRecapWindow(opts: CollectOptions): Promise<RecapWin
   window.lessons = lessons
     .map((row): RecapLesson | null => {
       const lesson = row.lessons as Row | null;
-      if (!lesson || !sameDialect(lesson.dialect_module, dialect)) return null;
+      if (!lesson || (lesson.dialect_module !== SHARED_MODULE && !sameDialect(lesson.dialect_module, dialect))) return null;
       const title = str(lesson.title);
       return title
         ? { title, titleArabic: typeof lesson.title_arabic === "string" ? lesson.title_arabic : null, status: str(row.status) || "started" }

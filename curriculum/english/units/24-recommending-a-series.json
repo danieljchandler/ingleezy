@@ -1,0 +1,107 @@
+{
+  "key": "en-b1-04",
+  "stage": 3,
+  "number": 4,
+  "title": "Recommending a series",
+  "titleAr": "هل يستحق المشاهدة؟",
+  "minutes": 20,
+  "gaps": ["G1"],
+  "scene": "صديقك يبحث عن مسلسل جديد. عندك مسلسل تحبه كثيراً، لكنه جرّبه ولم يعجبه. تريد أن تقنعه دون أن تكشف له الأحداث.",
+  "canDo": [
+    { "en": "I can say what a series is about and why I like it.", "ar": "أستطيع أن أقول عمّ يحكي مسلسل ولماذا يعجبني." },
+    { "en": "I can argue about a series with a friend in a friendly way.", "ar": "أستطيع أن أختلف مع صديق حول مسلسل بطريقة ودية." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Marcus", "voice": "us-m" },
+      { "name": "Layla", "voice": "us-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "I need something new to watch. Any ideas?", "ar": "أريد شيئاً جديداً أشاهده. هل عندك اقتراح؟" },
+      { "s": 1, "en": "Try The Night Pharmacist. It's about a pharmacist who solves crimes after work.", "ar": "جرّب The Night Pharmacist. يحكي عن صيدلي يحل الجرائم بعد العمل." },
+      { "s": 0, "en": "I did. Honestly, I stopped after two episodes. It was so boring!", "ar": "جرّبته. بصراحة، توقفت بعد حلقتين. كان مملاً جداً!" },
+      { "s": 1, "en": "What? OK, it's slow at first, but it gets better.", "ar": "ماذا؟ حسناً، بدايته بطيئة، لكنه يتحسن." },
+      { "s": 0, "en": "I couldn't follow the plot. Who's the woman that keeps calling him?", "ar": "لم أستطع متابعة القصة. من المرأة التي تتصل به طوال الوقت؟" },
+      { "s": 1, "en": "His sister! She's the character who makes the whole story work.", "ar": "أخته! هي الشخصية التي تقوم عليها القصة كلها." },
+      { "s": 0, "en": "If you say so. How does it end? I hate shows that just stop.", "ar": "ما دمتِ تقولين ذلك. كيف ينتهي؟ أكره المسلسلات التي تتوقف فجأة." },
+      { "s": 1, "en": "No spoilers! But it has an ending that nobody expects.", "ar": "لن أحرق عليك الأحداث! لكن نهايته لا يتوقعها أحد." },
+      { "s": 0, "en": "Hmm. So you really think it's worth watching?", "ar": "إذن ترين حقاً أنه يستحق المشاهدة؟" },
+      { "s": 1, "en": "Definitely. Give it another chance. Episode three is the one that got me hooked.", "ar": "بالتأكيد. أعطه فرصة أخرى. الحلقة الثالثة هي التي جعلتني أتعلق به." },
+      { "s": 0, "en": "OK, one more episode. But if it's boring, I'm choosing the next show.", "ar": "حسناً، حلقة واحدة أخرى. لكن إن كانت مملة فأنا من يختار المسلسل القادم." },
+      { "s": 1, "en": "Deal!", "ar": "اتفقنا!" }
+    ],
+    "questions": [
+      { "q": "لماذا توقف ماركوس عن مشاهدة المسلسل؟", "options": ["لأنه عرف النهاية", "لأنه لم يجد وقتاً", "لأنه وجده مملاً"], "answer": 2 },
+      { "q": "من المرأة التي تتصل بالصيدلي؟", "options": ["زوجته", "أخته", "زميلته"], "answer": 1 },
+      { "q": "ماذا قرر ماركوس في النهاية؟", "options": ["أن يشاهد حلقة أخرى", "أن يبحث عن مسلسل آخر", "أن يشاهد الحلقة الأخيرة فقط"], "answer": 0 }
+    ]
+  },
+  "words": [
+    { "en": "It's about…", "ar": "يحكي عن…", "egyptian": "بيحكي عن…", "ex": "It's about a family that moves to a small island.", "exAr": "يحكي عن عائلة تنتقل إلى جزيرة صغيرة.", "note": "قل It's about، ولا تقل It talks about عند الحديث عن قصة فيلم أو مسلسل." },
+    { "en": "It's worth watching", "ar": "يستحق المشاهدة", "gulf": "يستاهل تشوفه", "egyptian": "يستاهل تتفرج عليه", "ex": "It's long, but it's worth watching.", "exAr": "هو طويل، لكنه يستحق المشاهدة.", "note": "الفعل بعد worth ينتهي بـ ing: worth reading، worth visiting." },
+    { "en": "It gets better", "ar": "يتحسن مع الوقت", "ex": "The first part is slow, but it gets better.", "exAr": "الجزء الأول بطيء، لكنه يتحسن." },
+    { "en": "No spoilers!", "ar": "لا تحرق الأحداث!", "gulf": "لا تحرق علينا!", "egyptian": "ما تحرقش الأحداث!", "ex": "I'm only on episode two. No spoilers!", "exAr": "ما زلت في الحلقة الثانية. لا تحرق الأحداث!" },
+    { "en": "Give it a chance", "ar": "أعطه فرصة", "gulf": "عطه فرصة", "egyptian": "اديله فرصة", "ex": "I know it looks old, but give it a chance.", "exAr": "أعرف أنه يبدو قديماً، لكن أعطه فرصة." },
+    { "en": "If you say so", "ar": "ما دمت تقول ذلك", "ex": "It's funny? OK, if you say so.", "exAr": "هل هو مضحك؟ حسناً، ما دمت تقول ذلك.", "note": "معناها أنك لست مقتنعاً تماماً. قلها لصديق، لا لمديرك." },
+    { "en": "plot", "ar": "أحداث القصة، الحبكة", "ex": "The plot is simple, but the actors are great.", "exAr": "القصة بسيطة، لكن الممثلين رائعون." },
+    { "en": "character", "ar": "شخصية في قصة", "ex": "My favorite character is the old neighbor.", "exAr": "شخصيتي المفضلة هي الجار العجوز.", "note": "حرفا ch هنا يُنطقان k." },
+    { "en": "ending", "ar": "نهاية القصة", "ex": "I didn't like the ending at all.", "exAr": "لم تعجبني النهاية أبداً." },
+    { "en": "episode", "ar": "حلقة", "ex": "Each episode is about forty minutes.", "exAr": "مدة كل حلقة أربعون دقيقة تقريباً." },
+    { "en": "boring", "ar": "ممل", "ex": "The movie was so boring that I left.", "exAr": "كان الفيلم مملاً جداً فخرجت.", "note": "الفيلم boring وأنت bored. إذا قلت I'm boring فمعناها «أنا شخص ممل»." },
+    { "en": "honestly", "ar": "بصراحة", "ex": "Honestly, I liked the book more.", "exAr": "بصراحة، أعجبني الكتاب أكثر." },
+    { "en": "definitely", "ar": "بالتأكيد", "egyptian": "أكيد", "gulf": "أكيد", "yemeni": "أكيد", "ex": "I'm definitely watching it again.", "exAr": "سأشاهده مرة أخرى بالتأكيد." },
+    { "en": "hooked", "ar": "متعلق به ولا يستطيع تركه", "ex": "I watched one episode, and I was hooked.", "exAr": "شاهدت حلقة واحدة فتعلقت به." },
+    { "en": "predictable", "ar": "متوقَّع، يسهل توقّعه", "ex": "The story is nice, but it's predictable.", "exAr": "القصة لطيفة، لكن أحداثها متوقَّعة." }
+  ],
+  "grammar": {
+    "category": "pronouns",
+    "title": "who, which, that",
+    "titleAr": "الربط بـ who وwhich وthat",
+    "explain": [
+      "في العربية نقول «الرجل الذي يعمل»، لكننا نقول «رجل يعمل» دون «الذي». في الإنجليزية نحتاج كلمة الربط في الحالتين: a man who works.",
+      "نستعمل who للناس، وwhich للأشياء، وthat للاثنين. في الكلام اليومي ستسمع that مع الأشياء أكثر من which.",
+      "في العربية نقول «المسلسل الذي شاهدته» وفيه الهاء. في الإنجليزية لا نضيف it: the show that I watched."
+    ],
+    "examples": [
+      { "en": "It's about a doctor who lives on a ship.", "ar": "يحكي عن طبيب يعيش على سفينة." },
+      { "en": "I like stories that make me laugh.", "ar": "أحب القصص التي تضحكني." },
+      { "en": "She wrote a book which became a movie.", "ar": "كتبت كتاباً صار فيلماً." },
+      { "en": "The show that I watched last night was great.", "ar": "المسلسل الذي شاهدته البارحة كان رائعاً." }
+    ],
+    "mistake": {
+      "wrong": "It's about a man works at night.",
+      "right": "It's about a man who works at night.",
+      "why": "في العربية نقول «رجل يعمل ليلاً» دون «الذي»، لكن الإنجليزية تحتاج who هنا."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I know a woman ___ writes stories for TV.", "options": ["which", "who", "she"], "answer": 1, "why": "نتحدث عن شخص، فنربط بـ who." },
+      { "type": "choice", "prompt": "It's a series ___ makes you think.", "options": ["who", "it", "that"], "answer": 2, "why": "المسلسل شيء، فنربط بـ that. أما who فللناس." },
+      { "type": "choice", "prompt": "Which sentence is correct?", "options": ["The movie that we saw was long.", "The movie that we saw it was long.", "The movie who we saw was long."], "answer": 0, "why": "نقول «الذي رأيناه» بالهاء، لكن الإنجليزية لا تضيف it. وwho ليست للأشياء." },
+      { "type": "choice", "prompt": "He's the actor ___ everyone loves.", "options": ["which", "that", "what"], "answer": 1, "why": "تصلح that للناس والأشياء. وwhich للأشياء فقط، وwhat لا تربط بعد اسم." },
+      { "type": "order", "ar": "هذا مسلسل يضحكني.", "answer": "This is a show that makes me laugh.", "why": "لا توجد «الذي» في الجملة العربية، لكن الإنجليزية تحتاج that بعد show." },
+      { "type": "order", "ar": "عندي صديق يكره النهايات الحزينة.", "answer": "I have a friend who hates sad endings.", "why": "نضع who بعد friend مباشرة، ثم الفعل." }
+    ]
+  },
+  "sound": {
+    "title": "The weak vowel in long words",
+    "titleAr": "الصوت الضعيف في الكلمات الطويلة",
+    "explain": "في الكلمة الطويلة مقطع واحد قوي، وبعض المقاطع الأخرى يضعف حتى يصير صوتاً قصيراً جداً لا يشبه الحرف المكتوب. لا تنطق كل حرف كما تراه، بل قوِّ مقطعاً واحداً وأسرع في الباقي.",
+    "examples": [
+      { "en": "character", "note": "النبر على أول مقطع، وحرف a الثاني ضعيف" },
+      { "en": "probably", "note": "النبر على prob، والباقي سريع" },
+      { "en": "definitely", "note": "النبر على def، والباقي خفيف" },
+      { "en": "predictable", "note": "النبر على dic، وآخر الكلمة ضعيف" },
+      { "en": "It's probably the best character.", "note": "النبر على prob وbest وأول character" }
+    ]
+  },
+  "speak": [
+    { "ar": "قل إن المسلسل يحكي عن طبيبة تسكن في قرية صغيرة.", "en": "It's about a doctor who lives in a small village." },
+    { "ar": "قل إن بدايته بطيئة لكنه يتحسن.", "en": "It's slow at first, but it gets better." },
+    { "ar": "قل بصراحة إن النهاية كانت مملة.", "en": "Honestly, the ending was boring." },
+    { "ar": "قل إنه يستحق المشاهدة بالتأكيد.", "en": "It's definitely worth watching." }
+  ],
+  "tryIt": [
+    "اختر مسلسلاً تحبه، وصفه بصوت مسموع في ثلاث جمل دون حرق الأحداث. ابدأ بـ It's about… واستعمل who مرة واحدة على الأقل.",
+    "شاهد خمس دقائق من مسلسل بالإنجليزية، ثم قل رأيك فيه: هل هو boring أم worth watching؟ ولماذا؟"
+  ]
+}

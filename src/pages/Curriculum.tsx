@@ -1,80 +1,47 @@
 import { useMemo } from "react";
-import { Link, Navigate } from "react-router-dom";
-import { EmptyState } from "@/components/layout/EmptyState";
-import { RowsLoading } from "@/components/loading/RowsLoading";
-import { AppShell } from "@/components/layout/AppShell";
-import { PageHeader } from "@/components/layout/PageHeader";
-import { PageCorner } from "@/components/shell/PageCorner";
-import { useStages } from "@/hooks/useStages";
-import { useAllLessons } from "@/hooks/useLessons";
-import { useLessonProgress } from "@/hooks/useLessonProgress";
-import { useDialect } from "@/contexts/DialectContext";
-import { useAdminAuth } from "@/hooks/useAdminAuth";
-import {
-  findNextUpLessonId,
-  indexProgress,
-  lessonPathState,
-  stageCompletion,
-  type PathLesson,
-} from "@/lib/lessonPath";
-import { arCount } from "@/lib/strings";
-import { dialectName } from "@/lib/watch";
+import { Link } from "react-router-dom";
 import { Check } from "lucide-react";
+import { BandTile } from "@/components/caption";
+import { AppShell } from "@/components/layout/AppShell";
+import { EmptyState } from "@/components/layout/EmptyState";
+import { PageHeader } from "@/components/layout/PageHeader";
+import { RowsLoading } from "@/components/loading/RowsLoading";
 import { ChevronOpen } from "@/components/shared/DirectionalIcon";
-
-const WORDS = { one: "كلمة واحدة", two: "كلمتان", few: "كلمات", many: "كلمة" };
+import { LoadFailed } from "@/components/shared/LoadFailed";
+import { useLessonProgress } from "@/hooks/useLessonProgress";
+import { useAllLessons } from "@/hooks/useLessons";
+import { useStages } from "@/hooks/useStages";
+import { useUserLevel } from "@/hooks/useUserLevel";
+import { coursePlace, findNextUpLessonId, indexProgress, lessonPathState, pathStart, stageCompletion, startStageFor } from "@/lib/lessonPath";
+import { cn } from "@/lib/utils";
 
 /**
- * The curriculum path.
+ * The course: three stages of ten lessons, and one lesson to do next.
  *
- * This route did not exist. `useStages` and `useLessons` were referenced only by
- * admin pages, nothing linked to `/learn/:lessonId`, and LearnHub's "Lessons —
- * your personalized path at your level" tile pointed at `/learn`, which with no
- * lesson id serves a shuffled batch of five unseen words. The stages, the CEFR
- * progression and the lessons all existed in the database and were invisible.
- *
- * Gating is deliberately soft. `lessons.unlock_condition` is a free-text column
- * imported from a spreadsheet ("Complete 80% of the quiz", "After lesson 3") —
- * not a machine-readable rule. Hard-locking on arbitrary English would be
- * fragile and would strand learners, so the condition is shown as guidance,
- * exactly one lesson is marked "Next up", and anything can be opened.
+ * Nothing is locked. A learner who has taken the placement test is pointed at
+ * the stage for their level, and the lessons before it stay open for anyone who
+ * wants them. A lesson made in the admin sits in its stage like any other.
  */
 const Curriculum = () => {
-  const { activeDialect } = useDialect();
-  const { isAdmin, loading: adminLoading } = useAdminAuth();
-  const { data: stages, isLoading: stagesLoading } = useStages();
-  const { data: lessons, isLoading: lessonsLoading } = useAllLessons();
+  const stages = useStages();
+  const lessonsQuery = useAllLessons();
   const { data: progressRows } = useLessonProgress();
+  const { placementLevel } = useUserLevel();
 
   const progress = useMemo(() => indexProgress(progressRows ?? []), [progressRows]);
-
-  // Lessons carry stage_id; useLessons maps to a display shape, so group here.
-  const lessonsByStage = useMemo(() => {
-    const map = new Map<string, typeof lessons>();
-    for (const lesson of lessons ?? []) {
-      const stageId = lesson.stage_id ?? "unstaged";
-      const bucket = map.get(stageId);
-      if (bucket) bucket.push(lesson);
-      else map.set(stageId, [lesson]);
-    }
-    return map;
-  }, [lessons]);
-
-  const pathLessons: PathLesson[] = useMemo(
-    () => (lessons ?? []).map((l) => ({ id: l.id, display_order: l.display_order })),
-    [lessons],
+  const lessons = useMemo(
+    () => coursePlace(lessonsQuery.data ?? [], stages.data ?? []),
+    [lessonsQuery.data, stages.data],
   );
 
-  const nextUpId = useMemo(
-    () => findNextUpLessonId(pathLessons, progress),
-    [pathLessons, progress],
-  );
+  const startAt = useMemo(() => {
+    const stage = stages.data?.find((s) => s.stage_number === startStageFor(placementLevel));
+    return pathStart(lessons, progress, lessons.find((l) => l.stage_id === stage?.id)?.display_order);
+  }, [stages.data, lessons, progress, placementLevel]);
+  const nextUpId = findNextUpLessonId(lessons, progress, startAt);
+  const nextUp = lessons.find((l) => l.id === nextUpId);
 
-  const isLoading = stagesLoading || lessonsLoading;
-
-  // D4: no English curriculum exists yet — redirect non-admin learners to
-  // /library while keeping the route intact for admins.
-  if (adminLoading) {
+  if (stages.isLoading || lessonsQuery.isLoading) {
     return (
       <AppShell>
         <RowsLoading rows={6} />
@@ -82,109 +49,95 @@ const Curriculum = () => {
     );
   }
 
-  if (!isAdmin) {
-    return <Navigate to="/library" replace />;
-  }
-
-  if (isLoading) {
-    return (
-      <AppShell>
-        <RowsLoading rows={6} />
-      </AppShell>
-    );
-  }
-
-  const hasLessons = (lessons?.length ?? 0) > 0;
+  const failed = stages.isError || lessonsQuery.isError;
 
   return (
     <AppShell>
-      <div className="mb-3 empty:hidden"><PageCorner /></div>
-      <PageHeader
-        title="المنهج"
-        word="Course"
-        section="دروس"
-        meta={dialectName(activeDialect)}
-        subtitle="مسارك مرحلة مرحلة."
-      />
+      <PageHeader title="مسار التعلّم" word="Path" section="تعلّم" subtitle="ثلاثون موقفاً من الحياة، من أول سلام إلى مقابلة العمل." />
 
-      {!hasLessons && (
-        <EmptyState
-          title={`لا توجد دروس بعد (${dialectName(activeDialect)})`}
-          body="جرّب لهجة أخرى من مبدّل اللهجات في الرئيسية."
+      {failed && (
+        <LoadFailed
+          title="تعذّر تحميل المسار"
+          onRetry={() => {
+            void stages.refetch();
+            void lessonsQuery.refetch();
+          }}
+        />
+      )}
+      {!failed && lessons.length === 0 && <EmptyState title="لا توجد دروس بعد" body="ستظهر الدروس هنا عند نشرها." />}
+
+      {nextUp && (
+        <BandTile
+          className="mb-8"
+          to={`/learn/${nextUp.id}`}
+          title={progress.has(nextUp.id) ? "تابع الدرس" : progress.size > 0 ? "الدرس التالي" : "ابدأ من هنا"}
+          subtitle={<span data-no-translate>{nextUp.name_arabic || nextUp.name}</span>}
+          word={nextUp.name}
+          wordArabic={nextUp.name_arabic || nextUp.name}
         />
       )}
 
-      {(stages ?? []).map((stage) => {
-        const stageLessons = lessonsByStage.get(stage.id) ?? [];
+      {(stages.data ?? []).map((stage) => {
+        const stageLessons = lessons.filter((l) => l.stage_id === stage.id);
         if (stageLessons.length === 0) return null;
-
-        const stagePath: PathLesson[] = stageLessons.map((l) => ({
-          id: l.id,
-          display_order: l.display_order,
-        }));
-        const completion = stageCompletion(stagePath, progress);
-
+        const completion = stageCompletion(stageLessons, progress);
         return (
-          <section key={stage.id} className="mb-10">
+          <section key={stage.id} aria-labelledby={`stage-${stage.id}`} className="mb-10">
             <div className="flex items-baseline justify-between gap-3 border-b border-foreground/70 pb-1.5">
-              <h2 data-no-translate dir="auto" className="font-sans text-lg font-semibold leading-7">{stage.name}</h2>
+              <h2 id={`stage-${stage.id}`} data-no-translate dir="auto" className="font-sans text-lg font-semibold leading-7">
+                {stage.name_arabic || stage.name}
+              </h2>
               <span className="flex shrink-0 gap-3 text-[13px] tabular-nums text-muted-foreground">
-                {stage.cefr_level && <span>{stage.cefr_level}</span>}
+                {stage.cefr_level && <span dir="ltr">{stage.cefr_level}</span>}
                 <span dir="ltr">{completion.completed}/{completion.total}</span>
               </span>
             </div>
-
-            <ul>
-              {stageLessons
-                .slice()
-                .sort((a, b) => a.display_order - b.display_order)
-                .map((lesson) => {
-                  const state = lessonPathState(
-                    { id: lesson.id, display_order: lesson.display_order },
-                    progress,
-                    nextUpId,
-                  );
-                  const status =
-                    state.status === "completed"
-                      ? state.bestScore !== null
-                        ? `اكتمل · أفضل نتيجة ${Math.round(state.bestScore)}%`
-                        : "اكتمل"
-                      : state.status === "in_progress"
-                        ? `أنجزت ${state.percentComplete}%`
-                        : lesson.word_count
-                          ? arCount(lesson.word_count, WORDS)
-                          : "لم يبدأ";
-
-                  return (
-                    <li key={lesson.id} className="border-b border-border">
-                      <Link
-                        to={`/learn/${lesson.id}`}
-                        className="flex min-h-16 items-center gap-3 py-2 transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            <ol>
+              {stageLessons.map((lesson, i) => {
+                const state = lessonPathState(lesson, progress, nextUpId);
+                const status =
+                  state.status === "completed"
+                    ? state.bestScore !== null
+                      ? `اكتمل · أفضل نتيجة ${Math.round(state.bestScore)}%`
+                      : "اكتمل"
+                    : state.status === "in_progress"
+                      ? `أنجزت ${state.percentComplete}%`
+                      : lesson.duration_minutes
+                        ? `${lesson.duration_minutes} دقيقة`
+                        : "لم يبدأ";
+                return (
+                  <li key={lesson.id} className="border-b border-border">
+                    <Link
+                      to={`/learn/${lesson.id}`}
+                      className="flex min-h-[72px] items-center gap-3 py-2.5 transition-colors hover:bg-card focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    >
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "grid h-9 w-9 shrink-0 place-items-center rounded-full text-[15px] font-semibold tabular-nums",
+                          state.isNextUp ? "bg-accent text-accent-foreground" : "bg-muted text-muted-foreground",
+                        )}
                       >
-                        <span className="min-w-0 flex-1">
-                          <span data-no-translate className="block text-[17px] font-semibold leading-7"><bdi>{lesson.name}</bdi></span>
-                          <span className="block text-[13px] leading-5 text-muted-foreground">
-                            {status}
-                            {state.status === "not_started" && lesson.unlock_condition && (
-                              <span data-no-translate>{` · ${lesson.unlock_condition}`}</span>
-                            )}
-                          </span>
+                        {state.status === "completed" ? <Check className="h-5 w-5 text-success" /> : i + 1}
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span data-no-translate lang="en" className="block font-english text-[17px] font-semibold leading-7">
+                          {lesson.name}
                         </span>
-                        {state.isNextUp && (
-                          <span className="shrink-0 rounded-full bg-accent px-3 py-0.5 text-[13px] font-semibold text-accent-foreground">
-                            التالي
-                          </span>
+                        <span className="block text-[13px] leading-5 text-muted-foreground">
+                          {lesson.name_arabic && <span data-no-translate>{`${lesson.name_arabic} · `}</span>}
+                          <span>{status}</span>
+                        </span>
+                        {lesson.unlock_condition && (
+                          <span data-no-translate dir="auto" className="block text-[13px] leading-5 text-muted-foreground">{lesson.unlock_condition}</span>
                         )}
-                        {state.status === "completed" ? (
-                          <Check className="h-5 w-5 shrink-0 text-success" aria-hidden />
-                        ) : (
-                          <ChevronOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        )}
-                      </Link>
-                    </li>
-                  );
-                })}
-            </ul>
+                      </span>
+                      <ChevronOpen className="h-4 w-4 shrink-0 text-muted-foreground" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ol>
           </section>
         );
       })}

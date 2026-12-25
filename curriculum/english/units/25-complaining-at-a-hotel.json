@@ -1,0 +1,107 @@
+{
+  "key": "en-b1-05",
+  "stage": 3,
+  "number": 5,
+  "title": "Complaining at a hotel",
+  "titleAr": "شكوى في الفندق",
+  "minutes": 20,
+  "gaps": ["G7"],
+  "scene": "وصلت إلى الفندق متعباً، لكن الضجيج تحت غرفتك لا يتوقف. تنزل إلى الاستقبال، وتريد أن تشتكي بهدوء وتحصل على حل الليلة.",
+  "canDo": [
+    { "en": "I can complain calmly and explain the problem.", "ar": "أستطيع أن أشتكي بهدوء وأشرح المشكلة." },
+    { "en": "I can ask polite questions with \"Could you tell me…\" and \"Do you know…\".", "ar": "أستطيع أن أسأل بأدب مستعملاً Could you tell me وDo you know." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Maricel", "voice": "ph-f" },
+      { "name": "Tariq", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Good evening, sir. How can I help?", "ar": "مساء الخير يا سيدي. كيف أساعدك؟" },
+      { "s": 1, "en": "Hi. I'm in room 212, and I'm afraid I have a complaint.", "ar": "مرحباً. أنا في الغرفة 212، وللأسف عندي شكوى." },
+      { "s": 0, "en": "I'm sorry to hear that. Could you tell me what the problem is?", "ar": "يؤسفني سماع ذلك. هل يمكن أن تخبرني ما المشكلة؟" },
+      { "s": 1, "en": "The room's really noisy. It's right above the kitchen, and I can't sleep.", "ar": "الغرفة مزعجة جداً. هي فوق المطبخ مباشرة، ولا أستطيع النوم." },
+      { "s": 0, "en": "I do apologize. Let me look into it right away.", "ar": "أعتذر منك بشدة. سأنظر في الأمر حالاً." },
+      { "s": 1, "en": "Thanks. Do you know if there's another room free tonight?", "ar": "شكراً. هل تعرفين إن كانت هناك غرفة أخرى فارغة الليلة؟" },
+      { "s": 0, "en": "Yes, there's one on the ninth floor. It's bigger, and it's very quiet.", "ar": "نعم، هناك غرفة في الطابق التاسع. هي أكبر، وهادئة جداً." },
+      { "s": 1, "en": "That sounds great. Could you tell me how much it costs?", "ar": "هذا رائع. هل يمكن أن تخبريني كم سعرها؟" },
+      { "s": 0, "en": "There's no extra charge. It's a free upgrade.", "ar": "لا توجد رسوم إضافية. هذه ترقية مجانية." },
+      { "s": 1, "en": "I really appreciate it. And do you know what time breakfast starts?", "ar": "أقدّر لك ذلك كثيراً. وهل تعرفين متى يبدأ الفطور؟" },
+      { "s": 0, "en": "At six thirty. I'll send someone up to help with your bags.", "ar": "في السادسة والنصف. سأرسل إليك من يساعدك في حمل الحقائب." },
+      { "s": 1, "en": "Perfect. Thanks for taking care of this.", "ar": "ممتاز. شكراً على اهتمامك بالأمر." }
+    ],
+    "questions": [
+      { "q": "ما مشكلة الغرفة؟", "options": ["صغيرة جداً", "غير نظيفة", "فيها ضجيج من المطبخ"], "answer": 2 },
+      { "q": "ما الحل الذي حصل عليه طارق؟", "options": ["غرفة أفضل دون دفع المزيد", "غرفة أفضل بسعر أعلى", "خصم على الغرفة نفسها"], "answer": 0 },
+      { "q": "متى يبدأ الفطور؟", "options": ["في السادسة", "في السادسة والنصف", "في السابعة والنصف"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "I'm afraid…", "ar": "للأسف…", "ex": "I'm afraid there's a problem with my room.", "exAr": "للأسف، هناك مشكلة في غرفتي.", "note": "هنا لا علاقة لها بالخوف. هي مقدمة مهذبة لخبر غير سار أو شكوى." },
+    { "en": "Could you tell me…?", "ar": "هل يمكن أن تخبرني…؟", "gulf": "ممكن تقول لي…؟", "egyptian": "ممكن تقول لي…؟", "yemeni": "ممكن تقول لي…؟", "ex": "Could you tell me where the elevator is?", "exAr": "هل يمكن أن تخبرني أين المصعد؟" },
+    { "en": "Do you know if…?", "ar": "هل تعرف إن كان…؟", "gulf": "تعرف إذا…؟", "ex": "Do you know if the pool is open?", "exAr": "هل تعرف إن كان المسبح مفتوحاً؟", "note": "نستعمل if حين يكون الجواب نعم أو لا." },
+    { "en": "I'm sorry to hear that", "ar": "يؤسفني سماع ذلك", "ex": "You didn't sleep well? I'm sorry to hear that.", "exAr": "لم تنم جيداً؟ يؤسفني سماع ذلك.", "note": "عبارة تعاطف، وليست اعترافاً بالخطأ." },
+    { "en": "I really appreciate it", "ar": "أقدّر لك ذلك كثيراً", "ex": "Thanks for your help. I really appreciate it.", "exAr": "شكراً على مساعدتك. أقدّر لك ذلك كثيراً.", "note": "أقوى من thank you. لا تنس it في آخرها." },
+    { "en": "There's no extra charge", "ar": "لا توجد رسوم إضافية", "ex": "There's no extra charge for breakfast.", "exAr": "لا توجد رسوم إضافية على الفطور." },
+    { "en": "complaint", "ar": "شكوى", "ex": "I'd like to make a complaint.", "exAr": "أريد أن أقدّم شكوى.", "note": "الاسم complaint بحرف t، والفعل complain دونه." },
+    { "en": "noisy", "ar": "مزعج، كثير الضجيج", "egyptian": "دوشة", "ex": "The street is noisy at night.", "exAr": "الشارع كثير الضجيج في الليل." },
+    { "en": "look into", "ar": "نظر في الأمر، بحث عن السبب", "ex": "The manager will look into the problem.", "exAr": "سينظر المدير في المشكلة.", "note": "يختلف عن look at الذي معناه «نظر إلى»." },
+    { "en": "apologize", "ar": "اعتذر", "ex": "I want to apologize for the mistake.", "exAr": "أريد أن أعتذر عن الخطأ.", "note": "أكثر رسمية من I'm sorry. نقول apologize to شخص، وapologize for شيء." },
+    { "en": "upgrade", "ar": "ترقية إلى درجة أفضل", "ex": "We got a free upgrade to a bigger room.", "exAr": "حصلنا على ترقية مجانية إلى غرفة أكبر." },
+    { "en": "right away", "ar": "حالاً، فوراً", "egyptian": "على طول", "ex": "I'll call them right away.", "exAr": "سأتصل بهم حالاً." },
+    { "en": "take care of", "ar": "تولّى الأمر", "ex": "Don't worry, I'll take care of it.", "exAr": "لا تقلق، سأتولى الأمر.", "note": "مع المشكلات معناه «حلّها»، ومع الأشخاص معناه «اعتنى بهم»." },
+    { "en": "front desk", "ar": "مكتب الاستقبال", "ex": "Please leave your key at the front desk.", "exAr": "من فضلك اترك مفتاحك في الاستقبال." },
+    { "en": "towel", "ar": "منشفة", "gulf": "فوطة", "egyptian": "فوطة", "ex": "Could I have another towel, please?", "exAr": "هل يمكن أن آخذ منشفة أخرى من فضلك؟" }
+  ],
+  "grammar": {
+    "category": "questions",
+    "title": "Could you tell me where…?",
+    "titleAr": "السؤال غير المباشر",
+    "explain": [
+      "في العربية يبقى السؤال كما هو بعد «هل يمكن أن تخبرني»: «أين المصعد؟». في الإنجليزية يتغير الترتيب.",
+      "في السؤال المباشر يأتي is أولاً: Where is the elevator? أما بعد Could you tell me فيصير الترتيب عادياً: where the elevator is.",
+      "تختفي do وdoes وdid، ويعود الفعل إلى شكله العادي: What time does it open? تصير Do you know what time it opens?",
+      "وإذا كان الجواب نعم أو لا، نضع if: Do you know if it's open?"
+    ],
+    "examples": [
+      { "en": "Could you tell me where the gym is?", "ar": "هل يمكن أن تخبرني أين النادي الرياضي؟" },
+      { "en": "Do you know what time the restaurant closes?", "ar": "هل تعرف متى يغلق المطعم؟" },
+      { "en": "Could you tell me how much this costs?", "ar": "هل يمكن أن تخبرني كم سعر هذا؟" },
+      { "en": "Do you know if there's a bus to the airport?", "ar": "هل تعرف إن كانت هناك حافلة إلى المطار؟" }
+    ],
+    "mistake": {
+      "wrong": "Could you tell me where is the elevator?",
+      "right": "Could you tell me where the elevator is?",
+      "why": "أبقينا ترتيب السؤال المباشر. بعد Could you tell me نضع الاسم أولاً ثم is."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "Could you tell me where ___?", "options": ["is the restroom", "the restroom is", "the restroom"], "answer": 1, "why": "بعد Could you tell me يأتي الاسم أولاً ثم is." },
+      { "type": "choice", "prompt": "Do you know what time the pool ___?", "options": ["does open", "open", "opens"], "answer": 2, "why": "لا نستعمل does هنا، فيعود حرف s إلى الفعل: opens." },
+      { "type": "choice", "prompt": "Do you know ___ the hotel has parking?", "options": ["if", "does", "is"], "answer": 0, "why": "الجواب نعم أو لا، فنربط بـ if ولا نستعمل does." },
+      { "type": "choice", "prompt": "Could you tell me how much ___?", "options": ["does it cost", "it costs", "is it cost"], "answer": 1, "why": "الترتيب عادي بعد how much: الفاعل it ثم الفعل costs." },
+      { "type": "order", "ar": "هل تعرف أين المدير؟", "answer": "Do you know where the manager is?", "why": "السؤال في أول الجملة فقط، وبعد where يأتي الاسم ثم is." },
+      { "type": "order", "ar": "هل يمكن أن تخبرني ما كلمة المرور؟", "answer": "Could you tell me what the password is?", "why": "بعد what يأتي the password ثم is في الآخر." }
+    ]
+  },
+  "sound": {
+    "title": "A calm, falling voice",
+    "titleAr": "نبرة هادئة نازلة",
+    "explain": "إذا صعدت نبرتك في آخر الشكوى فقد تبدو غاضباً أو غير واثق. تكلم ببطء، وأنزل نبرتك عند آخر كلمة مهمة. هكذا تبدو هادئاً وجاداً.",
+    "examples": [
+      { "en": "I'm afraid I have a complaint.", "note": "ينزل الصوت على complaint" },
+      { "en": "The room's really noisy.", "note": "النبر على really وnoisy، ثم ينزل الصوت" },
+      { "en": "I can't sleep.", "note": "النبر على can't وsleep، والصوت نازل" },
+      { "en": "I'd like a different room, please.", "note": "ينزل الصوت على room، وتبقى please منخفضة" }
+    ]
+  },
+  "speak": [
+    { "ar": "قل بأدب إن عندك شكوى.", "en": "I'm afraid I have a complaint." },
+    { "ar": "اشرح أن الغرفة مزعجة ولا تستطيع النوم.", "en": "The room is really noisy, and I can't sleep." },
+    { "ar": "اسأل إن كانت هناك غرفة أخرى فارغة.", "en": "Do you know if there's another room free?" },
+    { "ar": "اسأل بأدب متى يبدأ الفطور.", "en": "Could you tell me what time breakfast starts?" }
+  ],
+  "tryIt": [
+    "حوّل ثلاثة أسئلة مباشرة إلى أسئلة مهذبة بصوت مسموع، وابدأ بهذا: Where is the bank?",
+    "تذكّر مشكلة حدثت لك في فندق أو مطعم، وسجّل شكواك بهدوء في ثلاث جمل. ابدأ بـ I'm afraid…"
+  ]
+}

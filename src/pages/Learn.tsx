@@ -21,13 +21,14 @@ import { useDialect } from "@/contexts/DialectContext";
 import { SoundSpotlight } from "@/components/learn/SoundSpotlight";
 import { LessonPlanSection } from "@/components/learn/LessonPlanSection";
 import { useLessonProgressFor, useUpsertLessonProgress } from "@/hooks/useLessonProgress";
+import { CourseLesson } from "@/components/course/CourseLesson";
 import { ListChecks, Sparkles } from "lucide-react";
 
 type Phase = "intro" | "quiz";
 
 const BATCH_SIZE = 5;
 
-const Learn = () => {
+const WordLesson = () => {
   const { lessonId } = useParams<{ lessonId: string }>();
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
@@ -375,6 +376,22 @@ const Learn = () => {
       </SessionFrame>
     </AppShell>
   );
+};
+
+/**
+ * A lesson of the course has parts of its own; anything else is a list of words.
+ *
+ * WordLesson also shows the loading and failed states. It must stay mounted
+ * through both: mounting it afresh after a failure would ask again, for ever.
+ */
+const Learn = () => {
+  const { lessonId } = useParams<{ lessonId: string }>();
+  const { data: topic } = useTopic(lessonId);
+
+  if (topic?.content && topic.words.length > 0) {
+    return <CourseLesson key={topic.id} lesson={topic} content={topic.content} />;
+  }
+  return <WordLesson />;
 };
 
 export default Learn;

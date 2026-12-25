@@ -1,0 +1,106 @@
+{
+  "key": "en-a1-05",
+  "stage": 1,
+  "number": 5,
+  "title": "Coffee and a sandwich",
+  "titleAr": "قهوة وساندويتش",
+  "minutes": 15,
+  "gaps": ["G1"],
+  "scene": "جاء دورك في المقهى، وخلفك ناس ينتظرون. الموظفة تسأل بسرعة، وتريد أن تطلب ما تحب وتصحّح الطلب إذا كان فيه خطأ.",
+  "canDo": [
+    { "en": "I can order a drink and something to eat.", "ar": "أستطيع أن أطلب مشروباً وشيئاً آكله." },
+    { "en": "I can say politely that my order is wrong.", "ar": "أستطيع أن أقول بأدب إن في طلبي خطأ." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Grace", "voice": "ph-f" },
+      { "name": "Hassan", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hi! What can I get you?", "ar": "أهلاً! ماذا تحب أن تطلب؟" },
+      { "s": 1, "en": "I'd like a large coffee, please.", "ar": "أريد قهوة كبيرة من فضلك." },
+      { "s": 0, "en": "Sure. Hot or iced?", "ar": "بالتأكيد. ساخنة أم مثلّجة؟" },
+      { "s": 1, "en": "Iced, with some milk. No sugar, please.", "ar": "مثلّجة مع قليل من الحليب. دون سكر من فضلك." },
+      { "s": 0, "en": "OK. Anything else?", "ar": "حسناً. هل تريد شيئاً آخر؟" },
+      { "s": 1, "en": "Yes. Can I have a chicken sandwich?", "ar": "نعم. ممكن ساندويتش دجاج؟" },
+      { "s": 0, "en": "Of course. For here or to go?", "ar": "طبعاً. هنا أم تأخذه معك؟" },
+      { "s": 1, "en": "To go, please.", "ar": "آخذه معي من فضلك." },
+      { "s": 0, "en": "Here you go. A coffee and a sandwich.", "ar": "تفضّل. قهوة وساندويتش." },
+      { "s": 1, "en": "Sorry, the coffee is hot. I'd like iced.", "ar": "عفواً، القهوة ساخنة. أريدها مثلّجة." },
+      { "s": 0, "en": "Oh, I'm so sorry! One minute, please.", "ar": "آه، أنا آسفة جداً! دقيقة واحدة من فضلك." },
+      { "s": 1, "en": "No problem. Thank you!", "ar": "لا مشكلة. شكراً لكِ!" }
+    ],
+    "questions": [
+      { "q": "كيف يريد حسن قهوته؟", "options": ["ساخنة مع الحليب", "مثلّجة مع الحليب", "مثلّجة مع السكر"], "answer": 1 },
+      { "q": "ماذا سيفعل حسن بطلبه؟", "options": ["سيأخذه معه", "سيأكله في المقهى", "سيطلب توصيله إلى البيت"], "answer": 0 },
+      { "q": "ما الخطأ في الطلب؟", "options": ["الساندويتش ناقص", "القهوة فيها سكر", "القهوة ساخنة"], "answer": 2 }
+    ]
+  },
+  "words": [
+    { "en": "What can I get you?", "ar": "ماذا تحب أن تطلب؟", "gulf": "وش تحب تطلب؟ / شو تحب تطلب؟", "egyptian": "تحب تطلب إيه؟", "yemeni": "أيش تشتي؟", "ex": "Good morning! What can I get you?", "exAr": "صباح الخير! ماذا تحب أن تطلب؟", "note": "يقولها الموظف، وجوابها: I'd like…" },
+    { "en": "I'd like…", "ar": "أريد…", "gulf": "أبغى… / أبي…", "egyptian": "عايز…", "yemeni": "أشتي…", "ex": "I'd like a cup of tea, please.", "exAr": "أريد كوب شاي من فضلك.", "note": "ألطف من I want عند الطلب." },
+    { "en": "Can I have…?", "ar": "ممكن…؟", "ex": "Can I have some water, please?", "exAr": "ممكن ماء من فضلك؟" },
+    { "en": "Anything else?", "ar": "هل تريد شيئاً آخر؟", "gulf": "شي ثاني؟", "egyptian": "أي حاجة تانية؟", "yemeni": "شي ثاني؟", "ex": "One tea. Anything else?", "exAr": "شاي واحد. هل تريد شيئاً آخر؟", "note": "إذا اكتفيت فقل: No, that's all, thanks." },
+    { "en": "For here or to go?", "ar": "هنا أم تأخذه معك؟", "gulf": "محلي ولا سفري؟", "egyptian": "هنا ولا تيك أواي؟", "yemeni": "هنا ولا سفري؟", "ex": "Two coffees. For here or to go?", "exAr": "قهوتان. هنا أم تأخذهما معك؟", "note": "يكفي أن تجيب: For here أو To go. في بريطانيا يقولون to take away." },
+    { "en": "Here you go", "ar": "تفضّل", "egyptian": "اتفضّل", "ex": "Here you go. One tea.", "exAr": "تفضّل. شاي واحد.", "note": "تقولها عندما تعطي شخصاً شيئاً، لا عندما تدعوه إلى الدخول." },
+    { "en": "coffee", "ar": "قهوة", "ex": "This coffee is very good.", "exAr": "هذه القهوة لذيذة جداً." },
+    { "en": "sandwich", "ar": "ساندويتش", "ex": "Is this a cheese sandwich?", "exAr": "هل هذا ساندويتش جبن؟" },
+    { "en": "hot", "ar": "ساخن", "gulf": "حار", "egyptian": "سخن", "ex": "The tea is very hot.", "exAr": "الشاي ساخن جداً." },
+    { "en": "iced", "ar": "مثلّج", "ex": "Do you have iced tea?", "exAr": "هل عندكم شاي مثلّج؟", "note": "تعني أن في المشروب ثلجاً. تسمع حرف t خفيفاً في آخرها." },
+    { "en": "large", "ar": "كبير", "ex": "A large juice, please.", "exAr": "عصير كبير من فضلك.", "note": "لأحجام المشروبات نقول large غالباً، لا big." },
+    { "en": "milk", "ar": "حليب", "egyptian": "لبن", "ex": "I'd like some milk in my tea.", "exAr": "أريد قليلاً من الحليب في الشاي." },
+    { "en": "sugar", "ar": "سكر", "ex": "Is there sugar in this coffee?", "exAr": "هل في هذه القهوة سكر؟", "note": "أولها يُنطق ش، لا س." },
+    { "en": "cup", "ar": "كوب", "egyptian": "كوباية", "ex": "I'd like a small cup, please.", "exAr": "أريد كوباً صغيراً من فضلك." },
+    { "en": "size", "ar": "حجم", "ex": "What size? Small or large?", "exAr": "أي حجم؟ صغير أم كبير؟" }
+  ],
+  "grammar": {
+    "category": "articles",
+    "title": "I'd like a… / some… / the…",
+    "titleAr": "الطلب: a وsome وthe",
+    "explain": [
+      "لنطلب بأدب نقول I'd like أو Can I have، ثم ما نريد. وI'd like هي I would like مختصرة.",
+      "في العربية نقول «أريد قهوة» و«أريد حليباً» بالطريقة نفسها. في الإنجليزية نقول a لواحد نعدّه: a coffee, a sandwich. ونقول some لكمية لا نعدّها: some milk, some water.",
+      "نقول the عندما يعرف المتكلم والسامع أي شيء نقصد. تطلب أولاً a coffee، وعندما تكون أمامك تقول: The coffee is hot."
+    ],
+    "examples": [
+      { "en": "I'd like a tea, please.", "ar": "أريد شاياً من فضلك." },
+      { "en": "Can I have some sugar?", "ar": "ممكن قليل من السكر؟" },
+      { "en": "I'd like an orange juice.", "ar": "أريد عصير برتقال." },
+      { "en": "The sandwich is very good.", "ar": "الساندويتش لذيذ جداً." }
+    ],
+    "mistake": {
+      "wrong": "I'd like a coffee with the milk.",
+      "right": "I'd like a coffee with milk.",
+      "why": "نقول بالعربية «قهوة بالحليب» مع «ال»، لكننا لا نقصد حليباً محدداً، فلا نضع the."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I'd like ___ sandwich, please.", "options": ["some", "a", "an"], "answer": 1, "why": "ساندويتش واحد نعدّه، ويبدأ بصوت s، فنقول a." },
+      { "type": "choice", "prompt": "Can I have ___ milk in my coffee?", "options": ["a", "an", "some"], "answer": 2, "why": "الحليب هنا كمية لا نعدّها، فنقول some." },
+      { "type": "choice", "prompt": "Here's a tea and a coffee. ___ tea is for Hassan.", "options": ["The", "A", "An"], "answer": 0, "why": "نعرف الآن أي شاي نقصد، فنقول the." },
+      { "type": "choice", "prompt": "___ a large tea, please.", "ar": "أريد شاياً كبيراً من فضلك.", "options": ["I like", "I'd like", "I'm like"], "answer": 1, "why": "نطلب بـ I'd like. أما I like فتعني أن الشيء يعجبني." },
+      { "type": "order", "ar": "أريد قهوة مثلّجة من فضلك.", "answer": "I'd like an iced coffee, please.", "why": "نقول an لأن iced تبدأ بصوت i، والوصف يأتي قبل الاسم." },
+      { "type": "order", "ar": "ممكن ماء من فضلك؟", "answer": "Can I have some water, please?", "why": "في السؤال تأتي can قبل I، وsome قبل water." }
+    ]
+  },
+  "sound": {
+    "title": "A cup of coffee",
+    "titleAr": "الكلمات الضعيفة: a وof",
+    "explain": "الكلمات الصغيرة مثل a وof وsome وfor تُنطق قصيرة وضعيفة. تسمع «a cup of» كأنها كلمة واحدة، وof تكاد تختفي. ركّز على الكلمات القوية: cup وcoffee.",
+    "examples": [
+      { "en": "a cup of coffee", "note": "of ضعيفة جداً، وقد لا تسمع آخرها" },
+      { "en": "a cup of tea", "note": "النبر على cup وtea" },
+      { "en": "some milk", "note": "some قصيرة، والنبر على milk" },
+      { "en": "For here or to go?", "note": "النبر على here وgo فقط" }
+    ]
+  },
+  "speak": [
+    { "ar": "اطلب قهوة كبيرة بأدب.", "en": "I'd like a large coffee, please." },
+    { "ar": "اطلب ساندويتش جبن بسؤال مهذب.", "en": "Can I have a cheese sandwich, please?" },
+    { "ar": "تسألك الموظفة: For here or to go? قل إنك ستأخذه معك.", "en": "To go, please." },
+    { "ar": "أعطوك قهوة ساخنة وأنت تريدها مثلّجة. صحّح الطلب.", "en": "Sorry, the coffee is hot. I'd like iced." }
+  ],
+  "tryIt": [
+    "افتح قائمة أي مقهى على هاتفك، واطلب منها بصوت مسموع ثلاثة أشياء تبدأ بـ I'd like.",
+    "عندما تحضّر قهوتك أو الشاي اليوم، صف كوبك بالإنجليزية: hot أو iced، ومع some milk أو no sugar."
+  ]
+}

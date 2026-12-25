@@ -1,4 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
+import { useDialect } from '@/contexts/DialectContext';
+import { forDialect } from '@/lib/glosses';
+import { parseLessonContent, type LessonContent } from '@/lib/lessonContent';
 import { supabase } from '@/integrations/supabase/client';
 
 export interface VocabularyWord {
@@ -16,6 +19,9 @@ export interface VocabularyWord {
    * '' means the word has none.
    */
   word_family?: string | null;
+  example_english?: string | null;
+  example_arabic?: string | null;
+  teaching_note?: string | null;
   display_order: number;
   created_at: string;
   updated_at: string;
@@ -52,6 +58,8 @@ export interface TopicWithWords {
   soundSpotlight: SoundSpotlightEntry[];
   realWorldPrompts: LessonPlanRow[];
   lessonSequence: LessonPlanRow[];
+  /** The full lesson of the English course. Null for a plain word lesson. */
+  content?: LessonContent | null;
 }
 
 /**
@@ -71,8 +79,9 @@ function asRows(value: unknown): LessonPlanRow[] {
  * Tries the lessons table first, then falls back to topics for legacy data.
  */
 export const useTopic = (id: string | undefined) => {
+  const { activeDialect } = useDialect();
   return useQuery({
-    queryKey: ['topic', id],
+    queryKey: ['topic', id, activeDialect],
     queryFn: async () => {
       if (!id) throw new Error('ID is required');
 
@@ -105,7 +114,8 @@ export const useTopic = (id: string | undefined) => {
           icon: lesson.icon,
           gradient: lesson.gradient,
           display_order: lesson.display_order,
-          words: (words || []) as VocabularyWord[],
+          words: ((words || []) as VocabularyWord[]).map((w) => forDialect(w, activeDialect)),
+          content: parseLessonContent(lesson.content),
           soundSpotlight: asRows(plan.sound_spotlight) as SoundSpotlightEntry[],
           realWorldPrompts: asRows(plan.real_world_prompts),
           lessonSequence: asRows(plan.lesson_sequence),

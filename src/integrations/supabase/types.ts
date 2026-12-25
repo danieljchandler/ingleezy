@@ -2110,6 +2110,7 @@ export type Database = {
         Row: {
           approach: string | null
           cefr_target: string | null
+          content: Json | null
           created_at: string
           description: string | null
           design_rationale: Json | null
@@ -2124,7 +2125,9 @@ export type Database = {
           lesson_number: number
           lesson_sequence: Json | null
           real_world_prompts: Json | null
+          review_status: string
           sound_spotlight: Json | null
+          source_key: string | null
           stage_id: string
           status: string
           title: string
@@ -2136,6 +2139,7 @@ export type Database = {
         Insert: {
           approach?: string | null
           cefr_target?: string | null
+          content?: Json | null
           created_at?: string
           description?: string | null
           design_rationale?: Json | null
@@ -2150,7 +2154,9 @@ export type Database = {
           lesson_number: number
           lesson_sequence?: Json | null
           real_world_prompts?: Json | null
+          review_status?: string
           sound_spotlight?: Json | null
+          source_key?: string | null
           stage_id: string
           status?: string
           title: string
@@ -2161,6 +2167,7 @@ export type Database = {
         Update: {
           approach?: string | null
           cefr_target?: string | null
+          content?: Json | null
           created_at?: string
           description?: string | null
           design_rationale?: Json | null
@@ -2175,7 +2182,9 @@ export type Database = {
           lesson_number?: number
           lesson_sequence?: Json | null
           real_world_prompts?: Json | null
+          review_status?: string
           sound_spotlight?: Json | null
+          source_key?: string | null
           stage_id?: string
           status?: string
           title?: string
@@ -4962,6 +4971,9 @@ export type Database = {
           created_at: string
           dialect_module: string
           display_order: number
+          example_arabic: string | null
+          example_english: string | null
+          glosses: Json
           id: string
           image_position: string | null
           image_scene_description: string | null
@@ -4984,6 +4996,9 @@ export type Database = {
           created_at?: string
           dialect_module?: string
           display_order?: number
+          example_arabic?: string | null
+          example_english?: string | null
+          glosses?: Json
           id?: string
           image_position?: string | null
           image_scene_description?: string | null
@@ -5005,6 +5020,9 @@ export type Database = {
           created_at?: string
           dialect_module?: string
           display_order?: number
+          example_arabic?: string | null
+          example_english?: string | null
+          glosses?: Json
           id?: string
           image_position?: string | null
           image_scene_description?: string | null

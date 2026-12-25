@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '@/integrations/supabase/client';
 import { useDialect } from '@/contexts/DialectContext';
+import { modulesFor } from '@/lib/glosses';
 
 export interface Lesson {
   id: string;
@@ -33,7 +34,8 @@ export const useLessons = (stageId?: string | undefined) => {
       let query = supabase
         .from('lessons')
         .select('*, vocabulary_words(id)')
-        .eq('dialect_module', activeDialect)
+        .in('dialect_module', modulesFor(activeDialect))
+        .eq('status', 'published')
         .order('display_order', { ascending: true });
 
       if (stageId) {

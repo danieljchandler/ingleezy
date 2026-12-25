@@ -75,7 +75,7 @@ export const ContinueCard = () => {
         route: `/learn/${freshResumable.lessonId}`,
         title: freshResumable.title,
         subtitle: freshResumable.wordsTotal
-          ? `الكلمة ${Math.min(freshResumable.lastWordIndex + 1, freshResumable.wordsTotal)} من ${freshResumable.wordsTotal}`
+          ? `الخطوة ${Math.min(freshResumable.lastWordIndex + 1, freshResumable.wordsTotal)} من ${freshResumable.wordsTotal}`
           : undefined,
         dialect: activeDialect,
         updatedAt: new Date(freshResumable.updatedAt).getTime(),

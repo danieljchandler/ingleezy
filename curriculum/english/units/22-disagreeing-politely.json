@@ -1,0 +1,107 @@
+{
+  "key": "en-b1-02",
+  "stage": 3,
+  "number": 2,
+  "title": "Disagreeing politely in a meeting",
+  "titleAr": "الاعتراض بأدب في اجتماع",
+  "minutes": 20,
+  "gaps": ["G7"],
+  "scene": "أنت في اجتماع، والجميع موافق على خطة ترى فيها مشكلة. تريد أن تعترض دون أن تحرج أحداً، وأن تقترح حلاً أفضل.",
+  "canDo": [
+    { "en": "I can disagree in a meeting without sounding rude.", "ar": "أستطيع أن أعترض في اجتماع دون أن أبدو فظاً." },
+    { "en": "I can say what isn't ready yet and suggest another plan.", "ar": "أستطيع أن أقول ما الذي لم يجهز بعد وأقترح خطة أخرى." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Linda", "voice": "us-f" },
+      { "name": "Khalid", "voice": "us-m" },
+      { "name": "Priya", "voice": "in-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "So, the plan is to launch the new website on the first. Is everyone OK with that?", "ar": "إذن، الخطة أن نطلق الموقع الجديد في أول الشهر. هل الجميع موافق؟" },
+      { "s": 1, "en": "Can I jump in here? I don't think we're ready yet.", "ar": "هل تسمحون لي بكلمة؟ لا أظن أننا مستعدون بعد." },
+      { "s": 2, "en": "Really? Most of the pages are finished.", "ar": "حقاً؟ معظم الصفحات جاهزة." },
+      { "s": 1, "en": "I see your point, but we haven't tested the payment page yet.", "ar": "أفهم قصدك، لكننا لم نختبر صفحة الدفع بعد." },
+      { "s": 0, "en": "The thing is, we can't move the deadline.", "ar": "المشكلة أننا لا نستطيع تغيير الموعد النهائي." },
+      { "s": 1, "en": "Then let's launch without payments and add them two weeks later.", "ar": "إذن لنطلق الموقع دون الدفع، ونضيفه بعد أسبوعين." },
+      { "s": 2, "en": "Hmm, I'm not sure about that. Customers want to pay online.", "ar": "لست متأكدة من ذلك. العملاء يريدون الدفع عبر الإنترنت." },
+      { "s": 1, "en": "They do, but a payment page that doesn't work is worse.", "ar": "صحيح، لكن صفحة دفع لا تعمل أسوأ." },
+      { "s": 2, "en": "Fair enough. That makes sense, and it doesn't change the budget.", "ar": "معك حق. هذا منطقي، ولا يغيّر الميزانية." },
+      { "s": 0, "en": "Great, let's go with that. Khalid, can you send us the new plan?", "ar": "ممتاز، لنعتمد هذا الحل. خالد، هل يمكن أن ترسل لنا الخطة الجديدة؟" },
+      { "s": 1, "en": "Sure. You'll have it by Thursday.", "ar": "طبعاً. ستصلكم قبل نهاية يوم الخميس." }
+    ],
+    "questions": [
+      { "q": "لماذا اعترض خالد على الخطة؟", "options": ["لأن الميزانية لا تكفي", "لأن معظم الصفحات غير جاهزة", "لأن صفحة الدفع لم تُختبر"], "answer": 2 },
+      { "q": "على ماذا اتفقوا في النهاية؟", "options": ["إطلاق الموقع في موعده دون الدفع", "تأجيل الموقع كله أسبوعين", "إلغاء الدفع عبر الإنترنت نهائياً"], "answer": 0 },
+      { "q": "ماذا سيفعل خالد بعد الاجتماع؟", "options": ["يتصل بالعملاء", "يرسل الخطة الجديدة", "يراجع الميزانية"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "Can I jump in here?", "ar": "هل تسمح لي بكلمة؟", "gulf": "ممكن أقول شي؟", "egyptian": "ممكن أقول حاجة؟", "ex": "Sorry, can I jump in here?", "exAr": "عفواً، هل تسمح لي بكلمة؟", "note": "طريقة مهذبة لتدخل في النقاش قبل أن تعترض." },
+    { "en": "I see your point, but…", "ar": "أفهم قصدك، لكن…", "gulf": "فاهم قصدك، بس…", "egyptian": "فاهم قصدك، بس…", "ex": "I see your point, but it costs too much.", "exAr": "أفهم قصدك، لكنه مكلف جداً.", "note": "ابدأ بها ثم قل رأيك. الاعتراض بعدها يبدو ألطف بكثير." },
+    { "en": "I'm not sure about that", "ar": "لست متأكداً من ذلك", "gulf": "مو متأكد من هالشي", "egyptian": "مش متأكد من الموضوع ده", "ex": "Hmm, I'm not sure about that.", "exAr": "لست متأكداً من ذلك.", "note": "تعني في الاجتماعات غالباً «لا أوافق»، لكن بأدب." },
+    { "en": "The thing is, …", "ar": "المشكلة أن…", "egyptian": "الموضوع إن…", "ex": "The thing is, we don't have enough people.", "exAr": "المشكلة أنه ليس عندنا عدد كافٍ من الناس.", "note": "تقولها قبل أن تشرح السبب أو المشكلة." },
+    { "en": "That makes sense", "ar": "هذا منطقي", "ex": "OK, that makes sense now.", "exAr": "حسناً، الآن صار الأمر منطقياً.", "note": "الفعل هنا make، فلا تقل That is sense." },
+    { "en": "Let's go with that", "ar": "لنعتمد هذا", "gulf": "خلنا نمشي على هذا", "egyptian": "خلينا نمشي على كده", "ex": "I like Priya's idea. Let's go with that.", "exAr": "تعجبني فكرة بريا. لنعتمدها." },
+    { "en": "fair enough", "ar": "معك حق، كلامك معقول", "ex": "Fair enough. We can wait until Monday.", "exAr": "معك حق. يمكننا أن ننتظر حتى الاثنين.", "note": "تقولها حين تقبل كلام غيرك، حتى إن لم يكن رأيك الأول." },
+    { "en": "suggest", "ar": "اقترح", "ex": "I suggest we start with one page.", "exAr": "أقترح أن نبدأ بصفحة واحدة.", "note": "قل I suggest we wait أو I suggest waiting، ولا تقل I suggest to wait." },
+    { "en": "agree", "ar": "وافق، اتفق مع", "ex": "I agree with Linda.", "exAr": "أتفق مع ليندا.", "note": "هو فعل، فقل I agree ولا تقل I am agree." },
+    { "en": "deadline", "ar": "موعد نهائي", "ex": "The deadline is next Friday.", "exAr": "الموعد النهائي يوم الجمعة القادم." },
+    { "en": "budget", "ar": "ميزانية", "ex": "We don't have the budget for that.", "exAr": "ميزانيتنا لا تسمح بذلك." },
+    { "en": "launch", "ar": "أطلق", "ex": "They want to launch the app in May.", "exAr": "يريدون إطلاق التطبيق في مايو." },
+    { "en": "test", "ar": "اختبر، جرّب", "ex": "Let's test it before Monday.", "exAr": "لنختبره قبل يوم الاثنين." },
+    { "en": "delay", "ar": "أجّل، أخّر", "ex": "We can't delay the project again.", "exAr": "لا يمكننا تأجيل المشروع مرة أخرى." },
+    { "en": "realistic", "ar": "واقعي", "ex": "I don't think that date is realistic.", "exAr": "لا أظن أن هذا الموعد واقعي." }
+  ],
+  "grammar": {
+    "category": "negation",
+    "title": "I don't think… and not… yet",
+    "titleAr": "الاعتراض بلطف: I don't think وnot yet",
+    "explain": [
+      "في العربية نقول «أظن أن الخطة غير جاهزة» أو «لا أظن أنها جاهزة». في الإنجليزية الطريقة المعتادة والألطف هي الثانية: I don't think it's ready.",
+      "النفي يأتي مرة واحدة مع think، والجملة التي بعده تبقى مثبتة: I don't think we need it.",
+      "لمعنى «لم يحدث بعد» نستعمل not، ونضع yet في آخر الجملة: We haven't tested it yet.",
+      "ولتخفيف الاعتراض أكثر قل I'm not sure، ثم اذكر السبب."
+    ],
+    "examples": [
+      { "en": "I don't think that's a good idea.", "ar": "لا أظن أنها فكرة جيدة." },
+      { "en": "I don't think we have enough time.", "ar": "لا أظن أن عندنا وقتاً كافياً." },
+      { "en": "The report isn't ready yet.", "ar": "التقرير ليس جاهزاً بعد." },
+      { "en": "I'm not sure this will work.", "ar": "لست متأكداً من أن هذا سينجح." }
+    ],
+    "mistake": {
+      "wrong": "We haven't tested it until now.",
+      "right": "We haven't tested it yet.",
+      "why": "نترجم «حتى الآن» إلى until now، لكن الإنجليزية تستعمل yet مع شيء لم يحدث وننتظره."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I ___ this date is realistic. It's too soon.", "options": ["think not", "don't think", "am not think"], "answer": 1, "why": "think فعل، ونفيه مع I يكون بـ don't." },
+      { "type": "choice", "prompt": "We haven't finished the design ___.", "ar": "لم ننتهِ من التصميم بعد.", "options": ["until now", "already", "yet"], "answer": 2, "why": "«لم ننتهِ بعد» نقولها بـ not ثم yet في آخر الجملة." },
+      { "type": "choice", "prompt": "I don't think we ___ more people. Three is enough.", "options": ["need", "don't need", "needs"], "answer": 0, "why": "النفي موجود في I don't think، فيبقى الفعل الثاني مثبتاً. ومع we نقول need." },
+      { "type": "choice", "prompt": "Your manager has an idea, and you don't agree. What is the polite answer?", "options": ["No, that's wrong.", "I'm not sure that will work.", "I don't like your idea."], "answer": 1, "why": "عبارة I'm not sure تخفف الاعتراض، والجملتان الأخريان مباشرتان أكثر من اللازم." },
+      { "type": "order", "ar": "لا أظن أننا مستعدون.", "answer": "I don't think we are ready.", "why": "النفي أولاً مع think، ثم جملة مثبتة: we are ready." },
+      { "type": "order", "ar": "لست متأكداً من أن عندنا وقتاً كافياً.", "answer": "I'm not sure we have enough time.", "why": "نبدأ بـ I'm not sure، ثم جملة عادية: الفاعل ثم الفعل." }
+    ]
+  },
+  "sound": {
+    "title": "Contrastive stress",
+    "titleAr": "النبر الذي يغيّر المعنى",
+    "explain": "حين تعترض، ارفع صوتك قليلاً على الكلمة التي تصنع الفرق، واترك الباقي خفيفاً. المستمع يفهم من هذه الكلمة على أي شيء تعترض.",
+    "examples": [
+      { "en": "We haven't tested the payment page.", "note": "النبر على payment: الصفحات الأخرى لا مشكلة فيها" },
+      { "en": "I like the plan, but not the date.", "note": "النبر على plan ثم على date" },
+      { "en": "It's not ready yet, but it will be.", "note": "النبر على yet ثم على will" },
+      { "en": "I see your point, but it's too soon.", "note": "النبر على point ثم على soon" }
+    ]
+  },
+  "speak": [
+    { "ar": "استأذن لتدخل في النقاش.", "en": "Can I jump in here?" },
+    { "ar": "قل إنك لا تظن أن الفريق مستعد بعد.", "en": "I don't think we're ready yet." },
+    { "ar": "أظهر أنك تفهم رأي زميلك، ثم قل إن الموعد قريب جداً.", "en": "I see your point, but the deadline is too soon." },
+    { "ar": "اقترح أن تختبروا الموقع أولاً.", "en": "I suggest we test the website first." }
+  ],
+  "tryIt": [
+    "تذكّر رأياً سمعته هذا الأسبوع ولم توافق عليه، وردّ عليه بصوت مسموع: I see your point, but… ثم اذكر سبباً واحداً.",
+    "اكتب ثلاثة أشياء لم تنجزها بعد اليوم، مثل: I haven't called my brother yet."
+  ]
+}

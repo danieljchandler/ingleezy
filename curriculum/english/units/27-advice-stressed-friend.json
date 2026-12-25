@@ -1,0 +1,106 @@
+{
+  "key": "en-b1-07",
+  "stage": 3,
+  "number": 7,
+  "title": "Advice for a stressed friend",
+  "titleAr": "نصيحة لصديق تحت الضغط",
+  "minutes": 20,
+  "gaps": ["G6"],
+  "scene": "صديقك متعب منذ أيام ويشكو من ضغط العمل. تريد أن تنصحه بلطف، دون أن تبدو كأنك تأمره.",
+  "canDo": [
+    { "en": "I can ask a friend what's wrong and give simple advice.", "ar": "أستطيع أن أسأل صديقي عما يضايقه وأقدّم له نصيحة بسيطة." },
+    { "en": "I can say what will happen if he follows my advice.", "ar": "أستطيع أن أقول ما سيحدث إذا أخذ بنصيحتي." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Hana", "voice": "gb-f" },
+      { "name": "Karim", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Karim, you look worn out. What's going on?", "ar": "كريم، تبدو مرهقاً جداً. ما بك؟" },
+      { "s": 1, "en": "It's the stress at work. I stay up late thinking about it.", "ar": "إنه ضغط العمل. أسهر كل ليلة وأنا أفكر فيه." },
+      { "s": 0, "en": "What do you do before bed?", "ar": "وماذا تفعل قبل النوم؟" },
+      { "s": 1, "en": "I read work messages on my phone. It's a bad habit.", "ar": "أقرأ رسائل العمل على هاتفي. إنها عادة سيئة." },
+      { "s": 0, "en": "Well, you should leave your phone in the kitchen at night.", "ar": "إذن من الأفضل أن تترك هاتفك في المطبخ ليلاً." },
+      { "s": 1, "en": "But it's my alarm! I might not wake up.", "ar": "لكنه المنبّه! قد لا أستيقظ." },
+      { "s": 0, "en": "So buy an alarm clock. If you stop looking at a screen, you'll get more sleep.", "ar": "اشترِ ساعة منبّه إذن. إذا توقفت عن النظر إلى الشاشة فستنام أكثر." },
+      { "s": 1, "en": "OK. I drink a lot of coffee too, just for the energy.", "ar": "حسناً. وأشرب قهوة كثيرة أيضاً، فقط كي أجد طاقة." },
+      { "s": 0, "en": "Then you should cut down on coffee. Maybe none after lunch.", "ar": "إذن من الأفضل أن تقلّل من القهوة. ربما لا تشربها بعد الغداء." },
+      { "s": 1, "en": "And exercise? I don't have time for the gym.", "ar": "والرياضة؟ ليس عندي وقت للنادي." },
+      { "s": 0, "en": "You don't need a gym. Take a break at noon and get some fresh air.", "ar": "لا تحتاج إلى نادٍ. خذ استراحة وقت الظهر واخرج إلى الهواء الطلق." },
+      { "s": 1, "en": "That's good advice. I'll give it a try.", "ar": "نصيحة جيدة. سأجرّب ذلك." }
+    ],
+    "questions": [
+      { "q": "ما مشكلة كريم؟", "options": ["يصل إلى العمل متأخراً", "ينام في وقت متأخر", "لا يجد وقتاً للغداء"], "answer": 1 },
+      { "q": "لماذا لم يرد كريم في البداية أن يترك هاتفه في المطبخ؟", "options": ["قد يتصل به مديره ليلاً", "يخاف أن يضيع الهاتف", "يعتمد عليه كي يستيقظ"], "answer": 2 },
+      { "q": "بماذا نصحته هناء وقت الظهر؟", "options": ["أن يرتاح قليلاً ويخرج", "أن يذهب إلى النادي", "أن ينام نصف ساعة"], "answer": 0 }
+    ]
+  },
+  "words": [
+    { "en": "What's going on?", "ar": "ما بك؟ ماذا يحدث؟", "gulf": "وش فيك؟ / شفيك؟", "egyptian": "مالك؟ / فيه إيه؟", "yemeni": "ما لك؟", "ex": "You're very quiet today. What's going on?", "exAr": "أنت هادئ جداً اليوم. ما بك؟", "note": "تقولها بصوت هادئ للاطمئنان على صديق. وبصوت غاضب يصير معناها: ما الذي يجري هنا؟" },
+    { "en": "stay up late", "ar": "يسهر", "ex": "I stay up late on weekends.", "exAr": "أسهر في عطلة نهاية الأسبوع.", "note": "معناها أن تبقى مستيقظاً حتى وقت متأخر. أما wake up late فمعناها أن تستيقظ متأخراً." },
+    { "en": "cut down on", "ar": "يقلّل من", "ex": "I want to cut down on sugar.", "exAr": "أريد أن أقلّل من السكر.", "note": "معناها أن تأخذ أقل، لا أن تتوقف تماماً. ولا تنسَ on قبل الشيء." },
+    { "en": "take a break", "ar": "يأخذ استراحة", "gulf": "ياخذ بريك", "egyptian": "ياخد بريك", "ex": "Let's take a break for ten minutes.", "exAr": "لنأخذ استراحة عشر دقائق." },
+    { "en": "get some fresh air", "ar": "يخرج إلى الهواء الطلق", "gulf": "يشم هوا", "egyptian": "يشم هوا", "ex": "It's hot in here. Let's get some fresh air.", "exAr": "الجو حار هنا. لنخرج إلى الهواء الطلق." },
+    { "en": "give it a try", "ar": "يجرّب الأمر", "ex": "I've never cooked fish, but I'll give it a try.", "exAr": "لم أطبخ السمك من قبل، لكني سأجرّب." },
+    { "en": "stress", "ar": "ضغط نفسي، توتر", "ex": "There's a lot of stress in my job.", "exAr": "في عملي ضغط كبير.", "note": "stress هو الضغط نفسه. وعن نفسك قل I'm stressed، لا I'm stress." },
+    { "en": "worn out", "ar": "مرهق جداً", "gulf": "هلكان", "egyptian": "هلكان", "ex": "I worked twelve hours. I'm worn out.", "exAr": "عملت 12 ساعة. أنا مرهق جداً.", "note": "أقوى من tired. وعن الأشياء تعني أنها تلفت من كثرة الاستعمال: These shoes are worn out." },
+    { "en": "sleep", "ar": "نوم", "ex": "Kids need a lot of sleep.", "exAr": "الأطفال يحتاجون إلى نوم كثير." },
+    { "en": "habit", "ar": "عادة", "ex": "Walking after dinner is a good habit.", "exAr": "المشي بعد العشاء عادة جيدة." },
+    { "en": "screen", "ar": "شاشة", "ex": "I look at a screen all day at work.", "exAr": "أنظر إلى الشاشة طوال اليوم في العمل." },
+    { "en": "energy", "ar": "طاقة، نشاط", "ex": "I have no energy in the afternoon.", "exAr": "لا طاقة لي بعد الظهر.", "note": "حرف g هنا يُنطق مثل ج في الفصحى، والنبر على أول الكلمة: EN-er-gy." },
+    { "en": "exercise", "ar": "رياضة، تمارين", "ex": "I get some exercise every morning.", "exAr": "أمارس الرياضة كل صباح.", "note": "بمعنى الرياضة عموماً نقولها دون s. أما exercises فهي تمارين محددة." },
+    { "en": "advice", "ar": "نصيحة", "ex": "Can you give me some advice?", "exAr": "هل يمكن أن تعطيني نصيحة؟", "note": "لا جمع لها ولا نضع قبلها an. قل some advice، لا an advice ولا advices." }
+  ],
+  "grammar": {
+    "category": "sentence-structure",
+    "title": "should, might, if you…, you'll",
+    "titleAr": "النصيحة والاحتمال والشرط",
+    "explain": [
+      "في العربية نقول «من الأفضل أن تنام»، فنضع «أن» قبل الفعل. في الإنجليزية يأتي الفعل بعد should مباشرة، دون to: You should sleep.",
+      "should للنصيحة، وmight لشيء ممكن لكنه غير مؤكد، مثل «قد» و«ربما». وكلاهما لا يتغير مع he أو she.",
+      "بعد if نضع المضارع البسيط حتى لو كان الكلام عن المستقبل، ونضع will أو 'll في النصف الثاني: If you walk, you'll feel better."
+    ],
+    "examples": [
+      { "en": "You should talk to your manager.", "ar": "من الأفضل أن تتحدث مع مديرك." },
+      { "en": "She should take a day off.", "ar": "من الأفضل أن تأخذ يوم إجازة." },
+      { "en": "I might go for a walk later.", "ar": "قد أخرج للمشي لاحقاً." },
+      { "en": "If you go to bed now, you'll feel better tomorrow.", "ar": "إذا نمت الآن فستشعر بتحسّن غداً." }
+    ],
+    "mistake": {
+      "wrong": "You should to sleep early.",
+      "right": "You should sleep early.",
+      "why": "وضعنا to مكان «أن» العربية. بعد should يأتي الفعل وحده."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "You should ___ less coffee.", "options": ["to drink", "drink", "drinking"], "answer": 1, "why": "بعد should يأتي الفعل وحده، دون to ودون ing." },
+      { "type": "choice", "prompt": "Which sentence means \"maybe she'll call\"?", "options": ["She should call.", "She will call.", "She might call."], "answer": 2, "why": "might تعني أن الأمر ممكن وغير مؤكد. should نصيحة، وwill شيء نتوقعه بثقة." },
+      { "type": "choice", "prompt": "If you ___ to bed early, you'll feel better.", "options": ["go", "will go", "went"], "answer": 0, "why": "بعد if نستعمل المضارع البسيط، وwill مكانها النصف الثاني." },
+      { "type": "choice", "prompt": "If you take a break now, you ___ better later.", "options": ["felt", "will feel", "feeling"], "answer": 1, "why": "النتيجة في المستقبل، فنقول will ثم الفعل." },
+      { "type": "order", "ar": "من الأفضل أن تقلّل من القهوة.", "answer": "You should cut down on coffee.", "why": "بعد should يأتي الفعل مباشرة، ثم down on، ثم الشيء." },
+      { "type": "order", "ar": "إذا مشيت كل يوم فستشعر بتحسّن.", "answer": "If you walk every day, you'll feel better.", "why": "المضارع بعد if، وyou'll في النصف الثاني." }
+    ]
+  },
+  "sound": {
+    "title": "bed or bad?",
+    "titleAr": "الفرق بين bed وbad",
+    "explain": "هذان صوتان مختلفان، وقد تتغير الكلمة إذا خلطت بينهما. في bed افتح فمك قليلاً والصوت قصير. في bad افتح فمك أكثر وأطل الصوت قليلاً، وهو قريب من الألف في «كتاب».",
+    "examples": [
+      { "en": "bed, bad", "note": "bed سرير، وbad سيئ" },
+      { "en": "men, man", "note": "men رجال، وman رجل واحد" },
+      { "en": "said, sad", "note": "said فيها صوت bed نفسه، رغم كتابتها بحرفي ai" },
+      { "en": "stress, energy", "note": "الصوت القصير، كما في bed" },
+      { "en": "It's a bad habit.", "note": "الفم مفتوح أكثر في bad وفي أول habit" }
+    ]
+  },
+  "speak": [
+    { "ar": "صديقك يبدو مرهقاً. قل له ذلك واسأله ما به.", "en": "You look worn out. What's going on?" },
+    { "ar": "انصحه بأن يأخذ استراحة.", "en": "You should take a break." },
+    { "ar": "قل له إنه سينام أكثر إذا قلّل من القهوة.", "en": "If you cut down on coffee, you'll get more sleep." },
+    { "ar": "نصحك صديقك. قل إنها نصيحة جيدة وإنك ستجرّب.", "en": "That's good advice. I'll give it a try." }
+  ],
+  "tryIt": [
+    "اختر عادة واحدة تريد أن تغيّرها، وقل لنفسك بصوت مسموع جملتين: I should… ثم If I…, I'll…",
+    "سجّل صوتك وأنت تقول bed, bad, men, man. اسمع التسجيل: هل تسمع فرقاً واضحاً؟"
+  ]
+}

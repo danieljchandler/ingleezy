@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { forDialect, modulesFor } from "@/lib/glosses";
 
 /** An entry the quiz can offer as a wrong option or distractor. */
 export interface QuizPoolEntry {
@@ -46,14 +47,14 @@ export function useCurriculumWordPool(dialect: string, mixAll: boolean, enabled 
     queryFn: async (): Promise<QuizPoolEntry[]> => {
       let query = supabase
         .from("vocabulary_words")
-        .select("word_arabic, word_english, image_url, audio_url, dialect_module")
+        .select("word_arabic, word_english, image_url, audio_url, dialect_module, glosses")
         .order("display_order")
         .limit(POOL_SIZE);
-      if (!mixAll) query = query.eq("dialect_module", dialect);
+      if (!mixAll) query = query.in("dialect_module", modulesFor(dialect));
       const { data, error } = await query;
       if (error) return [];
       return usable(
-        (data ?? []).map((row) => ({
+        (data ?? []).map((word) => forDialect(word, dialect)).map((row) => ({
           arabic: row.word_arabic,
           english: row.word_english,
           imageUrl: row.image_url,

@@ -1,0 +1,106 @@
+{
+  "key": "en-a2-08",
+  "stage": 2,
+  "number": 8,
+  "title": "Dinner at a friend's home",
+  "titleAr": "عشاء في بيت صديق",
+  "minutes": 15,
+  "gaps": ["G6"],
+  "scene": "صديقتك دعتك إلى العشاء في بيتها. الطعام رائحته رائعة، لكن هناك شيئاً لا تستطيع أكله، وتريد أن تسأل عنه بلطف.",
+  "canDo": [
+    { "en": "I can ask what's in a dish and say what I can't eat.", "ar": "أستطيع أن أسأل عن مكونات الطعام وأقول ما لا أستطيع أكله." },
+    { "en": "I can praise the food and politely say yes or no to more.", "ar": "أستطيع أن أمدح الطعام وأقبل المزيد أو أعتذر بلطف." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Maria", "voice": "ph-f" },
+      { "name": "Huda", "voice": "us-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Dinner's ready! Help yourself, Huda.", "ar": "العشاء جاهز! تفضلي يا هدى، خذي ما تحبين." },
+      { "s": 1, "en": "Thanks! It smells amazing. Is it spicy?", "ar": "شكراً! رائحته رائعة. هل هو حار؟" },
+      { "s": 0, "en": "Just a bit. I didn't use much chili.", "ar": "قليلاً. لم أضع الكثير من الفلفل الحار." },
+      { "s": 1, "en": "Are there any nuts in it? I can't eat nuts.", "ar": "هل فيه مكسرات؟ لا أستطيع أكل المكسرات." },
+      { "s": 0, "en": "Not in the chicken. But there are some in the salad.", "ar": "ليس في الدجاج. لكن في السلطة بعض المكسرات." },
+      { "s": 1, "en": "OK, no salad for me, then. Thanks for telling me.", "ar": "إذن لن آكل من السلطة. شكراً لأنك أخبرتني." },
+      { "s": 0, "en": "Of course! So, how's the chicken?", "ar": "طبعاً! كيف وجدتِ الدجاج؟" },
+      { "s": 1, "en": "It's delicious! Can I have the recipe?", "ar": "لذيذ جداً! هل تعطينني الوصفة؟" },
+      { "s": 0, "en": "Sure, it's really easy. Would you like some more?", "ar": "طبعاً، هي سهلة جداً. هل تريدين المزيد؟" },
+      { "s": 1, "en": "No, thank you. I'm full.", "ar": "لا، شكراً. شبعت." },
+      { "s": 0, "en": "Too full for dessert? There are no nuts in it!", "ar": "ألا يوجد مكان للحلوى؟ ليس فيها مكسرات!" },
+      { "s": 1, "en": "Well, OK. Just a little, please!", "ar": "حسناً، القليل فقط من فضلك!" }
+    ],
+    "questions": [
+      { "q": "ما الذي لا تستطيع هدى أن تأكله؟", "options": ["الدجاج", "المكسرات", "الطعام الحار"], "answer": 1 },
+      { "q": "ما الطبق الذي لن تأكل منه هدى؟", "options": ["السلطة", "الدجاج", "الحلوى"], "answer": 0 },
+      { "q": "ماذا طلبت هدى من ماريا؟", "options": ["المزيد من الدجاج", "كوباً من الماء", "طريقة تحضير الدجاج"], "answer": 2 }
+    ]
+  },
+  "words": [
+    { "en": "Help yourself", "ar": "تفضّل، خذ ما تحب", "egyptian": "اتفضّل، مد إيدك", "ex": "There's tea and coffee. Help yourself.", "exAr": "هناك شاي وقهوة. تفضّل، خذ ما تحب.", "note": "لا علاقة لها بطلب المساعدة. معناها: خذ بنفسك دون أن تستأذن." },
+    { "en": "It smells amazing", "ar": "رائحته رائعة", "gulf": "ريحته تجنن", "egyptian": "ريحته تجنن", "ex": "Are you making bread? It smells amazing!", "exAr": "هل تخبز؟ الرائحة رائعة!" },
+    { "en": "Can I have the recipe?", "ar": "هل تعطيني الوصفة؟", "gulf": "ممكن تعطيني الوصفة؟", "egyptian": "ممكن تديني الوصفة؟", "ex": "I love this cake. Can I have the recipe?", "exAr": "أعجبتني هذه الكعكة. هل تعطيني الوصفة؟", "note": "تُنطق في ثلاثة مقاطع: re-ci-pe، والنبر على الأول. لا تخلطها مع receipt، أي الإيصال." },
+    { "en": "Would you like some more?", "ar": "هل تريد المزيد؟", "gulf": "تبي زيادة؟", "egyptian": "أحط لك كمان؟", "yemeni": "تشتي زيادة؟", "ex": "There's a lot of rice. Would you like some more?", "exAr": "هناك أرز كثير. هل تريد المزيد؟", "note": "قد لا يكرر المضيف السؤال كما نفعل نحن. إذا أردت المزيد فقل Yes, please من أول مرة." },
+    { "en": "I'm full", "ar": "شبعت", "ex": "That was great, but I'm full.", "exAr": "كان الأكل رائعاً، لكني شبعت." },
+    { "en": "just a little", "ar": "القليل فقط", "gulf": "شوي بس", "egyptian": "حاجة بسيطة بس", "ex": "Just a little for me, please.", "exAr": "القليل فقط لي من فضلك." },
+    { "en": "delicious", "ar": "لذيذ", "egyptian": "طعمه حلو أوي", "ex": "The soup is delicious.", "exAr": "الشوربة لذيذة." },
+    { "en": "spicy", "ar": "حار (فيه فلفل حار)", "egyptian": "حامي، حرّاق", "ex": "I can't eat very spicy food.", "exAr": "لا أستطيع أكل الطعام الحار جداً.", "note": "كلمة hot قد تعني ساخناً أو حاراً. قل spicy حتى يكون المعنى واضحاً." },
+    { "en": "nuts", "ar": "مكسرات", "ex": "Does this cake have nuts in it?", "exAr": "هل في هذه الكعكة مكسرات؟" },
+    { "en": "salad", "ar": "سلطة", "ex": "I'll make a salad for dinner.", "exAr": "سأحضّر سلطة للعشاء." },
+    { "en": "dessert", "ar": "حلوى بعد الأكل", "gulf": "حلا", "egyptian": "الحلو", "ex": "We're having fruit for dessert.", "exAr": "سنأكل فاكهة بعد الطعام.", "note": "النبر على المقطع الثاني. كلمة desert بحرف s واحد تعني الصحراء، ونبرها على الأول." },
+    { "en": "ingredient", "ar": "مكوّن من مكونات الطعام", "ex": "What's the main ingredient?", "exAr": "ما المكوّن الأساسي؟" },
+    { "en": "dish", "ar": "طبق، أكلة", "egyptian": "أكلة", "ex": "This is my mother's favorite dish.", "exAr": "هذه أكلة أمي المفضلة." },
+    { "en": "vegetables", "ar": "خضروات", "gulf": "خضار", "egyptian": "خضار", "ex": "My kids don't like vegetables.", "exAr": "أولادي لا يحبون الخضروات." },
+    { "en": "homemade", "ar": "مصنوع في البيت", "gulf": "شغل بيت", "egyptian": "بيتي", "ex": "Is this bread homemade?", "exAr": "هل هذا الخبز مصنوع في البيت؟" }
+  ],
+  "grammar": {
+    "category": "articles",
+    "title": "rice or the rice, some / any, much / many",
+    "titleAr": "‏rice أم the rice، وsome وany، وmuch وmany",
+    "explain": [
+      "نقول بالعربية «أحب الأرز» بأل، ونقصد الأرز عموماً. الإنجليزية لا تضع the هنا: I like rice. نضع the إذا قصدنا طعاماً محدداً: The rice is cold.",
+      "نستعمل some في الجملة المثبتة، وany في النفي وفي أكثر الأسئلة. لكن عندما نعرض شيئاً على أحد نقول some.",
+      "نستعمل many مع ما نعدّه: many people. ونستعمل much مع ما لا نعدّه: much rice."
+    ],
+    "examples": [
+      { "en": "I love fish, but I don't like chicken.", "ar": "أحب السمك، لكني لا أحب الدجاج." },
+      { "en": "The fish is delicious!", "ar": "السمك لذيذ! (الذي على المائدة)" },
+      { "en": "We have some bread, but we don't have any butter.", "ar": "عندنا بعض الخبز، لكن ليس عندنا زبدة." },
+      { "en": "How much sugar do you want?", "ar": "كم تريد من السكر؟" }
+    ],
+    "mistake": {
+      "wrong": "I like the tea more than the coffee.",
+      "right": "I like tea more than coffee.",
+      "why": "نتكلم عن الشاي والقهوة عموماً، فلا نضع the. وضعناها لأن العربية تقول «الشاي» و«القهوة»."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "Doctors say ___ is good for you.", "ar": "يقول الأطباء إن السمك عموماً مفيد للصحة.", "options": ["fish", "the fish", "a fish"], "answer": 0, "why": "نقصد السمك عموماً، فلا نضع the ولا a." },
+      { "type": "choice", "prompt": "We don't have ___ milk. Can you buy some?", "options": ["some", "many", "any"], "answer": 2, "why": "الجملة منفية فنقول any، والحليب لا يُعدّ فلا نقول many." },
+      { "type": "choice", "prompt": "How ___ people are coming to dinner?", "options": ["much", "many", "any"], "answer": 1, "why": "الناس نعدّهم، فنقول many." },
+      { "type": "choice", "prompt": "I didn't eat ___ rice because I wasn't hungry.", "options": ["many", "much", "a"], "answer": 1, "why": "الأرز لا نعدّه، فنقول much، ولا نقول many ولا a." },
+      { "type": "order", "ar": "أولادي لا يحبون الجبن.", "answer": "My children don't like cheese.", "why": "نقصد الجبن عموماً، فلا نضع the قبل cheese." },
+      { "type": "order", "ar": "هل تريد بعض الأرز؟", "answer": "Would you like some rice?", "why": "هذا عرض، فنقول some حتى في السؤال." }
+    ]
+  },
+  "sound": {
+    "title": "f and v: fan, van",
+    "titleAr": "الفرق بين f وv",
+    "explain": "صوت v غير موجود في العربية، فننطقه فاء. ضع أسنانك العليا على شفتك السفلى كأنك تقول الفاء، ثم أخرج صوتك معها. ضع يدك على حلقك: مع v تحسّ باهتزاز، ومع f لا تحسّ بشيء.",
+    "examples": [
+      { "en": "fan, van", "note": "الأولى مروحة، والثانية سيارة نقل صغيرة" },
+      { "en": "leaf, leave", "note": "الأولى ورقة شجر، والثانية يغادر" },
+      { "en": "vegetables", "note": "تبدأ بصوت v، والنبر على المقطع الأول" },
+      { "en": "I love it, but I'm full.", "note": "في love صوت v، وفي full صوت f" }
+    ]
+  },
+  "speak": [
+    { "ar": "وصل الطعام إلى المائدة. امدح رائحته.", "en": "It smells amazing!" },
+    { "ar": "اسأل إن كان في الطعام مكسرات.", "en": "Are there any nuts in it?" },
+    { "ar": "قل إن الطعام لذيذ واطلب الوصفة.", "en": "It's delicious! Can I have the recipe?" },
+    { "ar": "عُرض عليك المزيد. اعتذر بلطف وقل إنك شبعت.", "en": "No, thank you. I'm full." }
+  ],
+  "tryIt": [
+    "افتح الثلاجة وقل بصوت مسموع ما فيها وما ليس فيها: We have some milk. We don't have any eggs.",
+    "على مائدة اليوم، قل جملتين عن الطعام: واحدة عمّا تحبه عموماً، وواحدة عن الطبق الذي أمامك."
+  ]
+}

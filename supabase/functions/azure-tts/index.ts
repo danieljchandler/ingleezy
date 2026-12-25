@@ -79,6 +79,13 @@ const SUPPORTED_VOICES = [
   'en-US-JennyNeural',
   'en-US-GuyNeural',
   'en-US-AriaNeural',
+  // The course's other speakers: the accents its learners meet at work and in shops.
+  'en-GB-SoniaNeural',
+  'en-GB-RyanNeural',
+  'en-IN-NeerjaNeural',
+  'en-IN-PrabhatNeural',
+  'en-PH-RosaNeural',
+  'en-PH-JamesNeural',
 ];
 
 /** Build SSML for the Azure TTS request */

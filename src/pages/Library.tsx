@@ -1,8 +1,7 @@
 import { Link, useNavigate } from "react-router-dom";
-import { Lock } from "lucide-react";
 import { AppShell } from "@/components/layout/AppShell";
 import { PageHeader } from "@/components/layout/PageHeader";
-import { BandTile, SkillTile, WordArt, WordRow } from "@/components/caption";
+import { BandTile, SkillTile, WordRow } from "@/components/caption";
 import { TodayStrip } from "@/components/today/TodayStrip";
 import { useAuth } from "@/hooks/useAuth";
 import { useSRSStats } from "@/hooks/useSRSStats";
@@ -40,6 +39,14 @@ const Library = () => {
           )}
 
           <div className={isAuthenticated ? undefined : "lg:col-span-2"}>
+            <BandTile
+              className="mb-3"
+              to={LEARNING_PATH.to}
+              title={LEARNING_PATH.label}
+              subtitle="دروس بالترتيب، من أول سلام إلى مقابلة العمل"
+              word={LEARNING_PATH.word}
+              tone="light"
+            />
             <h2 className="sr-only">المهارات</h2>
             <div className="grid grid-cols-2 gap-3">
               {SKILLS.map((skill, i) => (
@@ -68,19 +75,6 @@ const Library = () => {
                   word="Add"
                 />
               )}
-              {/* Announced, not hidden, and disabled until it is ready. */}
-              <div aria-disabled="true" className="flex min-h-[68px] items-center gap-3 py-2.5 opacity-70">
-                <span className="min-w-0 flex-1">
-                  <span className="block text-[15px] font-semibold leading-6">{LEARNING_PATH.label}</span>
-                  <span className="flex items-center gap-1 text-[13px] leading-5 text-muted-foreground">
-                    <Lock className="h-3 w-3" aria-hidden />
-                    قريباً
-                  </span>
-                </span>
-                <span className="block w-28 shrink-0 [container-type:inline-size] sm:w-36">
-                  <WordArt word={LEARNING_PATH.word} arabic={LEARNING_PATH.label} max={1.6} className="text-start text-muted-foreground" />
-                </span>
-              </div>
             </div>
 
             {!isAuthenticated && (

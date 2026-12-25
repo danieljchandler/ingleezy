@@ -1,0 +1,107 @@
+{
+  "key": "en-a2-04",
+  "stage": 2,
+  "number": 4,
+  "title": "A short work email",
+  "titleAr": "رسالة عمل قصيرة",
+  "minutes": 18,
+  "gaps": ["G4"],
+  "scene": "تحتاج إلى ملف، وتريد تغيير موعد اجتماع، فكتبت رسالة قصيرة. قبل أن ترسلها، تقرؤها لزميل يراجعها معك.",
+  "canDo": [
+    { "en": "I can ask for a file politely in an email.", "ar": "أستطيع أن أطلب ملفاً بأدب في رسالة." },
+    { "en": "I can suggest a new meeting time.", "ar": "أستطيع أن أقترح موعداً جديداً لاجتماع." },
+    { "en": "I can use capital letters and periods correctly.", "ar": "أستطيع أن أضع الحروف الكبيرة والنقاط في مكانها." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Huda", "voice": "us-f" },
+      { "name": "Mark", "voice": "gb-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Mark, would you mind checking this email to Ms. Chen?", "ar": "مارك، هل يمكنك أن تراجع هذه الرسالة إلى السيدة تشن؟" },
+      { "s": 1, "en": "Sure. Read it to me.", "ar": "طبعاً. اقرئيها لي." },
+      { "s": 0, "en": "\"Hi Ms. Chen, I want the sales file.\"", "ar": "«مرحباً سيدة تشن، أريد ملف المبيعات.»" },
+      { "s": 1, "en": "That sounds a little rude. Ask her a question.", "ar": "هذا يبدو غير مهذب قليلاً. اطلبيه بسؤال." },
+      { "s": 0, "en": "OK. \"Could you please send me the sales file?\"", "ar": "حسناً. «هل يمكنكِ أن ترسلي لي ملف المبيعات من فضلك؟»" },
+      { "s": 1, "en": "Much better. And the meeting?", "ar": "أفضل بكثير. وماذا عن الاجتماع؟" },
+      { "s": 0, "en": "\"I'm not available on Tuesday. Does Thursday work for you?\"", "ar": "«لست متفرغة يوم الثلاثاء. هل يناسبكِ يوم الخميس؟»" },
+      { "s": 1, "en": "Good. Give her a time and ask her to confirm.", "ar": "جيد. اقترحي ساعة، واطلبي منها التأكيد." },
+      { "s": 0, "en": "\"Is ten o'clock OK? Please confirm. Best regards, Huda.\"", "ar": "«هل الساعة العاشرة مناسبة؟ أرجو التأكيد. مع أطيب التحيات، هدى.»" },
+      { "s": 1, "en": "Perfect. And the new schedule is attached, right?", "ar": "ممتاز. والجدول الجديد مرفق، أليس كذلك؟" },
+      { "s": 0, "en": "Oh no, I forgot it! OK, it's there now.", "ar": "يا إلهي، نسيته! حسناً، أضفته الآن." },
+      { "s": 1, "en": "Great. Send it. I'm sure she'll reply today.", "ar": "رائع. أرسليها. أنا متأكد أنها سترد اليوم." }
+    ],
+    "questions": [
+      { "q": "لماذا طلب مارك تغيير الجملة الأولى؟", "options": ["لأنها طويلة", "لأنها غير مهذبة", "لأن الاسم فيها خطأ"], "answer": 1 },
+      { "q": "أي يوم اقترحت هدى للاجتماع؟", "options": ["الخميس", "الثلاثاء", "اليوم نفسه"], "answer": 0 },
+      { "q": "ماذا نسيت هدى؟", "options": ["اسمها في آخر الرسالة", "وقت الاجتماع", "إرفاق الجدول"], "answer": 2 }
+    ]
+  },
+  "words": [
+    { "en": "Could you please send me…", "ar": "هل يمكنك أن ترسل لي…", "gulf": "ممكن ترسل لي…", "egyptian": "ممكن تبعت لي…", "yemeni": "ممكن ترسل لي…", "ex": "Could you please send me the address?", "exAr": "هل يمكنك أن ترسل لي العنوان من فضلك؟", "note": "في العمل، ابتعد عن I want. اطلب بسؤال." },
+    { "en": "Would you mind checking…", "ar": "هل يمكنك أن تراجع… لو سمحت", "egyptian": "ممكن تراجع… بعد إذنك", "ex": "Would you mind checking these numbers?", "exAr": "هل يمكنك أن تراجع هذه الأرقام لو سمحت؟", "note": "معناها الحرفي «هل تمانع؟»، فالموافقة تكون بـ No, not at all أو Sure. لا تقل Yes وحدها." },
+    { "en": "Does Thursday work for you?", "ar": "هل يناسبك يوم الخميس؟", "egyptian": "ينفعك الخميس؟", "ex": "I'm busy on Monday. Does Thursday work for you?", "exAr": "أنا مشغول يوم الاثنين. هل يناسبك يوم الخميس؟", "note": "work هنا تعني «يناسب»، لا «يعمل»." },
+    { "en": "Let me know", "ar": "أخبرني", "gulf": "خبّرني", "egyptian": "عرّفني", "yemeni": "خبّرني", "ex": "Let me know if you have any questions.", "exAr": "أخبرني إذا كان لديك أي سؤال." },
+    { "en": "Best regards", "ar": "مع أطيب التحيات", "ex": "Best regards, Omar Saleh", "exAr": "مع أطيب التحيات، عمر صالح", "note": "تُكتب في آخر الرسالة قبل اسمك، وبعدها فاصلة. لا تُقال في الكلام." },
+    { "en": "attached", "ar": "مرفق", "ex": "The form is attached.", "exAr": "النموذج مرفق.", "note": "تأكد أنك أرفقت الملف قبل أن تضغط زر الإرسال." },
+    { "en": "available", "ar": "متفرّغ، متاح", "ex": "Are you available this afternoon?", "exAr": "هل أنت متفرّغ بعد الظهر؟" },
+    { "en": "confirm", "ar": "يؤكد", "ex": "Please confirm your name and phone number.", "exAr": "أرجو أن تؤكد اسمك ورقم هاتفك." },
+    { "en": "reply", "ar": "يردّ على رسالة", "ex": "She didn't reply to my email.", "exAr": "لم تردّ على رسالتي.", "note": "نقول reply to: ‏reply to the email." },
+    { "en": "send", "ar": "يرسل", "egyptian": "يبعت", "ex": "I'll send it after lunch.", "exAr": "سأرسله بعد الغداء." },
+    { "en": "file", "ar": "ملف", "ex": "I can't open this file.", "exAr": "لا أستطيع أن أفتح هذا الملف.", "note": "انتبه للنطق: file ملف، وfill يملأ." },
+    { "en": "schedule", "ar": "جدول المواعيد", "ex": "My schedule is full this week.", "exAr": "جدولي ممتلئ هذا الأسبوع.", "note": "في أمريكا تبدأ بصوت sk، وفي بريطانيا كثيراً ما تبدأ بصوت sh." },
+    { "en": "subject", "ar": "عنوان الرسالة", "ex": "Write a short, clear subject.", "exAr": "اكتب عنواناً قصيراً وواضحاً.", "note": "السطر الذي يراه القارئ قبل أن يفتح الرسالة. مثال: Meeting on Thursday." },
+    { "en": "rude", "ar": "غير مهذب", "ex": "I don't want to sound rude.", "exAr": "لا أريد أن أبدو غير مهذب." }
+  ],
+  "grammar": {
+    "category": "sentence-structure",
+    "title": "Polite requests, capitals and periods",
+    "titleAr": "الطلب المهذب، والحروف الكبيرة والنقاط",
+    "explain": [
+      "في العربية نقول «أرسل لي الملف لو سمحت» وهذا مهذب. في الإنجليزية قد يبدو الأمر جافاً حتى مع please، فنطلب بسؤال: Could you send me the file?",
+      "بعد could you يأتي الفعل كما هو: Could you send. وبعد would you mind نضيف -ing: ‏Would you mind sending.",
+      "العربية ليس فيها حروف كبيرة. في الإنجليزية نكتب بحرف كبير: أول كل جملة، وكلمة I، وأسماء الناس والأماكن، والأيام، والشهور.",
+      "في العربية نربط الجمل بالواو. في الإنجليزية ضع نقطة وابدأ جملة جديدة، وضع ? بعد كل سؤال."
+    ],
+    "examples": [
+      { "en": "Could you call me on Monday?", "ar": "هل يمكنك أن تتصل بي يوم الاثنين؟" },
+      { "en": "Would you mind changing the time?", "ar": "هل يمكنك تغيير الموعد لو سمحت؟" },
+      { "en": "Hi Sam, I sent the file. Did you get it?", "ar": "مرحباً سام، أرسلت الملف. هل وصلك؟" },
+      { "en": "Omar and I are available in March.", "ar": "أنا وعمر متفرغان في مارس." }
+    ],
+    "mistake": {
+      "wrong": "hi david, i can meet on monday",
+      "right": "Hi David, I can meet on Monday.",
+      "why": "أول الجملة والاسم وI واليوم كلها بحرف كبير، والجملة تنتهي بنقطة."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "Could you ___ me the new file?", "options": ["send", "to send", "sending"], "answer": 0, "why": "بعد could you يأتي الفعل كما هو، دون to." },
+      { "type": "choice", "prompt": "Would you mind ___ the time?", "options": ["change", "to change", "changing"], "answer": 2, "why": "بعد would you mind يأخذ الفعل -ing." },
+      { "type": "choice", "prompt": "Which sentence is written correctly?", "options": ["The meeting is on thursday.", "The meeting is on Thursday.", "the meeting is on Thursday."], "answer": 1, "why": "أول الجملة بحرف كبير، واليوم بحرف كبير." },
+      { "type": "choice", "prompt": "Which one has the right punctuation?", "options": ["I sent the file. Did you see it?", "I sent the file did you see it?", "I sent the file, did you see it."], "answer": 0, "why": "جملتان، فنضع نقطة بينهما، والثانية سؤال ينتهي بـ ?." },
+      { "type": "order", "ar": "هل يمكنك أن تؤكد الموعد؟", "answer": "Could you confirm the time?", "why": "نبدأ بـ could you، ثم الفعل، ثم الشيء المطلوب." },
+      { "type": "order", "ar": "هل يمكنك فتح الملف لو سمحت؟", "answer": "Would you mind opening the file?", "why": "بعد would you mind يأتي الفعل مع -ing." }
+    ]
+  },
+  "sound": {
+    "title": "A polite voice goes up",
+    "titleAr": "نغمة الطلب المهذب",
+    "explain": "في الطلب المهذب يرتفع الصوت قليلاً في آخر السؤال. إذا نزل الصوت بقوة، فقد يبدو الطلب أمراً. واسمع could you: كثيراً ما تُنطق متصلة، مثل «كُدجو».",
+    "examples": [
+      { "en": "Could you send it today?", "note": "يرتفع الصوت على today" },
+      { "en": "Would you mind waiting?", "note": "يرتفع الصوت على waiting" },
+      { "en": "Does Thursday work for you?", "note": "النبر على work، ثم يرتفع الصوت" },
+      { "en": "Could you help me?", "note": "could you متصلة، ويرتفع الصوت على help me" }
+    ]
+  },
+  "speak": [
+    { "ar": "اطلب من زميلك أن يرسل لك الملف.", "en": "Could you please send me the file?" },
+    { "ar": "قل إنك غير متفرغ يوم الثلاثاء.", "en": "I'm not available on Tuesday." },
+    { "ar": "اسأل هل يناسبه يوم الخميس.", "en": "Does Thursday work for you?" },
+    { "ar": "قل إن الجدول مرفق.", "en": "The schedule is attached." }
+  ],
+  "tryIt": [
+    "اكتب لنفسك رسالة من ثلاث جمل: اطلب ملفاً، واقترح يوماً، واختم بـ Best regards.",
+    "افتح رسالة قديمة كتبتها بالإنجليزية، وراجع فيها شيئين فقط: الحروف الكبيرة والنقاط."
+  ]
+}

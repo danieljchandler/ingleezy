@@ -1,0 +1,108 @@
+{
+  "key": "en-a1-09",
+  "stage": 1,
+  "number": 9,
+  "title": "At the airport",
+  "titleAr": "في المطار",
+  "minutes": 15,
+  "gaps": ["G6"],
+  "scene": "ستسافر لزيارة أخيك. تتحدث أولاً مع موظفة شركة الطيران قبل الرحلة، وبعد الوصول يسألك ضابط الجوازات عن سبب زيارتك.",
+  "canDo": [
+    { "en": "I can check in and ask about my gate.", "ar": "أستطيع أن أنهي إجراءات السفر وأسأل عن البوابة." },
+    { "en": "I can answer simple questions at passport control.", "ar": "أستطيع أن أجيب عن أسئلة ضابط الجوازات البسيطة." },
+    { "en": "I can ask what a word means.", "ar": "أستطيع أن أسأل عن معنى كلمة." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Lucy", "voice": "gb-f" },
+      { "name": "Yusuf", "voice": "us-m" },
+      { "name": "Officer", "voice": "in-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Good morning. May I see your passport?", "ar": "صباح الخير. هل يمكن أن أرى جواز سفرك؟" },
+      { "s": 1, "en": "Here you are. Which gate is it?", "ar": "تفضلي. ما رقم البوابة؟" },
+      { "s": 0, "en": "Gate 14. Here's your boarding pass.", "ar": "البوابة 14. هذه بطاقة الصعود إلى الطائرة." },
+      { "s": 1, "en": "Thanks. When does boarding start?", "ar": "شكراً. متى يبدأ الصعود إلى الطائرة؟" },
+      { "s": 0, "en": "At nine thirty. Have a good flight!", "ar": "في التاسعة والنصف. رحلة سعيدة!" },
+      { "s": 2, "en": "Hello. What's the purpose of your visit?", "ar": "مرحباً. ما الغرض من زيارتك؟" },
+      { "s": 1, "en": "Sorry, what does \"purpose\" mean?", "ar": "عفواً، ما معنى purpose؟" },
+      { "s": 2, "en": "Why are you here? Work or vacation?", "ar": "لماذا أنت هنا؟ للعمل أم في إجازة؟" },
+      { "s": 1, "en": "Vacation. My brother lives here.", "ar": "في إجازة. أخي يعيش هنا." },
+      { "s": 2, "en": "I see. How long are you staying?", "ar": "حسناً. كم ستبقى؟" },
+      { "s": 1, "en": "Two weeks. Here's my return ticket.", "ar": "أسبوعين. هذه تذكرة العودة." },
+      { "s": 2, "en": "Thank you. Enjoy your visit!", "ar": "شكراً. أتمنى لك زيارة ممتعة!" }
+    ],
+    "questions": [
+      { "q": "متى يبدأ الصعود إلى الطائرة؟", "options": ["في التاسعة", "في التاسعة والنصف", "في العاشرة والنصف"], "answer": 1 },
+      { "q": "لماذا سافر يوسف؟", "options": ["من أجل العمل", "من أجل الدراسة", "في إجازة"], "answer": 2 },
+      { "q": "كم سيبقى يوسف؟", "options": ["أسبوعين", "أسبوعاً واحداً", "شهرين"], "answer": 0 }
+    ]
+  },
+  "words": [
+    { "en": "May I see your passport?", "ar": "هل يمكن أن أرى جواز سفرك؟", "gulf": "ممكن أشوف جوازك؟", "egyptian": "ممكن أشوف الباسبور؟", "yemeni": "ممكن أشوف جوازك؟", "ex": "Good evening. May I see your passport?", "exAr": "مساء الخير. هل يمكن أن أرى جواز سفرك؟" },
+    { "en": "What's the purpose of your visit?", "ar": "ما الغرض من زيارتك؟", "egyptian": "جاي ليه؟", "ex": "What's the purpose of your visit? Work?", "exAr": "ما الغرض من زيارتك؟ العمل؟", "note": "سؤال رسمي معتاد. تكفي كلمة أو كلمتان: Vacation أو Work أو Family visit." },
+    { "en": "How long are you staying?", "ar": "كم ستبقى؟", "gulf": "كم بتقعد؟", "egyptian": "هتقعد قد إيه؟", "ex": "How long are you staying in the city?", "exAr": "كم ستبقى في المدينة؟", "note": "How long هنا عن المدة، لا عن الطول. أجب بمدة: Two weeks." },
+    { "en": "Where are you staying?", "ar": "أين ستقيم؟", "gulf": "وين بتسكن؟", "egyptian": "هتقعد فين؟", "ex": "Where are you staying? At a hotel?", "exAr": "أين ستقيم؟ في فندق؟" },
+    { "en": "Have a good flight", "ar": "رحلة سعيدة", "gulf": "توصل بالسلامة", "egyptian": "توصل بالسلامة", "ex": "Goodbye! Have a good flight!", "exAr": "مع السلامة! رحلة سعيدة!", "note": "flight للطائرة فقط. للسفر عموماً قل Have a good trip." },
+    { "en": "airport", "ar": "مطار", "ex": "The airport is very busy today.", "exAr": "المطار مزدحم جداً اليوم." },
+    { "en": "gate", "ar": "بوابة", "ex": "Where is gate 20?", "exAr": "أين البوابة 20؟" },
+    { "en": "boarding pass", "ar": "بطاقة الصعود إلى الطائرة", "gulf": "البوردنق", "egyptian": "البوردنج", "ex": "My boarding pass is on my phone.", "exAr": "بطاقة الصعود إلى الطائرة على هاتفي." },
+    { "en": "passport control", "ar": "مراقبة الجوازات", "gulf": "الجوازات", "egyptian": "الجوازات", "yemeni": "الجوازات", "ex": "There's a long line at passport control.", "exAr": "هناك طابور طويل عند الجوازات." },
+    { "en": "visit", "ar": "زيارة", "ex": "This is my first visit.", "exAr": "هذه أول زيارة لي.", "note": "وهي فعل أيضاً: I visit my family every summer." },
+    { "en": "vacation", "ar": "إجازة", "ex": "I'm here on vacation.", "exAr": "أنا هنا في إجازة.", "note": "البريطانيون يقولون holiday." },
+    { "en": "return ticket", "ar": "تذكرة العودة", "ex": "Do you have a return ticket?", "exAr": "هل معك تذكرة عودة؟" },
+    { "en": "window seat", "ar": "مقعد بجانب النافذة", "gulf": "كرسي جنب الشباك", "egyptian": "كرسي جنب الشباك", "yemeni": "كرسي جنب الطاقة", "ex": "Can I have a window seat, please?", "exAr": "هل يمكن أن آخذ مقعداً بجانب النافذة، من فضلك؟", "note": "المقعد الذي بجانب الممر هو aisle seat، وحرف s في aisle لا يُنطق." },
+    { "en": "delayed", "ar": "متأخر عن موعده", "ex": "The flight is delayed.", "exAr": "الرحلة متأخرة.", "note": "كلمة تراها على شاشات المطار للرحلات. عن نفسك قل I'm late." }
+  ],
+  "grammar": {
+    "category": "questions",
+    "title": "Where is…? Where do…?",
+    "titleAr": "السؤال مع be ومع do",
+    "explain": [
+      "في العربية نضع كلمة السؤال في الأول وننتهي: أين تعيش؟ في الإنجليزية نحتاج إلى كلمة ثانية بعدها: is أو are، أو do أو does.",
+      "إذا لم يكن في السؤال فعل، فاستعمل is أو are: Where is the gate?",
+      "إذا كان فيه فعل مثل live أو start، فاستعمل do أو does: Where do you live?",
+      "وإذا كان الفعل ينتهي بـ ing، فاستعمل is أو are: How long are you staying?"
+    ],
+    "examples": [
+      { "en": "What's the purpose of your visit?", "ar": "ما الغرض من زيارتك؟" },
+      { "en": "Where are my tickets?", "ar": "أين تذاكري؟" },
+      { "en": "When does boarding start?", "ar": "متى يبدأ الصعود إلى الطائرة؟" },
+      { "en": "What do you need?", "ar": "ماذا تحتاج؟" }
+    ],
+    "mistake": {
+      "wrong": "What means \"purpose\"?",
+      "right": "What does \"purpose\" mean?",
+      "why": "ترجمنا «ماذا تعني» كلمة بكلمة. mean فعل، فنضع does قبل الاسم وmean في الآخر."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "Where ___ gate 14?", "options": ["do", "does", "is"], "answer": 2, "why": "لا يوجد فعل في السؤال، والبوابة واحدة، فنقول is." },
+      { "type": "choice", "prompt": "When ___ the flight leave?", "options": ["does", "is", "do"], "answer": 0, "why": "leave فعل، والرحلة تعني it، فنقول does." },
+      { "type": "choice", "prompt": "Where ___ you live?", "options": ["are", "do", "does"], "answer": 1, "why": "live فعل، ومع you نقول do." },
+      { "type": "choice", "prompt": "Which question is correct?", "options": ["What this word means?", "What means this word?", "What does this word mean?"], "answer": 2, "why": "mean فعل، فنقول does ثم الاسم ثم mean دون s." },
+      { "type": "order", "ar": "أين بطاقة صعودي إلى الطائرة؟", "answer": "Where is my boarding pass?", "why": "لا يوجد فعل آخر، فتأتي is بعد كلمة السؤال." },
+      { "type": "order", "ar": "متى يبدأ الاجتماع؟", "answer": "When does the meeting start?", "why": "الترتيب: كلمة السؤال، ثم does، ثم الاسم، ثم الفعل." }
+    ]
+  },
+  "sound": {
+    "title": "/p/ at the start: passport, purpose",
+    "titleAr": "صوت p في أول الكلمة",
+    "explain": "ليس في العربية صوت p، فننطقه b. الفرق بسيط: مع p يخرج هواء من فمك ولا يهتز الحلق. ضع ورقة أمام فمك وقل passport. إذا تحركت الورقة فنطقك صحيح.",
+    "examples": [
+      { "en": "passport", "note": "p في الأول قوية، وفي الوسط أخف" },
+      { "en": "purpose", "note": "صوتا p، والنبر على المقطع الأول" },
+      { "en": "a boarding pass", "note": "ابدأ boarding بصوت b، وpass بصوت p" },
+      { "en": "My passport, please.", "note": "يجب أن تتحرك الورقة مع passport ومع please" }
+    ]
+  },
+  "speak": [
+    { "ar": "اسأل عن رقم البوابة.", "en": "Which gate is it?" },
+    { "ar": "اسأل الضابط عن معنى purpose.", "en": "What does \"purpose\" mean?" },
+    { "ar": "قل للضابط إنك هنا في إجازة.", "en": "I'm here on vacation." },
+    { "ar": "قل إنك ستبقى أسبوعين.", "en": "I'm staying for two weeks." }
+  ],
+  "tryIt": [
+    "تخيّل أنك أمام ضابط الجوازات. اسأل نفسك الأسئلة الثلاثة وأجب عنها بصوت مسموع: لماذا جئت؟ كم ستبقى؟ أين ستقيم؟",
+    "ضع ورقة أمام فمك وقل passport وpurpose وplease خمس مرات حتى تتحرك الورقة كل مرة."
+  ]
+}

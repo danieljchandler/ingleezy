@@ -427,9 +427,10 @@ Deno.test("the deck reads are scoped to the learner and the dialect", async () =
 
     // The curriculum deck has no dialect of its own, so it filters through the
     // joined vocabulary row — without the inner join a Gulf learner's profile
-    // would include every dialect they have ever reviewed.
+    // would include every dialect they have ever reviewed. The shared English
+    // course ("All") belongs to everyone.
     const curriculum = decodeURIComponent(up.callsTo(CURRICULUM)[0].url);
-    assert(curriculum.includes("vocabulary_words.dialect_module=eq.Egyptian"), curriculum);
+    assert(curriculum.includes("vocabulary_words.dialect_module=in.(Egyptian,All)"), curriculum);
     assert(curriculum.includes("vocabulary_words!inner"), curriculum);
   });
 });

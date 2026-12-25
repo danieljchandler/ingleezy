@@ -1,0 +1,107 @@
+{
+  "key": "en-a1-02",
+  "stage": 1,
+  "number": 2,
+  "title": "Small talk with a neighbor",
+  "titleAr": "حديث قصير مع الجارة",
+  "minutes": 15,
+  "gaps": ["G7"],
+  "scene": "تحاول أن تفتح باب شقتك والمفتاح لا يعمل. فجأة تفتح لك الباب جارة لا تعرفها. تريد أن تعتذر وتتحدث معها قليلاً.",
+  "canDo": [
+    { "en": "I can say where I'm from and where I live.", "ar": "أستطيع أن أقول من أين أنا وأين أسكن." },
+    { "en": "I can ask a neighbor two or three simple questions.", "ar": "أستطيع أن أسأل جاري سؤالين أو ثلاثة أسئلة بسيطة." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Linda", "voice": "us-f" },
+      { "name": "Yousef", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hello! Do you live here?", "ar": "مرحباً! هل تسكن هنا؟" },
+      { "s": 1, "en": "Yes, I do. I'm in apartment twelve.", "ar": "نعم. أنا في الشقة رقم 12." },
+      { "s": 0, "en": "Twelve? That's upstairs. This is the second floor.", "ar": "رقم 12؟ هذه فوق. نحن في الطابق الثاني." },
+      { "s": 1, "en": "Oh, sorry! Wrong floor!", "ar": "عفواً! أخطأت في الطابق!" },
+      { "s": 0, "en": "No problem! I'm Linda. Where are you from?", "ar": "لا مشكلة! أنا ليندا. من أين أنت؟" },
+      { "s": 1, "en": "I'm Yousef. I'm from Jordan. How about you?", "ar": "أنا يوسف، من الأردن. وأنتِ؟" },
+      { "s": 0, "en": "I'm from Canada. Do you live with your family?", "ar": "أنا من كندا. هل تسكن مع عائلتك؟" },
+      { "s": 1, "en": "No, I live with my brother.", "ar": "لا، أسكن مع أخي." },
+      { "s": 0, "en": "Oh, nice. Does he work near here?", "ar": "جميل. هل يعمل قريباً من هنا؟" },
+      { "s": 1, "en": "Yes, he does. Is this a quiet building?", "ar": "نعم. هل هذا المبنى هادئ؟" },
+      { "s": 0, "en": "Very quiet. And the people are nice.", "ar": "هادئ جداً. والناس هنا طيبون." },
+      { "s": 1, "en": "That's great. See you later, neighbor!", "ar": "هذا رائع. أراكِ لاحقاً يا جارتي!" }
+    ],
+    "questions": [
+      { "q": "ما المشكلة في البداية؟", "options": ["يوسف نسي مفتاحه", "يوسف في الطابق الخطأ", "يوسف يبحث عن أخيه"], "answer": 1 },
+      { "q": "مع من يسكن يوسف؟", "options": ["وحده", "مع عائلته", "مع أخيه"], "answer": 2 },
+      { "q": "ماذا قالت ليندا عن المبنى؟", "options": ["هادئ جداً", "جديد", "كبير"], "answer": 0 }
+    ]
+  },
+  "words": [
+    { "en": "Where are you from?", "ar": "من أين أنت؟", "gulf": "من وين أنت؟", "egyptian": "إنت منين؟", "ex": "Hi, Linda. Where are you from?", "exAr": "أهلاً يا ليندا. من أين أنتِ؟" },
+    { "en": "I'm from…", "ar": "أنا من…", "ex": "I'm from Jordan.", "exAr": "أنا من الأردن.", "note": "لا تنسَ am: نقول I'm from، لا I from." },
+    { "en": "Where do you live?", "ar": "أين تسكن؟", "gulf": "وين ساكن؟", "egyptian": "ساكن فين؟", "ex": "So, where do you live now?", "exAr": "إذن، أين تسكن الآن؟" },
+    { "en": "Do you live here?", "ar": "هل تسكن هنا؟", "gulf": "أنت ساكن هنا؟", "egyptian": "إنت ساكن هنا؟", "ex": "Hello! Do you live here?", "exAr": "مرحباً! هل تسكن هنا؟" },
+    { "en": "How about you?", "ar": "وأنت؟", "ex": "I'm from Egypt. How about you?", "exAr": "أنا من مصر. وأنت؟", "note": "تعيد بها السؤال إلى صاحبه، فيستمر الحديث." },
+    { "en": "No problem", "ar": "لا مشكلة", "gulf": "ما عليه، ما في مشكلة", "egyptian": "ولا يهمك، مفيش مشكلة", "yemeni": "مابش مشكلة", "ex": "You're late? No problem.", "exAr": "تأخرت؟ لا مشكلة." },
+    { "en": "live", "ar": "يسكن", "ex": "I live in a small city.", "exAr": "أسكن في مدينة صغيرة.", "note": "نقول live in مع المدينة: I live in Amman." },
+    { "en": "neighbor", "ar": "جار", "ex": "My neighbor is very nice.", "exAr": "جاري لطيف جداً.", "note": "الحرفان gh لا يُنطقان." },
+    { "en": "floor", "ar": "طابق", "gulf": "دور", "egyptian": "دور", "yemeni": "دور", "ex": "I live on the third floor.", "exAr": "أسكن في الطابق الثالث.", "note": "في أمريكا first floor هو الطابق الأرضي، وsecond floor هو الذي فوقه." },
+    { "en": "upstairs", "ar": "فوق، في الطابق الأعلى", "ex": "My brother lives upstairs.", "exAr": "أخي يسكن فوق." },
+    { "en": "building", "ar": "مبنى", "gulf": "عمارة، بناية", "egyptian": "عمارة", "yemeni": "عمارة", "ex": "Our building is new.", "exAr": "المبنى الذي نسكن فيه جديد." },
+    { "en": "quiet", "ar": "هادئ", "ex": "This street is very quiet.", "exAr": "هذا الشارع هادئ جداً.", "note": "انتبه للكتابة: quiet تعني هادئ، وquite تعني إلى حد ما." },
+    { "en": "near", "ar": "قريب من", "ex": "The office is near my home.", "exAr": "المكتب قريب من بيتي.", "note": "نقول near my home دون from." },
+    { "en": "wrong", "ar": "خطأ", "gulf": "غلط", "egyptian": "غلط", "yemeni": "غلط", "ex": "Sorry, wrong door!", "exAr": "عفواً، أخطأت في الباب!", "note": "الحرف w في أولها لا يُنطق." },
+    { "en": "city", "ar": "مدينة", "ex": "Do you like this city?", "exAr": "هل تعجبك هذه المدينة؟" }
+  ],
+  "grammar": {
+    "category": "questions",
+    "title": "Do you…? Does he…?",
+    "titleAr": "السؤال بـ do وdoes",
+    "explain": [
+      "في العربية نضع «هل» أو «أين» قبل الجملة ولا يتغير شيء: «أين تسكن؟». في الإنجليزية نحتاج كلمة مساعدة قبل الشخص: do أو does.",
+      "نقول do مع I وyou وwe وthey، وdoes مع he وshe وit. بعدهما يأتي الفعل كما هو: live، لا lives.",
+      "كلمة السؤال تأتي أولاً: Where do you live? والجواب القصير: Yes, I do أو No, I don't.",
+      "مع am وis وare لا نحتاج do، ولهذا نقول Where are you from?"
+    ],
+    "examples": [
+      { "en": "Do you live near here?", "ar": "هل تسكن قريباً من هنا؟" },
+      { "en": "Where do they live?", "ar": "أين يسكنون؟" },
+      { "en": "Does she live upstairs?", "ar": "هل تسكن هي فوق؟" },
+      { "en": "Where does he work?", "ar": "أين يعمل؟" }
+    ],
+    "mistake": {
+      "wrong": "Where you live?",
+      "right": "Where do you live?",
+      "why": "في العربية نقول «أين تسكن؟» دون كلمة مساعدة، والإنجليزية تحتاج do قبل you."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "Where ___ you live?", "options": ["do", "does", "are"], "answer": 0, "why": "مع you نستعمل do، لأن live فعل عادي." },
+      { "type": "choice", "prompt": "___ your brother live here?", "options": ["Do", "Is", "Does"], "answer": 2, "why": "your brother تعني he، ومعها does." },
+      { "type": "choice", "prompt": "Does she ___ near the office?", "options": ["lives", "live", "living"], "answer": 1, "why": "بعد does يبقى الفعل دون s." },
+      { "type": "choice", "prompt": "Which question is correct?", "options": ["Where he lives?", "Where does he lives?", "Where does he live?"], "answer": 2, "why": "الترتيب: Where ثم does ثم he، والفعل دون s." },
+      { "type": "order", "ar": "هل تسكن في هذا المبنى؟", "answer": "Do you live in this building?", "why": "تبدأ do السؤال، ثم you، ثم الفعل." },
+      { "type": "order", "ar": "أين يسكن جارك؟", "answer": "Where does your neighbor live?", "why": "كلمة السؤال أولاً، ثم does، ثم الشخص، ثم الفعل." }
+    ]
+  },
+  "sound": {
+    "title": "The weak \"do you\"",
+    "titleAr": "‏do you السريعة",
+    "explain": "في السؤال تصير do you قصيرة جداً، كأنها كلمة واحدة قريبة من «ديا». النبر على الكلمات المهمة مثل where وlive، فاسمع هذه الكلمات أولاً.",
+    "examples": [
+      { "en": "Do you live here?", "note": "do you سريعة، والنبر على live وhere" },
+      { "en": "Where do you live?", "note": "النبر على where وlive" },
+      { "en": "Do you like it?", "note": "do you كأنها كلمة واحدة" },
+      { "en": "How about you?", "note": "هنا you في آخر الجملة، فتُنطق قوية وواضحة" }
+    ]
+  },
+  "speak": [
+    { "ar": "اسأل جارك من أين هو.", "en": "Where are you from?" },
+    { "ar": "قل إنك من الأردن، ثم أعد السؤال إليه.", "en": "I'm from Jordan. How about you?" },
+    { "ar": "اسأله هل يسكن هنا.", "en": "Do you live here?" },
+    { "ar": "قل إنك تسكن في الطابق الثاني.", "en": "I live on the second floor." }
+  ],
+  "tryIt": [
+    "قل بصوت مسموع من أين أنت، وفي أي مدينة تسكن، وفي أي طابق.",
+    "فكّر في جار أو زميل، وقل ثلاثة أسئلة يمكن أن تسأله إياها تبدأ بـ Do you أو Where do you."
+  ]
+}

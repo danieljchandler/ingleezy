@@ -365,3 +365,17 @@ test.describe("generating flashcard images", () => {
     await expect(page.getByRole("button", { name: /generate all images/i })).toHaveCount(0);
   });
 });
+
+test.describe("a lesson of the English course", () => {
+  test("says nobody has read it, until an admin says they have", async ({ page, signInAs, db }) => {
+    await signInAs("admin");
+    seedCurriculum(db);
+    db.seed("lessons", [aLesson({ id: LESSON, stage_id: STAGE, title: "Meeting someone", source_key: "en-a1-01", review_status: "unreviewed", dialect_module: "All" })]);
+    await page.goto(`/admin/lessons/${LESSON}/words`);
+
+    await expect(page.getByText("Not read by a person")).toBeVisible();
+    await page.getByRole("button", { name: "I read the Arabic, mark as checked" }).click();
+    await expect(page.getByText("Read by a person", { exact: true })).toBeVisible();
+    expect(db.rows("lessons")[0].review_status).toBe("reviewed");
+  });
+});
