@@ -31,3 +31,17 @@ The finished film is `build/houston/houston.mp4`. To redo single lines: `python3
 - No clips from studio films or TV. Quote the line and draw the scene.
 - The post text ends by saying that the voiceover is AI.
 - A native speaker has to read the Arabic. Nobody has yet, for any of these films.
+
+## Style samples
+
+`styles/` holds five other ways of drawing the films (clay, paper, words, cinema, sketch), each over the first
+13 seconds of `can-i-bark-here`. They exist so one can be picked for all the films.
+
+```sh
+python3 styles/sound.py                        # once, after can-i-bark-here has a voice
+node styles/render.cjs clay                    # build/styles/clay.mp4
+node styles/render.cjs clay --stills 2.6,4.9   # a contact sheet
+```
+
+`clay` needs three.js outside this repo: `THREE=/path/to/node_modules/three node styles/render.cjs clay`.
+The fonts in `styles/fonts/` carry their licences beside them.

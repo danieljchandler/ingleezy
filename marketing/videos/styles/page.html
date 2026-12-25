@@ -1,0 +1,16 @@
+<!doctype html><meta charset="utf-8"><style>
+@font-face{font-family:'Inter Tight';font-weight:400 900;src:url(/public/fonts/v2/inter-tight-400-900-latin.woff2)}
+@font-face{font-family:'Readex Pro';font-weight:160 700;src:url(/public/fonts/v2/readex-pro-160-700-arabic.woff2)}
+@font-face{font-family:'MarheyL';src:url(fonts/marhey-latin-700-normal.woff2)}
+@font-face{font-family:'MarheyA';src:url(fonts/marhey-arabic-700-normal.woff2)}
+@font-face{font-family:'PlaypenA';src:url(fonts/playpen-sans-arabic-arabic-700-normal.woff2)}
+@font-face{font-family:'Marker';src:url(fonts/permanent-marker-latin-400-normal.woff2)}
+@font-face{font-family:'PlexA';src:url(fonts/ibm-plex-sans-arabic-arabic-600-normal.woff2)}
+body{margin:0}</style><canvas id=c width=1080 height=1920></canvas>
+<script type="importmap">{"imports":{"three":"/three/build/three.module.js","three/addons/":"/three/examples/jsm/"}}</script>
+<script src="../kit.js"></script><script src="common.js"></script>
+<script>
+window.boot=async(d,name)=>{await Promise.all([['800 40px "Inter Tight"','a'],['900 40px "Inter Tight"','a'],['700 40px "Readex Pro"','س'],['40px MarheyL','a'],['40px MarheyA','س'],['40px PlaypenA','س'],['40px Marker','a'],['40px PlexA','س']].map(f=>document.fonts.load(...f)));
+ g=document.getElementById('c').getContext('2d',{willReadFrequently:true});F=d;d.cues.forEach(c=>CUE[c.id]=c);
+ await new Promise((ok,no)=>{const s=document.createElement('script');s.src=name+'.js';if(name=='clay')s.type='module';s.onload=ok;s.onerror=no;document.body.append(s)});if(window.SAMPLE.init)await window.SAMPLE.init()};
+window.frame=(t,q=.93)=>{T=t;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.globalCompositeOperation='source-over';g.filter='none';SAMPLE.draw();return document.getElementById('c').toDataURL('image/jpeg',q)};</script>
