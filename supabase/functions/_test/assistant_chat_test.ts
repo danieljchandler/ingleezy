@@ -595,7 +595,7 @@ Deno.test("assistant-chat assesses a scene and drops what was not said in it", a
 
 Deno.test("the planner runs for requests, not for ordinary questions", async () => {
   const { wantsAction, readPlan, EMPTY_PLAN } = await import("../_shared/assistantToolRouter.ts");
-  for (const yes of ["احفظ لي هذه الكلمة", "ابغى أراجع", "افتح القواعد", "find me a clip about food", "save it", "نمثل موقف في المطار؟", "هات فيديو عن السفر", "ماذا أدرس الآن؟"]) {
+  for (const yes of ["احفظ لي هذه الكلمة", "make me a flashcard for lend", "سوّ لي بطاقة لكلمة lend", "ابغى أراجع", "افتح القواعد", "find me a clip about food", "save it", "نمثل موقف في المطار؟", "هات فيديو عن السفر", "ماذا أدرس الآن؟"]) {
     assert(wantsAction(yes), yes);
   }
   for (const no of ["explain this", "hi", "more", "what did I watch?", "ليش قال at مو in؟", "وش معنى though؟", "what is this video about?"]) {

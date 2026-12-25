@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 /**
  * Tiny markdown renderer for AI replies.
- * Handles: paragraphs, line breaks, **bold**, *italic*, `code`, and simple - / * bullet lists.
+ * Handles: paragraphs, line breaks, **bold**, *italic*, `code`, --- rules, and simple - / * bullet lists.
  * Skipping react-markdown saves ~35 kB gz on this chunk.
  *
  * `renderArabicRun`, when provided, receives each run of Arabic script inside
@@ -142,6 +142,20 @@ export function renderInline(
   return joinEnglish(pieces);
 }
 
+const count = (text: string, letters: RegExp) => text.match(letters)?.length ?? 0;
+
+/**
+ * "auto" looks for the first letter outside an isolated run, and every English
+ * run is one, so an English reply with a single Arabic word in it would be laid
+ * out right to left. An Arabic line that opens on the word it explains stays
+ * Arabic.
+ */
+const directionOf = (text: string): "ltr" | "auto" =>
+  /^[^A-Za-z\u0600-\u06FF]*[A-Za-z]/.test(text) && count(text, /[A-Za-z]/g) > count(text, /[\u0621-\u064A]/g) ? "ltr" : "auto";
+
+/** A line of only dashes or stars, which tutors put between sections. */
+const isRule = (line: string) => /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line);
+
 export function TinyMarkdown({
   source,
   renderArabicRun,
@@ -153,7 +167,7 @@ export function TinyMarkdown({
 }) {
   const blocks: ReactNode[] = [];
   // An all-English paragraph in an Arabic reply reads left to right.
-  const dir = renderEnglishRun ? "auto" : undefined;
+  const dirOf = (text: string) => (renderEnglishRun ? directionOf(text) : undefined);
   const lines = source.replace(/\r\n/g, "\n").split("\n");
   let i = 0;
   let key = 0;
@@ -168,7 +182,7 @@ export function TinyMarkdown({
       blocks.push(
         <ul key={key++} className="list-disc ps-5 my-1 space-y-0.5">
           {items.map((it, idx) => (
-            <li key={idx} dir={dir}>{renderInline(it, renderArabicRun, renderEnglishRun)}</li>
+            <li key={idx} dir={dirOf(it)}>{renderInline(it, renderArabicRun, renderEnglishRun)}</li>
           ))}
         </ul>,
       );
@@ -178,13 +192,18 @@ export function TinyMarkdown({
       i++;
       continue;
     }
+    if (isRule(line)) {
+      blocks.push(<hr key={key++} className="my-3 border-border" />);
+      i++;
+      continue;
+    }
     const para: string[] = [];
-    while (i < lines.length && lines[i].trim() !== "" && !/^\s*[-*]\s+/.test(lines[i])) {
+    while (i < lines.length && lines[i].trim() !== "" && !isRule(lines[i]) && !/^\s*[-*]\s+/.test(lines[i])) {
       para.push(lines[i]);
       i++;
     }
     blocks.push(
-      <p key={key++} dir={dir} className="my-1">
+      <p key={key++} dir={dirOf(para.join(" "))} className="my-1">
         {para.map((l, idx) => (
           <span key={idx}>
             {renderInline(l, renderArabicRun, renderEnglishRun)}
