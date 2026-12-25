@@ -11,6 +11,7 @@ import { useToast } from '@/hooks/use-toast';
 import { AdminHeader } from "@/components/admin/AdminHeader";
 import { adminMain } from "@/components/admin/adminPage";
 import { AdminLoadFailed } from "@/components/admin/AdminLoadFailed";
+import { InviteRequests } from "@/components/admin/InviteRequests";
 
 type InviteCode = {
   id: string;
@@ -109,6 +110,7 @@ const AdminInviteCodes = () => {
         subtitle="Generate one-time or multi-use codes for the closed beta. New users must redeem one to create an account."
       />
       <main className={`${adminMain("form")} space-y-6`}>
+        <InviteRequests />
 
         <Card>
           <CardContent className="pt-6 space-y-4">

@@ -317,44 +317,26 @@ export const useCreateChallenge = () => {
   });
 };
 
-// Accept a challenge
-export const useAcceptChallenge = () => {
+/**
+ * Answer a challenge. Through the server: a learner may not write to a race
+ * (that is where the score is), and accepting is what starts its clock.
+ */
+const useAnswerChallenge = (accept: boolean) => {
   const { user } = useAuth();
   const queryClient = useQueryClient();
 
   return useMutation({
     mutationFn: async (challengeId: string) => {
       if (!user) throw new Error("Not authenticated");
-      const { error } = await supabase
-        .from("challenges")
-        .update({ status: "active" })
-        .eq("id", challengeId)
-        .eq("challenged_id", user.id);
+      const { error } = await supabase.rpc("respond_to_challenge", { _challenge_id: challengeId, _accept: accept });
       if (error) throw error;
     },
-    onSuccess: () => {
+    // On failure too: the race may have run out while it sat on the screen.
+    onSettled: () => {
       queryClient.invalidateQueries({ queryKey: ["my-challenges"] });
     },
   });
 };
 
-// Decline a challenge
-export const useDeclineChallenge = () => {
-  const { user } = useAuth();
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: async (challengeId: string) => {
-      if (!user) throw new Error("Not authenticated");
-      const { error } = await supabase
-        .from("challenges")
-        .update({ status: "declined" })
-        .eq("id", challengeId)
-        .eq("challenged_id", user.id);
-      if (error) throw error;
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["my-challenges"] });
-    },
-  });
-};
+export const useAcceptChallenge = () => useAnswerChallenge(true);
+export const useDeclineChallenge = () => useAnswerChallenge(false);

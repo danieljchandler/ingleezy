@@ -378,8 +378,9 @@ test.describe("the drill", () => {
     await expect(page.getByText("1/2")).toBeVisible();
     await expect(page.getByText("ما كتبته صحيحاً خرج من قائمة أخطائك.")).toBeVisible();
     await expectPhoneSafe(page);
-    // Whole sentences, once, with the first answer for each.
-    expect(recorded).toEqual([
+    // Whole sentences, once, with the first answer for each. Polled: the page
+    // shows the score without waiting for the server to be told.
+    await expect.poll(() => recorded).toEqual([
       [
         { target: market, answer: "I went to The market" },
         { target: "She has a car", answer: "She has car a" },

@@ -103,6 +103,16 @@ function seoFiles(): Plugin {
       return html.replace(/content="\/og-image\.jpg"/g, `content="${origin}/og-image.jpg"`);
     },
     generateBundle() {
+      // For functions/discover/[videoId].ts, which runs outside the bundle.
+      // Both values are already public in the app's own code.
+      if (supabaseUrl && supabasePublishableKey) {
+        this.emitFile({
+          type: "asset",
+          fileName: "clip-preview.json",
+          source: JSON.stringify({ url: supabaseUrl, key: supabasePublishableKey }),
+        });
+      }
+
       this.emitFile({
         type: "asset",
         fileName: "robots.txt",

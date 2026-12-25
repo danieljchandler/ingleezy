@@ -329,6 +329,36 @@ export const defaultRpcs: Record<string, RpcHandler> = {
     return true;
   },
 
+  // Mirrors request_invite: one row per address, and the same answer either way.
+  request_invite: ({ db, args }) => {
+    const email = String(arg(args, "email") ?? "").trim().toLowerCase();
+    if (!db.rows("invite_requests").some((row) => row.email === email)) {
+      db.add("invite_requests", { email, referral_code: arg(args, "referral_code") ?? null });
+    }
+    return true;
+  },
+
+  invite_requester: ({ db, userId, args }) => {
+    const request = db.raw("invite_requests").find((row) => row.id === arg(args, "request_id"));
+    if (!request) throw new Error("No such request");
+    const code = "INVITED234";
+    const id = "00000000-0000-4000-8000-0000000c0de1";
+    db.add("invite_codes", { id, code, note: "Invite request", max_uses: 1, uses: 0, created_by: userId });
+    request.invite_code_id = id;
+    request.invited_at = new Date().toISOString();
+    return code;
+  },
+
+  // Only the challenged learner, and only while it waits for an answer.
+  respond_to_challenge: ({ db, userId, args }) => {
+    const race = db
+      .raw("challenges")
+      .find((row) => row.id === arg(args, "challenge_id") && row.challenged_id === userId && row.status === "pending");
+    if (!race) throw new Error("No such challenge to answer");
+    race.status = arg(args, "accept") ? "active" : "declined";
+    return race.status;
+  },
+
   has_redeemed_invite: ({ db, userId }) =>
     db.rows("invite_redemptions").some((row) => row.user_id === userId),
 };

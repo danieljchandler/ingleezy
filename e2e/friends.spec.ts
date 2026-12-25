@@ -404,7 +404,7 @@ test.describe("challenges", () => {
     ]);
 
     await page.goto("/friends");
-    await expect(page.getByText("Layla")).toBeVisible();
+    await expect(page.getByText("Layla", { exact: true })).toBeVisible();
 
     // Both sides read the same table, so the filter on `challenged_id` is the
     // only thing stopping a learner being offered Accept/Decline on their own

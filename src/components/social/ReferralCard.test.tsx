@@ -84,7 +84,7 @@ describe("sharing", () => {
     const shared = writeText.mock.calls[0][0] as string;
     expect(shared).toContain("أتعلم الإنجليزية");
     expect(shared).toContain("شهرك الأول مجاناً");
-    expect(shared).toContain("https://ingleezy.app/?ref=GVQX7RPM");
+    expect(shared).toContain(`${window.location.origin}/?ref=GVQX7RPM`);
     expect(shared).not.toContain("spoken Arabic");
   });
 
@@ -105,7 +105,7 @@ describe("sharing", () => {
     const shared = writeText.mock.calls[0][0] as string;
     expect(shared).toContain("أتعلم الإنجليزية");
     expect(shared).not.toContain("شهرك الأول مجاناً");
-    expect(shared).toContain("https://ingleezy.app/?ref=GVQX7RPM");
+    expect(shared).toContain(`${window.location.origin}/?ref=GVQX7RPM`);
     expect(shared).not.toContain("spoken Arabic");
   });
 });

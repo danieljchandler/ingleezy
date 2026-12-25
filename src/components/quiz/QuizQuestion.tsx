@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { ArabicKeyboardHint } from "@/components/shared/ArabicKeyboardHint";
 import { RootChip } from "@/components/vocab/RootChip";
 import { VocabularyWord } from "@/hooks/useTopic";
 
@@ -206,7 +207,8 @@ export const QuizQuestion = ({
               </div>
             )}
           </div>
-          
+          {!showResult && <ArabicKeyboardHint value={typedAnswer} onFix={setTypedAnswer} />}
+
           {!showResult && (
             <Button
               type="submit"

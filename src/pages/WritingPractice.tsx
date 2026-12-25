@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { hasArabicLetters } from "@/lib/arabicKeys";
 import { Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
 import { AppShell } from "@/components/layout/AppShell";
@@ -243,6 +244,7 @@ const SpellingTab = () => {
   const [typed, setTyped] = useState(0);
   const [errors, setErrors] = useState(0);
   const [flash, setFlash] = useState(false);
+  const [arabicKeyboard, setArabicKeyboard] = useState(false);
   const [done, setDone] = useState(false);
   const [best, setBest] = useState<Record<string, number>>(() => readBest());
   const inputRef = useRef<HTMLInputElement>(null);
@@ -299,6 +301,10 @@ const SpellingTab = () => {
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!item || done) return;
     const value = e.target.value.slice(0, item.target.length);
+    // The keyboard is on Arabic: say so, and don't score it as misspelling.
+    const onArabic = hasArabicLetters(value);
+    setArabicKeyboard(onArabic);
+    if (onArabic) return;
 
     // A character was added (not a backspace) — score it against the target.
     // Computed into locals rather than read back from state, which would
@@ -408,7 +414,9 @@ const SpellingTab = () => {
                 flash ? "border-destructive" : "border-input focus:border-foreground",
               )}
             />
-            <p className="mt-3 text-[13px] leading-5 text-muted-foreground">استمع إلى الكلمة ثم اكتب تهجئتها.</p>
+            <p role={arabicKeyboard ? "alert" : undefined} className={cn("mt-3 text-[13px] leading-5", arabicKeyboard ? "font-semibold text-foreground" : "text-muted-foreground")}>
+              {arabicKeyboard ? "لوحة المفاتيح على العربية. بدّلها إلى الإنجليزية." : "استمع إلى الكلمة ثم اكتب تهجئتها."}
+            </p>
           </div>
         </div>
       ) : (

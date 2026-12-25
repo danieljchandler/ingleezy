@@ -1884,6 +1884,42 @@ export type Database = {
           },
         ]
       }
+      invite_requests: {
+        Row: {
+          created_at: string
+          email: string
+          id: string
+          invite_code_id: string | null
+          invited_at: string | null
+          referral_code: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          email: string
+          id?: string
+          invite_code_id?: string | null
+          invited_at?: string | null
+          referral_code?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          id?: string
+          invite_code_id?: string | null
+          invited_at?: string | null
+          referral_code?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "invite_requests_invite_code_id_fkey"
+            columns: ["invite_code_id"]
+            isOneToOne: false
+            referencedRelation: "invite_codes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       learner_ai_memory: {
         Row: {
           dialect: string
@@ -5331,6 +5367,7 @@ export type Database = {
         Args: { _amount?: number; _key: string; _user_id: string }
         Returns: number
       }
+      invite_requester: { Args: { _request_id: string }; Returns: string }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_beta_tester: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_bible_reader: { Args: Record<PropertyKey, never>; Returns: boolean }
@@ -5378,6 +5415,14 @@ export type Database = {
         }
       }
       redeem_invite_code: { Args: { _code: string }; Returns: Json }
+      request_invite: {
+        Args: { _email: string; _referral_code?: string }
+        Returns: boolean
+      }
+      respond_to_challenge: {
+        Args: { _accept: boolean; _challenge_id: string }
+        Returns: string
+      }
       set_weekly_goal: {
         Args: { _target_reviews: number; _target_xp: number }
         Returns: {
