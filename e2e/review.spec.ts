@@ -268,16 +268,23 @@ test.describe("the offline queue", () => {
       .toBe(true);
   });
 
-  test("shows the answers it is holding while offline", async ({ page, context }) => {
+  test("shows the answers it is holding while offline", async ({ page, context, db }) => {
     await page.goto("/review/my-words");
     await page.goto("/review");
     await page.getByRole("button", { name: /أظهر/ }).click();
+    // Going offline does not stop the in-memory backend answering, so without
+    // this the save lands at once and the notice is gone within about 30ms.
+    db.failWrites("word_reviews", 503, NETWORK_FAILURE);
     await context.setOffline(true);
     await page.getByRole("button", { name: /^جيد/ }).click();
 
     await expect(page.getByText(/إجابة واحدة محفوظة على جهازك/)).toBeVisible();
+    expect(db.writesTo("word_reviews")).toHaveLength(0);
+
+    db.clearFailure("word_reviews");
     await context.setOffline(false);
     await expect(page.getByText(/محفوظة على جهازك/)).toHaveCount(0, { timeout: 20_000 });
+    await waitForWrite(db, "word_reviews");
   });
 
   test("tells the learner when a rating is rejected outright, rather than losing it silently", async ({
