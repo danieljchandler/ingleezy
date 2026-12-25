@@ -1,12 +1,15 @@
 import { describe, it, expect } from "vitest";
 import {
+  coursePlace,
   findNextUpLessonId,
   indexProgress,
   lessonPathState,
   mergeBestScore,
+  pathStart,
   planRowText,
   planRows,
   stageCompletion,
+  startStageFor,
   type LessonProgressRow,
   type PathLesson,
 } from "@/lib/lessonPath";
@@ -248,5 +251,40 @@ describe("planRows", () => {
 
   it("returns an empty array for an empty section", () => {
     expect(planRows([])).toEqual([]);
+  });
+});
+
+describe("where a placed learner starts", () => {
+  it("maps a level to its stage, and an unknown one to the beginning", () => {
+    expect([null, "A0", "A1", "a2", "B1", "C1"].map(startStageFor)).toEqual([1, 1, 1, 2, 3, 3]);
+  });
+
+  it("points at the first lesson of that stage, then falls back to the ones skipped", () => {
+    expect(findNextUpLessonId(LESSONS, indexProgress([]), 2)).toBe("b");
+    const later = indexProgress([
+      progressRow("b", { status: "completed" }),
+      progressRow("c", { status: "completed" }),
+    ]);
+    expect(findNextUpLessonId(LESSONS, later, 2)).toBe("a");
+  });
+
+  it("carries on from the lesson finished last, wherever the test placed them", () => {
+    const progress = indexProgress([
+      progressRow("a", { status: "completed", completed_at: "2026-12-20T00:00:00Z" }),
+    ]);
+    expect(pathStart(LESSONS, indexProgress([]), 3)).toBe(3);
+    expect(findNextUpLessonId(LESSONS, progress, pathStart(LESSONS, progress, 3))).toBe("b");
+  });
+
+  it("orders lessons by stage before their own place in it", () => {
+    const placed = coursePlace(
+      [
+        { id: "second-stage", display_order: 1, stage_id: "s2" },
+        { id: "no-stage", display_order: 0, stage_id: null },
+        { id: "first-stage", display_order: 9, stage_id: "s1" },
+      ],
+      [{ id: "s1", stage_number: 1 }, { id: "s2", stage_number: 2 }],
+    );
+    expect(placed.map((l) => [l.id, l.display_order])).toEqual([["first-stage", 0], ["second-stage", 1], ["no-stage", 2]]);
   });
 });

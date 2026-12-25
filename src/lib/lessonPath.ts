@@ -64,13 +64,52 @@ function percentFor(row: LessonProgressRow | undefined): number {
 export function findNextUpLessonId(
   lessons: PathLesson[],
   progress: Map<string, LessonProgressRow>,
+  /** Lessons before this place are below the learner's level: offered last. */
+  startAt = -Infinity,
 ): string | null {
   const ordered = [...lessons].sort((a, b) => a.display_order - b.display_order);
   // Prefer resuming something already started over opening something new.
   const started = ordered.find((l) => progress.get(l.id)?.status === "in_progress");
   if (started) return started.id;
-  const untouched = ordered.find((l) => !progress.has(l.id));
+  const untouched =
+    ordered.find((l) => !progress.has(l.id) && l.display_order >= startAt) ??
+    ordered.find((l) => !progress.has(l.id));
   return untouched?.id ?? null;
+}
+
+/** The stage a placement level starts on. Nobody is placed above the last one. */
+export function startStageFor(level: string | null | undefined): number {
+  const l = level?.trim().toUpperCase() ?? "";
+  if (l === "A2") return 2;
+  return /^[BC][12]$/.test(l) ? 3 : 1;
+}
+
+/**
+ * Where to look for the next lesson: from the one finished last, so somebody
+ * who chose to begin elsewhere is not sent back to where a test put them.
+ */
+export function pathStart(
+  lessons: readonly PathLesson[],
+  progress: Map<string, LessonProgressRow>,
+  placedAt: number | undefined,
+): number | undefined {
+  const finished = lessons
+    .map((l) => ({ at: l.display_order, when: progress.get(l.id)?.completed_at ?? null }))
+    .filter((l): l is { at: number; when: string } => l.when !== null)
+    .sort((a, b) => Date.parse(b.when) - Date.parse(a.when) || b.at - a.at);
+  return finished[0]?.at ?? placedAt;
+}
+
+/** Lessons in stage order, each given one place in the whole course. */
+export function coursePlace<T extends PathLesson & { stage_id: string | null }>(
+  lessons: readonly T[],
+  stages: ReadonlyArray<{ id: string; stage_number: number }>,
+): T[] {
+  const stageAt = new Map(stages.map((s) => [s.id, s.stage_number]));
+  const at = (l: T) => stageAt.get(l.stage_id ?? "") ?? Infinity;
+  return [...lessons]
+    .sort((a, b) => at(a) - at(b) || a.display_order - b.display_order)
+    .map((lesson, i) => ({ ...lesson, display_order: i }));
 }
 
 /** Full display state for one lesson. */

@@ -21,6 +21,7 @@
 // Cost: three bounded queries plus one profile lookup, all in parallel. Safe to
 // call per request.
 
+import { SHARED_MODULE } from "./sharedModule.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { getDialectLabel, type Dialect } from "./dialectHelpers.ts";
 import {
@@ -76,6 +77,7 @@ interface PostgrestResponse {
 interface Query extends PromiseLike<PostgrestResponse> {
   select(columns: string): Query;
   eq(column: string, value: unknown): Query;
+  in(column: string, values: readonly unknown[]): Query;
   is(column: string, value: unknown): Query;
   order(column: string, opts?: { ascending?: boolean }): Query;
   limit(count: number): Query;
@@ -190,7 +192,7 @@ export async function buildLearnerProfile(
             "vocabulary_words!inner(word_arabic, word_english, dialect_module)",
         )
         .eq("user_id", userId)
-        .eq("vocabulary_words.dialect_module", dialect)
+        .in("vocabulary_words.dialect_module", [dialect, SHARED_MODULE])
         // Same ordering as the personal deck, and for the same reason: a failed
         // card's interval resets to near zero, so ordering by interval alone
         // would push exactly the struggling words past FETCH_LIMIT.

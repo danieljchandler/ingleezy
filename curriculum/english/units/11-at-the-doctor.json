@@ -1,0 +1,108 @@
+{
+  "key": "en-a2-01",
+  "stage": 2,
+  "number": 1,
+  "title": "At the doctor",
+  "titleAr": "عند الطبيب",
+  "minutes": 18,
+  "gaps": ["G7"],
+  "scene": "وقعت على الدرج أمس وقدمك تؤلمك. الطبيبة تريد أن تعرف ماذا حدث ومتى.",
+  "canDo": [
+    { "en": "I can tell a doctor what happened and when.", "ar": "أستطيع أن أخبر الطبيب بما حدث ومتى حدث." },
+    { "en": "I can say where it hurts.", "ar": "أستطيع أن أقول أين الألم." },
+    { "en": "I can ask and answer questions with did.", "ar": "أستطيع أن أطرح أسئلة بـ did وأن أجيب عنها." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Dr. Chen", "voice": "us-f" },
+      { "name": "Khaled", "voice": "gb-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hi, Khaled. What happened?", "ar": "أهلاً خالد. ماذا حدث؟" },
+      { "s": 1, "en": "I fell on the stairs and hurt my ankle.", "ar": "وقعت على الدرج وأصبت كاحلي." },
+      { "s": 0, "en": "Oh no. When did it happen?", "ar": "سلامتك. متى حدث ذلك؟" },
+      { "s": 1, "en": "Yesterday morning. It didn't hurt much at first.", "ar": "صباح أمس. لم يؤلمني كثيراً في البداية." },
+      { "s": 0, "en": "Did you go home after that?", "ar": "هل عدت إلى البيت بعد ذلك؟" },
+      { "s": 1, "en": "No, I didn't. I worked all day, and now it's swollen.", "ar": "لا. عملت طوال اليوم، والآن كاحلي متورّم." },
+      { "s": 0, "en": "Let me take a look. Does it hurt here?", "ar": "دعني أنظر. هل يؤلمك هنا؟" },
+      { "s": 1, "en": "Ouch! Yes, right there. Is it broken?", "ar": "آه! نعم، هنا بالضبط. هل هو مكسور؟" },
+      { "s": 0, "en": "I don't think so, but let's get an X-ray.", "ar": "لا أظن، لكن لنأخذ صورة أشعة." },
+      { "s": 1, "en": "Okay. Can I go to work tomorrow?", "ar": "حسناً. هل يمكنني أن أذهب إلى العمل غداً؟" },
+      { "s": 0, "en": "No, you need to rest. I'll write you a note.", "ar": "لا، تحتاج إلى الراحة. سأكتب لك تقريراً طبياً للعمل." },
+      { "s": 1, "en": "Great. Thank you, doctor.", "ar": "ممتاز. شكراً يا دكتورة." }
+    ],
+    "questions": [
+      { "q": "متى وقع خالد؟", "options": ["هذا الصباح", "مساء أمس", "صباح أمس"], "answer": 2 },
+      { "q": "ماذا فعل خالد بعد أن وقع؟", "options": ["عاد إلى البيت", "أكمل يومه في العمل", "ذهب إلى المستشفى"], "answer": 1 },
+      { "q": "ماذا سيفعل خالد غداً؟", "options": ["سيرتاح", "سيذهب إلى العمل", "سيزور طبيباً آخر"], "answer": 0 }
+    ]
+  },
+  "words": [
+    { "en": "What happened?", "ar": "ماذا حدث؟", "gulf": "وش صار؟ / شو صار؟", "egyptian": "إيه اللي حصل؟", "yemeni": "أيش حصل؟", "ex": "Are you okay? What happened?", "exAr": "هل أنت بخير؟ ماذا حدث؟", "note": "لا تقل What did happen. عندما يكون السؤال «ماذا حدث؟» لا نحتاج إلى did." },
+    { "en": "When did it happen?", "ar": "متى حدث ذلك؟", "gulf": "متى صار؟", "egyptian": "حصل إمتى؟", "yemeni": "متى حصل؟", "ex": "Your hand is red. When did it happen?", "exAr": "يدك حمراء. متى حدث ذلك؟" },
+    { "en": "It's been like this since yesterday", "ar": "هو هكذا منذ أمس", "gulf": "جذي من أمس / كذا من أمس", "egyptian": "كده من إمبارح", "ex": "My eye is red. It's been like this since yesterday.", "exAr": "عيني حمراء، وهي هكذا منذ أمس.", "note": "احفظها كاملة. لا تقل It is like this since yesterday." },
+    { "en": "Does it hurt here?", "ar": "هل يؤلمك هنا؟", "gulf": "يعورك هنا؟", "egyptian": "بيوجعك هنا؟", "yemeni": "يوجعك هانا؟", "ex": "Tell me, does it hurt here?", "exAr": "قل لي، هل يؤلمك هنا؟" },
+    { "en": "Let me take a look", "ar": "دعني أنظر", "gulf": "خلني أشوف", "egyptian": "خليني أشوف", "yemeni": "خليني أشوف", "ex": "Sit down and let me take a look.", "exAr": "اجلس ودعني أنظر." },
+    { "en": "hurt", "ar": "يؤلم، يؤذي", "gulf": "يعوّر", "egyptian": "يوجع", "yemeni": "يوجع", "ex": "My feet hurt after work.", "exAr": "قدماي تؤلمانني بعد العمل.", "note": "الماضي مثل المضارع: hurt. نقول My back hurts، ونقول I hurt my back yesterday." },
+    { "en": "fall", "ar": "يقع", "gulf": "يطيح", "ex": "Be careful. Don't fall!", "exAr": "انتبه، لا تقع!", "note": "الماضي fell. لا تخلط بينه وبين felt، وهي ماضي feel، أي شعر." },
+    { "en": "cough", "ar": "سعال، يسعل", "gulf": "كحة", "egyptian": "كحة", "ex": "When did the cough start?", "exAr": "متى بدأ السعال؟", "note": "حرفا gh هنا يُنطقان f: «كوف»." },
+    { "en": "check", "ar": "يفحص، يتأكد", "ex": "The doctor wants to check my ears.", "exAr": "يريد الطبيب أن يفحص أذنيّ." },
+    { "en": "rest", "ar": "يرتاح، راحة", "ex": "Go home and rest.", "exAr": "اذهب إلى البيت وارتح." },
+    { "en": "ankle", "ar": "كاحل، المفصل بين الساق والقدم", "ex": "I can't run. My ankle hurts.", "exAr": "لا أستطيع أن أجري. كاحلي يؤلمني.", "note": "لا تخلط بينها وبين uncle، أي العم أو الخال." },
+    { "en": "swollen", "ar": "متورّم", "gulf": "وارم", "egyptian": "وارم", "ex": "My finger is red and swollen.", "exAr": "إصبعي حمراء ومتورّمة." },
+    { "en": "dizzy", "ar": "يشعر بالدوار", "gulf": "دايخ", "egyptian": "دايخ", "ex": "I feel dizzy when I stand up.", "exAr": "أشعر بالدوار عندما أقف." },
+    { "en": "X-ray", "ar": "صورة أشعة", "ex": "They took an X-ray of my hand.", "exAr": "أخذوا صورة أشعة ليدي.", "note": "نقول an X-ray لأن اسم الحرف X يبدأ بصوت e." },
+    { "en": "appointment", "ar": "موعد", "egyptian": "معاد", "ex": "I have an appointment at ten.", "exAr": "عندي موعد في العاشرة.", "note": "للطبيب أو لمكتب رسمي. لا تقلها عن لقاء مع صديق، ولا تقل date." }
+  ],
+  "grammar": {
+    "category": "questions",
+    "title": "did and didn't",
+    "titleAr": "السؤال والنفي في الماضي: did وdidn't",
+    "explain": [
+      "في العربية يبقى الفعل ماضياً في السؤال: هل وقعت؟ في الإنجليزية تحمل did الماضي وحدها، ويعود الفعل إلى أصله.",
+      "في السؤال: did ثم الشخص ثم الفعل. نقول Did you fall? ولا نقول Did you fell?",
+      "في النفي: didn't ثم الفعل، مثل «لم» في العربية التي يأتي بعدها المضارع: لم أذهب، I didn't go.",
+      "كلمة did واحدة مع الجميع: I وhe وthey. والجواب القصير: Yes, I did أو No, I didn't."
+    ],
+    "examples": [
+      { "en": "When did it happen?", "ar": "متى حدث ذلك؟" },
+      { "en": "Did you go home?", "ar": "هل عدت إلى البيت؟" },
+      { "en": "It didn't hurt at first.", "ar": "لم يؤلمني في البداية." },
+      { "en": "She didn't sleep last night.", "ar": "لم تنم الليلة الماضية." }
+    ],
+    "mistake": {
+      "wrong": "I didn't went to work.",
+      "right": "I didn't go to work.",
+      "why": "وضعنا الماضي مرتين. did تكفي، والفعل بعدها يعود إلى أصله."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "When ___ you fall?", "options": ["were", "did", "are"], "answer": 1, "why": "fall فعل في أصله، فنسأل عن الماضي بـ did." },
+      { "type": "choice", "prompt": "Did you ___ the doctor yesterday?", "options": ["saw", "seeing", "see"], "answer": 2, "why": "بعد did يعود الفعل إلى أصله: see لا saw." },
+      { "type": "choice", "prompt": "I ___ sleep well last night.", "options": ["didn't", "don't", "wasn't"], "answer": 0, "why": "last night في الماضي، وsleep فعل، فنقول didn't." },
+      { "type": "choice", "prompt": "Which sentence is correct?", "options": ["He didn't went home.", "He didn't goes home.", "He didn't go home."], "answer": 2, "why": "بعد didn't يأتي الفعل في أصله: go." },
+      { "type": "order", "ar": "ماذا قال الطبيب؟", "answer": "What did the doctor say?", "why": "الترتيب: كلمة السؤال، ثم did، ثم الشخص، ثم الفعل في أصله." },
+      { "type": "order", "ar": "لم تذهب إلى العمل أمس. (هي)", "answer": "She didn't go to work yesterday.", "why": "الترتيب: الشخص، ثم didn't، ثم الفعل في أصله، ثم المكان والوقت." }
+    ]
+  },
+  "sound": {
+    "title": "did you → didja",
+    "titleAr": "كيف تُسمع did you",
+    "explain": "في الكلام السريع يلتقي حرف d في آخر did مع y في you، فيصير الصوت بينهما «ج»: «دِجا». لا يلزم أن تنطقها هكذا، لكن عليك أن تعرفها عندما تسمعها.",
+    "examples": [
+      { "en": "Did you fall?", "note": "«دِجا فول؟»" },
+      { "en": "Did you see a doctor?", "note": "النبر على see وdoctor، أما did you فسريعة" },
+      { "en": "When did you fall?", "note": "النبر على when وfall" },
+      { "en": "What did you do?", "note": "النبر على what وdo الأخيرة" }
+    ]
+  },
+  "speak": [
+    { "ar": "قل للطبيب إنك وقعت على الدرج.", "en": "I fell on the stairs." },
+    { "ar": "قل إن ذلك حدث صباح أمس.", "en": "It happened yesterday morning." },
+    { "ar": "قل إنك لم تذهب إلى العمل.", "en": "I didn't go to work." },
+    { "ar": "اسأل صديقك المتعب هل ذهب إلى الطبيب.", "en": "Did you see a doctor?" }
+  ],
+  "tryIt": [
+    "تذكّر آخر مرة مرضت فيها أو تأذيت، وقل ثلاث جمل بصوت مسموع: ماذا حدث، ومتى، وماذا لم تستطع أن تفعل بعدها.",
+    "اسأل شخصاً اليوم أو اكتب له سؤالاً يبدأ بـ Did you، مثل: Did you sleep well?"
+  ]
+}

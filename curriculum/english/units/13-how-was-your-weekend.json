@@ -1,0 +1,108 @@
+{
+  "key": "en-a2-03",
+  "stage": 2,
+  "number": 3,
+  "title": "How was your weekend?",
+  "titleAr": "كيف كانت عطلتك؟",
+  "minutes": 15,
+  "gaps": ["G2"],
+  "scene": "صباح أول يوم عمل في الأسبوع. تسألك زميلتك عن عطلتك، وتريد أن تحكي لها ما حدث بأكثر من كلمة good.",
+  "canDo": [
+    { "en": "I can ask someone about their weekend.", "ar": "أستطيع أن أسأل شخصاً عن عطلته." },
+    { "en": "I can say three things I did and how they were.", "ar": "أستطيع أن أذكر ثلاثة أشياء فعلتها وكيف كانت." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Emma", "voice": "us-f" },
+      { "name": "Youssef", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Morning, Youssef! How was your weekend?", "ar": "صباح الخير يا يوسف! كيف كانت عطلتك؟" },
+      { "s": 1, "en": "Really good, thanks. We went to the beach.", "ar": "جميلة جداً، شكراً. ذهبنا إلى الشاطئ." },
+      { "s": 0, "en": "Oh, nice! How was the weather?", "ar": "رائع! وكيف كان الجو؟" },
+      { "s": 1, "en": "It was sunny at first, but then it rained.", "ar": "كان مشمساً في البداية، ثم نزل المطر." },
+      { "s": 0, "en": "Oh no! So what did you do?", "ar": "يا للأسف! وماذا فعلتم؟" },
+      { "s": 1, "en": "We found a little cafe and stayed there all afternoon.", "ar": "وجدنا مقهى صغيراً وبقينا فيه طوال العصر." },
+      { "s": 0, "en": "That sounds nice.", "ar": "يبدو هذا جميلاً." },
+      { "s": 1, "en": "It was so relaxing. The kids played games and ate cake.", "ar": "كان مريحاً جداً. لعب الأولاد وأكلوا الكعك." },
+      { "s": 0, "en": "Nice! I visited my sister, and we saw a movie.", "ar": "جميل! أنا زرت أختي، وشاهدنا فيلماً." },
+      { "s": 1, "en": "Was it good?", "ar": "هل كان جيداً؟" },
+      { "s": 0, "en": "No, it was terrible! But we had a good time.", "ar": "لا، كان سيئاً جداً! لكننا قضينا وقتاً ممتعاً." },
+      { "s": 1, "en": "That's the important thing!", "ar": "هذا هو المهم!" }
+    ],
+    "questions": [
+      { "q": "ماذا حدث وهم على الشاطئ؟", "options": ["نزل المطر", "تعب الأولاد", "كان المكان مزدحماً"], "answer": 0 },
+      { "q": "أين قضت عائلة يوسف العصر؟", "options": ["في البيت", "عند أخته", "في مقهى"], "answer": 2 },
+      { "q": "ما رأي إيما في الفيلم؟", "options": ["كان ممتعاً", "كان سيئاً", "كان طويلاً"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "How was your weekend?", "ar": "كيف كانت عطلة نهاية الأسبوع؟", "gulf": "كيف كان الويكند؟", "egyptian": "عملت إيه في الويك إند؟", "ex": "Hi, Sara! How was your weekend?", "exAr": "أهلاً يا سارة! كيف كانت عطلة نهاية الأسبوع؟", "note": "أجب بجملة على الأقل، ثم اسأل: And you?" },
+    { "en": "That sounds nice", "ar": "يبدو هذا جميلاً", "gulf": "حلو!", "egyptian": "حلو أوي!", "yemeni": "حالي!", "ex": "A day at the beach? That sounds nice.", "exAr": "يوم على الشاطئ؟ يبدو هذا جميلاً.", "note": "تقولها تعليقاً على كلام سمعته. وعن شيء تراه قل That looks nice." },
+    { "en": "We had a good time", "ar": "قضينا وقتاً ممتعاً", "gulf": "استانسنا", "egyptian": "اتبسطنا", "ex": "The food was bad, but we had a good time.", "exAr": "كان الطعام سيئاً، لكننا قضينا وقتاً ممتعاً.", "note": "نستعمل have هنا، لا spend." },
+    { "en": "Did you do anything fun?", "ar": "هل فعلت شيئاً ممتعاً؟", "gulf": "سويت شي حلو؟", "egyptian": "عملت حاجة حلوة؟", "ex": "It was a long weekend. Did you do anything fun?", "exAr": "كانت العطلة طويلة. هل فعلت شيئاً ممتعاً؟" },
+    { "en": "Not much", "ar": "لا شيء يُذكر", "egyptian": "ولا حاجة", "ex": "Not much. I stayed home and slept a lot.", "exAr": "لا شيء يُذكر. بقيت في البيت ونمت كثيراً.", "note": "جواب عادي وليس جافاً، لكن أضف بعده جملة أخرى." },
+    { "en": "went", "ar": "ذهب", "gulf": "راح", "egyptian": "راح", "yemeni": "سار، راح", "ex": "I went to the market on Saturday.", "exAr": "ذهبت إلى السوق يوم السبت.", "note": "هذا ماضي go." },
+    { "en": "saw", "ar": "رأى، شاهد", "gulf": "شاف", "egyptian": "شاف", "ex": "We saw our friends last night.", "exAr": "رأينا أصدقاءنا ليلة أمس.", "note": "هذا ماضي see." },
+    { "en": "ate", "ar": "أكل", "ex": "We ate fish by the sea.", "exAr": "أكلنا السمك عند البحر.", "note": "هذا ماضي eat، ويُنطق مثل الرقم eight." },
+    { "en": "stayed", "ar": "بقي", "gulf": "قعد", "egyptian": "قعد", "yemeni": "جلس", "ex": "I was tired, so I stayed home.", "exAr": "كنت متعباً، فبقيت في البيت.", "note": "نقول stayed home دون to." },
+    { "en": "weather", "ar": "الجو، الطقس", "ex": "The weather was hot and sunny.", "exAr": "كان الجو حاراً ومشمساً." },
+    { "en": "relaxing", "ar": "مريح للأعصاب", "ex": "I had a relaxing weekend at home.", "exAr": "قضيت عطلة مريحة في البيت.", "note": "اليوم relaxing، وأنت relaxed." },
+    { "en": "beach", "ar": "شاطئ", "ex": "The kids love the beach.", "exAr": "الأولاد يحبون الشاطئ.", "note": "مدّ الصوت ee: ‏beach." },
+    { "en": "movie", "ar": "فيلم", "ex": "It was a funny movie.", "exAr": "كان فيلماً مضحكاً.", "note": "في بريطانيا يقولون film." },
+    { "en": "terrible", "ar": "سيئ جداً", "ex": "The traffic was terrible.", "exAr": "كان الزحام سيئاً جداً.", "note": "انتبه: terrific تشبهها، لكن معناها «رائع»." }
+  ],
+  "grammar": {
+    "category": "verb-conjugation",
+    "title": "Past simple: went, saw, had",
+    "titleAr": "الماضي والأفعال الشاذة",
+    "explain": [
+      "في العربية يتغير الماضي مع كل شخص: ذهبتُ، ذهبتْ، ذهبنا. في الإنجليزية له شكل واحد مع الجميع: I went, she went, we went.",
+      "أفعال كثيرة تأخذ -ed، مثل played وvisited. لكن أكثر الأفعال استعمالاً تتغير، وتُحفظ: go / went، see / saw، eat / ate، have / had، find / found.",
+      "إذا ذكرت وقتاً انتهى، مثل yesterday أو last weekend، فاستعمل هذا الماضي وحده دون have.",
+      "بعد did يرجع الفعل إلى أصله: Did you go?‎ وI didn't go."
+    ],
+    "examples": [
+      { "en": "I went to my parents' house.", "ar": "ذهبت إلى بيت والديّ." },
+      { "en": "She saw her friends on Friday.", "ar": "رأت صديقاتها يوم الجمعة." },
+      { "en": "They had lunch at home.", "ar": "تناولوا الغداء في البيت." },
+      { "en": "Did you see the game?", "ar": "هل شاهدت المباراة؟" }
+    ],
+    "mistake": {
+      "wrong": "Yesterday I have seen my brother.",
+      "right": "Yesterday I saw my brother.",
+      "why": "أمس وقت انتهى، فنقول saw وحدها. حتى لو قلت بالعربية «لقد رأيت»، لا تضع have مع yesterday."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "We ___ to the beach last weekend.", "options": ["go", "goed", "went"], "answer": 2, "why": "last weekend وقت انتهى، وماضي go هو went." },
+      { "type": "choice", "prompt": "She ___ her sister yesterday.", "options": ["visited", "visits", "visit"], "answer": 0, "why": "yesterday تعني الماضي، وvisit يأخذ -ed." },
+      { "type": "choice", "prompt": "Did you ___ a good time?", "options": ["had", "have", "having"], "answer": 1, "why": "بعد did يرجع الفعل إلى أصله: have." },
+      { "type": "choice", "prompt": "I ___ a good movie last night.", "options": ["have seen", "seen", "saw"], "answer": 2, "why": "last night وقت انتهى، فنقول saw دون have." },
+      { "type": "order", "ar": "أكلنا الكعك بعد الغداء.", "answer": "We ate cake after lunch.", "why": "ماضي eat هو ate، والوقت في آخر الجملة." },
+      { "type": "order", "ar": "بقيت في البيت طوال اليوم.", "answer": "I stayed home all day.", "why": "stay يأخذ -ed، ثم المكان، ثم الوقت." }
+    ]
+  },
+  "sound": {
+    "title": "The three sounds of -ed",
+    "titleAr": "ثلاثة أصوات للنهاية -ed",
+    "explain": "النهاية -ed ليست مقطعاً زائداً في أغلب الأفعال. تُسمع t بعد صوت مثل k وch، وتُسمع d بعد صوت مثل y وn. ولا تصير مقطعاً كاملاً إلا بعد t أو d. فكلمة worked مقطع واحد، لا «وُركِد».",
+    "examples": [
+      { "en": "worked", "note": "تُسمع workt، مقطع واحد" },
+      { "en": "watched", "note": "تُسمع watcht، مقطع واحد" },
+      { "en": "played", "note": "تُسمع playd، مقطع واحد" },
+      { "en": "rained", "note": "تُسمع raind، مقطع واحد" },
+      { "en": "visited", "note": "visit-id: زاد مقطع لأن الفعل ينتهي بصوت t" },
+      { "en": "wanted", "note": "want-id: زاد مقطع لأن الفعل ينتهي بصوت t" }
+    ]
+  },
+  "speak": [
+    { "ar": "اسأل زميلك عن عطلته.", "en": "How was your weekend?" },
+    { "ar": "قل إنك ذهبت إلى الشاطئ.", "en": "I went to the beach." },
+    { "ar": "قل إن الجو كان جميلاً.", "en": "The weather was nice." },
+    { "ar": "قل إنكم قضيتم وقتاً ممتعاً.", "en": "We had a good time." }
+  ],
+  "tryIt": [
+    "قبل النوم، قل بصوت مسموع ثلاثة أشياء فعلتها اليوم: I went... وI saw... وI ate...",
+    "اكتب جوابك عن سؤال How was your weekend?‎ في جملتين، واحفظه لأول يوم عمل."
+  ]
+}

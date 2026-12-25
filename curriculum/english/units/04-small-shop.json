@@ -1,0 +1,107 @@
+{
+  "key": "en-a1-04",
+  "stage": 1,
+  "number": 4,
+  "title": "Paying at a small shop",
+  "titleAr": "الدفع في محل صغير",
+  "minutes": 15,
+  "gaps": ["G6"],
+  "scene": "أنت في محل صغير تشتري عصيراً وتفاحاً. تقول لك البائعة السعر، فيبدو لك أعلى مما توقعت. هل سمعته جيداً؟",
+  "canDo": [
+    { "en": "I can ask how much something is.", "ar": "أستطيع أن أسأل عن السعر." },
+    { "en": "I can check a price I didn't hear well.", "ar": "أستطيع أن أتأكد من سعر لم أسمعه جيداً." },
+    { "en": "I can pay by card or with cash.", "ar": "أستطيع أن أدفع بالبطاقة أو نقداً." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Karim", "voice": "us-m" },
+      { "name": "Priya", "voice": "in-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hi! How much is this?", "ar": "مرحباً! كم سعر هذا؟" },
+      { "s": 1, "en": "The orange juice? It's five.", "ar": "عصير البرتقال؟ سعره 5." },
+      { "s": 0, "en": "And how much are the apples?", "ar": "وكم سعر التفاح؟" },
+      { "s": 1, "en": "Eight a kilo. How many do you want?", "ar": "الكيلو بـ 8. كم حبة تريد؟" },
+      { "s": 0, "en": "Six, please. And a bag.", "ar": "6 من فضلك، ومعها كيس." },
+      { "s": 1, "en": "OK, one kilo. That's thirteen, please.", "ar": "حسناً، هذا كيلو. الحساب 13 من فضلك." },
+      { "s": 0, "en": "Thirty? Really?", "ar": "30؟ حقاً؟" },
+      { "s": 1, "en": "No, no. Thirteen. One, three!", "ar": "لا، لا. 13. واحد وثلاثة!" },
+      { "s": 0, "en": "Oh, thirteen! Can I pay by card?", "ar": "آه، 13! هل يمكن أن أدفع بالبطاقة؟" },
+      { "s": 1, "en": "Sorry, cash only today.", "ar": "آسفة، الدفع نقداً فقط اليوم." },
+      { "s": 0, "en": "No problem. Here's twenty.", "ar": "لا مشكلة. هذه 20." },
+      { "s": 1, "en": "Thank you. Here's your change and your receipt.", "ar": "شكراً. هذا الباقي وهذا الإيصال." }
+    ],
+    "questions": [
+      { "q": "لماذا استغرب كريم من السعر؟", "options": ["لأن العصير غالٍ", "لأنه طلب كيلو واحداً", "لأنه سمع رقماً آخر"], "answer": 2 },
+      { "q": "كم تفاحة طلب كريم؟", "options": ["6", "8", "13"], "answer": 0 },
+      { "q": "كيف دفع كريم؟", "options": ["بالبطاقة", "نقداً", "بالهاتف"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "How much is this?", "ar": "كم سعر هذا؟", "gulf": "بكم هذا؟", "egyptian": "بكام ده؟", "yemeni": "بكم هذا؟", "ex": "Excuse me, how much is this?", "exAr": "لو سمحت، كم سعر هذا؟", "note": "لأكثر من شيء نقول How much are these?" },
+    { "en": "How many do you want?", "ar": "كم تريد؟", "gulf": "كم تبغى؟ / كم تبي؟", "egyptian": "عايز كام؟", "yemeni": "كم تشتي؟", "ex": "The oranges are good today. How many do you want?", "exAr": "البرتقال جيد اليوم. كم حبة تريد؟", "note": "سؤال عن العدد، لا عن السعر." },
+    { "en": "Can I pay by card?", "ar": "هل يمكن أن أدفع بالبطاقة؟", "gulf": "أقدر أدفع بالبطاقة؟", "egyptian": "ينفع أدفع بالكارت؟", "yemeni": "ممكن أدفع بالبطاقة؟", "ex": "It's fifty? Can I pay by card?", "exAr": "الحساب 50؟ هل يمكن أن أدفع بالبطاقة؟" },
+    { "en": "Cash only", "ar": "نقداً فقط", "gulf": "كاش بس", "egyptian": "كاش بس", "ex": "Sorry, it's cash only here.", "exAr": "عفواً، الدفع هنا نقداً فقط." },
+    { "en": "Do you have…?", "ar": "هل عندك…؟", "yemeni": "معك…؟", "ex": "Do you have a big bag?", "exAr": "هل عندك كيس كبير؟" },
+    { "en": "bag", "ar": "كيس، حقيبة", "ex": "I need a bag for the apples.", "exAr": "أحتاج كيساً للتفاح.", "note": "كلمة واحدة للكيس وللحقيبة." },
+    { "en": "change", "ar": "الباقي", "ex": "Here's your change.", "exAr": "تفضّل الباقي.", "note": "هنا تعني النقود التي تعود إليك، لا «التغيير». ولا نقول changes." },
+    { "en": "receipt", "ar": "إيصال", "gulf": "فاتورة", "egyptian": "وصل، فاتورة", "yemeni": "فاتورة", "ex": "Can I have a receipt, please?", "exAr": "ممكن الإيصال من فضلك؟", "note": "الحرف p لا يُنطق." },
+    { "en": "card", "ar": "بطاقة", "egyptian": "كارت", "ex": "Is this your card?", "exAr": "هل هذه بطاقتك؟" },
+    { "en": "price", "ar": "سعر", "ex": "What's the price of this bag?", "exAr": "ما سعر هذه الحقيبة؟" },
+    { "en": "juice", "ar": "عصير", "ex": "The juice is cold.", "exAr": "العصير بارد." },
+    { "en": "apple", "ar": "تفاحة", "ex": "I have an apple in my bag.", "exAr": "عندي تفاحة في حقيبتي." },
+    { "en": "bottle", "ar": "زجاجة", "gulf": "قارورة، غرشة", "egyptian": "إزازة", "ex": "Two bottles of water, please.", "exAr": "زجاجتان من الماء من فضلك." },
+    { "en": "expensive", "ar": "غالٍ", "gulf": "غالي", "egyptian": "غالي", "yemeni": "غالي", "ex": "This shop is expensive.", "exAr": "هذا المحل غالٍ." }
+  ],
+  "grammar": {
+    "category": "articles",
+    "title": "a, an, plurals, how much, how many",
+    "titleAr": "‏a وan والجمع، وhow much وhow many",
+    "explain": [
+      "في العربية نقول «أريد كيساً» دون كلمة قبل الاسم. في الإنجليزية، الشيء الواحد الذي نعدّه يحتاج a أو an: a bag, an apple. نستعمل an قبل صوت مثل a وe وi وo.",
+      "بعد كل رقم أكبر من 1 نضيف s إلى الاسم غالباً. نحن نقول «20 تفاحة» بالمفرد، والإنجليزية تقول twenty apples بالجمع.",
+      "نسأل عن السعر بـ How much: How much is this? ونسأل عن العدد بـ How many وبعدها جمع: How many apples?"
+    ],
+    "examples": [
+      { "en": "I need a bag and an apple.", "ar": "أحتاج كيساً وتفاحة." },
+      { "en": "Eleven bottles, please.", "ar": "11 زجاجة من فضلك." },
+      { "en": "How much are these bags?", "ar": "كم سعر هذه الحقائب؟" },
+      { "en": "How many bags do you need?", "ar": "كم كيساً تحتاج؟" }
+    ],
+    "mistake": {
+      "wrong": "I need bag, please.",
+      "right": "I need a bag, please.",
+      "why": "العربية لا تضع شيئاً قبل «كيس»، والإنجليزية تحتاج a قبل الشيء الواحد."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I need ___ bag, please.", "options": ["an", "two", "a"], "answer": 2, "why": "كيس واحد، وbag تبدأ بصوت b، فنقول a." },
+      { "type": "choice", "prompt": "I have ___ orange in my bag.", "options": ["a", "an", "six"], "answer": 1, "why": "برتقالة واحدة، وorange تبدأ بصوت o، فنقول an." },
+      { "type": "choice", "prompt": "How ___ is this bottle?", "ar": "كم سعر هذه الزجاجة؟", "options": ["much", "many", "price"], "answer": 0, "why": "السؤال عن السعر، فنقول How much." },
+      { "type": "choice", "prompt": "Which question is correct?", "options": ["How much bottles do you want?", "How many bottle do you want?", "How many bottles do you want?"], "answer": 2, "why": "السؤال عن العدد، فنقول How many، وبعدها الاسم جمع." },
+      { "type": "order", "ar": "أحتاج 20 تفاحة من فضلك.", "answer": "I need twenty apples, please.", "why": "الرقم قبل الاسم، والاسم جمع: apples." },
+      { "type": "order", "ar": "كم سعر هذه الحقائب؟", "answer": "How much are these bags?", "why": "الحقائب جمع، فنقول are وthese بعد How much." }
+    ]
+  },
+  "sound": {
+    "title": "Thirteen or thirty?",
+    "titleAr": "‏13 أم 30؟",
+    "explain": "في thirteen النبر على آخرها، وفيها ياء طويلة ثم نون: thirTEEN. في thirty النبر على أولها، وآخرها قصير: THIRty. إذا لم تكن متأكداً، فاسأل كما في الحوار: One, three?",
+    "examples": [
+      { "en": "thirteen", "note": "13، آخرها طويل" },
+      { "en": "thirty", "note": "30، والحرف t فيها يُسمع عند الأمريكيين كأنه د خفيفة" },
+      { "en": "fourteen", "note": "14، آخرها طويل" },
+      { "en": "forty", "note": "40، وتُكتب دون u" },
+      { "en": "It's fifteen, not fifty.", "note": "الحساب 15، لا 50" }
+    ]
+  },
+  "speak": [
+    { "ar": "اسأل عن سعر شيء في يدك.", "en": "How much is this?" },
+    { "ar": "اطلب 6 تفاحات وكيساً.", "en": "Six apples and a bag, please." },
+    { "ar": "سمعت 30 أو 13. تأكد من الرقم.", "en": "Sorry, thirteen or thirty?" },
+    { "ar": "اسأل هل يمكنك الدفع بالبطاقة.", "en": "Can I pay by card?" }
+  ],
+  "tryIt": [
+    "افتح أي تطبيق تسوّق، واقرأ خمسة أسعار بالإنجليزية بصوت مسموع.",
+    "انظر في مطبخك، وعدّ ما فيه بالإنجليزية: an apple, two bottles, three bags."
+  ]
+}

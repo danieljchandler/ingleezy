@@ -22,6 +22,7 @@ import {
 import { all as allQueued, claimsNewCard, ratingsHidingCards, withoutQueued } from '@/lib/reviewQueue';
 import { useAddXP, useIncrementReviews, useCheckAchievements } from './useGamification';
 import { useDialect } from '@/contexts/DialectContext';
+import { forDialect, isSharedWord, modulesFor } from '@/lib/glosses';
 import { useNewCardCap } from './useNewCardCap';
 import { useRemainingNewCardBudget } from './useNewCardBudget';
 
@@ -146,6 +147,7 @@ export const useDueWords = (mixAll = false, options?: DueCurriculumOptions) => {
           image_position,
           word_family,
           dialect_module,
+          glosses,
           lessons (
             title,
             title_arabic,
@@ -161,7 +163,7 @@ export const useDueWords = (mixAll = false, options?: DueCurriculumOptions) => {
         `);
 
       if (!mixAll) {
-        query = query.eq('dialect_module', activeDialect);
+        query = query.in('dialect_module', modulesFor(activeDialect));
       }
 
       const { data: words, error: wordsError } = await query;
@@ -176,7 +178,11 @@ export const useDueWords = (mixAll = false, options?: DueCurriculumOptions) => {
 
       const reviewMap = new Map((reviews ?? []).map(r => [r.word_id, r as unknown as WordReview]));
 
-      const withReview: WordWithReview[] = (words ?? []).map(word => {
+      // A word of the course waits for its lesson: meeting lesson 20's words in
+      // review before lesson 1 would undo the order they are taught in.
+      const introduced = (words ?? []).filter(word => !isSharedWord(word) || reviewMap.has(word.id));
+
+      const withReview: WordWithReview[] = introduced.map(word => {
         const review = reviewMap.get(word.id) || null;
         const lessonData = (word as any).lessons;
         const topicData = (word as any).topics;
@@ -184,7 +190,7 @@ export const useDueWords = (mixAll = false, options?: DueCurriculumOptions) => {
           ? { name: lessonData.title, name_arabic: lessonData.title_arabic || '', gradient: lessonData.gradient, icon: lessonData.icon }
           : topicData;
         return {
-          ...word,
+          ...forDialect(word, activeDialect),
           review,
           topic: resolvedTopic as WordWithReview['topic'],
         };
@@ -280,7 +286,7 @@ export const useReviewStats = (mixAll = false) => {
         .select('id', { count: 'exact' });
 
       if (!mixAll) {
-        wordsQuery = wordsQuery.eq('dialect_module', activeDialect);
+        wordsQuery = wordsQuery.in('dialect_module', modulesFor(activeDialect));
       }
 
       const { data: wordIds, count: totalWords, error: wordsError } = await wordsQuery;
@@ -544,15 +550,15 @@ export const useAllVocabularyWords = (mixAll = false) => {
     queryFn: async (): Promise<VocabularyWord[]> => {
       let query = supabase
         .from('vocabulary_words')
-        .select('id, word_arabic, word_english, image_url, audio_url, topic_id, image_position, dialect_module');
+        .select('id, word_arabic, word_english, image_url, audio_url, topic_id, image_position, dialect_module, glosses');
 
       if (!mixAll) {
-        query = query.eq('dialect_module', activeDialect);
+        query = query.in('dialect_module', modulesFor(activeDialect));
       }
 
       const { data, error } = await query;
       if (error) throw error;
-      return data || [];
+      return (data ?? []).map((word) => forDialect(word, activeDialect));
     },
     staleTime: 5 * 60 * 1000,
   });

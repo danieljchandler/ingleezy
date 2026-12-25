@@ -1,0 +1,107 @@
+{
+  "key": "en-a2-09",
+  "stage": 2,
+  "number": 9,
+  "title": "Planning a day out",
+  "titleAr": "التخطيط لرحلة مع الأصدقاء",
+  "minutes": 15,
+  "gaps": ["G1"],
+  "scene": "صديقك يدعوك إلى البحر يوم السبت، لكنك تعمل ذلك الصباح. تريد أن تقترح يوماً آخر وتتفق معه على الموعد.",
+  "canDo": [
+    { "en": "I can invite a friend and suggest another day.", "ar": "أستطيع أن أدعو صديقاً وأقترح يوماً آخر." },
+    { "en": "I can agree on a time and say what I'll do or bring.", "ar": "أستطيع أن أتفق على الموعد وأقول ماذا سأفعل أو أحضر." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Tom", "voice": "gb-m" },
+      { "name": "Sami", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hey, Sami. What are you doing on Saturday?", "ar": "أهلاً سامي. ماذا عندك يوم السبت؟" },
+      { "s": 1, "en": "I'm working in the morning, but I'm free after two. Why?", "ar": "أعمل في الصباح، لكني غير مشغول بعد الثانية. لماذا؟" },
+      { "s": 0, "en": "We're going to the beach. Do you want to come?", "ar": "سنذهب إلى البحر. هل تريد أن تأتي؟" },
+      { "s": 1, "en": "I'd love to! What time are you leaving?", "ar": "يسعدني ذلك! متى ستنطلقون؟" },
+      { "s": 0, "en": "At nine. Oh, wait. You're working then.", "ar": "في التاسعة. آه، لحظة. أنت في العمل وقتها." },
+      { "s": 1, "en": "Yeah. How about Friday instead?", "ar": "نعم. ما رأيك في الجمعة بدلاً من السبت؟" },
+      { "s": 0, "en": "Good idea. I'll text the others now.", "ar": "فكرة جيدة. سأراسل الباقين الآن." },
+      { "s": 1, "en": "Great. Do we need to book anything?", "ar": "ممتاز. هل نحتاج إلى حجز شيء؟" },
+      { "s": 0, "en": "No, we're just going to have a picnic. But it gets crowded.", "ar": "لا، سنأكل على الشاطئ فقط. لكن المكان يزدحم." },
+      { "s": 1, "en": "OK, let's go early. What time should we meet?", "ar": "إذن لنذهب مبكراً. متى نلتقي؟" },
+      { "s": 0, "en": "Let's meet up at my place at eight. I'll drive.", "ar": "لنلتقِ عند بيتي في الثامنة. أنا سأقود." },
+      { "s": 1, "en": "Perfect. I'll bring some snacks. See you Friday!", "ar": "ممتاز. وأنا سأحضر بعض الوجبات الخفيفة. أراك الجمعة!" }
+    ],
+    "questions": [
+      { "q": "لماذا لا يستطيع سامي أن يذهب صباح السبت؟", "options": ["لأنه مسافر", "لأن عنده موعداً مع صديق", "لأنه يعمل"], "answer": 2 },
+      { "q": "أين سيلتقي الأصدقاء؟", "options": ["في بيت توم", "على الشاطئ", "في بيت سامي"], "answer": 0 },
+      { "q": "ماذا سيفعل سامي للرحلة؟", "options": ["سيقود السيارة", "سيحضر شيئاً للأكل", "سيراسل الأصدقاء"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "What are you doing on Saturday?", "ar": "ماذا عندك يوم السبت؟", "gulf": "وش عندك السبت؟", "egyptian": "هتعمل إيه يوم السبت؟", "ex": "Hi, Lina! What are you doing on Saturday?", "exAr": "أهلاً لينا! ماذا عندك يوم السبت؟", "note": "السؤال عن خطتك، وغالباً تأتي بعده دعوة." },
+    { "en": "Do you want to come?", "ar": "هل تريد أن تأتي؟", "gulf": "تبي تجي معنا؟", "egyptian": "تيجي معانا؟", "yemeni": "تشتي تجي معنا؟", "ex": "We're going to the park. Do you want to come?", "exAr": "سنذهب إلى الحديقة. هل تريد أن تأتي؟" },
+    { "en": "I'd love to", "ar": "يسعدني ذلك", "egyptian": "يا ريت", "ex": "Dinner on Sunday? I'd love to!", "exAr": "عشاء يوم الأحد؟ يسعدني ذلك!", "note": "تقولها لقبول الدعوة. وإذا أردت أن تعتذر فقل I'd love to, but I'm working." },
+    { "en": "How about Friday instead?", "ar": "ما رأيك في الجمعة بدلاً من ذلك؟", "gulf": "وش رايك نخليها الجمعة؟", "egyptian": "إيه رأيك نخليها الجمعة؟", "yemeni": "أيش رأيك نخليها الجمعة؟", "ex": "I'm busy on Thursday. How about Friday instead?", "exAr": "أنا مشغول يوم الخميس. ما رأيك في الجمعة بدلاً من ذلك؟" },
+    { "en": "What time should we meet?", "ar": "متى نلتقي؟", "gulf": "الساعة كم نتقابل؟", "egyptian": "نتقابل الساعة كام؟", "yemeni": "الساعة كم نلتقي؟", "ex": "The movie starts at seven. What time should we meet?", "exAr": "الفيلم يبدأ في السابعة. متى نلتقي؟" },
+    { "en": "I can't make it", "ar": "لن أستطيع الحضور", "gulf": "ما أقدر أجي", "egyptian": "مش هقدر آجي", "yemeni": "ما أقدرش أجي", "ex": "Sorry, I can't make it tonight.", "exAr": "آسف، لن أستطيع الحضور الليلة.", "note": "لا علاقة لها بصنع شيء. معناها أنك لا تستطيع أن تأتي." },
+    { "en": "good idea", "ar": "فكرة جيدة", "egyptian": "فكرة حلوة", "ex": "Pizza tonight? Good idea!", "exAr": "بيتزا الليلة؟ فكرة جيدة!" },
+    { "en": "free", "ar": "غير مشغول", "gulf": "فاضي", "egyptian": "فاضي", "yemeni": "فاضي", "ex": "Are you free this evening?", "exAr": "هل أنت غير مشغول هذا المساء؟", "note": "لها معنى آخر: مجاني. نفهم المعنى من الجملة." },
+    { "en": "meet up", "ar": "يلتقي بالأصدقاء", "gulf": "يتقابل", "egyptian": "يتقابل", "ex": "We meet up every Thursday after work.", "exAr": "نلتقي كل خميس بعد العمل." },
+    { "en": "book", "ar": "يحجز", "ex": "I'll book a table for six.", "exAr": "سأحجز طاولة لستة أشخاص.", "note": "هي نفسها كلمة book بمعنى كتاب، لكنها هنا فعل." },
+    { "en": "text", "ar": "يرسل رسالة بالهاتف", "ex": "Text me when you get home.", "exAr": "أرسل لي رسالة عندما تصل إلى البيت.", "note": "نقول text me مباشرة، دون to." },
+    { "en": "picnic", "ar": "نزهة مع طعام في الهواء الطلق", "ex": "Let's have a picnic in the park.", "exAr": "لنأخذ طعامنا ونأكل في الحديقة." },
+    { "en": "crowded", "ar": "مزدحم", "gulf": "زحمة", "egyptian": "زحمة", "yemeni": "زحمة", "ex": "The mall is crowded on weekends.", "exAr": "المركز التجاري مزدحم في عطلة نهاية الأسبوع." },
+    { "en": "invite", "ar": "يدعو", "gulf": "يعزم", "egyptian": "يعزم", "yemeni": "يعزم", "ex": "Let's invite Huda too.", "exAr": "لندعُ هدى أيضاً." },
+    { "en": "snack", "ar": "وجبة خفيفة", "ex": "I always have a snack at four.", "exAr": "آكل دائماً وجبة خفيفة في الرابعة." }
+  ],
+  "grammar": {
+    "category": "verb-conjugation",
+    "title": "Plans: I'm going to, I'll, I'm meeting",
+    "titleAr": "الكلام عن المستقبل",
+    "explain": [
+      "في العربية تكفي السين أو «سوف» لكل كلام عن المستقبل. الإنجليزية تختار الشكل بحسب متى قررت.",
+      "قررت من قبل: be going to ثم الفعل. مثال: I'm going to buy a car.",
+      "اتفقت مع أحد على موعد: am / is / are مع فعل آخره ing. مثال: I'm meeting Tom at eight.",
+      "قررت الآن وأنت تتكلم، أو تعرض خدمة: will، وفي الكلام نختصرها: I'll drive."
+    ],
+    "examples": [
+      { "en": "I'm going to look for a new job.", "ar": "أنوي أن أبحث عن عمل جديد." },
+      { "en": "We're meeting Sara at six.", "ar": "عندنا موعد مع سارة في السادسة." },
+      { "en": "No milk? I'll buy some.", "ar": "لا يوجد حليب؟ سأشتري أنا." },
+      { "en": "Are you going to come with us?", "ar": "هل ستأتي معنا؟" }
+    ],
+    "mistake": {
+      "wrong": "I going to travel tomorrow.",
+      "right": "I'm going to travel tomorrow.",
+      "why": "نسينا am. عبارة going to تحتاج دائماً am أو is أو are قبلها."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I'm saving money. I ___ buy a car next year.", "ar": "أوفّر المال. قررت أن أشتري سيارة السنة القادمة.", "options": ["am going to", "going to", "am going"], "answer": 0, "why": "خطة قررتها من قبل: am ثم going to ثم الفعل." },
+      { "type": "choice", "prompt": "\"This bag is so heavy!\" \"Wait, I ___ you.\"", "options": ["help", "going to help", "will help"], "answer": 2, "why": "عرض قررته الآن، فنقول will، وفي الكلام I'll. لا نستعمل المضارع البسيط هنا." },
+      { "type": "choice", "prompt": "We ___ Ali at six tonight. He knows.", "options": ["meeting", "are meeting", "will meeting"], "answer": 1, "why": "موعد متفق عليه: are مع meeting." },
+      { "type": "choice", "prompt": "What ___ on Friday?", "options": ["you are doing", "are you doing", "you will do"], "answer": 1, "why": "في السؤال يأتي are قبل you." },
+      { "type": "order", "ar": "ننوي أن ننطلق مبكراً.", "answer": "We are going to leave early.", "why": "الترتيب: الشخص، ثم are، ثم going to، ثم الفعل." },
+      { "type": "order", "ar": "أنا سأحضر الطعام غداً.", "answer": "I'll bring the food tomorrow.", "why": "بعد I'll يأتي الفعل مباشرة دون to." }
+    ]
+  },
+  "sound": {
+    "title": "going to sounds like \"gonna\"",
+    "titleAr": "‏going to تُسمع gonna",
+    "explain": "في الكلام السريع تضعف going to قبل الفعل وتُسمع gonna. لا تنتظر أن تسمع الكلمتين كاملتين. يحدث هذا قبل الفعل فقط، أما قبل المكان فتبقى going to كما هي. ولا تكتب gonna في رسالة رسمية.",
+    "examples": [
+      { "en": "We're going to have a picnic.", "note": "قبل فعل، فقد تسمعها gonna" },
+      { "en": "I'm going to call you later.", "note": "النبر على call وlater، وgoing to ضعيفة" },
+      { "en": "What are you going to do?", "note": "كلمتا are وyou ضعيفتان أيضاً" },
+      { "en": "We're going to the beach.", "note": "قبل مكان، فلا تصير gonna" }
+    ]
+  },
+  "speak": [
+    { "ar": "اسأل صديقك ماذا عنده يوم السبت.", "en": "What are you doing on Saturday?" },
+    { "ar": "أخبره أنكم ستذهبون إلى البحر، وادعُه.", "en": "We're going to the beach. Do you want to come?" },
+    { "ar": "يوم السبت لا يناسبك. اقترح الجمعة.", "en": "How about Friday instead?" },
+    { "ar": "اعرض أن تُحضر معك بعض الوجبات الخفيفة.", "en": "I'll bring some snacks." }
+  ],
+  "tryIt": [
+    "افتح التقويم في هاتفك، وقل ثلاث جمل عن خططك هذا الأسبوع بصيغة I'm going to أو I'm meeting.",
+    "اكتب لنفسك رسالة دعوة بالإنجليزية من سطرين: ماذا ستفعلون، ومتى تلتقون. ثم اقرأها بصوت مسموع."
+  ]
+}

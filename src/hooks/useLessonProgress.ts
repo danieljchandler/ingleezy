@@ -1,6 +1,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
+import { modulesFor } from "@/lib/glosses";
 import { mergeBestScore, type LessonProgressRow } from "@/lib/lessonPath";
 
 /**
@@ -87,7 +88,7 @@ export const useResumableLesson = (dialect: string) => {
         )
         .eq("user_id", user.id)
         .eq("status", "in_progress")
-        .eq("lessons.dialect_module", dialect)
+        .in("lessons.dialect_module", modulesFor(dialect))
         .order("updated_at", { ascending: false })
         .limit(1)
         .maybeSingle();

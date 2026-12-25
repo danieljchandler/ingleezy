@@ -1,3 +1,5 @@
+import { forDialect, modulesFor } from "@/lib/glosses";
+import { useDialect } from "@/contexts/DialectContext";
 import { useState, useEffect, useMemo, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import { BandTile } from "@/components/caption/BandTile";
@@ -351,6 +353,7 @@ const GAMES = {
 const VocabGames = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated } = useAuth();
+  const { activeDialect } = useDialect();
   const [mode, setMode] = useState<GameMode>("menu");
   const [words, setWords] = useState<WordPair[]>([]);
   const [loading, setLoading] = useState(true);
@@ -400,19 +403,20 @@ const VocabGames = () => {
       // Fall back to vocabulary_words
       const { data, error } = await supabase
         .from("vocabulary_words")
-        .select("id, word_arabic, word_english")
-        .limit(20);
+        .select("id, word_arabic, word_english, glosses, dialect_module")
+        .in("dialect_module", modulesFor(activeDialect))
+        .limit(100);
       // Not "you need more words": there may be plenty, we could not read them.
       if (error) throw error;
 
-      setWords((data || []).sort(() => Math.random() - 0.5));
+      setWords((data || []).map((word) => forDialect(word, activeDialect)).sort(() => Math.random() - 0.5).slice(0, 20));
     } catch (error) {
       console.warn("Could not load words for the games", error);
       setFailed(true);
     } finally {
       setLoading(false);
     }
-  }, [user]);
+  }, [user, activeDialect]);
 
   useEffect(() => {
     fetchWords();

@@ -36,6 +36,18 @@ describe("listing the lessons", () => {
     expect(result.current.data?.map((l) => [l.name, l.word_count])).toEqual([["First", 2], ["Second", 0]]);
   });
 
+  it("adds the shared English course to every dialect, and leaves out drafts", async () => {
+    const { result } = render(({ db }) => {
+      db.seed("lessons", [
+        aLesson({ id: lessonId(0), title: "Shared", dialect_module: "All" }),
+        aLesson({ id: lessonId(1), title: "Draft", dialect_module: "All", status: "draft" }),
+      ]);
+    });
+
+    await waitFor(() => expect(result.current.isSuccess).toBe(true));
+    expect(result.current.data?.map((l) => l.name)).toEqual(["Shared"]);
+  });
+
   it("fails rather than returning an empty list", async () => {
     // The dashboard and the curriculum page tell "none yet" from "could not
     // load" by this error.

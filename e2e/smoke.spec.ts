@@ -152,6 +152,7 @@ test.describe("signed in — curriculum", () => {
         dialect_module: "Gulf",
         cefr_target: "A1",
         duration_minutes: 15,
+        status: "published",
         unlock_condition: null,
         created_at: new Date().toISOString(),
         updated_at: new Date().toISOString(),
@@ -167,6 +168,7 @@ test.describe("signed in — curriculum", () => {
         dialect_module: "Gulf",
         cefr_target: "A1",
         duration_minutes: 15,
+        status: "published",
         // Deliberately does not contain either lesson title — the specs locate
         // lesson rows by their name, and this text is part of the same link.
         unlock_condition: "Finish the previous lesson first",
@@ -186,26 +188,17 @@ test.describe("signed in — curriculum", () => {
     lesson_progress: progress,
   });
 
-  test("redirects a non-admin learner to /library until an English curriculum exists", async ({ page }) => {
-    await signIn(page);
-    await stubSupabase(page, { tables: curriculumTables() });
-    await page.goto("/curriculum");
-
-    await expect(page).toHaveURL(/\/library$/);
-  });
-
-  test("lists stages with their lessons for admins", async ({ page }) => {
+  test("lists stages with their lessons for any learner", async ({ page }) => {
     await signIn(page);
     await stubSupabase(page, {
       tables: {
         ...curriculumTables(),
-        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
       },
     });
     await page.goto("/curriculum");
 
-    await expect(page.getByRole("heading", { name: "Foundations" })).toBeVisible();
-    await expect(page.getByRole("link", { name: /Greetings/ })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "الأساسيات" })).toBeVisible();
+    await expect(page.getByRole("listitem").getByRole("link", { name: /Greetings/ })).toBeVisible();
     await expect(page.getByRole("link", { name: /At the Market/ })).toBeVisible();
 
     // Gating is soft: `unlock_condition` is advice printed under the lesson, not
@@ -222,13 +215,14 @@ test.describe("signed in — curriculum", () => {
     await stubSupabase(page, {
       tables: {
         ...curriculumTables(),
-        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
       },
     });
     await page.goto("/curriculum");
 
     // One obvious next action, not a wall of equally-weighted rows.
-    await expect(page.getByText("التالي")).toHaveCount(1);
+    const start = page.getByRole("link", { name: /ابدأ من هنا/ });
+    await expect(start).toHaveCount(1);
+    await expect(start).toHaveAttribute("href", `/learn/${LESSON_A}`);
   });
 
   test("shows a completed lesson with its best score, and moves next up along", async ({ page }) => {
@@ -247,14 +241,12 @@ test.describe("signed in — curriculum", () => {
             completed_at: new Date().toISOString(),
           },
         ]),
-        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
       },
     });
     await page.goto("/curriculum");
 
     await expect(page.getByText(/اكتمل · أفضل نتيجة 90%/)).toBeVisible();
-    const nextUp = page.getByRole("link", { name: /At the Market/ });
-    await expect(nextUp).toContainText("التالي");
+    await expect(page.getByRole("link", { name: /الدرس التالي/ })).toHaveAttribute("href", `/learn/${LESSON_B}`);
   });
 
   test("a lesson row links into the lesson", async ({ page }) => {
@@ -262,12 +254,11 @@ test.describe("signed in — curriculum", () => {
     await stubSupabase(page, {
       tables: {
         ...curriculumTables(),
-        user_roles: [{ id: "role-admin", user_id: TEST_USER_ID, role: "admin" }],
       },
     });
     await page.goto("/curriculum");
 
-    await page.getByRole("link", { name: /Greetings/ }).click();
+    await page.getByRole("listitem").getByRole("link", { name: /Greetings/ }).click();
     await expect(page).toHaveURL(new RegExp(`/learn/${LESSON_A}$`));
   });
 });

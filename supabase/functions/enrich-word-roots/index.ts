@@ -37,6 +37,7 @@
  * skips it instead of paying to be told the same thing again. `familyKey('')`
  * is null on the client, so the sentinel can never display or form a family.
  */
+import { SHARED_MODULE } from "../_shared/sharedModule.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { askBrain, BrainHttpError } from "../_shared/aiBrain.ts";
 import { enforceDailyCap, isAdminUser } from "../_shared/usageCap.ts";
@@ -257,7 +258,7 @@ Deno.serve(async (req) => {
 
     if (curriculum) {
       if (lessonId) query = query.eq("lesson_id", lessonId);
-      if (dialect) query = query.eq("dialect_module", dialect);
+      if (dialect) query = query.in("dialect_module", [dialect, SHARED_MODULE]);
     } else {
       // Scoped to the caller even though this holds the service role: on this
       // branch the function's whole job is the caller's own deck.

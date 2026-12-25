@@ -1,0 +1,106 @@
+{
+  "key": "en-a2-05",
+  "stage": 2,
+  "number": 5,
+  "title": "Messages from school",
+  "titleAr": "رسائل المدرسة",
+  "minutes": 15,
+  "gaps": ["G7"],
+  "scene": "أرسلت مدرسة ابنك رسالة عن رحلة، وفيها طلبات ومواعيد. تلتقي بأم أحد زملائه، وتقرأ لك الرسالة.",
+  "canDo": [
+    { "en": "I can understand what a school message asks me to do.", "ar": "أستطيع أن أفهم ما تطلبه مني رسالة المدرسة." },
+    { "en": "I can say what is necessary and what is not.", "ar": "أستطيع أن أقول ما هو ضروري وما ليس ضرورياً." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Mona", "voice": "us-f" },
+      { "name": "Carlos", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hi, Carlos. Did you see the message from school?", "ar": "مرحباً يا كارلوس. هل رأيت رسالة المدرسة؟" },
+      { "s": 1, "en": "Not yet. What does it say?", "ar": "ليس بعد. ماذا تقول؟" },
+      { "s": 0, "en": "\"The field trip is on Wednesday. Students have to bring lunch.\"", "ar": "«الرحلة المدرسية يوم الأربعاء. على الطلاب إحضار الغداء.»" },
+      { "s": 1, "en": "OK. Do they have to wear their uniform?", "ar": "حسناً. هل يجب أن يلبسوا الزي المدرسي؟" },
+      { "s": 0, "en": "No, they don't have to. But \"students must not be late.\"", "ar": "لا، ليس ضرورياً. لكن «يجب ألا يتأخر الطلاب»." },
+      { "s": 1, "en": "Got it. Is there a form?", "ar": "فهمت. هل هناك استمارة؟" },
+      { "s": 0, "en": "Yes, and you have to sign it by Monday.", "ar": "نعم، ويجب أن توقّعها يوم الاثنين على الأكثر." },
+      { "s": 1, "en": "Monday? That's today! I don't have the form.", "ar": "الاثنين؟ هذا اليوم! ليست عندي الاستمارة." },
+      { "s": 0, "en": "Don't worry. You can sign it online.", "ar": "لا تقلق. يمكنك أن توقّعها عبر الإنترنت." },
+      { "s": 1, "en": "Oh, good. But they finish at three, and I work until four.", "ar": "هذا جيد. لكنهم ينتهون الساعة الثالثة، وأنا أعمل حتى الرابعة." },
+      { "s": 0, "en": "I can pick up your son too. Just tell the school.", "ar": "يمكنني أن آخذ ابنك أيضاً. أخبر المدرسة فقط." },
+      { "s": 1, "en": "Thank you so much, Mona!", "ar": "شكراً جزيلاً يا منى!" }
+    ],
+    "questions": [
+      { "q": "ماذا يجب أن يحضر الطلاب معهم؟", "options": ["الغداء", "النقود", "الزي المدرسي"], "answer": 0 },
+      { "q": "كيف يمكن أن يوقّع كارلوس الاستمارة؟", "options": ["في المدرسة غداً", "على ورقة من منى", "عبر الإنترنت"], "answer": 2 },
+      { "q": "لماذا ستأخذ منى ابن كارلوس؟", "options": ["لأنه مريض", "لأن كارلوس يكون في العمل", "لأن بيته بعيد"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "What does it say?", "ar": "ما المكتوب فيها؟", "gulf": "وش مكتوب فيها؟", "egyptian": "مكتوب فيها إيه؟", "yemeni": "أيش مكتوب فيها؟", "ex": "I got the school's message. What does it say?", "exAr": "وصلتني رسالة المدرسة. ما المكتوب فيها؟", "note": "نستعمل say للرسائل واللافتات أيضاً، لا للناس فقط." },
+    { "en": "don't have to", "ar": "ليس من الضروري أن", "gulf": "مو لازم", "egyptian": "مش لازم", "yemeni": "مش لازم", "ex": "You don't have to come. It's OK.", "exAr": "ليس من الضروري أن تأتي. لا مشكلة.", "note": "لا تعني «ممنوع». معناها أن الأمر اختياري." },
+    { "en": "by Monday", "ar": "يوم الاثنين على الأكثر", "ex": "Please pay by Monday.", "exAr": "أرجو الدفع يوم الاثنين على الأكثر.", "note": "يمكنك أن تفعله قبل الاثنين أو في يوم الاثنين نفسه، لا بعده." },
+    { "en": "I'm running late", "ar": "سأتأخر قليلاً", "gulf": "بتأخر شوي", "egyptian": "هتأخر شوية", "ex": "Hello, this is Adam's father. I'm running late.", "exAr": "مرحباً، أنا والد آدم. سأتأخر قليلاً.", "note": "لا علاقة لها بالجري. قلها قبل أن تصل، لا بعد أن تصل." },
+    { "en": "My son is sick today", "ar": "ابني مريض اليوم", "gulf": "ولدي مريض اليوم", "egyptian": "ابني تعبان النهارده", "ex": "Good morning. My son is sick today, so he can't come.", "exAr": "صباح الخير. ابني مريض اليوم، ولن يستطيع الحضور." },
+    { "en": "field trip", "ar": "رحلة مدرسية", "ex": "The field trip is to a museum.", "exAr": "الرحلة المدرسية إلى متحف.", "note": "رحلة ينظمها الصف في وقت المدرسة." },
+    { "en": "form", "ar": "استمارة، نموذج", "ex": "Please fill out this form.", "exAr": "أرجو أن تملأ هذه الاستمارة.", "note": "لا تخلطها مع from. الراء هنا بعد o." },
+    { "en": "sign", "ar": "يوقّع", "egyptian": "يمضي", "ex": "Where do I sign?", "exAr": "أين أوقّع؟", "note": "الحرف g لا يُنطق." },
+    { "en": "uniform", "ar": "زي مدرسي، زي موحّد", "ex": "Her uniform is blue and white.", "exAr": "زيّها المدرسي أزرق وأبيض.", "note": "تبدأ بصوت y، فنقول a uniform لا an uniform." },
+    { "en": "pick up", "ar": "يأخذ شخصاً من مكان", "ex": "I pick up my daughter at three.", "exAr": "آخذ ابنتي من المدرسة الساعة الثالثة.", "note": "عكسها drop off، أي توصل الطفل وتتركه." },
+    { "en": "bring", "ar": "يُحضر معه", "gulf": "يجيب", "egyptian": "يجيب", "ex": "Bring a hat and some water.", "exAr": "أحضر معك قبعة وبعض الماء." },
+    { "en": "student", "ar": "طالب", "ex": "There are twenty students in his class.", "exAr": "في صفه عشرون طالباً.", "note": "في أمريكا تُقال لطفل المدرسة أيضاً، لا لطالب الجامعة فقط." },
+    { "en": "absent", "ar": "غائب", "ex": "My daughter was absent yesterday.", "exAr": "كانت ابنتي غائبة أمس." },
+    { "en": "permission", "ar": "إذن", "ex": "The school needs your permission for the trip.", "exAr": "تحتاج المدرسة إلى إذنك من أجل الرحلة." }
+  ],
+  "grammar": {
+    "category": "negation",
+    "title": "have to, don't have to, must not",
+    "titleAr": "يجب، وليس ضرورياً، وممنوع",
+    "explain": [
+      "في العربية قد نقول «لا يجب أن تفعل» ونقصد «ممنوع». في الإنجليزية لكل معنى عبارة، والخلط بينهما يغيّر المعنى.",
+      "have to تعني «يجب». وdon't have to تعني «ليس ضرورياً، وأنت حر».",
+      "must not تعني «ممنوع». تراها كثيراً في الرسائل والقواعد، وفي الكلام يقول الناس غالباً can't.",
+      "مع he وshe وit نقول has to وdoesn't have to. والسؤال بـ do أو does: ‏Do we have to pay?"
+    ],
+    "examples": [
+      { "en": "We have to leave at seven.", "ar": "يجب أن نخرج الساعة السابعة." },
+      { "en": "You don't have to wait. You can go.", "ar": "ليس من الضروري أن تنتظر. يمكنك أن تذهب." },
+      { "en": "Students must not use their phones.", "ar": "يُمنع على الطلاب استعمال هواتفهم." },
+      { "en": "Does he have to wear a uniform?", "ar": "هل يجب أن يلبس زياً مدرسياً؟" }
+    ],
+    "mistake": {
+      "wrong": "You must not bring lunch. The school has food for everyone.",
+      "right": "You don't have to bring lunch. The school has food for everyone.",
+      "why": "قصدنا «ليس ضرورياً»، لكن must not تعني أن إحضار الغداء ممنوع."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "My son ___ wear a uniform.", "options": ["have to", "has to", "must to"], "answer": 1, "why": "مع he نقول has to. وبعد must لا نضع to." },
+      { "type": "choice", "prompt": "The trip is free. You ___ pay.", "options": ["have to", "must not", "don't have to"], "answer": 2, "why": "الرحلة مجانية، فالدفع ليس ضرورياً." },
+      { "type": "choice", "prompt": "This door is dangerous. Children ___ open it.", "options": ["must not", "don't have to", "have to"], "answer": 0, "why": "الباب خطر، ففتحه ممنوع: must not." },
+      { "type": "choice", "prompt": "___ they have to bring lunch?", "options": ["Are", "Do", "Does"], "answer": 1, "why": "have to فعل عادي، والسؤال مع they بـ do." },
+      { "type": "order", "ar": "يجب أن توقّع الاستمارة اليوم.", "answer": "You have to sign the form today.", "why": "بعد have to يأتي الفعل كما هو." },
+      { "type": "order", "ar": "ليس من الضروري أن تأتي هي مبكراً.", "answer": "She doesn't have to come early.", "why": "مع she ننفي بـ doesn't، ويرجع has إلى have." }
+    ]
+  },
+  "sound": {
+    "title": "have to sounds like \"hafta\"",
+    "titleAr": "نطق have to في الكلام",
+    "explain": "في الكلام السريع لا تسمع v في have to. تصير الكلمتان كلمة واحدة: hafta. وكذلك has to تصير hasta. إذا انتظرت كلمة have واضحة، فستفوتك الجملة.",
+    "examples": [
+      { "en": "I have to go.", "note": "تُسمع: I hafta go" },
+      { "en": "She has to sign it.", "note": "تُسمع: she hasta sign it" },
+      { "en": "You don't have to pay.", "note": "تُسمع: don't hafta، والنبر على don't" },
+      { "en": "Do we have to wait?", "note": "تُسمع: do we hafta wait" }
+    ]
+  },
+  "speak": [
+    { "ar": "اسأل: ما المكتوب في الرسالة؟", "en": "What does it say?" },
+    { "ar": "اسأل هل يجب أن يلبس الطلاب الزي المدرسي.", "en": "Do they have to wear their uniform?" },
+    { "ar": "قل إنه ليس من الضروري أن تدفع.", "en": "I don't have to pay." },
+    { "ar": "اتصل بالمدرسة وقل إنك ستتأخر قليلاً.", "en": "Hi, I'm running late." }
+  ],
+  "tryIt": [
+    "قل ثلاثة أشياء يجب أن تفعلها اليوم: I have to... ثم شيئاً ليس ضرورياً: I don't have to...",
+    "احفظ في هاتفك رسالة جاهزة للمدرسة: Hello, my son is sick today. He can't come to school."
+  ]
+}

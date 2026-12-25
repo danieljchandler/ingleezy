@@ -14,6 +14,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         order: () => chain,
         limit: () => chain,
         eq: () => chain,
+        in: () => chain,
         then: (resolve: (val: unknown) => void) =>
           resolve({ data: mockError.current ? null : mockRows, error: mockError.current }),
       };

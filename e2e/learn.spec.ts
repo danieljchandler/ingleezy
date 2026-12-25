@@ -543,28 +543,16 @@ test.describe("the standalone quiz", () => {
 });
 
 test.describe("the curriculum overview", () => {
-  test("redirects non-admin learners to /library until an English curriculum exists", async ({
-    page,
-    signInAs,
-    db,
-  }) => {
-    await signInAs("free");
-    seedLesson(db, 4);
-
-    await page.goto("/curriculum");
-    await expect(page).toHaveURL(/\/library$/);
-  });
-
-  test.describe("admin access", () => {
+  test.describe("any learner", () => {
     test.beforeEach(async ({ signInAs, db }) => {
-      await signInAs("admin");
+      await signInAs("free");
       seedLesson(db, 4);
     });
 
     test("links a lesson row into the lesson runner", async ({ page }) => {
       await page.goto("/curriculum");
 
-      await page.getByRole("link", { name: /Greetings/ }).click();
+      await page.getByRole("listitem").getByRole("link", { name: /Greetings/ }).click();
       await expect(page).toHaveURL(new RegExp(`/learn/${LESSON}$`));
     });
 
@@ -583,12 +571,9 @@ test.describe("the curriculum overview", () => {
       await expect(page.getByText("أنجزت 50%")).toBeVisible();
     });
 
-    test("counts the words in a lesson through the relationship", async ({ page }) => {
+    test("says how long a lesson takes before it is started", async ({ page }) => {
       await page.goto("/curriculum");
-
-      // Resolved by the backend from real rows rather than a pre-shaped embed, so
-      // this exercises the `vocabulary_words(id)` join the page actually issues.
-      await expect(page.getByText("4 كلمات")).toBeVisible();
+      await expect(page.getByText("15 دقيقة")).toBeVisible();
     });
   });
 });

@@ -1,3 +1,4 @@
+import { modulesFor } from '@/lib/glosses';
 import { useNavigate } from 'react-router-dom';
 import { useStages } from '@/hooks/useStages';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
@@ -21,6 +22,8 @@ interface LessonRow {
   display_order: number;
   icon: string;
   status: string;
+  source_key: string | null;
+  review_status: string;
   dialect_module: string;
   vocabulary_words: { id: string }[];
 }
@@ -37,8 +40,8 @@ const Stages = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('lessons')
-        .select('id, title, title_arabic, stage_id, lesson_number, display_order, icon, status, dialect_module, vocabulary_words(id)')
-        .eq('dialect_module', activeDialect)
+        .select('id, title, title_arabic, stage_id, lesson_number, display_order, icon, status, source_key, review_status, dialect_module, vocabulary_words(id)')
+        .in('dialect_module', modulesFor(activeDialect))
         .order('display_order', { ascending: true });
       if (error) throw error;
       return (data ?? []) as unknown as LessonRow[];
@@ -135,6 +138,9 @@ const Stages = () => {
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
+                          {lesson.source_key && lesson.review_status !== 'reviewed' && (
+                            <Badge variant="outline" className="text-xs">Not read by a person</Badge>
+                          )}
                           <Badge variant={lesson.status === 'published' ? 'default' : 'secondary'} className="text-xs">
                             {lesson.status}
                           </Badge>

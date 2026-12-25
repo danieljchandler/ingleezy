@@ -1,0 +1,107 @@
+{
+  "key": "en-a2-02",
+  "stage": 2,
+  "number": 2,
+  "title": "Renting an apartment",
+  "titleAr": "استئجار شقة",
+  "minutes": 15,
+  "gaps": ["G1"],
+  "scene": "وجدت إعلاناً عن شقة، وأنت الآن تراها مع موظفة مكتب العقارات. تريد أن تعرف ما فيها، وكم ستدفع، ومتى تسكن.",
+  "canDo": [
+    { "en": "I can ask what there is in an apartment.", "ar": "أستطيع أن أسأل عمّا يوجد في الشقة." },
+    { "en": "I can ask about the rent, the deposit and the bills.", "ar": "أستطيع أن أسأل عن الإيجار والتأمين والفواتير." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Priya", "voice": "in-f" },
+      { "name": "Khaled", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Come in, Khaled. This is the apartment.", "ar": "تفضل يا خالد. هذه هي الشقة." },
+      { "s": 1, "en": "It's nice and bright. How many bedrooms are there?", "ar": "جميلة ومضيئة. كم غرفة نوم فيها؟" },
+      { "s": 0, "en": "There are two, and there's a small balcony.", "ar": "غرفتان، وفيها شرفة صغيرة." },
+      { "s": 1, "en": "Great. Is there a washing machine?", "ar": "ممتاز. هل فيها غسالة؟" },
+      { "s": 0, "en": "Yes, there is. It's in the kitchen. The apartment is furnished.", "ar": "نعم، في المطبخ. الشقة مفروشة." },
+      { "s": 1, "en": "How much is the rent?", "ar": "كم الإيجار؟" },
+      { "s": 0, "en": "Nine hundred a month, and the deposit is one month's rent.", "ar": "تسعمئة في الشهر، والتأمين إيجار شهر واحد." },
+      { "s": 1, "en": "Hmm, that's a little high for me. Are bills included?", "ar": "السعر مرتفع عليّ قليلاً. هل الفواتير ضمن الإيجار؟" },
+      { "s": 0, "en": "Water is, but electricity isn't. For a full year, it's eight fifty.", "ar": "الماء نعم، والكهرباء لا. وإذا استأجرت سنة كاملة، فالإيجار ثمانمئة وخمسون." },
+      { "s": 1, "en": "That's better. I can stay for a year. When can I move in?", "ar": "هذا أفضل. يمكنني أن أبقى سنة. متى يمكنني أن أسكن؟" },
+      { "s": 0, "en": "Next Saturday, if the owner says yes.", "ar": "السبت القادم، إذا وافق المالك." },
+      { "s": 1, "en": "Perfect. Please ask him today.", "ar": "ممتاز. اسأليه اليوم من فضلك." }
+    ],
+    "questions": [
+      { "q": "أين الغسالة؟", "options": ["في الحمام", "في المطبخ", "في الشرفة"], "answer": 1 },
+      { "q": "ما الذي سيدفعه خالد فوق الإيجار كل شهر؟", "options": ["الكهرباء", "الماء", "ثمن الأثاث"], "answer": 0 },
+      { "q": "كيف يحصل خالد على سعر أقل؟", "options": ["يدفع التأمين اليوم", "يأخذ شقة دون أثاث", "يستأجر سنة كاملة"], "answer": 2 }
+    ]
+  },
+  "words": [
+    { "en": "How much is the rent?", "ar": "كم الإيجار؟", "egyptian": "الإيجار بكام؟", "yemeni": "بكم الإيجار؟", "ex": "It's a nice place. How much is the rent?", "exAr": "المكان جميل. كم الإيجار؟" },
+    { "en": "Are bills included?", "ar": "هل الفواتير ضمن الإيجار؟", "egyptian": "الفواتير داخلة في الإيجار؟", "ex": "The rent is good. Are bills included?", "exAr": "الإيجار مناسب. هل الفواتير ضمنه؟", "note": "في أمريكا تسمع كثيراً كلمة utilities، أي خدمات الماء والكهرباء والغاز." },
+    { "en": "When can I move in?", "ar": "متى يمكنني أن أسكن؟", "gulf": "متى أقدر أسكن؟", "egyptian": "أقدر أسكن إمتى؟", "yemeni": "متى أقدر أسكن؟", "ex": "I like it. When can I move in?", "exAr": "أعجبتني. متى يمكنني أن أسكن؟", "note": "move in تعني الانتقال إلى بيت جديد، وعكسها move out." },
+    { "en": "That's a little high for me", "ar": "السعر مرتفع عليّ قليلاً", "gulf": "غالي عليّ شوي", "egyptian": "غالي عليّا شوية", "ex": "Nine hundred? That's a little high for me.", "exAr": "تسعمئة؟ السعر مرتفع عليّ قليلاً.", "note": "طريقة مهذبة لتطلب سعراً أقل، وهي ألطف من It's expensive." },
+    { "en": "Can I look around?", "ar": "هل يمكنني أن أرى المكان؟", "gulf": "ممكن أشوف المكان؟", "egyptian": "ممكن أتفرج على المكان؟", "ex": "Hi, I'm here for the apartment. Can I look around?", "exAr": "مرحباً، جئت من أجل الشقة. هل يمكنني أن أراها؟" },
+    { "en": "apartment", "ar": "شقة", "ex": "My apartment is on the second floor.", "exAr": "شقتي في الطابق الثاني.", "note": "في بريطانيا يقولون flat." },
+    { "en": "bedroom", "ar": "غرفة نوم", "egyptian": "أوضة نوم", "ex": "The kids share one bedroom.", "exAr": "الأولاد ينامون في غرفة واحدة." },
+    { "en": "kitchen", "ar": "مطبخ", "ex": "The kitchen is small but clean.", "exAr": "المطبخ صغير لكنه نظيف." },
+    { "en": "balcony", "ar": "شرفة", "gulf": "بلكونة", "egyptian": "بلكونة", "ex": "We drink tea on the balcony.", "exAr": "نشرب الشاي في الشرفة." },
+    { "en": "washing machine", "ar": "غسالة", "ex": "The washing machine is new.", "exAr": "الغسالة جديدة." },
+    { "en": "furnished", "ar": "مفروش", "ex": "I want a furnished apartment.", "exAr": "أريد شقة مفروشة.", "note": "اسأل ماذا في الشقة، فقد لا يشمل الأثاث كل ما تحتاجه." },
+    { "en": "deposit", "ar": "مبلغ التأمين", "ex": "I got my deposit back.", "exAr": "استرجعت مبلغ التأمين.", "note": "مبلغ تدفعه أول مرة ويعود إليك عند الخروج إذا لم يتضرر شيء." },
+    { "en": "electricity", "ar": "كهرباء", "ex": "Electricity is expensive in summer.", "exAr": "الكهرباء غالية في الصيف." },
+    { "en": "owner", "ar": "مالك، صاحب البيت", "ex": "The owner lives in another city.", "exAr": "المالك يسكن في مدينة أخرى." }
+  ],
+  "grammar": {
+    "category": "sentence-structure",
+    "title": "there is, there are",
+    "titleAr": "ماذا يوجد في المكان",
+    "explain": [
+      "في العربية نقول «في الشقة غرفتان» دون فعل. في الإنجليزية نبدأ بكلمة there وبعدها is أو are: There are two bedrooms.",
+      "مع المفرد نقول there is، وفي الكلام there's. ومع الجمع there are.",
+      "في السؤال يأتي الفعل أولاً: Is there a balcony?‎ وفي النفي نقول there isn't أو there aren't.",
+      "كلمة there هنا لا تعني «هناك». معنى there is هو «يوجد»."
+    ],
+    "examples": [
+      { "en": "There's a table in the kitchen.", "ar": "في المطبخ طاولة." },
+      { "en": "There are two bathrooms.", "ar": "يوجد حمّامان." },
+      { "en": "Is there an elevator?", "ar": "هل يوجد مصعد؟" },
+      { "en": "There isn't a balcony.", "ar": "لا توجد شرفة." }
+    ],
+    "mistake": {
+      "wrong": "In the kitchen a washing machine.",
+      "right": "There's a washing machine in the kitchen.",
+      "why": "«في المطبخ غسالة» جملة كاملة بالعربية، أما الإنجليزية فتحتاج there is."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "There ___ a big window in the bedroom.", "options": ["is", "are", "has"], "answer": 0, "why": "نافذة واحدة، فنقول there is. ولا نقول there has." },
+      { "type": "choice", "prompt": "There ___ three rooms in this apartment.", "options": ["is", "have", "are"], "answer": 2, "why": "الغرف جمع، فنقول there are." },
+      { "type": "choice", "prompt": "A: ___ a washing machine? B: Yes, there is.", "options": ["Is it", "Is there", "Does there"], "answer": 1, "why": "نسأل عن وجود الشيء بـ Is there، والجواب Yes, there is." },
+      { "type": "choice", "prompt": "Which sentence is correct?", "options": ["There aren't a garden.", "There isn't a garden.", "There no garden."], "answer": 1, "why": "حديقة واحدة، فالنفي there isn't." },
+      { "type": "order", "ar": "هل يوجد موقف للسيارة؟", "answer": "Is there a parking space?", "why": "في السؤال يأتي is قبل there." },
+      { "type": "order", "ar": "لا توجد كراسي.", "answer": "There aren't any chairs.", "why": "الكراسي جمع، فالنفي there aren't، ومعه any." }
+    ]
+  },
+  "sound": {
+    "title": "Word stress: aPARTment",
+    "titleAr": "النبر داخل الكلمة",
+    "explain": "في كل كلمة طويلة مقطع واحد قوي وواضح، والمقاطع الأخرى قصيرة وضعيفة. إذا نطقت كل المقاطع بالقوة نفسها، فقد لا يفهمك السامع. المقطع القوي هنا مكتوب بحروف كبيرة.",
+    "examples": [
+      { "en": "apartment", "note": "aPARTment: القوة على المقطع الثاني" },
+      { "en": "furnished", "note": "FURnished: مقطعان فقط، والأول قوي" },
+      { "en": "deposit", "note": "dePOSit: القوة في الوسط" },
+      { "en": "electricity", "note": "elecTRIcity: القوة على tri" },
+      { "en": "balcony", "note": "BALcony: القوة في البداية" }
+    ]
+  },
+  "speak": [
+    { "ar": "اسأل: كم غرفة نوم في الشقة؟", "en": "How many bedrooms are there?" },
+    { "ar": "اسأل عن الإيجار.", "en": "How much is the rent?" },
+    { "ar": "اسأل هل الفواتير ضمن الإيجار.", "en": "Are bills included?" },
+    { "ar": "قل إن السعر مرتفع عليك قليلاً.", "en": "That's a little high for me." }
+  ],
+  "tryIt": [
+    "امشِ في بيتك وقل خمس جمل عمّا تراه، تبدأ كلها بـ There's أو There are.",
+    "افتح إعلان شقة بالإنجليزية، وابحث فيه عن الكلمات: rent وdeposit وfurnished."
+  ]
+}

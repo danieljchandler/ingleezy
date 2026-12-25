@@ -130,16 +130,10 @@ export const FOUNDATION: SkillPage = {
 
 export const SKILL_BY_ID = new Map<string, SkillPage>([...SKILLS, FOUNDATION].map((s) => [s.id, s]));
 
-/**
- * The curriculum, held back on purpose.
- *
- * Announced so the shape of the app is honest, and disabled until there is an
- * English syllabus behind it.
- */
+/** The course: thirty lessons in order. */
 export const LEARNING_PATH = {
   id: "path",
   label: "مسار التعلّم",
   word: "Path",
   to: "/curriculum",
-  soon: true,
 } as const;

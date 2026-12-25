@@ -1,0 +1,107 @@
+{
+  "key": "en-a1-10",
+  "stage": 1,
+  "number": 10,
+  "title": "The delivery driver calls",
+  "titleAr": "السائق لا يجد البيت",
+  "minutes": 15,
+  "gaps": ["G7"],
+  "scene": "رنّ هاتفك. سائق التوصيل قريب منك لكنه لا يجد البيت، وعليك أن تدلّه بالإنجليزية.",
+  "canDo": [
+    { "en": "I can answer a call from a delivery driver.", "ar": "أستطيع أن أردّ على اتصال سائق التوصيل." },
+    { "en": "I can say what I am doing now.", "ar": "أستطيع أن أقول ماذا أفعل الآن." },
+    { "en": "I can help someone find my door.", "ar": "أستطيع أن أساعد شخصاً على الوصول إلى باب بيتي." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Raj", "voice": "in-m" },
+      { "name": "Mona", "voice": "us-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hello, is this Mona? I have your package.", "ar": "مرحباً، هل أنتِ منى؟ معي طردك." },
+      { "s": 1, "en": "Yes, this is Mona. Where are you now?", "ar": "نعم، أنا منى. أين أنت الآن؟" },
+      { "s": 0, "en": "On your street, but I can't find the house.", "ar": "في شارعكم، لكنني لا أجد البيت." },
+      { "s": 1, "en": "Okay. What can you see?", "ar": "حسناً. ماذا ترى أمامك؟" },
+      { "s": 0, "en": "A pharmacy. I'm waiting outside.", "ar": "صيدلية. أنتظر أمامها." },
+      { "s": 1, "en": "You're very close. Look for a blue door.", "ar": "أنت قريب جداً. ابحث عن باب أزرق." },
+      { "s": 0, "en": "Sorry, I can't hear you. A what?", "ar": "عفواً، لا أسمعك. باب ماذا؟" },
+      { "s": 1, "en": "A blue door! I'm opening it now.", "ar": "باب أزرق! أنا أفتحه الآن." },
+      { "s": 0, "en": "Okay, I'm on my way.", "ar": "حسناً، أنا في الطريق إليكِ." },
+      { "s": 1, "en": "I'm standing at the door. Can you see me?", "ar": "أنا واقفة عند الباب. هل تراني؟" },
+      { "s": 0, "en": "Yes, I see you! I'm coming.", "ar": "نعم، أراكِ! أنا قادم." },
+      { "s": 1, "en": "Great. Thanks for calling!", "ar": "ممتاز. شكراً على اتصالك!" }
+    ],
+    "questions": [
+      { "q": "ما مشكلة السائق؟", "options": ["معه طرد لشخص آخر", "لا يجد البيت", "وصل ولم يفتح له أحد"], "answer": 1 },
+      { "q": "أين كان السائق ينتظر؟", "options": ["أمام صيدلية", "أمام باب منى", "عند مدرسة"], "answer": 0 },
+      { "q": "ما لون باب منى؟", "options": ["أبيض", "أخضر", "أزرق"], "answer": 2 }
+    ]
+  },
+  "words": [
+    { "en": "I'm on my way", "ar": "أنا في الطريق", "gulf": "أنا بالطريق", "egyptian": "أنا جاي في السكة", "ex": "Please wait. I'm on my way.", "exAr": "انتظر من فضلك. أنا في الطريق.", "note": "تقولها وأنت في الطريق فعلاً، أو وأنت تخرج الآن." },
+    { "en": "I can't find…", "ar": "لا أجد…", "gulf": "ما لقيت…", "egyptian": "مش لاقي…", "yemeni": "ما لقيتش…", "ex": "I can't find my keys.", "exAr": "لا أجد مفاتيحي." },
+    { "en": "I can't hear you", "ar": "لا أسمعك", "gulf": "ما أسمعك", "egyptian": "مش سامعك", "yemeni": "ما أسمعكش", "ex": "Sorry, I can't hear you. Say that again, please.", "exAr": "عفواً، لا أسمعك. قلها مرة أخرى من فضلك." },
+    { "en": "Where are you now?", "ar": "أين أنت الآن؟", "gulf": "وينك الحين؟", "egyptian": "إنت فين دلوقتي؟", "yemeni": "أين أنت ذلحين؟", "ex": "I'm at home. Where are you now?", "exAr": "أنا في البيت. أين أنت الآن؟" },
+    { "en": "Look for…", "ar": "ابحث عن…", "gulf": "دوّر على…", "egyptian": "دوّر على…", "ex": "Look for a white car.", "exAr": "ابحث عن سيارة بيضاء.", "note": "look for معناها «ابحث عن»، أما look at فمعناها «انظر إلى»." },
+    { "en": "package", "ar": "طرد", "gulf": "طلبية", "egyptian": "أوردر، طرد", "ex": "There's a package for you.", "exAr": "هناك طرد لك." },
+    { "en": "delivery", "ar": "توصيل", "egyptian": "دليفري", "ex": "Is delivery free?", "exAr": "هل التوصيل مجاني؟" },
+    { "en": "address", "ar": "عنوان", "ex": "What's your address?", "exAr": "ما عنوانك؟", "note": "تُكتب بحرفي d. وعنوان الكتاب أو الفيلم كلمة أخرى: title." },
+    { "en": "outside", "ar": "في الخارج", "gulf": "برا", "egyptian": "برّه", "yemeni": "برّع", "ex": "The driver is outside.", "exAr": "السائق في الخارج." },
+    { "en": "inside", "ar": "في الداخل", "gulf": "داخل", "egyptian": "جوّه", "yemeni": "داخل", "ex": "It's hot. Let's wait inside.", "exAr": "الجو حار. لننتظر في الداخل." },
+    { "en": "door", "ar": "باب", "ex": "Can you open the door, please?", "exAr": "هل يمكن أن تفتح الباب، من فضلك؟" },
+    { "en": "doorbell", "ar": "جرس الباب", "ex": "The doorbell doesn't work.", "exAr": "جرس الباب لا يعمل." },
+    { "en": "wait", "ar": "ينتظر", "gulf": "ينطر", "egyptian": "يستنى", "yemeni": "يراعي", "ex": "Can you wait two minutes?", "exAr": "هل يمكن أن تنتظر دقيقتين؟", "note": "نقول wait for me، ولا نقول wait me." },
+    { "en": "close", "ar": "قريب", "ex": "My house is close to the school.", "exAr": "بيتي قريب من المدرسة.", "note": "عندما تعني «قريب» تنتهي بصوت «س». أما الفعل close، أي يغلق، فينتهي بصوت «ز»." }
+  ],
+  "grammar": {
+    "category": "verb-conjugation",
+    "title": "I'm waiting",
+    "titleAr": "ما يحدث الآن: am / is / are مع ing",
+    "explain": [
+      "في العربية نقول «أنتظر» لما نفعله الآن ولما نفعله كل يوم. الإنجليزية تفرّق بينهما.",
+      "لما يحدث الآن نحتاج إلى شيئين معاً: am أو is أو are، ثم الفعل مع ing. نقول I'm waiting.",
+      "لما يتكرر كل يوم نستعمل الفعل وحده: I wait for the bus every day.",
+      "في السؤال تنتقل are أو is إلى الأمام: Are you waiting? وفي النفي نضيف not: I'm not waiting."
+    ],
+    "examples": [
+      { "en": "I'm waiting outside.", "ar": "أنتظر في الخارج." },
+      { "en": "She's opening the door.", "ar": "هي تفتح الباب الآن." },
+      { "en": "They aren't working today.", "ar": "هم لا يعملون اليوم." },
+      { "en": "What are you doing?", "ar": "ماذا تفعل الآن؟" }
+    ],
+    "mistake": {
+      "wrong": "I waiting outside.",
+      "right": "I'm waiting outside.",
+      "why": "الفعل مع ing لا يقف وحده. يحتاج قبله إلى am أو is أو are."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I ___ outside right now.", "options": ["waiting", "am waiting", "am wait"], "answer": 1, "why": "right now تعني الآن، فنحتاج إلى am ومعها ing." },
+      { "type": "choice", "prompt": "Listen! The driver ___ the doorbell.", "options": ["is ringing", "are ringing", "ringing"], "answer": 0, "why": "السائق يعني he، فنقول is ثم ringing." },
+      { "type": "choice", "prompt": "What ___ you doing?", "options": ["do", "is", "are"], "answer": 2, "why": "الفعل doing ينتهي بـ ing، ومع you نقول are." },
+      { "type": "choice", "prompt": "Mona ___ work at eight every day.", "options": ["is starting", "starts", "starting"], "answer": 1, "why": "every day تعني أن الأمر يتكرر، فنستعمل starts لا ing." },
+      { "type": "order", "ar": "السائق يتصل بي.", "answer": "The driver is calling me.", "why": "الترتيب: الشخص، ثم is، ثم الفعل مع ing." },
+      { "type": "order", "ar": "هل تبحث عن بيتي؟", "answer": "Are you looking for my house?", "why": "في السؤال تأتي are قبل you." }
+    ]
+  },
+  "sound": {
+    "title": "On the phone: I'm coming",
+    "titleAr": "أصوات تختفي في الهاتف",
+    "explain": "في الهاتف لا ترى وجه المتكلم، وبعض الأصوات تضعف أو تختفي. أهمها حرف t في can't. لا تنتظر أن تسمعه: كلمة can تكون سريعة وضعيفة، أما can't فتكون أطول وأقوى.",
+    "examples": [
+      { "en": "I'm coming.", "note": "قد تسمعها comin' دون g" },
+      { "en": "I can hear you.", "note": "can ضعيفة، والقوة على hear" },
+      { "en": "I can't hear you.", "note": "can't قوية، وt تكاد تختفي" },
+      { "en": "What are you doing?", "note": "are ضعيفة جداً وتلتصق بما قبلها" }
+    ]
+  },
+  "speak": [
+    { "ar": "اسأل السائق أين هو الآن.", "en": "Where are you now?" },
+    { "ar": "قل إنك لا تسمعه.", "en": "Sorry, I can't hear you." },
+    { "ar": "قل له أن يبحث عن باب أزرق.", "en": "Look for a blue door." },
+    { "ar": "قل إنك تنتظر في الخارج.", "en": "I'm waiting outside." }
+  ],
+  "tryIt": [
+    "صف باب بيتك لسائق توصيل في ثلاث جمل بصوت مسموع: لونه، وما الذي بجانبه، وأين تنتظره.",
+    "ثلاث مرات اليوم، توقف وقل بالإنجليزية ماذا تفعل في تلك اللحظة، مثل: I'm making tea."
+  ]
+}

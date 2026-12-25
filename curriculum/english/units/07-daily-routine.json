@@ -1,0 +1,108 @@
+{
+  "key": "en-a1-07",
+  "stage": 1,
+  "number": 7,
+  "title": "A normal day",
+  "titleAr": "يومك العادي",
+  "minutes": 15,
+  "gaps": ["G7"],
+  "scene": "وصلت إلى العمل مبكراً. زميلتك تسألك عن مواعيدك، وتريدان أن تجدا وقتاً للغداء معاً.",
+  "canDo": [
+    { "en": "I can say when I get up, start work and finish.", "ar": "أستطيع أن أقول متى أستيقظ ومتى أبدأ العمل ومتى أنتهي." },
+    { "en": "I can talk about another person's daily routine.", "ar": "أستطيع أن أتحدث عن اليوم العادي لشخص آخر." },
+    { "en": "I can agree on a time for lunch.", "ar": "أستطيع أن أتفق مع زميل على وقت للغداء." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Emma", "voice": "gb-f" },
+      { "name": "Hassan", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "You're here early! What time do you start?", "ar": "جئت مبكراً! متى يبدأ عملك؟" },
+      { "s": 1, "en": "At eight, but I get up at five.", "ar": "في الثامنة، لكنني أستيقظ في الخامسة." },
+      { "s": 0, "en": "Five? Why?", "ar": "الخامسة؟ لماذا؟" },
+      { "s": 1, "en": "My wife works at a hospital. She starts early.", "ar": "زوجتي تعمل في مستشفى، وعملها يبدأ مبكراً." },
+      { "s": 0, "en": "So who helps the kids in the morning?", "ar": "ومن يساعد الأولاد في الصباح؟" },
+      { "s": 1, "en": "I do. I take the kids to school.", "ar": "أنا. أوصل الأولاد إلى المدرسة." },
+      { "s": 0, "en": "You're busy! Do you have lunch at twelve?", "ar": "أنت مشغول فعلاً! هل تتغدى في الثانية عشرة؟" },
+      { "s": 1, "en": "No, I usually have a meeting at twelve.", "ar": "لا، عندي عادةً اجتماع في الثانية عشرة." },
+      { "s": 0, "en": "What time does it finish?", "ar": "متى ينتهي؟" },
+      { "s": 1, "en": "It finishes at one.", "ar": "ينتهي في الواحدة." },
+      { "s": 0, "en": "Great. Let's have lunch at one.", "ar": "ممتاز. لنتغدَّ في الواحدة." },
+      { "s": 1, "en": "Sure. See you at one!", "ar": "أكيد. أراكِ في الواحدة!" }
+    ],
+    "questions": [
+      { "q": "متى يستيقظ حسن؟", "options": ["في السادسة", "في الثامنة", "في الخامسة"], "answer": 2 },
+      { "q": "أين تعمل زوجة حسن؟", "options": ["في مستشفى", "في مدرسة", "في مكتب حسن"], "answer": 0 },
+      { "q": "لماذا لا يتغدى حسن في الثانية عشرة؟", "options": ["لأنه يوصل الأولاد", "لأن عنده اجتماعاً", "لأنه يعود إلى البيت"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "What time do you start?", "ar": "متى يبدأ عملك؟", "gulf": "متى يبدا دوامك؟", "egyptian": "بتبدأ الشغل الساعة كام؟", "ex": "What time do you start on Monday?", "exAr": "متى يبدأ عملك يوم الاثنين؟" },
+    { "en": "take the kids to school", "ar": "يوصل الأولاد إلى المدرسة", "gulf": "يودّي العيال المدرسة", "egyptian": "يودّي الولاد المدرسة", "yemeni": "يودّي الجهال المدرسة", "ex": "I take the kids to school at seven.", "exAr": "أوصل الأولاد إلى المدرسة في السابعة." },
+    { "en": "have lunch", "ar": "يتغدى", "ex": "We have lunch at one.", "exAr": "نتغدى في الواحدة.", "note": "نقول have lunch دون the أو a. والفعل have هنا معناه «يأكل»، لا «يملك»." },
+    { "en": "go home", "ar": "يعود إلى البيت", "gulf": "يرجع البيت", "egyptian": "يروّح", "yemeni": "يروّح", "ex": "I go home at four.", "exAr": "أعود إلى البيت في الرابعة.", "note": "لا تقل go to home. كلمة home هنا تأتي دون to." },
+    { "en": "go to bed", "ar": "يذهب إلى النوم", "gulf": "يروح ينام", "egyptian": "يروح ينام", "yemeni": "يسير يرقد", "ex": "The kids go to bed at eight.", "exAr": "يذهب الأولاد إلى النوم في الثامنة." },
+    { "en": "every day", "ar": "كل يوم", "ex": "I drive to work every day.", "exAr": "أذهب إلى العمل بالسيارة كل يوم." },
+    { "en": "get up", "ar": "يستيقظ وينهض من السرير", "gulf": "يقوم من النوم", "egyptian": "يصحى", "yemeni": "يقوم من النوم", "ex": "I get up at six.", "exAr": "أستيقظ في السادسة." },
+    { "en": "start", "ar": "يبدأ", "ex": "The meetings start at nine.", "exAr": "تبدأ الاجتماعات في التاسعة." },
+    { "en": "finish", "ar": "ينتهي", "gulf": "يخلص", "egyptian": "يخلّص", "yemeni": "يكمّل", "ex": "I finish work at five.", "exAr": "أنتهي من العمل في الخامسة." },
+    { "en": "usually", "ar": "عادةً", "ex": "I usually walk to work.", "exAr": "أذهب إلى العمل عادةً مشياً.", "note": "مكانها المعتاد قبل الفعل: I usually walk. لكنها تأتي بعد am وis وare: I'm usually here." },
+    { "en": "busy", "ar": "مشغول", "ex": "Sorry, I'm busy right now.", "exAr": "آسف، أنا مشغول الآن.", "note": "حرف u هنا يُنطق مثل i في sit." },
+    { "en": "early", "ar": "مبكراً", "gulf": "بدري", "egyptian": "بدري", "yemeni": "بدري", "ex": "The bus comes early on Sunday.", "exAr": "تأتي الحافلة مبكراً يوم الأحد." },
+    { "en": "break", "ar": "استراحة", "gulf": "بريك", "egyptian": "بريك", "ex": "We have a break at ten.", "exAr": "عندنا استراحة في العاشرة." },
+    { "en": "evening", "ar": "المساء", "ex": "I study English in the evening.", "exAr": "أدرس الإنجليزية في المساء." },
+    { "en": "day off", "ar": "يوم إجازة", "ex": "Friday is my day off.", "exAr": "يوم الجمعة إجازتي.", "note": "هو يوم لا تعمل فيه، سواء كان إجازتك الأسبوعية أو يوماً طلبته." }
+  ],
+  "grammar": {
+    "category": "verb-conjugation",
+    "title": "I work, he works",
+    "titleAr": "المضارع البسيط: متى نضيف s؟",
+    "explain": [
+      "في العربية يتغير الفعل مع كل ضمير: أعمل، تعمل، يعمل، نعمل. الإنجليزية أسهل: يبقى الفعل كما هو مع I وyou وwe وthey.",
+      "التغيير الوحيد مع he وshe وit: نضيف s في آخر الفعل. نقول I work، لكن he works.",
+      "بعض الأفعال تأخذ es، مثل finishes وgoes. والفعل have يصير has.",
+      "نستعمل هذا الزمن لما يتكرر: عملك، ومواعيدك، وعاداتك."
+    ],
+    "examples": [
+      { "en": "I get up at five.", "ar": "أستيقظ في الخامسة." },
+      { "en": "My wife works at a hospital.", "ar": "زوجتي تعمل في مستشفى." },
+      { "en": "The meeting finishes at one.", "ar": "ينتهي الاجتماع في الواحدة." },
+      { "en": "They have lunch at twelve.", "ar": "يتغدون في الثانية عشرة." }
+    ],
+    "mistake": {
+      "wrong": "My brother work every day.",
+      "right": "My brother works every day.",
+      "why": "«أخي» تعني he، فنضيف s. ننساها كثيراً لأنها حرف صغير في آخر الكلمة."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "My wife ___ at a school.", "options": ["work", "works", "working"], "answer": 1, "why": "زوجتي تعني she، فنضيف s." },
+      { "type": "choice", "prompt": "The meeting ___ at one.", "options": ["finish", "finishing", "finishes"], "answer": 2, "why": "الاجتماع يعني it، والفعل finish يأخذ es." },
+      { "type": "choice", "prompt": "Ali and Huda ___ home at four.", "options": ["go", "goes", "going"], "answer": 0, "why": "شخصان، أي they، فيبقى الفعل كما هو." },
+      { "type": "choice", "prompt": "Hassan ___ lunch at work.", "options": ["have", "has", "haves"], "answer": 1, "why": "حسن يعني he، ومعه لا نقول haves بل has." },
+      { "type": "order", "ar": "هي تعود إلى البيت في الثالثة.", "answer": "She goes home at three.", "why": "الترتيب: الشخص، ثم الفعل، ثم المكان، ثم الوقت. ومع she نقول goes." },
+      { "type": "order", "ar": "هو يستيقظ مبكراً عادةً.", "answer": "He usually gets up early.", "why": "تأتي usually قبل الفعل، ومع he نقول gets." }
+    ]
+  },
+  "sound": {
+    "title": "Final -s: works, lives, finishes",
+    "titleAr": "ثلاثة أصوات لحرف s في آخر الفعل",
+    "explain": "حرف s في آخر الفعل له ثلاثة أصوات: «س» في works، و«ز» في lives، و«إز» في finishes. في finishes يزيد مقطع كامل، فتسمع ثلاثة مقاطع. المهم أن تنطق الصوت ولا تبلعه.",
+    "examples": [
+      { "en": "He works here.", "note": "صوت «س» بعد k" },
+      { "en": "She lives near me.", "note": "صوت «ز» بعد v" },
+      { "en": "It finishes at one.", "note": "«إز»، مقطع إضافي" },
+      { "en": "He gets up at six.", "note": "صوت «س» بعد t، ويتصل بكلمة up" }
+    ]
+  },
+  "speak": [
+    { "ar": "قل متى تستيقظ.", "en": "I get up at six." },
+    { "ar": "اسأل زميلك متى يبدأ عمله.", "en": "What time do you start?" },
+    { "ar": "قل إن أخاك يعمل كل يوم.", "en": "My brother works every day." },
+    { "ar": "اقترح على زميلك أن تتغديا في الواحدة.", "en": "Let's have lunch at one." }
+  ],
+  "tryIt": [
+    "قل بصوت مسموع أربع جمل عن يومك بالترتيب: متى تستيقظ، ومتى تبدأ العمل، ومتى تتغدى، ومتى تعود إلى البيت.",
+    "اختر شخصاً من أهلك وقل ثلاث جمل عن يومه، وانتبه لحرف s في آخر كل فعل."
+  ]
+}
