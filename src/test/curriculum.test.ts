@@ -84,8 +84,8 @@ describe("the course", () => {
   });
 });
 
-it("explains the whole first stage in all three dialects", () => {
-  for (const unit of course.units.filter((u) => u.stage === 1)) {
+it("explains every lesson in all three dialects", () => {
+  for (const unit of course.units) {
     expect(Object.keys(unit.dialects ?? {}).sort(), unit.key).toEqual(["Egyptian", "Gulf", "Yemeni"]);
   }
 });

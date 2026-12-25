@@ -27,7 +27,7 @@ const EverydayPhrases = () => {
       </div>
       {!isAuthenticated && (
         <p className="mt-6 text-[15px] leading-7 text-muted-foreground">
-          <Link to={JOIN_PATH} className="font-semibold text-foreground underline underline-offset-4">أنشئ حساباً لتحفظ العبارات وتراجعها</Link>
+          <Link to={JOIN_PATH} className="inline-flex min-h-11 items-center font-semibold text-foreground underline underline-offset-4">أنشئ حساباً لتحفظ العبارات وتراجعها</Link>
         </p>
       )}
     </AppShell>

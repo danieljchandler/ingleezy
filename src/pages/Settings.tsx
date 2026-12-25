@@ -456,7 +456,9 @@ const Settings = () => {
                   <Choice key={d.id} label={d.labelAr} mark={d.flag} selected={dialect === d.id} onClick={() => setDialect(d.id)} />
                 ))}
               </div>
-              <p className="mt-2 text-sm font-semibold leading-6">شرح الدروس ومعاني الكلمات</p>
+            </SettingDisclosure>
+
+            <SettingDisclosure title="شرح الدروس ومعاني الكلمات" value={explainIn === 'fusha' ? 'بالعربية البسيطة' : 'بلهجتي'}>
               <div className="grid gap-2 sm:grid-cols-2">
                 <Choice label="بلهجتي" selected={explainIn === 'dialect'} onClick={() => setExplainIn('dialect')} />
                 <Choice label="بالعربية البسيطة" selected={explainIn === 'fusha'} onClick={() => setExplainIn('fusha')} />

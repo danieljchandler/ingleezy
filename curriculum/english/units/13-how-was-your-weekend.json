@@ -95,6 +95,41 @@
       { "en": "wanted", "note": "want-id: زاد مقطع لأن الفعل ينتهي بصوت t" }
     ]
   },
+  "dialects": {
+    "Gulf": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي الماضي يتغير مع كل شخص: رحت، راحت، رحنا. بالإنجليزي له شكل واحد مع الكل: I went, she went, we went.",
+        "أفعال كثيرة تاخذ -ed، مثل played وvisited. بس أكثر الأفعال اللي نستعملها تتغير، ولازم تحفظها: go / went، see / saw، eat / ate، have / had، find / found.",
+        "إذا ذكرت وقت خلص، مثل yesterday أو last weekend، استخدم هذا الماضي لحاله بدون have.",
+        "بعد did يرجع الفعل لأصله: Did you go? وI didn't go."
+      ],
+      "mistake": "أمس وقت خلص، فنقول saw لحالها. لا تحط have مع yesterday.",
+      "sound": "النهاية -ed مو مقطع زايد في أغلب الأفعال. تنسمع t بعد صوت مثل k وch، وتنسمع d بعد صوت مثل y وn. وما تصير مقطع كامل إلا بعد t أو d. يعني worked مقطع واحد، مو «وُركِد»."
+    },
+    "Egyptian": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي الماضي بيتغير مع كل شخص: رحت، راحت، رحنا. في الإنجليزي ليه شكل واحد مع الكل: I went, she went, we went.",
+        "أفعال كتير بتاخد -ed، زي played وvisited. بس أكتر الأفعال اللي بنستعملها بتتغير، ولازم تحفظها: go / went، see / saw، eat / ate، have / had، find / found.",
+        "لو قلت وقت خلص، زي yesterday أو last weekend، استخدم الماضي ده لوحده من غير have.",
+        "بعد did الفعل بيرجع لأصله: Did you go? وI didn't go."
+      ],
+      "mistake": "امبارح وقت خلص، فبنقول saw لوحدها. ما تحطش have مع yesterday.",
+      "sound": "النهاية -ed مش مقطع زيادة في أغلب الأفعال. بتتسمع t بعد صوت زي k وch، وبتتسمع d بعد صوت زي y وn. ومش بتبقى مقطع كامل إلا بعد t أو d. يعني worked مقطع واحد، مش «وُركِد»."
+    },
+    "Yemeni": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي الماضي يتغير مع كل شخص: رحت، راحت، رحنا. بالإنجليزي له شكل واحد مع الكل: I went, she went, we went.",
+        "أفعال كثيرة تأخذ -ed، مثل played وvisited. لكن أكثر الأفعال اللي نستعملها تتغير، ولازم تحفظها: go / went، see / saw، eat / ate، have / had، find / found.",
+        "لو ذكرت وقت خلص، مثل yesterday أو last weekend، استخدم هذا الماضي وحده بدون have.",
+        "بعد did يرجع الفعل لأصله: Did you go? وI didn't go."
+      ],
+      "mistake": "أمس وقت خلص، فنقول saw وحدها. ما تضعش have مع yesterday.",
+      "sound": "النهاية -ed مش مقطع زايد في أغلب الأفعال. تسمعها t بعد صوت مثل k وch، وتسمعها d بعد صوت مثل y وn. وما تقعش مقطع كامل إلا بعد t أو d. يعني worked مقطع واحد، مش «وُركِد»."
+    }
+  },
   "speak": [
     { "ar": "اسأل زميلك عن عطلته.", "en": "How was your weekend?" },
     { "ar": "قل إنك ذهبت إلى الشاطئ.", "en": "I went to the beach." },

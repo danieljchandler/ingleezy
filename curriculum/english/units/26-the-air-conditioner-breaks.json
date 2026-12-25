@@ -95,6 +95,41 @@
       { "en": "Turn it off.", "note": "النبر الأقوى على off، وit ضعيفة" }
     ]
   },
+  "dialects": {
+    "Gulf": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي يكفي فعل واحد: «خرب» أو «خلص». بالإنجليزي كثير تلقى فعل ومعه كلمة صغيرة، ومع بعض لهم معنى جديد: break down.",
+        "بعضها ما يحتاج شي بعده، والفكرة تخلص عنده: The car broke down. ومثله come over.",
+        "وبعضها يحتاج شي بعده، مثل set up وturn off: set up a meeting. ومع هالفعلين نحط it أو them في النص: set it up، turn it off.",
+        "أما run out فنزيد لها of لما نذكر الشي: We ran out of water. وإذا الشي معروف قلنا: We ran out."
+      ],
+      "mistake": "نفكر في «من» فنقول from، بس الكلمة اللي تربط run out بالشي اللي خلص هي of دايماً.",
+      "sound": "في break down وcome over نتوقع الفعل يكون الأقوى، بس الصوت الأقوى على الكلمة الصغيرة لما تجي في آخر الجملة. إذا ضعّفتها يمكن ما يفهمك اللي يسمعك."
+    },
+    "Egyptian": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي بيكفي فعل واحد: «عطل» أو «خلص». في الإنجليزي كتير بتلاقي فعل ومعاه كلمة صغيرة، ومع بعض ليهم معنى جديد: break down.",
+        "بعضها مش محتاج حاجة بعده، والفكرة بتخلص عنده: The car broke down. وزيه come over.",
+        "وبعضها محتاج حاجة بعده، زي set up وturn off: set up a meeting. ومع الفعلين دول بنحط it أو them في النص: set it up، turn it off.",
+        "أما run out فبنزوّد لها of لما نقول الحاجة: We ran out of water. ولو الحاجة معروفة قلنا: We ran out."
+      ],
+      "mistake": "بنفكر في «من» فبنقول from، لكن الكلمة اللي بتربط run out بالحاجة اللي خلصت هي of دايماً.",
+      "sound": "في break down وcome over بنتوقع إن الفعل يبقى الأقوى، لكن الصوت الأقوى على الكلمة الصغيرة لما تيجي في آخر الجملة. لو ضعّفتها ممكن اللي بيسمعك ما يفهمكش."
+    },
+    "Yemeni": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي يكفي فعل واحد: «خرب» أو «خلص». بالإنجليزي كثير تلقى فعل ومعه كلمة صغيرة، ومع بعض لهم معنى جديد: break down.",
+        "بعضها ما يحتاجش شي بعده، والفكرة تنتهي عنده: The car broke down. ومثله come over.",
+        "وبعضها يحتاج شي بعده، مثل set up وturn off: set up a meeting. ومع هذين الفعلين نضع it أو them في الوسط: set it up، turn it off.",
+        "أما run out فنزيد لها of لما نذكر الشي: We ran out of water. ولو الشي معروف قلنا: We ran out."
+      ],
+      "mistake": "نفكر في «من» فنقول from، لكن الكلمة اللي تربط run out بالشي اللي خلص هي of دايماً.",
+      "sound": "في break down وcome over نتوقع الفعل يكون الأقوى، لكن الصوت الأقوى على الكلمة الصغيرة لما تجي في آخر الجملة. لو ضعّفتها يمكن ما يفهمكش اللي يسمعك."
+    }
+  },
   "speak": [
     { "ar": "قل لصاحب البيت إن المكيف تعطّل البارحة.", "en": "The air conditioner broke down last night." },
     { "ar": "قل إنه يسرّب والماء في كل مكان على الأرض.", "en": "It's leaking, and there's water all over the floor." },
