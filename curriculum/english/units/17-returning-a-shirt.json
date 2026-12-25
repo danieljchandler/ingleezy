@@ -1,0 +1,107 @@
+{
+  "key": "en-a2-07",
+  "stage": 2,
+  "number": 7,
+  "title": "Returning a shirt",
+  "titleAr": "إرجاع قميص",
+  "minutes": 15,
+  "gaps": ["G6"],
+  "scene": "اشتريت قميصاً، وفي البيت وجدته صغيراً عليك. رجعت به إلى المحل، وتريد أن تشرح المشكلة وتأخذ مقاساً أكبر.",
+  "canDo": [
+    { "en": "I can return something and say what's wrong with it.", "ar": "أستطيع أن أُرجع شيئاً اشتريته وأقول ما مشكلته." },
+    { "en": "I can ask for a different one and try it on.", "ar": "أستطيع أن أطلب قطعة أخرى وأجرّبها." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Emma", "voice": "gb-f" },
+      { "name": "Khaled", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hi there. Can I help you?", "ar": "أهلاً. كيف أساعدك؟" },
+      { "s": 1, "en": "Hi. I'd like to return this shirt.", "ar": "أهلاً. أريد أن أُرجع هذا القميص." },
+      { "s": 0, "en": "OK. What's wrong with it?", "ar": "حسناً. ما مشكلته؟" },
+      { "s": 1, "en": "It's too small. The sleeves aren't long enough.", "ar": "صغير عليّ. الأكمام قصيرة." },
+      { "s": 0, "en": "I see. Would you like a refund or an exchange?", "ar": "فهمت. هل تريد استرداد المال أم استبدال القميص؟" },
+      { "s": 1, "en": "An exchange, please. Do you have a bigger one?", "ar": "الاستبدال من فضلك. هل عندكم واحد أكبر؟" },
+      { "s": 0, "en": "Let me check. Yes, we have one in stock.", "ar": "دقيقة، سأتأكد. نعم، عندنا واحد." },
+      { "s": 1, "en": "Great. Can I try it on?", "ar": "ممتاز. هل يمكن أن أجرّبه؟" },
+      { "s": 0, "en": "Of course. The fitting room is over there.", "ar": "طبعاً. غرفة القياس هناك." },
+      { "s": 1, "en": "OK, I tried it on. This one fits really well.", "ar": "جرّبته. هذا مقاسه مناسب تماماً." },
+      { "s": 0, "en": "Perfect! Do you have the receipt?", "ar": "رائع! هل معك الإيصال؟" },
+      { "s": 1, "en": "Yes, here it is. Thanks for your help!", "ar": "نعم، تفضلي. شكراً على مساعدتك!" }
+    ],
+    "questions": [
+      { "q": "لماذا يريد خالد أن يُرجع القميص؟", "options": ["لأن لونه لم يعجبه", "لأن فيه عيباً", "لأنه صغير عليه"], "answer": 2 },
+      { "q": "ماذا اختار خالد؟", "options": ["أن يسترد ماله", "أن يأخذ قميصاً أكبر", "أن يأخذ قميصاً بلون آخر"], "answer": 1 },
+      { "q": "ماذا طلبت منه الموظفة في النهاية؟", "options": ["الإيصال", "رقم هاتفه", "بطاقته البنكية"], "answer": 0 }
+    ]
+  },
+  "words": [
+    { "en": "I'd like to return this", "ar": "أريد أن أُرجع هذا", "gulf": "أبغى أرجّع هذا", "egyptian": "عايز أرجّع ده", "yemeni": "أشتي أرجّع هذا", "ex": "Hi. I'd like to return this, please.", "exAr": "أهلاً. أريد أن أُرجع هذا من فضلك." },
+    { "en": "What's wrong with it?", "ar": "ما مشكلته؟", "gulf": "وش فيه؟", "egyptian": "ماله؟", "ex": "You don't like the shirt? What's wrong with it?", "exAr": "لم يعجبك القميص؟ ما مشكلته؟", "note": "سؤال عادي عن المشكلة، وليس فيه لوم لك." },
+    { "en": "It's too small", "ar": "هو صغير عليّ", "egyptian": "ده صغير عليّا", "ex": "I can't wear this. It's too small.", "exAr": "لا أستطيع أن ألبس هذا. هو صغير عليّ." },
+    { "en": "Do you have a bigger one?", "ar": "هل عندكم واحد أكبر؟", "gulf": "عندكم أكبر؟", "egyptian": "عندكم واحد أكبر؟", "yemeni": "معكم أكبر؟", "ex": "This one is tight. Do you have a bigger one?", "exAr": "هذا ضيق. هل عندكم واحد أكبر؟" },
+    { "en": "Can I try it on?", "ar": "هل يمكن أن أجرّبه؟", "gulf": "ممكن أقيسه؟", "egyptian": "ممكن أقيسه؟", "ex": "I like this jacket. Can I try it on?", "exAr": "أعجبتني هذه السترة. هل يمكن أن أجرّبها؟", "note": "للملابس نقول try on. أما try وحدها فتعني جرّب عموماً، مثل تجربة طعام." },
+    { "en": "refund", "ar": "استرداد المال", "egyptian": "استرجاع الفلوس", "ex": "Can I get a refund?", "exAr": "هل يمكن أن أسترد المبلغ؟" },
+    { "en": "exchange", "ar": "استبدال", "gulf": "تبديل", "egyptian": "تبديل", "ex": "I don't want a refund, just an exchange.", "exAr": "لا أريد استرداد المال، أريد الاستبدال فقط." },
+    { "en": "fit", "ar": "يناسب المقاس", "gulf": "يجي على المقاس", "egyptian": "ييجي مظبوط", "ex": "These pants don't fit me.", "exAr": "هذا البنطلون ليس على مقاسي.", "note": "كلمة fit للمقاس. إذا أردت أن الشكل أو اللون يليق بك فقل suit." },
+    { "en": "tight", "ar": "ضيق", "ex": "The shirt is tight around my neck.", "exAr": "القميص ضيق عند رقبتي." },
+    { "en": "loose", "ar": "واسع", "ex": "I like loose clothes in summer.", "exAr": "أحب الملابس الواسعة في الصيف.", "note": "آخرها صوت s. إذا نطقتها بصوت z سمعها الناس lose، أي يفقد." },
+    { "en": "shirt", "ar": "قميص", "ex": "He wears a white shirt to work.", "exAr": "يلبس قميصاً أبيض في العمل." },
+    { "en": "sleeve", "ar": "كُمّ", "ex": "There's a coffee stain on the sleeve.", "exAr": "على الكُمّ بقعة قهوة." },
+    { "en": "fitting room", "ar": "غرفة القياس", "egyptian": "البروفة", "ex": "Excuse me, where's the fitting room?", "exAr": "عفواً، أين غرفة القياس؟" },
+    { "en": "in stock", "ar": "متوفر في المحل", "egyptian": "موجود", "ex": "Sorry, we don't have that color in stock.", "exAr": "عذراً، هذا اللون غير متوفر عندنا." },
+    { "en": "tag", "ar": "بطاقة السعر", "ex": "I didn't wear it. The tag is still on it.", "exAr": "لم ألبسه. بطاقة السعر ما زالت عليه." }
+  ],
+  "grammar": {
+    "category": "pronouns",
+    "title": "too / enough, it / them / one",
+    "titleAr": "‏too وenough، وit وthem وone",
+    "explain": [
+      "نقول بالعربية «القميص صغير عليّ» ونفهم أنه لا يصلح. الإنجليزية تقولها بكلمة too قبل الصفة: too small. أما very small فمعناها صغير جداً، وقد لا تكون هناك مشكلة.",
+      "كلمة enough تعني «بما يكفي»، وتأتي بعد الصفة: big enough.",
+      "نقول it عن شيء واحد نعرفه، وthem عن أكثر من شيء. كلمة pants جمع في الإنجليزية، فنقول them.",
+      "نقول one عن أي قطعة من النوع نفسه، ولا نقصد قطعة محددة: a bigger one."
+    ],
+    "examples": [
+      { "en": "This jacket is too big for me.", "ar": "هذه السترة كبيرة عليّ." },
+      { "en": "The sleeves aren't long enough.", "ar": "الأكمام ليست طويلة بما يكفي." },
+      { "en": "I like these shoes. Can I try them on?", "ar": "أعجبني هذا الحذاء. هل يمكن أن أجرّبه؟" },
+      { "en": "I don't like this red shirt. Do you have a blue one?", "ar": "لا يعجبني هذا القميص الأحمر. هل عندكم واحد أزرق؟" }
+    ],
+    "mistake": {
+      "wrong": "The shirt isn't enough big.",
+      "right": "The shirt isn't big enough.",
+      "why": "كلمة enough تأتي بعد الصفة، لا قبلها."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "This shirt is ___ small. I can't wear it.", "options": ["much", "too", "enough"], "answer": 1, "why": "صغير إلى درجة أنه لا يصلح، فنقول too قبل الصفة." },
+      { "type": "choice", "prompt": "This bag isn't ___ for my laptop.", "options": ["big enough", "enough big", "big too"], "answer": 0, "why": "كلمة enough تأتي بعد الصفة." },
+      { "type": "choice", "prompt": "These pants are nice. Can I try ___ on?", "options": ["it", "one", "them"], "answer": 2, "why": "كلمة pants جمع في الإنجليزية، حتى لو كانت قطعة واحدة، فنقول them." },
+      { "type": "choice", "prompt": "This shirt is too tight. Do you have a bigger ___?", "options": ["it", "one", "them"], "answer": 1, "why": "نريد أي قميص أكبر، لا قميصاً محدداً، فنقول a bigger one." },
+      { "type": "order", "ar": "هذا القميص ضيق عليّ ولا يصلح.", "answer": "This shirt is too tight for me.", "why": "كلمة too قبل الصفة، ثم for me." },
+      { "type": "order", "ar": "هو ليس كبيراً بما يكفي لي.", "answer": "It isn't big enough for me.", "why": "الصفة أولاً، ثم enough، ثم for me." }
+    ]
+  },
+  "sound": {
+    "title": "sh and ch: share, chair",
+    "titleAr": "الفرق بين sh وch",
+    "explain": "صوت sh هو الشين. أما ch فيبدأ بتاء خفيفة ثم شين، كأنك تقول «تش» دفعة واحدة. الشين يمكن أن تطيلها، أما ch فقصير ينفجر مرة واحدة. الخلط بينهما يغيّر الكلمة.",
+    "examples": [
+      { "en": "share, chair", "note": "الأولى يشارك، والثانية كرسي" },
+      { "en": "wash, watch", "note": "الأولى يغسل، والثانية يشاهد أو ساعة يد" },
+      { "en": "cash, catch", "note": "الأولى نقود، والثانية يمسك" },
+      { "en": "I'd like to exchange this shirt.", "note": "في exchange صوت ch، وفي shirt صوت sh" }
+    ]
+  },
+  "speak": [
+    { "ar": "أنت في المحل ومعك القميص. قل إنك تريد إرجاعه.", "en": "Hi. I'd like to return this shirt." },
+    { "ar": "اشرح المشكلة: القميص صغير عليك.", "en": "It's too small for me." },
+    { "ar": "اسأل إن كان عندهم واحد أكبر.", "en": "Do you have a bigger one?" },
+    { "ar": "أعطوك قميصاً آخر. اطلب أن تجرّبه.", "en": "Can I try it on?" }
+  ],
+  "tryIt": [
+    "افتح خزانتك واختر ثلاث قطع، وقل عن كل واحدة جملة: It fits أو It's too small أو It isn't long enough.",
+    "افتح موقع أي متجر ملابس بالإنجليزية، وابحث عن كلمتي refund وexchange في صفحة الإرجاع."
+  ]
+}

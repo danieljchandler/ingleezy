@@ -1,0 +1,105 @@
+{
+  "key": "en-b1-09",
+  "stage": 3,
+  "number": 9,
+  "title": "Small talk at a conference",
+  "titleAr": "حديث ودّي في مؤتمر",
+  "minutes": 20,
+  "gaps": ["G1"],
+  "scene": "أنت في مؤتمر، وبدأت امرأة لطيفة الحديث معك بين جلستين. المشكلة أنها تتكلم بسرعة كبيرة.",
+  "canDo": [
+    { "en": "I can say what I work on and what interests me.", "ar": "أستطيع أن أتحدث عن عملي وعما يهمني." },
+    { "en": "I can stop a fast speaker politely when I miss something.", "ar": "أستطيع أن أوقف المتحدث السريع بلطف إذا فاتني شيء." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Grace", "voice": "us-f" },
+      { "name": "Noura", "voice": "gb-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "That was a great talk, wasn't it? I'm Grace, by the way.", "ar": "كانت محاضرة رائعة، أليس كذلك؟ أنا غريس بالمناسبة." },
+      { "s": 1, "en": "I'm Noura. Yeah, I loved it. Do you live here?", "ar": "وأنا نورة. نعم، أعجبتني جداً. هل تعيشين هنا؟" },
+      { "s": 0, "en": "No, I'm based in Toronto. What do you think of the conference so far?", "ar": "لا، أنا مقيمة في تورونتو. ما رأيك في المؤتمر حتى الآن؟" },
+      { "s": 1, "en": "Sorry, I didn't catch that.", "ar": "عفواً، لم أسمع جيداً." },
+      { "s": 0, "en": "Sorry, I talk fast! The conference. What do you think of it?", "ar": "آسفة، أنا أتكلم بسرعة! المؤتمر، ما رأيك فيه؟" },
+      { "s": 1, "en": "Oh! It's kind of crowded, but I'm really interested in the design sessions.", "ar": "آه! فيه بعض الزحام، لكني مهتمة جداً بجلسات التصميم." },
+      { "s": 0, "en": "Me too! What field are you in?", "ar": "وأنا أيضاً! ما مجالك؟" },
+      { "s": 1, "en": "Education. I'm involved in a project that makes apps for schools.", "ar": "التعليم. أشارك في مشروع يصمّم تطبيقات للمدارس." },
+      { "s": 0, "en": "No way! We're looking for a partner in that field. Can we talk tomorrow?", "ar": "يا لها من صدفة! نحن نبحث عن شريك في هذا المجال. هل يمكن أن نتحدث غداً؟" },
+      { "s": 1, "en": "It depends on the time. I have a session until three.", "ar": "حسب الوقت. عندي جلسة حتى الثالثة." },
+      { "s": 0, "en": "After three is perfect. Here's my number, so we can keep in touch.", "ar": "بعد الثالثة مناسب جداً. هذا رقمي، كي نبقى على تواصل." },
+      { "s": 1, "en": "Great. See you tomorrow, Grace!", "ar": "رائع. أراكِ غداً يا غريس!" }
+    ],
+    "questions": [
+      { "q": "ما رأي نورة في المؤتمر؟", "options": ["مزدحم لكن فيه ما يهمها", "ممل وطويل", "أصغر مما توقعت"], "answer": 0 },
+      { "q": "لماذا تريد غريس أن تتحدث مع نورة مرة أخرى؟", "options": ["تريد أن تتعلم التصميم", "تبحث عن مدرسة لأولادها", "تبحث عن شريك في مجال التعليم"], "answer": 2 },
+      { "q": "متى تستطيع نورة أن تقابلها غداً؟", "options": ["في الصباح", "بعد الساعة الثالثة", "قبل الجلسة الأولى"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "I didn't catch that", "ar": "لم أسمع ما قلت جيداً", "gulf": "ما سمعت زين", "egyptian": "ما سمعتش كويس", "ex": "I didn't catch that. Can you say it slowly?", "exAr": "لم أسمع ما قلت جيداً. هل يمكن أن تقوله ببطء؟", "note": "أصل catch يمسك. الجملة مهذبة، وتناسب العمل أكثر من كلمة What وحدها." },
+    { "en": "What do you think of it?", "ar": "ما رأيك فيه؟", "gulf": "وش رايك فيه؟ / شو رايك فيه؟", "egyptian": "إيه رأيك فيه؟", "yemeni": "أيش رأيك فيه؟", "ex": "This is our new website. What do you think of it?", "exAr": "هذا موقعنا الجديد. ما رأيك فيه؟", "note": "نسأل عن الرأي بكلمة What، لا How do you think." },
+    { "en": "keep in touch", "ar": "نبقى على تواصل", "ex": "We changed jobs, but we keep in touch.", "exAr": "غيّرنا عملنا، لكننا ما زلنا على تواصل." },
+    { "en": "It depends", "ar": "حسب الظروف", "gulf": "على حسب", "egyptian": "على حسب", "ex": "\"Do you work late?\" \"It depends.\"", "exAr": "«هل تعمل حتى وقت متأخر؟» «حسب الظروف.»", "note": "تكفي وحدها جواباً. وإذا ذكرت السبب فأضف on: It depends on the day." },
+    { "en": "by the way", "ar": "بالمناسبة", "gulf": "على فكرة", "egyptian": "على فكرة", "ex": "By the way, what time is lunch?", "exAr": "بالمناسبة، متى الغداء؟" },
+    { "en": "so far", "ar": "حتى الآن", "gulf": "لين الحين", "egyptian": "لحد دلوقتي", "ex": "So far, everything is fine.", "exAr": "حتى الآن كل شيء على ما يرام.", "note": "لا علاقة لها هنا بالمسافة، مع أن far تعني بعيد." },
+    { "en": "based in", "ar": "مقيم في، مقره في", "ex": "Our company is based in Muscat.", "exAr": "مقر شركتنا في مسقط.", "note": "عن مكان عملك أو إقامتك الآن. أما بلدك الأصلي فقل عنه I'm from." },
+    { "en": "interested in", "ar": "مهتم بـ", "ex": "Are you interested in photography?", "exAr": "هل أنت مهتم بالتصوير؟", "note": "interested لما تشعر به أنت، وinteresting للشيء نفسه. قل I'm interested، لا I'm interesting." },
+    { "en": "involved in", "ar": "مشارك في", "ex": "She's involved in three projects.", "exAr": "هي مشاركة في ثلاثة مشاريع." },
+    { "en": "field", "ar": "مجال", "ex": "He's well known in his field.", "exAr": "هو معروف في مجاله.", "note": "تعني أيضاً حقلاً أو ملعباً، والسياق يوضح المعنى." },
+    { "en": "conference", "ar": "مؤتمر", "ex": "The conference starts on Monday.", "exAr": "يبدأ المؤتمر يوم الاثنين." },
+    { "en": "session", "ar": "جلسة", "ex": "Which session are you going to next?", "exAr": "إلى أي جلسة ستذهب بعد هذه؟" },
+    { "en": "partner", "ar": "شريك", "ex": "My business partner is in the next room.", "exAr": "شريكي في العمل في الغرفة المجاورة.", "note": "وحدها قد تُفهم بمعنى شريك الحياة. في العمل قل business partner إذا لم يكن السياق واضحاً." },
+    { "en": "speaker", "ar": "متحدث", "ex": "The first speaker was very funny.", "exAr": "كان المتحدث الأول ظريفاً جداً." }
+  ],
+  "grammar": {
+    "category": "prepositions",
+    "title": "interested in, depend on, wait for",
+    "titleAr": "الكلمة وحرف الجر الذي يلازمها",
+    "explain": [
+      "في العربية كلمات كثيرة يلازمها حرف جر: «مهتم بـ»، «يعتمد على». الإنجليزية مثلها، لكن الحرف كثيراً ما يختلف: مهتم بـ هي interested in، لا interested with.",
+      "أحياناً لا تضع العربية حرفاً والإنجليزية تضعه: «أنتظر صديقي» هي I'm waiting for my friend. لذلك احفظ الكلمة مع حرفها كأنهما كلمة واحدة.",
+      "إذا جاء فعل بعد حرف الجر فأضف إليه ing: I'm interested in learning more."
+    ],
+    "examples": [
+      { "en": "I'm interested in design.", "ar": "أنا مهتم بالتصميم." },
+      { "en": "The price depends on the size.", "ar": "السعر يعتمد على الحجم." },
+      { "en": "We're waiting for the next speaker.", "ar": "نحن ننتظر المتحدث التالي." },
+      { "en": "She's involved in planning the conference.", "ar": "هي مشاركة في التخطيط للمؤتمر." }
+    ],
+    "mistake": {
+      "wrong": "I'm interested with design.",
+      "right": "I'm interested in design.",
+      "why": "ترجمنا الباء في «مهتم بـ» إلى with. الحرف الذي يلازم interested هو in."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "Are you interested ___ history?", "options": ["with", "in", "for"], "answer": 1, "why": "interested يلازمها in." },
+      { "type": "choice", "prompt": "It depends ___ the price.", "options": ["on", "of", "from"], "answer": 0, "why": "depend يلازمها on، مثل «يعتمد على»." },
+      { "type": "choice", "prompt": "I listened ___ every speaker today.", "options": ["on", "at", "to"], "answer": 2, "why": "نقول listen to، مثل «يستمع إلى»." },
+      { "type": "choice", "prompt": "He's interested in ___ our team.", "options": ["join", "joining", "to join"], "answer": 1, "why": "بعد حرف الجر in يأخذ الفعل ing." },
+      { "type": "order", "ar": "أنا مشارك في مشروع جديد.", "answer": "I'm involved in a new project.", "why": "in تأتي بعد involved مباشرة، ثم الشيء." },
+      { "type": "order", "ar": "هل تنتظر مديرك؟", "answer": "Are you waiting for your manager?", "why": "العربية لا تضع حرفاً هنا، والإنجليزية تحتاج إلى for بعد waiting." }
+    ]
+  },
+  "sound": {
+    "title": "Fast speech: whaddaya, kinda",
+    "titleAr": "الكلام السريع",
+    "explain": "المتحدث السريع لا يحذف الكلمات المهمة، بل يضغط الكلمات الصغيرة ويصلها بما بعدها. لا يلزمك أن تتكلم هكذا، لكن عليك أن تعرفها حين تسمعها. وعند الكتابة اكتبها كاملة.",
+    "examples": [
+      { "en": "What do you think?", "note": "تُسمع whaddaya think، والنبر على think" },
+      { "en": "It's kind of crowded.", "note": "kind of تُسمع kinda" },
+      { "en": "a lot of people", "note": "a lot of تُسمع alotta" },
+      { "en": "Where are you based?", "note": "are تكاد تختفي، والنبر على based" }
+    ]
+  },
+  "speak": [
+    { "ar": "تكلمت معك متحدثة بسرعة ولم تسمع جيداً. قل لها ذلك بلطف.", "en": "Sorry, I didn't catch that." },
+    { "ar": "اسألها عن رأيها في المؤتمر حتى الآن.", "en": "What do you think of the conference so far?" },
+    { "ar": "قل إنك مهتم بالتصميم وتشارك في مشروع جديد.", "en": "I'm interested in design, and I'm involved in a new project." },
+    { "ar": "أنهِ الحديث: قل إن الكلام معها كان ممتعاً، واقترح أن تبقيا على تواصل.", "en": "It was great talking to you. Let's keep in touch." }
+  ],
+  "tryIt": [
+    "حضّر تعريفاً بنفسك في ثلاث جمل وقله بصوت مسموع: I'm based in…، ثم I'm involved in…، ثم I'm interested in…",
+    "شغّل مقابلة قصيرة بالإنجليزية دون ترجمة، وحاول أن تصطاد What do you أو kind of أو a lot of مرتين."
+  ]
+}

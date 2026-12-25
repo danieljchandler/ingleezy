@@ -1,0 +1,108 @@
+{
+  "key": "en-b1-06",
+  "stage": 3,
+  "number": 6,
+  "title": "The air conditioner breaks",
+  "titleAr": "تعطّل المكيف",
+  "minutes": 20,
+  "gaps": ["G3"],
+  "scene": "تعطّل المكيف في أشد أيام الحر، والماء على الأرض. تتصل سلمى بصاحب البيت أولاً، ثم يأتي الفني. استمع كيف تشرح المشكلة وتحصل على موعد، لتفعل مثلها.",
+  "canDo": [
+    { "en": "I can call and explain what broke and what is happening now.", "ar": "أستطيع أن أتصل وأشرح ما الذي تعطّل وماذا يحدث الآن." },
+    { "en": "I can ask how soon someone can come and set up a time.", "ar": "أستطيع أن أسأل متى يمكن أن يأتي أحد وأحدد موعداً." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Salma", "voice": "us-f" },
+      { "name": "Mr. Cooper", "voice": "gb-m" },
+      { "name": "Arjun", "voice": "in-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Hi, Mr. Cooper. It's Salma from apartment five. The air conditioner broke down last night.", "ar": "مرحباً سيد كوبر. معك سلمى من الشقة الخامسة. تعطّل المكيف البارحة." },
+      { "s": 1, "en": "Oh no, in this heat! Is it making a noise?", "ar": "يا إلهي، في هذا الحر! هل يصدر صوتاً؟" },
+      { "s": 0, "en": "No, but it's leaking. There's water all over the floor.", "ar": "لا، لكنه يسرّب. الماء في كل مكان على الأرض." },
+      { "s": 1, "en": "OK, turn it off for now. I'll get a technician to come over.", "ar": "حسناً، أطفئيه مؤقتاً. سأطلب من فني أن يأتي إليك." },
+      { "s": 0, "en": "Thanks. How soon can he come?", "ar": "شكراً. ما أقرب وقت يمكنه أن يأتي فيه؟" },
+      { "s": 1, "en": "This afternoon, I hope. Arjun will call you to set up a time.", "ar": "آمل أن يأتي بعد ظهر اليوم. سيتصل بك أرجون ليحدد موعداً." },
+      { "s": 2, "en": "Hi, Salma. So, I found the problem. Your filter was full of dust.", "ar": "مرحباً سلمى. وجدت المشكلة. كان الفلتر مليئاً بالغبار." },
+      { "s": 0, "en": "Oh! Can you fix it today?", "ar": "حقاً! هل يمكنك إصلاحه اليوم؟" },
+      { "s": 2, "en": "It's working now. You need a new filter, but I've run out of them.", "ar": "هو يعمل الآن. تحتاجين إلى فلتر جديد، لكن الفلاتر نفدت من عندي." },
+      { "s": 0, "en": "No problem. Can you come over again tomorrow?", "ar": "لا مشكلة. هل يمكنك أن تأتي مرة أخرى غداً؟" },
+      { "s": 2, "en": "Sure, at ten. Keep an eye on it, and call me if it leaks again.", "ar": "طبعاً، في العاشرة. راقبيه، واتصلي بي إن سرّب مرة أخرى." },
+      { "s": 0, "en": "I will. The room's cooling down already. Thank you!", "ar": "سأفعل. بدأت الغرفة تبرد. شكراً لك!" }
+    ],
+    "questions": [
+      { "q": "ماذا يحدث للمكيف في بداية المكالمة؟", "options": ["يصدر صوتاً عالياً", "يسرّب الماء", "يخرج منه دخان"], "answer": 1 },
+      { "q": "ما الذي وجده الفني؟", "options": ["سلكاً مقطوعاً", "أنبوباً مكسوراً", "فلتراً مليئاً بالغبار"], "answer": 2 },
+      { "q": "لماذا سيعود الفني غداً؟", "options": ["ليركّب فلتراً جديداً", "ليركّب مكيفاً جديداً", "لأن المكيف ما زال لا يعمل"], "answer": 0 }
+    ]
+  },
+  "words": [
+    { "en": "It's making a noise", "ar": "يصدر صوتاً", "gulf": "يطلّع صوت", "egyptian": "بيطلّع صوت", "ex": "The fridge is old, and it's making a noise.", "exAr": "الثلاجة قديمة وتصدر صوتاً.", "note": "نقول make a noise، ولا نقول do a noise." },
+    { "en": "How soon can you come?", "ar": "ما أقرب وقت يمكنك أن تأتي فيه؟", "gulf": "متى أقرب وقت تقدر تجي؟", "egyptian": "إمتى أقرب وقت تقدر تيجي؟", "ex": "It's really hot in here. How soon can you come?", "exAr": "الجو حار جداً هنا. ما أقرب وقت يمكنك أن تأتي فيه؟", "note": "أفضل من When عندما يكون الأمر عاجلاً." },
+    { "en": "Keep an eye on it", "ar": "راقبه، انتبه له", "gulf": "خل عينك عليه", "egyptian": "خلّي عينك عليه", "ex": "The door is fixed, but keep an eye on it.", "exAr": "أُصلح الباب، لكن راقبه." },
+    { "en": "all over the floor", "ar": "في كل مكان على الأرض", "ex": "There was glass all over the floor.", "exAr": "كان الزجاج في كل مكان على الأرض." },
+    { "en": "for now", "ar": "مؤقتاً", "ex": "Use the fan for now.", "exAr": "استعمل المروحة مؤقتاً." },
+    { "en": "break down", "ar": "تعطّل", "gulf": "خرب", "egyptian": "عطل", "yemeni": "خرب", "ex": "Old cars break down a lot.", "exAr": "السيارات القديمة تتعطل كثيراً.", "note": "للأجهزة والسيارات. أما الكوب أو الزجاج فنقول عنه break فقط. والماضي broke down." },
+    { "en": "run out of", "ar": "نفد ما عنده من", "gulf": "خلص عنده", "egyptian": "خلص من عنده", "ex": "We always run out of milk on Fridays.", "exAr": "دائماً ينفد الحليب عندنا يوم الجمعة.", "note": "نقول of، ولا نقول from. والماضي ran out of." },
+    { "en": "come over", "ar": "جاء إلى البيت", "ex": "My brother will come over after work.", "exAr": "سيأتي أخي إلى بيتي بعد العمل.", "note": "معناها أن يأتي شخص إلى مكان شخص آخر، وغالباً إلى بيته." },
+    { "en": "set up", "ar": "حدّد موعداً، رتّب", "ex": "Let's set up a time for next week.", "exAr": "لنحدد موعداً في الأسبوع القادم." },
+    { "en": "cool down", "ar": "برد", "ex": "Open a window and let the room cool down.", "exAr": "افتح نافذة ودع الغرفة تبرد." },
+    { "en": "fix", "ar": "أصلح", "gulf": "صلّح", "egyptian": "صلّح", "yemeni": "صلّح", "ex": "Can you fix the shower?", "exAr": "هل يمكنك إصلاح الدش؟" },
+    { "en": "leak", "ar": "سرّب الماء", "ex": "The kitchen pipes leak every winter.", "exAr": "أنابيب المطبخ تسرّب الماء كل شتاء.", "note": "الصوت طويل: leak. أما lick بصوت قصير فمعناها «لعق»." },
+    { "en": "filter", "ar": "فلتر، مرشّح", "ex": "Clean the filter every month.", "exAr": "نظّف الفلتر كل شهر." },
+    { "en": "technician", "ar": "فنّي", "ex": "The technician is coming at four.", "exAr": "سيأتي الفني في الرابعة." },
+    { "en": "landlord", "ar": "صاحب البيت، المؤجّر", "ex": "I need to call my landlord.", "exAr": "يجب أن أتصل بصاحب البيت.", "note": "صاحب البيت الذي تستأجره. وللمرأة landlady." }
+  ],
+  "grammar": {
+    "category": "phrasal-verbs",
+    "title": "It broke down. We ran out of water.",
+    "titleAr": "الأفعال المركبة: مع مفعول أو دونه",
+    "explain": [
+      "في العربية يكفي فعل واحد: «تعطّل» أو «نفد». في الإنجليزية نجد كثيراً فعلاً وكلمة صغيرة معاً، ومعناهما معاً معنى جديد: break down.",
+      "بعضها لا يأخذ مفعولاً، فتنتهي الفكرة عنده: The car broke down. ومثله come over.",
+      "وبعضها يأخذ مفعولاً، مثل set up وturn off: set up a meeting. ومع هذين الفعلين نضع it أو them في الوسط: set it up، turn it off.",
+      "أما run out فنضيف إليه of حين نذكر الشيء: We ran out of water. وإذا كان الشيء معروفاً قلنا: We ran out."
+    ],
+    "examples": [
+      { "en": "My car broke down this morning.", "ar": "تعطلت سيارتي هذا الصباح." },
+      { "en": "Can you come over at six?", "ar": "هل يمكنك أن تأتي إلى بيتي في السادسة؟" },
+      { "en": "We ran out of coffee.", "ar": "نفدت القهوة من عندنا." },
+      { "en": "It's leaking. Turn it off!", "ar": "إنه يسرّب. أطفئه!" }
+    ],
+    "mistake": {
+      "wrong": "We ran out from water.",
+      "right": "We ran out of water.",
+      "why": "نفكر في «من» فنقول from، لكن الكلمة التي تربط run out بالشيء الذي نفد هي of دائماً."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "The elevator ___ again, so I took the stairs.", "options": ["broke down", "broke it down", "broke down it"], "answer": 0, "why": "المصعد هو الذي تعطّل، وbreak down هنا لا يأخذ مفعولاً، فلا نضيف it." },
+      { "type": "choice", "prompt": "I can't wash the dishes. We ran out ___ soap.", "options": ["from", "of", "with"], "answer": 1, "why": "نقول run out of قبل الشيء الذي نفد." },
+      { "type": "choice", "prompt": "The fan is too loud. Can you ___?", "options": ["turn off it", "turn off", "turn it off"], "answer": 2, "why": "هذا الفعل يحتاج مفعولاً، والكلمة it تأتي في الوسط." },
+      { "type": "choice", "prompt": "There's no more paper. We ___.", "options": ["ran out of", "ran out", "ran it out"], "answer": 1, "why": "لم نذكر الشيء بعد الفعل لأنه معروف، فنقول ran out دون of." },
+      { "type": "order", "ar": "تعطلت غسالتي البارحة.", "answer": "My washing machine broke down last night.", "why": "تبقى broke وdown معاً، ثم يأتي الوقت." },
+      { "type": "order", "ar": "هل يمكنك أن تأتي وتصلحه؟", "answer": "Can you come over and fix it?", "why": "come over لا يأخذ مفعولاً، أما fix فيأخذ it بعده." }
+    ]
+  },
+  "sound": {
+    "title": "Stress on the small word: break down",
+    "titleAr": "النبر على الكلمة الصغيرة",
+    "explain": "في break down وcome over نتوقع أن يكون الفعل هو الأقوى، لكن الصوت الأقوى يقع على الكلمة الصغيرة حين تأتي في آخر الجملة. إذا أضعفتها فقد لا يفهمك السامع.",
+    "examples": [
+      { "en": "It broke down.", "note": "النبر الأقوى على down" },
+      { "en": "Can you come over?", "note": "النبر الأقوى على أول over" },
+      { "en": "We ran out.", "note": "النبر الأقوى على out" },
+      { "en": "Turn it off.", "note": "النبر الأقوى على off، وit ضعيفة" }
+    ]
+  },
+  "speak": [
+    { "ar": "قل لصاحب البيت إن المكيف تعطّل البارحة.", "en": "The air conditioner broke down last night." },
+    { "ar": "قل إنه يسرّب والماء في كل مكان على الأرض.", "en": "It's leaking, and there's water all over the floor." },
+    { "ar": "اسأل الفني عن أقرب وقت يمكنه أن يأتي فيه.", "en": "How soon can you come?" },
+    { "ar": "اسأله إن كان يستطيع إصلاحه اليوم.", "en": "Can you fix it today?" }
+  ],
+  "tryIt": [
+    "انظر حولك في البيت، واختر جهازاً واحداً. تخيّل أنه تعطّل، وقل بصوت مسموع ما تقوله في المكالمة: من أنت، وما المشكلة، ومتى تريد الفني.",
+    "افتح الثلاجة أو الخزانة، وقل ما الذي نفد من عندك، مثل: We ran out of eggs."
+  ]
+}

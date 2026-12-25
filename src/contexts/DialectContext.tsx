@@ -33,6 +33,8 @@ const DIALECT_DEPENDENT_KEYS = [
   'user-vocabulary',
   'topics',
   'lessons',
+  'all-words',
+  'quiz-pool',
   'smart-notifications',
 ];
 

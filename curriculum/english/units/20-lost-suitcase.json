@@ -1,0 +1,106 @@
+{
+  "key": "en-a2-10",
+  "stage": 2,
+  "number": 10,
+  "title": "The suitcase didn't arrive",
+  "titleAr": "الحقيبة لم تصل",
+  "minutes": 15,
+  "gaps": ["G2"],
+  "scene": "وصلت من السفر، وأخذ كل المسافرين حقائبهم إلا أنت. تذهب إلى مكتب الأمتعة لتبلّغ عن حقيبتك وتصفها.",
+  "canDo": [
+    { "en": "I can report a missing suitcase and describe it.", "ar": "أستطيع أن أبلّغ عن حقيبة مفقودة وأصفها." },
+    { "en": "I can give news about what has just happened.", "ar": "أستطيع أن أخبر عن شيء حدث وما زال أثره الآن." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Anjali", "voice": "in-f" },
+      { "name": "Hassan", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Good evening. How can I help you?", "ar": "مساء الخير. كيف أساعدك؟" },
+      { "s": 1, "en": "Hi. My suitcase hasn't arrived.", "ar": "مساء النور. حقيبتي لم تصل." },
+      { "s": 0, "en": "I'm sorry to hear that. Is anything else missing?", "ar": "يؤسفني ذلك. هل هناك شيء آخر مفقود؟" },
+      { "s": 1, "en": "No, just that. I've checked everywhere.", "ar": "لا، هي فقط. بحثت في كل مكان." },
+      { "s": 0, "en": "OK. What does it look like?", "ar": "حسناً. ما شكلها؟" },
+      { "s": 1, "en": "It's black, with a red sticker and a broken wheel.", "ar": "سوداء، وعليها ملصق أحمر، وإحدى عجلاتها مكسورة." },
+      { "s": 0, "en": "Let me look. Good news! We've found it.", "ar": "دعني أبحث. خبر جيد! وجدناها." },
+      { "s": 1, "en": "Oh, great! Where is it?", "ar": "رائع! أين هي؟" },
+      { "s": 0, "en": "It's still in Istanbul. It'll be here tomorrow morning.", "ar": "ما زالت في إسطنبول. ستصل صباح الغد." },
+      { "s": 1, "en": "Can you send it to my hotel?", "ar": "هل يمكنكم إرسالها إلى الفندق؟" },
+      { "s": 0, "en": "Of course. How can we contact you?", "ar": "طبعاً. كيف نتواصل معك؟" },
+      { "s": 1, "en": "Here's my number. Please call me as soon as possible.", "ar": "هذا رقمي. اتصلوا بي في أقرب وقت من فضلكم." }
+    ],
+    "questions": [
+      { "q": "ما الذي يميّز حقيبة حسن؟", "options": ["عليها ملصق أحمر", "لونها أحمر", "عليها اسمه"], "answer": 0 },
+      { "q": "أين الحقيبة الآن؟", "options": ["في الفندق", "في مكتب الأمتعة", "في مدينة أخرى"], "answer": 2 },
+      { "q": "ماذا طلب حسن؟", "options": ["ثمن الحقيبة", "إرسال الحقيبة إلى الفندق", "أن ينتظر في المطار"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "My suitcase hasn't arrived", "ar": "حقيبتي لم تصل", "gulf": "شنطتي ما وصلت", "egyptian": "شنطتي ما وصلتش", "yemeni": "شنطتي ما وصلتش", "ex": "Excuse me, my suitcase hasn't arrived.", "exAr": "عفواً، حقيبتي لم تصل." },
+    { "en": "I've checked everywhere", "ar": "بحثت في كل مكان", "gulf": "دوّرت في كل مكان", "egyptian": "دوّرت في كل حتة", "ex": "I can't find my keys. I've checked everywhere.", "exAr": "لا أجد مفاتيحي. بحثت في كل مكان." },
+    { "en": "What does it look like?", "ar": "ما شكله؟", "gulf": "كيف شكله؟", "egyptian": "شكله إيه؟", "yemeni": "كيف شكله؟", "ex": "You lost your bag? What does it look like?", "exAr": "ضاعت حقيبتك؟ ما شكلها؟", "note": "لا تقل How does it look like. مع كلمة like نسأل بـ What." },
+    { "en": "We've found it", "ar": "وجدناه", "gulf": "لقيناه", "egyptian": "لقيناه", "yemeni": "لقيناه", "ex": "Good news about your phone! We've found it.", "exAr": "خبر جيد عن هاتفك! وجدناه." },
+    { "en": "How can we contact you?", "ar": "كيف نتواصل معك؟", "egyptian": "نتواصل معاك إزاي؟", "ex": "How can we contact you? By phone or email?", "exAr": "كيف نتواصل معك؟ بالهاتف أم بالبريد الإلكتروني؟", "note": "نقول contact you مباشرة، دون with." },
+    { "en": "as soon as possible", "ar": "في أقرب وقت", "ex": "I need my medicine as soon as possible.", "exAr": "أحتاج إلى دوائي في أقرب وقت." },
+    { "en": "luggage", "ar": "أمتعة، حقائب", "gulf": "شنط", "egyptian": "شنط", "yemeni": "شنط", "ex": "How much luggage do you have?", "exAr": "كم حقيبة معك؟", "note": "لا جمع لها، فلا نقول luggages. إذا أردت العدد فقل two bags." },
+    { "en": "missing", "ar": "مفقود", "gulf": "ضايع", "egyptian": "ضايع", "ex": "One of my bags is missing.", "exAr": "إحدى حقائبي مفقودة." },
+    { "en": "describe", "ar": "يصف", "ex": "Can you describe your bag?", "exAr": "هل يمكن أن تصف حقيبتك؟" },
+    { "en": "wheel", "ar": "عجلة", "ex": "This suitcase has four wheels.", "exAr": "لهذه الحقيبة أربع عجلات." },
+    { "en": "sticker", "ar": "ملصق", "egyptian": "استيكر", "ex": "Put a sticker on your bag so you can find it.", "exAr": "ضع ملصقاً على حقيبتك حتى تجدها." },
+    { "en": "valuables", "ar": "أشياء ثمينة", "ex": "Keep your valuables in your small bag.", "exAr": "ضع أشياءك الثمينة في حقيبتك الصغيرة.", "note": "مثل المال والذهب والهاتف. تأتي دائماً بصيغة الجمع." },
+    { "en": "handle", "ar": "مقبض", "gulf": "يد الشنطة", "egyptian": "إيد الشنطة", "ex": "It's a blue bag with a black handle.", "exAr": "هي حقيبة زرقاء ومقبضها أسود." },
+    { "en": "baggage claim", "ar": "مكان استلام الحقائب", "ex": "I'll wait for you at baggage claim.", "exAr": "سأنتظرك عند استلام الحقائب.", "note": "ستراها على اللوحات في المطار." }
+  ],
+  "grammar": {
+    "category": "present-perfect",
+    "title": "News: I've lost my bag",
+    "titleAr": "الأخبار: ‏have وhas مع الفعل",
+    "explain": [
+      "في العربية نقول «ضاعت حقيبتي» و«ضاعت حقيبتي أمس» بالفعل نفسه. الإنجليزية تفرّق بينهما.",
+      "خبر أثره موجود الآن، ولا نذكر متى حدث: have أو has مع التصريف الثالث. I've lost my bag تعني أن الحقيبة ليست معي الآن.",
+      "إذا ذكرنا وقتاً انتهى، مثل yesterday أو at six، نستعمل الماضي البسيط: I lost my bag yesterday.",
+      "نقول I / you / we / they have، وhe / she / it has. والنفي haven't وhasn't."
+    ],
+    "examples": [
+      { "en": "I've lost my passport.", "ar": "ضاع جواز سفري. (ليس معي الآن)" },
+      { "en": "I lost my passport last week.", "ar": "ضاع جواز سفري الأسبوع الماضي." },
+      { "en": "Has the plane landed?", "ar": "هل هبطت الطائرة؟" },
+      { "en": "My bags haven't arrived.", "ar": "حقائبي لم تصل." }
+    ],
+    "mistake": {
+      "wrong": "I have lost my bag yesterday.",
+      "right": "I lost my bag yesterday.",
+      "why": "كلمة yesterday وقت انتهى، فلا تأتي مع have. نستعمل الماضي البسيط."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I'm still waiting. My bag ___ arrived.", "options": ["didn't", "isn't", "hasn't"], "answer": 2, "why": "كلمة arrived هنا تصريف ثالث يحتاج has. بعد didn't نقول arrive." },
+      { "type": "choice", "prompt": "They ___ my suitcase yesterday.", "options": ["found", "have found", "has found"], "answer": 0, "why": "كلمة yesterday وقت انتهى، فنستعمل الماضي البسيط." },
+      { "type": "choice", "prompt": "I can't get into my house. I ___ my keys.", "options": ["has lost", "have lost", "have lose"], "answer": 1, "why": "خبر أثره موجود الآن: مع I نقول have، ثم التصريف الثالث lost." },
+      { "type": "choice", "prompt": "What time ___ last night?", "options": ["have you arrived", "did you arrive", "you arrived"], "answer": 1, "why": "نسأل عن وقت انتهى، فنقول did ثم الفعل، ولا نستعمل have." },
+      { "type": "order", "ar": "أحدهم أخذ حقيبتي. (ليست هنا الآن)", "answer": "Someone has taken my bag.", "why": "الترتيب: الشخص، ثم has، ثم التصريف الثالث taken." },
+      { "type": "order", "ar": "هل وجدتم حقيبتي؟", "answer": "Have you found my suitcase?", "why": "في السؤال يأتي have قبل you." }
+    ]
+  },
+  "sound": {
+    "title": "Weak have and has: I've, it's",
+    "titleAr": "‏have وhas في الكلام السريع",
+    "explain": "في الكلام يبقى من have صوت v صغير، ومن has صوت s أو z. قد لا تسمعه جيداً، لكنه موجود. إذا سمعت بعده تصريفاً ثالثاً مثل found أو lost، فالجملة خبر عن الآن. أما في النفي فتُسمع hasn't وhaven't بوضوح.",
+    "examples": [
+      { "en": "I've lost my bag.", "note": "صوت v قصير جداً قبل lost" },
+      { "en": "We've found it.", "note": "صوت v يلتصق بأول found ويكاد يختفي" },
+      { "en": "It's arrived.", "note": "هنا it's تعني it has، لا it is" },
+      { "en": "It hasn't arrived.", "note": "في النفي النبر على hasn't وarrived" }
+    ]
+  },
+  "speak": [
+    { "ar": "أنت في مكتب الأمتعة. قل إن حقيبتك لم تصل.", "en": "Hi. My suitcase hasn't arrived." },
+    { "ar": "قل إنك بحثت في كل مكان.", "en": "I've checked everywhere." },
+    { "ar": "صف الحقيبة: سوداء، وعليها ملصق أحمر.", "en": "It's black, with a red sticker." },
+    { "ar": "اطلب منهم أن يتصلوا بك في أقرب وقت.", "en": "Please call me as soon as possible." }
+  ],
+  "tryIt": [
+    "انظر إلى حقيبتك وصفها بصوت مسموع في ثلاث جمل: اللون، والحجم، وعلامة تميّزها. ثم صوّرها لتكون الصورة معك في السفر.",
+    "قل ثلاثة أخبار صغيرة عن يومك دون أن تذكر الوقت، مثل: I've finished work. I've lost my pen."
+  ]
+}

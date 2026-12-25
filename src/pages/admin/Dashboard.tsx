@@ -1,3 +1,4 @@
+import { modulesFor } from '@/lib/glosses';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAdminAuth } from '@/hooks/useAdminAuth';
 import { useLessons } from '@/hooks/useLessons';
@@ -120,7 +121,7 @@ const Dashboard = () => {
       const { count, error } = await supabase
         .from('vocabulary_words')
         .select('id', { count: 'exact', head: true })
-        .eq('dialect_module', activeDialect);
+        .in('dialect_module', modulesFor(activeDialect));
 
       if (error) throw error;
       return count || 0;

@@ -46,6 +46,9 @@ interface LessonDetail {
   lesson_number: number;
   status: string;
   dialect_module: string;
+  /** Set on lessons that come from curriculum/english; null on hand-made ones. */
+  source_key: string | null;
+  review_status: string;
 }
 
 const LessonWords = () => {
@@ -65,7 +68,7 @@ const LessonWords = () => {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('lessons')
-        .select('id, title, title_arabic, icon, gradient, lesson_number, status, dialect_module')
+        .select('id, title, title_arabic, icon, gradient, lesson_number, status, dialect_module, source_key, review_status')
         .eq('id', lessonId!)
         .single();
       if (error) throw error;
@@ -86,6 +89,24 @@ const LessonWords = () => {
       return (data ?? []) as unknown as VocabWord[];
     },
     enabled: !!lessonId,
+  });
+
+  const reviewMutation = useMutation({
+    mutationFn: async (reviewed: boolean) => {
+      const { error } = await supabase
+        .from('lessons')
+        .update({ review_status: reviewed ? 'reviewed' : 'unreviewed' })
+        .eq('id', lessonId!);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['admin-lesson', lessonId] });
+      queryClient.invalidateQueries({ queryKey: ['admin-lessons'] });
+      toast({ title: 'Saved' });
+    },
+    onError: (err: Error) => {
+      toast({ variant: 'destructive', title: 'Error', description: err.message });
+    },
   });
 
   const deleteMutation = useMutation({
@@ -226,6 +247,8 @@ const LessonWords = () => {
     );
   }
 
+  const read = lesson.review_status === 'reviewed';
+
   return (
     <div className="min-h-screen bg-background">
       <AdminHeader
@@ -238,10 +261,23 @@ const LessonWords = () => {
           <>
             <Badge variant={lesson.status === 'published' ? 'default' : 'secondary'}>{lesson.status}</Badge>
             <Badge variant="outline">{lesson.dialect_module}</Badge>
+            {lesson.source_key && (
+              <Badge variant="outline">{read ? 'Read by a person' : 'Not read by a person'}</Badge>
+            )}
           </>
         }
         actions={
           <>
+          {isAdmin && lesson.source_key && (
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={reviewMutation.isPending}
+              onClick={() => reviewMutation.mutate(!read)}
+            >
+              {read ? 'Mark as not read' : 'I read the Arabic, mark as checked'}
+            </Button>
+          )}
           {isAdmin && missingImageCount > 0 && (
             <Button
               variant="outline"

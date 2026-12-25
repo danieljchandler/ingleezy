@@ -1,0 +1,107 @@
+{
+  "key": "en-a1-03",
+  "stage": 1,
+  "number": 3,
+  "title": "Family photos",
+  "titleAr": "صور العائلة",
+  "minutes": 15,
+  "gaps": ["G6"],
+  "scene": "في وقت الاستراحة، يرى زميلك صورة عائلتك على هاتفك ويسأل عنها. تريد أن تقول له من في الصورة دون أن تخلط بين أفراد العائلة.",
+  "canDo": [
+    { "en": "I can say who is in a family photo.", "ar": "أستطيع أن أقول من في صورة العائلة." },
+    { "en": "I can ask who someone is in a picture.", "ar": "أستطيع أن أسأل عن شخص في صورة." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "James", "voice": "gb-m" },
+      { "name": "Huda", "voice": "us-f" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Is this your family, Huda?", "ar": "هل هذه عائلتك يا هدى؟" },
+      { "s": 1, "en": "Yes! They're all together in this picture.", "ar": "نعم! كلهم معاً في هذه الصورة." },
+      { "s": 0, "en": "Who's this? Your sister?", "ar": "من هذه؟ أختك؟" },
+      { "s": 1, "en": "No, that's my mother!", "ar": "لا، هذه أمي!" },
+      { "s": 0, "en": "Really? She looks so young!", "ar": "حقاً؟ تبدو صغيرة جداً!" },
+      { "s": 1, "en": "I know! And this is my sister, Mona.", "ar": "صحيح! وهذه أختي منى." },
+      { "s": 0, "en": "Are these her children? They're so cute!", "ar": "هل هؤلاء أطفالها؟ ما ألطفهم!" },
+      { "s": 1, "en": "Yes. Her son is five.", "ar": "نعم. ابنها عمره 5 سنوات." },
+      { "s": 0, "en": "And is this her husband?", "ar": "وهل هذا زوجها؟" },
+      { "s": 1, "en": "No, that's my older brother. He isn't married.", "ar": "لا، هذا أخي الأكبر. هو غير متزوج." },
+      { "s": 0, "en": "So where's Mona's husband?", "ar": "إذن أين زوج منى؟" },
+      { "s": 1, "en": "Behind the camera! It's his picture.", "ar": "خلف الكاميرا! هو الذي صوّرنا." }
+    ],
+    "questions": [
+      { "q": "من ظن جيمس أنها أخت هدى؟", "options": ["أمها", "ابنتها", "صديقتها"], "answer": 0 },
+      { "q": "من الرجل الذي في الصورة؟", "options": ["زوج منى", "والد هدى", "أخو هدى"], "answer": 2 },
+      { "q": "لماذا لا يظهر زوج منى في الصورة؟", "options": ["لأنه في العمل", "لأنه هو الذي صوّرهم", "لأنه مسافر"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "Who's this?", "ar": "من هذا؟", "gulf": "منو هذا؟ / مين هذا؟", "egyptian": "مين ده؟", "ex": "Who's this in the red car?", "exAr": "من هذا الذي في السيارة الحمراء؟", "note": "نسأل بها عن شخص في صورة. أمام الشخص نفسه نسأله عن اسمه." },
+    { "en": "This is my…", "ar": "هذا… (مثل: هذا أخي)", "ex": "This is my friend Sami.", "exAr": "هذا صديقي سامي.", "note": "تصلح للرجل والمرأة: This is my son, this is my wife." },
+    { "en": "Is this your…?", "ar": "هل هذا…؟ (مثل: هل هذا أخوك؟)", "ex": "Is this your son?", "exAr": "هل هذا ابنك؟" },
+    { "en": "She looks so young!", "ar": "تبدو صغيرة جداً!", "gulf": "شكلها صغيرة!", "egyptian": "شكلها صغيرة أوي!", "ex": "Is that your aunt? She looks so young!", "exAr": "هل هذه خالتك؟ تبدو صغيرة جداً!", "note": "نقول young للعمر، وsmall للحجم." },
+    { "en": "They're so cute!", "ar": "ما ألطفهم!", "gulf": "يجننون!", "egyptian": "عسل أوي!", "ex": "Are these your kids? They're so cute!", "exAr": "هل هؤلاء أطفالك؟ ما ألطفهم!", "note": "نقولها عن الأطفال والحيوانات الصغيرة، لا عن مديرك." },
+    { "en": "family", "ar": "عائلة", "ex": "My family lives in Tunis.", "exAr": "عائلتي تسكن في تونس." },
+    { "en": "mother", "ar": "أم", "ex": "My mother is a teacher.", "exAr": "أمي معلّمة.", "note": "في الكلام تسمع كثيراً mom." },
+    { "en": "sister", "ar": "أخت", "ex": "Her sister is an engineer.", "exAr": "أختها مهندسة." },
+    { "en": "brother", "ar": "أخ", "ex": "His brother works here.", "exAr": "أخوه يعمل هنا.", "note": "لأخيك فقط. لا تنادِ بها غريباً كما نقول «يا أخي»." },
+    { "en": "husband", "ar": "زوج", "egyptian": "جوز", "ex": "Her husband is from Morocco.", "exAr": "زوجها من المغرب." },
+    { "en": "children", "ar": "أطفال، أولاد", "gulf": "عيال", "egyptian": "عيال، ولاد", "yemeni": "جهّال", "ex": "They have three children.", "exAr": "عندهم ثلاثة أطفال.", "note": "المفرد child والجمع children دون s. في الكلام نقول أيضاً kids." },
+    { "en": "picture", "ar": "صورة", "ex": "It's a nice picture.", "exAr": "هذه صورة جميلة." },
+    { "en": "married", "ar": "متزوج", "egyptian": "متجوز", "ex": "Is your sister married?", "exAr": "هل أختك متزوجة؟", "note": "نقول married to، لا married with." },
+    { "en": "older", "ar": "أكبر سناً", "ex": "This is my older sister.", "exAr": "هذه أختي الكبرى.", "note": "للعمر نقول older، لا bigger." },
+    { "en": "together", "ar": "معاً", "gulf": "مع بعض", "egyptian": "مع بعض", "ex": "We live together.", "exAr": "نسكن معاً." }
+  ],
+  "grammar": {
+    "category": "possessives",
+    "title": "my, his, her and 's",
+    "titleAr": "الملكية: my وhis وher و's",
+    "explain": [
+      "في العربية تلتصق الملكية بآخر الكلمة: «أختي، أخته، أختها». في الإنجليزية هي كلمة وحدها قبل الاسم: my sister, his sister, her sister.",
+      "لصاحب مذكر نقول his، ولصاحبة مؤنثة نقول her. المهم من يملك، لا ما يملكه: her brother تعني «أخوها».",
+      "مع الأسماء نضع 's بعد صاحب الشيء، وصاحب الشيء يأتي أولاً: «زوج منى» هي Mona's husband."
+    ],
+    "examples": [
+      { "en": "This is my mother.", "ar": "هذه أمي." },
+      { "en": "What's your son's name?", "ar": "ما اسم ابنك؟" },
+      { "en": "Her brother is a doctor.", "ar": "أخوها طبيب." },
+      { "en": "That's Omar's car.", "ar": "هذه سيارة عمر." }
+    ],
+    "mistake": {
+      "wrong": "He is my sister husband.",
+      "right": "He is my sister's husband.",
+      "why": "في العربية نضع الاسمين معاً: «زوج أختي». الإنجليزية تحتاج 's بعد صاحب الشيء."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "Mona is married. ___ husband is a teacher.", "options": ["She", "Her", "His"], "answer": 1, "why": "صاحبة الملكية منى، وهي مؤنثة، فنقول her." },
+      { "type": "choice", "prompt": "This is Ali, and this is ___ wife.", "options": ["his", "he", "her"], "answer": 0, "why": "الزوجة زوجة علي، وهو مذكر، فنقول his." },
+      { "type": "choice", "prompt": "That's my ___ house.", "ar": "هذا بيت أخي.", "options": ["brother", "brothers", "brother's"], "answer": 2, "why": "البيت لأخي، فنضيف 's بعد brother." },
+      { "type": "choice", "prompt": "Hi! I'm Huda. What's ___ name?", "options": ["you", "your", "you're"], "answer": 1, "why": "نسأل عن اسم المخاطَب، فنقول your. أما you're فتعني you are." },
+      { "type": "order", "ar": "هذا ابن أختي.", "answer": "This is my sister's son.", "why": "الأخت أولاً مع 's، ثم son." },
+      { "type": "order", "ar": "زوج هدى مهندس.", "answer": "Huda's husband is an engineer.", "why": "نبدأ بـ Huda's، ثم husband، ثم باقي الجملة." }
+    ]
+  },
+  "sound": {
+    "title": "this and these",
+    "titleAr": "الفرق بين this وthese",
+    "explain": "حرف i في this قصير والفم مرتخٍ، قريب من الكسرة القصيرة. أما these ففيها ياء طويلة والفم كأنه يبتسم، وآخرها ز لا س. نقول this لواحد، وthese لأكثر من واحد.",
+    "examples": [
+      { "en": "this, these", "note": "الأولى قصيرة، والثانية طويلة" },
+      { "en": "his, he's", "note": "his قصيرة، وhe's طويلة" },
+      { "en": "live, leave", "note": "live يسكن، وleave يغادر" },
+      { "en": "This is his sister.", "note": "كل أصوات i هنا قصيرة" },
+      { "en": "These are his kids.", "note": "ابدأ بصوت طويل، ثم قصير" }
+    ]
+  },
+  "speak": [
+    { "ar": "أشر إلى صورة، واسأل صاحبها من هذا.", "en": "Who's this?" },
+    { "ar": "قل: هذا أخي الأكبر.", "en": "This is my older brother." },
+    { "ar": "اسأل زميلك: هل هذه عائلتك؟", "en": "Is this your family?" },
+    { "ar": "قل: هؤلاء أطفال أختي.", "en": "These are my sister's children." }
+  ],
+  "tryIt": [
+    "افتح صورة عائلية على هاتفك، وقل عن كل شخص جملة تبدأ بـ This is my.",
+    "اختر ثلاثة أشخاص تعرفهم، وقل شيئاً يملكه كل واحد مستعملاً 's، مثل: Omar's car."
+  ]
+}

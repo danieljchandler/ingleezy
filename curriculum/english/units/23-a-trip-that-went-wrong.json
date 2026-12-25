@@ -1,0 +1,107 @@
+{
+  "key": "en-b1-03",
+  "stage": 3,
+  "number": 3,
+  "title": "A trip that went wrong",
+  "titleAr": "رحلة مليئة بالمفاجآت",
+  "minutes": 20,
+  "gaps": ["G2"],
+  "scene": "رجعت من رحلة لم يسر فيها شيء كما أردت. صديقتك تسألك عنها، وتريد أن تحكي القصة بطريقة تشدّها حتى النهاية.",
+  "canDo": [
+    { "en": "I can tell a friend a short story about something that went wrong.", "ar": "أستطيع أن أحكي لصديق قصة قصيرة عن شيء لم يسر كما أردت." },
+    { "en": "I can react when someone tells me a story.", "ar": "أستطيع أن أتفاعل مع من يحكي لي قصة." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Emma", "voice": "gb-f" },
+      { "name": "Yousef", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "You're back! How was the trip? You look exhausted.", "ar": "رجعت أخيراً! كيف كانت الرحلة؟ تبدو مرهقاً." },
+      { "s": 1, "en": "You won't believe what happened. I was waiting on the platform when I fell asleep.", "ar": "لن تصدقي ما حدث. كنت أنتظر على الرصيف فغلبني النوم." },
+      { "s": 0, "en": "No way! Did you miss the train?", "ar": "غير معقول! هل فاتك القطار؟" },
+      { "s": 1, "en": "Yep. When I opened my eyes, it was leaving.", "ar": "نعم. حين فتحت عينيّ كان القطار يغادر." },
+      { "s": 0, "en": "Oh no. And then what?", "ar": "يا إلهي. وماذا حدث بعد ذلك؟" },
+      { "s": 1, "en": "I was running to find a taxi when I suddenly realized I didn't have my phone.", "ar": "كنت أركض لأجد سيارة أجرة، وفجأة انتبهت إلى أن هاتفي ليس معي." },
+      { "s": 0, "en": "You're kidding! Did you find it?", "ar": "أنت تمزح! هل وجدته؟" },
+      { "s": 1, "en": "Luckily, yes. A guard was holding it when I got back.", "ar": "لحسن الحظ، نعم. حين رجعت كان في يد أحد الحراس." },
+      { "s": 0, "en": "What a nightmare! So how did you get there?", "ar": "يا له من كابوس! وكيف وصلت إذن؟" },
+      { "s": 1, "en": "There were no more trains, so I ended up taking the night bus.", "ar": "لم تبق قطارات، فاضطررت في النهاية إلى ركوب الحافلة الليلية." },
+      { "s": 0, "en": "Well, at least you got there.", "ar": "المهم أنك وصلت على الأقل." },
+      { "s": 1, "en": "I did. Six hours late, but with a great story!", "ar": "وصلت متأخراً ست ساعات، لكن معي قصة رائعة!" }
+    ],
+    "questions": [
+      { "q": "لماذا فات يوسف القطار؟", "options": ["لأنه نام وهو ينتظر", "لأنه وقف على رصيف آخر", "لأن سيارة الأجرة تأخرت"], "answer": 0 },
+      { "q": "أين كان هاتفه حين رجع؟", "options": ["في سيارة الأجرة", "في القطار", "مع أحد الحراس"], "answer": 2 },
+      { "q": "كيف وصل في النهاية؟", "options": ["بالقطار التالي", "بالحافلة الليلية", "بسيارة أجرة"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "You won't believe what happened", "ar": "لن تصدّق ما حدث", "gulf": "ما راح تصدق وش صار", "egyptian": "مش هتصدق اللي حصل", "ex": "You won't believe what happened at work today.", "exAr": "لن تصدّق ما حدث في العمل اليوم.", "note": "بداية ممتازة لأي قصة، لأنها تجعل السامع ينتظر." },
+    { "en": "No way!", "ar": "غير معقول!", "gulf": "مو معقول!", "egyptian": "مش معقول!", "yemeni": "مش معقول!", "ex": "You met him at the airport? No way!", "exAr": "التقيت به في المطار؟ غير معقول!", "note": "هنا للدهشة. وقد تعني «مستحيل» حين ترفض طلباً، والنبرة توضح المعنى." },
+    { "en": "And then what?", "ar": "وماذا حدث بعد ذلك؟", "gulf": "وبعدين وش صار؟", "egyptian": "وبعدين حصل إيه؟", "yemeni": "وبعدين أيش حصل؟", "ex": "So you lost the key. And then what?", "exAr": "إذن ضاع منك المفتاح. وماذا حدث بعد ذلك؟" },
+    { "en": "You're kidding!", "ar": "أنت تمزح!", "egyptian": "بتهزر!", "ex": "He forgot his passport? You're kidding!", "exAr": "نسي جواز سفره؟ أنت تمزح!" },
+    { "en": "What a nightmare!", "ar": "يا له من كابوس!", "ex": "Ten hours at the airport? What a nightmare!", "exAr": "عشر ساعات في المطار؟ يا له من كابوس!", "note": "عبارة تعاطف مع من مرّ بموقف صعب، ولا علاقة لها بالنوم." },
+    { "en": "at least", "ar": "على الأقل", "ex": "It rained, but at least the food was good.", "exAr": "أمطرت، لكن الطعام كان جيداً على الأقل." },
+    { "en": "suddenly", "ar": "فجأة", "ex": "Suddenly, all the lights went out.", "exAr": "فجأة انطفأت كل الأضواء." },
+    { "en": "realize", "ar": "أدرك، انتبه إلى", "egyptian": "خد باله", "ex": "I didn't realize it was so late.", "exAr": "لم أنتبه إلى أن الوقت تأخر هكذا.", "note": "في الكلام اليومي معناه أنك انتبهت إلى شيء لم تكن تعرفه، لا «حقّق»." },
+    { "en": "luckily", "ar": "لحسن الحظ", "ex": "Luckily, the shop was still open.", "exAr": "لحسن الحظ، كان المحل ما زال مفتوحاً." },
+    { "en": "end up", "ar": "انتهى به الأمر إلى", "ex": "We always end up eating at home.", "exAr": "ينتهي بنا الأمر دائماً إلى الأكل في البيت.", "note": "الفعل بعده ينتهي بـ ing، مثل: I ended up walking." },
+    { "en": "miss", "ar": "فاته", "gulf": "راح عليه", "ex": "Hurry up, or we'll miss the bus!", "exAr": "أسرع وإلا ستفوتنا الحافلة!", "note": "نقول I missed the train، ولا نقول The train missed me. ومع الأشخاص معناه «اشتاق»: I miss you." },
+    { "en": "fall asleep", "ar": "غلبه النوم", "gulf": "غفى", "egyptian": "راح في النوم", "ex": "I often fall asleep in front of the TV.", "exAr": "كثيراً ما يغلبني النوم أمام التلفاز.", "note": "هذه لحظة الدخول في النوم. أما sleep فهو النوم نفسه." },
+    { "en": "exhausted", "ar": "مرهق جداً", "egyptian": "هلكان", "ex": "I worked all weekend, and I'm exhausted.", "exAr": "عملت طوال عطلة نهاية الأسبوع، وأنا مرهق جداً." },
+    { "en": "platform", "ar": "رصيف القطار", "ex": "Which platform does the train leave from?", "exAr": "من أي رصيف يغادر القطار؟" },
+    { "en": "stuck", "ar": "عالق", "ex": "We were stuck in traffic for two hours.", "exAr": "علقنا في الزحام ساعتين." }
+  ],
+  "grammar": {
+    "category": "verb-conjugation",
+    "title": "I was waiting when I fell asleep",
+    "titleAr": "الماضي المستمر مع الماضي البسيط",
+    "explain": [
+      "في العربية نقول «كنت أمشي عندما رنّ الهاتف»: حدث طويل، ثم حدث قصير قطعه. الإنجليزية تفعل الشيء نفسه بشكلين للفعل.",
+      "للحدث الطويل الذي كان مستمراً: was أو were ثم فعل ينتهي بـ ing، مثل I was walking.",
+      "للحدث القصير الذي وقع فجأة: الماضي البسيط، مثل the phone rang.",
+      "نستعمل was مع I وhe وshe وit، وwere مع you وwe وthey."
+    ],
+    "examples": [
+      { "en": "I was driving when it started to rain.", "ar": "كنت أقود السيارة عندما بدأ المطر." },
+      { "en": "They were sleeping when we arrived.", "ar": "كانوا نائمين عندما وصلنا." },
+      { "en": "While I was paying, someone took my bag.", "ar": "بينما كنت أدفع، أخذ أحدهم حقيبتي." },
+      { "en": "What were you doing when I called?", "ar": "ماذا كنت تفعل عندما اتصلت بك؟" }
+    ],
+    "mistake": {
+      "wrong": "I was walk home when he called me.",
+      "right": "I was walking home when he called me.",
+      "why": "نترجم «كنت أمشي» كلمة بكلمة فننسى ing. بعد was هنا يجب أن ينتهي الفعل بـ ing."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I ___ for the bus when I saw Emma.", "options": ["was wait", "was waiting", "were waiting"], "answer": 1, "why": "الانتظار كان مستمراً، فنقول was مع I ثم waiting." },
+      { "type": "choice", "prompt": "We were driving home when the car suddenly ___.", "options": ["stopped", "was stopping", "stops"], "answer": 0, "why": "توقف السيارة حدث قصير وقع فجأة في الماضي، فنستعمل الماضي البسيط." },
+      { "type": "choice", "prompt": "They ___ dinner when I arrived, so I sat down with them.", "options": ["was eating", "were eat", "were eating"], "answer": 2, "why": "مع they نقول were، والفعل بعدها ينتهي بـ ing." },
+      { "type": "choice", "prompt": "While she was sleeping, someone ___ at the door.", "options": ["was knock", "knocked", "knocks"], "answer": 1, "why": "النوم هو الحدث الطويل، والطرق حدث قصير قطعه، فنقول knocked." },
+      { "type": "order", "ar": "كانت تطبخ عندما رنّ الهاتف.", "answer": "She was cooking when the phone rang.", "why": "الحدث الطويل was cooking، ثم when، ثم الحدث القصير rang." },
+      { "type": "order", "ar": "ماذا كنت تشاهد عندما اتصل؟", "answer": "What were you watching when he called?", "why": "في السؤال تأتي were قبل you، ثم watching." }
+    ]
+  },
+  "sound": {
+    "title": "Storytelling pauses",
+    "titleAr": "الوقفات عند سرد القصص",
+    "explain": "من يجيد سرد القصص لا يسرع. يمدّ so أو and then قليلاً، ثم يتوقف لحظة قبل المفاجأة. هذه الوقفة تشدّ السامع، وتعطيك وقتاً لتفكر في الجملة التالية.",
+    "examples": [
+      { "en": "So, I was waiting for the train.", "note": "مدّ so ثم توقف لحظة" },
+      { "en": "And then, suddenly, the lights went out.", "note": "وقفة بعد then ووقفة بعد suddenly" },
+      { "en": "So, I ended up walking home.", "note": "النبر على walking وhome" },
+      { "en": "Luckily, someone found it.", "note": "وقفة قصيرة بعد luckily" }
+    ]
+  },
+  "speak": [
+    { "ar": "ابدأ القصة بعبارة تشدّ السامع.", "en": "You won't believe what happened." },
+    { "ar": "قل إنك كنت تنتظر الحافلة عندما بدأ المطر.", "en": "I was waiting for the bus when it started to rain." },
+    { "ar": "قل إنك انتبهت فجأة إلى أن هاتفك ليس معك.", "en": "I suddenly realized I didn't have my phone." },
+    { "ar": "قل إن الأمر انتهى بك إلى ركوب سيارة أجرة.", "en": "I ended up taking a taxi." }
+  ],
+  "tryIt": [
+    "سجّل لنفسك قصة من دقيقة واحدة عن رحلة أو يوم لم يسر كما أردت. استعمل suddenly وluckily وended up.",
+    "اختر ثلاث ساعات من يوم أمس، وقل ماذا كنت تفعل فيها، مثل: At nine, I was driving to work."
+  ]
+}

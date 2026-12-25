@@ -1,0 +1,105 @@
+{
+  "key": "en-b1-10",
+  "stage": 3,
+  "number": 10,
+  "title": "Technology and your plans",
+  "titleAr": "أخبار التكنولوجيا وخططك للمستقبل",
+  "minutes": 20,
+  "gaps": ["G6"],
+  "scene": "زميلتك تحدثك عن خبر قرأته عن تطبيق جديد. تريد أن تقول رأيك، وأن تتحدث عن خططك دون أن تتوقف عند كل كلمة.",
+  "canDo": [
+    { "en": "I can give my opinion about news and say what I think will happen.", "ar": "أستطيع أن أقول رأيي في خبر وما أتوقع أن يحدث." },
+    { "en": "I can talk about my plans and hopes for the future.", "ar": "أستطيع أن أتحدث عن خططي وما أتمناه للمستقبل." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Emma", "voice": "gb-f" },
+      { "name": "Faisal", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Did you see the news about the new translation app?", "ar": "هل رأيت الخبر عن تطبيق الترجمة الجديد؟" },
+      { "s": 1, "en": "Yeah. People say technology will replace translators like me. I'm a bit worried.", "ar": "نعم. يقول الناس إن التكنولوجيا ستحل محل المترجمين مثلي. أنا قلق قليلاً." },
+      { "s": 0, "en": "In my opinion, that won't happen soon. The app still makes silly mistakes.", "ar": "في رأيي لن يحدث هذا قريباً. التطبيق ما زال يرتكب أخطاء سخيفة." },
+      { "s": 1, "en": "True, but it'll improve fast. What's your prediction?", "ar": "صحيح، لكنه سيتحسّن بسرعة. ماذا تتوقعين؟" },
+      { "s": 0, "en": "In the long run, I think jobs will change, but they won't disappear.", "ar": "على المدى البعيد، أظن أن الوظائف ستتغير لكنها لن تختفي." },
+      { "s": 1, "en": "I hope you're right. Anyway, I'm not just waiting.", "ar": "أتمنى أن يكون كلامكِ صحيحاً. على أي حال، لن أكتفي بالانتظار." },
+      { "s": 0, "en": "Oh? What's the plan?", "ar": "حقاً؟ ما الخطة؟" },
+      { "s": 1, "en": "I'm planning to take an online course in the spring. It's about artificial intelligence.", "ar": "أنوي أن آخذ دورة عبر الإنترنت في الربيع. موضوعها الذكاء الاصطناعي." },
+      { "s": 0, "en": "Good idea! And after that?", "ar": "فكرة جيدة! وبعد ذلك؟" },
+      { "s": 1, "en": "I hope to start a business one day.", "ar": "أتمنى أن أؤسس شركة يوماً ما." },
+      { "s": 0, "en": "Really? What kind of business?", "ar": "حقاً؟ أي نوع من الشركات؟" },
+      { "s": 1, "en": "One that fixes the mistakes the apps make!", "ar": "شركة تصلح أخطاء التطبيقات!" }
+    ],
+    "questions": [
+      { "q": "ما الذي يقلق فيصل؟", "options": ["أن تأخذ التكنولوجيا مكانه في العمل", "أن التطبيق الجديد غالٍ", "أنه لا يعرف كيف يستعمل التطبيق"], "answer": 0 },
+      { "q": "ماذا تتوقع إيما للوظائف؟", "options": ["ستختفي قريباً", "ستبقى كما هي", "ستتغير لكنها ستبقى"], "answer": 2 },
+      { "q": "ماذا ينوي فيصل أن يفعل في الربيع؟", "options": ["يفتح شركته", "يدرس عبر الإنترنت", "يبحث عن وظيفة أخرى"], "answer": 1 }
+    ]
+  },
+  "words": [
+    { "en": "in my opinion", "ar": "في رأيي", "ex": "In my opinion, phones are too expensive now.", "exAr": "في رأيي، الهواتف غالية جداً الآن.", "note": "نقول in، لا from my opinion. وبين الأصدقاء تكفي I think." },
+    { "en": "I'm planning to…", "ar": "أنوي أن، أخطّط لـ", "gulf": "ناوي", "egyptian": "ناوي", "ex": "I'm planning to change jobs next year.", "exAr": "أنوي أن أغيّر عملي في العام القادم." },
+    { "en": "I hope to…", "ar": "أتمنى أن", "ex": "I hope to visit Japan in the summer.", "exAr": "أتمنى أن أزور اليابان في الصيف.", "note": "hope لشيء ممكن. أما wish فغالباً لشيء بعيد أو غير حقيقي." },
+    { "en": "one day", "ar": "يوماً ما", "ex": "One day, I'll have my own office.", "exAr": "يوماً ما سيكون عندي مكتبي الخاص." },
+    { "en": "in the long run", "ar": "على المدى البعيد", "ex": "A good laptop is cheaper in the long run.", "exAr": "الحاسوب الجيد أوفر على المدى البعيد.", "note": "لا علاقة لها هنا بالجري." },
+    { "en": "technology", "ar": "تكنولوجيا، تقنية", "ex": "My father loves technology.", "exAr": "أبي يحب التكنولوجيا.", "note": "النبر على nol، وحرفا ch يُنطقان k: tek-NOL-o-jee." },
+    { "en": "artificial intelligence", "ar": "الذكاء الاصطناعي", "ex": "Many companies use artificial intelligence now.", "exAr": "شركات كثيرة تستعمل الذكاء الاصطناعي الآن.", "note": "في الكلام نختصرها إلى AI، وننطق الحرفين منفصلين. ولا نضع قبلها the." },
+    { "en": "replace", "ar": "يحل محل، يستبدل", "ex": "Email will never replace a real conversation.", "exAr": "لن يحل البريد الإلكتروني أبداً محل حديث حقيقي." },
+    { "en": "improve", "ar": "يتحسّن، يحسّن", "ex": "I want to improve my English.", "exAr": "أريد أن أحسّن إنجليزيتي." },
+    { "en": "prediction", "ar": "توقّع", "ex": "My prediction was wrong.", "exAr": "كان توقّعي خاطئاً." },
+    { "en": "disappear", "ar": "يختفي", "ex": "Paper tickets will disappear soon.", "exAr": "ستختفي التذاكر الورقية قريباً." },
+    { "en": "online course", "ar": "دورة عبر الإنترنت", "gulf": "دورة أونلاين", "egyptian": "كورس أونلاين", "ex": "I finished a free online course.", "exAr": "أنهيت دورة مجانية عبر الإنترنت." },
+    { "en": "business", "ar": "شركة، مشروع تجاري", "ex": "They have a small family business.", "exAr": "عندهم شركة عائلية صغيرة.", "note": "تُنطق في مقطعين فقط: BIZ-niss. حرف i في الوسط لا يُنطق." },
+    { "en": "device", "ar": "جهاز", "ex": "This device turns speech into text.", "exAr": "هذا الجهاز يحوّل الكلام إلى نص." }
+  ],
+  "grammar": {
+    "category": "articles",
+    "title": "technology, the app, a business",
+    "titleAr": "الكلام العام والكلام المحدد",
+    "explain": [
+      "العربية تضع «الـ» حتى في الكلام العام: «التكنولوجيا تتغير»، «الناس قلقون». في الإنجليزية لا نضع شيئاً هنا: Technology is changing. People are worried.",
+      "نضع the حين يعرف السامع أي شيء نقصد: the app، أي التطبيق الذي تحدثنا عنه.",
+      "نضع a أو an حين نذكر شيئاً واحداً لأول مرة، أو أي واحد من نوعه: I hope to start a business."
+    ],
+    "examples": [
+      { "en": "Technology changes fast.", "ar": "التكنولوجيا تتغير بسرعة." },
+      { "en": "People will always need teachers.", "ar": "سيحتاج الناس دائماً إلى المعلّمين." },
+      { "en": "I found an app for learning English.", "ar": "وجدت تطبيقاً لتعلّم الإنجليزية." },
+      { "en": "The app on my phone is free.", "ar": "التطبيق الذي على هاتفي مجاني." }
+    ],
+    "mistake": {
+      "wrong": "The technology will change the world.",
+      "right": "Technology will change the world.",
+      "why": "نتحدث عن التكنولوجيا عموماً، فلا نضع the، مع أن العربية تقول «التكنولوجيا». لكن العالم واحد ومعروف، فنقول the world."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "___ makes life easier.", "ar": "نقصد التكنولوجيا عموماً.", "options": ["The technology", "Technology", "A technology"], "answer": 1, "why": "الكلام عام، فلا نضع the ولا a." },
+      { "type": "choice", "prompt": "I downloaded an app yesterday. ___ is really useful.", "options": ["An app", "Apps", "The app"], "answer": 2, "why": "ذكرنا التطبيق في الجملة الأولى، فصار معروفاً: the app." },
+      { "type": "choice", "prompt": "My sister wants to start ___ business.", "options": ["a", "an", "(no article)"], "answer": 0, "why": "شركة واحدة نذكرها لأول مرة، والكلمة تبدأ بصوت b، فنقول a." },
+      { "type": "choice", "prompt": "___ in my pocket is very old.", "options": ["Phone", "The phone", "Phones"], "answer": 1, "why": "in my pocket تحدد أي هاتف نقصد، فنضع the." },
+      { "type": "order", "ar": "الوظائف تتغير بسرعة.", "answer": "Jobs are changing fast.", "why": "الكلام عن الوظائف عموماً، فلا نضع the رغم «الـ» في العربية." },
+      { "type": "order", "ar": "التطبيق الذي استعملته أمس ممتاز.", "answer": "The app I used yesterday is great.", "why": "نقصد تطبيقاً محدداً، فنبدأ بكلمة The." }
+    ]
+  },
+  "sound": {
+    "title": "the app, the news",
+    "titleAr": "نطق the، وآخر app وjob",
+    "explain": "إذا بدأت الكلمة التالية بصوت علّة، مثل a أو e أو i أو o، تُنطق the مثل thee وتتصل بها. وفي غير ذلك تكون قصيرة وضعيفة. وانتبه إلى آخر الكلمة: في app الصوت p دون اهتزاز في الحلق، وفي job الصوت b.",
+    "examples": [
+      { "en": "the app, the internet", "note": "تُنطق the مثل thee" },
+      { "en": "the news, the phone", "note": "the قصيرة وضعيفة" },
+      { "en": "cap, cab", "note": "cap قبعة، وcab سيارة أجرة. لا فرق إلا في آخر صوت" },
+      { "en": "The app does the job.", "note": "app آخرها p، وjob آخرها b" }
+    ]
+  },
+  "speak": [
+    { "ar": "اسأل زميلتك إن كانت قد رأت الخبر عن التطبيق الجديد.", "en": "Did you see the news about the new app?" },
+    { "ar": "قل إن التكنولوجيا، في رأيك، لن تحل محل المعلّمين.", "en": "In my opinion, technology won't replace teachers." },
+    { "ar": "قل إنك تنوي أن تأخذ دورة عبر الإنترنت.", "en": "I'm planning to take an online course." },
+    { "ar": "قل إنك تتمنى أن تؤسس شركة يوماً ما.", "en": "I hope to start a business one day." }
+  ],
+  "tryIt": [
+    "اقرأ عنوان خبر واحد عن التكنولوجيا، ثم قل رأيك فيه في جملتين تبدأ أولاهما بـ In my opinion.",
+    "اكتب جملتين عن مستقبلك، واحدة تبدأ بـ I'm planning to وواحدة تبدأ بـ I hope to، ثم اقرأهما بصوت مسموع."
+  ]
+}

@@ -1,0 +1,107 @@
+{
+  "key": "en-b1-01",
+  "stage": 3,
+  "number": 1,
+  "title": "The job interview",
+  "titleAr": "مقابلة العمل",
+  "minutes": 20,
+  "gaps": ["G2"],
+  "scene": "أنت في مقابلة عمل بالإنجليزية. تعرف عملك جيداً، لكن سؤالاً يفاجئك وتحتاج إلى لحظة تفكير قبل أن تجيب.",
+  "canDo": [
+    { "en": "I can talk about my experience and how long I've done my job.", "ar": "أستطيع أن أتكلم عن خبرتي ومنذ متى أعمل في مجالي." },
+    { "en": "I can ask for a moment to think, then give an example of my strength.", "ar": "أستطيع أن أطلب لحظة للتفكير، ثم أذكر مثالاً على نقطة قوة عندي." }
+  ],
+  "dialogue": {
+    "speakers": [
+      { "name": "Helen", "voice": "gb-f" },
+      { "name": "Karim", "voice": "us-m" }
+    ],
+    "lines": [
+      { "s": 0, "en": "Thanks for coming in, Karim. So, tell me about yourself.", "ar": "شكراً على حضورك يا كريم. حدّثني عن نفسك." },
+      { "s": 1, "en": "Sure. I've worked in customer service for five years. Right now I'm responsible for a team of eight.", "ar": "بالتأكيد. أعمل في خدمة العملاء منذ خمس سنوات، وأنا الآن مسؤول عن فريق من ثمانية أشخاص." },
+      { "s": 0, "en": "And how long have you been in that job?", "ar": "ومنذ متى وأنت في هذا العمل؟" },
+      { "s": 1, "en": "For two years. Before that, I worked at a hotel for three years.", "ar": "منذ سنتين. وقبل ذلك عملت في فندق ثلاث سنوات." },
+      { "s": 0, "en": "I see. What's your biggest strength?", "ar": "فهمت. ما أبرز نقاط قوتك؟" },
+      { "s": 1, "en": "Good question. Let me think for a second.", "ar": "سؤال جيد. دعيني أفكر لحظة." },
+      { "s": 0, "en": "Of course. Take your time.", "ar": "طبعاً. خذ وقتك." },
+      { "s": 1, "en": "I stay calm under pressure. Last year our system crashed, and I kept the whole team working.", "ar": "أبقى هادئاً تحت الضغط. في العام الماضي تعطّل النظام عندنا، وحافظت على سير عمل الفريق كله." },
+      { "s": 0, "en": "That's a great example. So why do you want to leave?", "ar": "مثال ممتاز. لماذا تريد إذن أن تترك عملك؟" },
+      { "s": 1, "en": "I've learned a lot there, but I'm ready for a new challenge.", "ar": "تعلمت الكثير هناك، لكني مستعد لتحدٍّ جديد." },
+      { "s": 0, "en": "That's good to hear. When can you start?", "ar": "يسعدني سماع ذلك. متى يمكنك أن تبدأ؟" },
+      { "s": 1, "en": "In about a month. I have to give notice first.", "ar": "بعد شهر تقريباً. عليّ أولاً أن أبلّغ عملي الحالي بأني سأتركه." }
+    ],
+    "questions": [
+      { "q": "أين عمل كريم قبل عمله الحالي؟", "options": ["في شركة برمجيات", "في فندق", "في مطعم"], "answer": 1 },
+      { "q": "ماذا فعل كريم عندما سُئل عن نقاط قوته؟", "options": ["طلب إعادة السؤال", "أجاب فوراً", "طلب لحظة ليفكر"], "answer": 2 },
+      { "q": "لماذا لا يستطيع كريم أن يبدأ الآن؟", "options": ["لأن عليه إبلاغ عمله الحالي أولاً", "لأنه سيسافر لمدة شهر", "لأنه لم يقرر بعد"], "answer": 0 }
+    ]
+  },
+  "words": [
+    { "en": "Tell me about yourself", "ar": "حدّثني عن نفسك", "gulf": "كلّمني عن نفسك", "egyptian": "كلّمني عن نفسك", "ex": "Welcome, Mona. Tell me about yourself.", "exAr": "أهلاً منى. حدّثيني عن نفسك.", "note": "المقصود عملك وخبرتك، لا عمرك ولا عائلتك. جملتان أو ثلاث تكفي." },
+    { "en": "I'm responsible for", "ar": "أنا مسؤول عن", "ex": "I'm responsible for the evening shift.", "exAr": "أنا مسؤول عن الفترة المسائية.", "note": "نقول responsible for، لا responsible about ولا responsible from." },
+    { "en": "What's your biggest strength?", "ar": "ما أبرز نقاط قوتك؟", "gulf": "وش أكثر شي يميّزك؟", "egyptian": "إيه أكتر حاجة بتميّزك؟", "ex": "Everyone asks this: What's your biggest strength?", "exAr": "الكل يسأل هذا السؤال: ما أبرز نقاط قوتك؟", "note": "اذكر صفة واحدة، ثم مثالاً حقيقياً عليها." },
+    { "en": "Let me think for a second", "ar": "دعني أفكر لحظة", "gulf": "خلني أفكر شوي", "egyptian": "خليني أفكر ثانية", "yemeni": "خليني أفكر شوية", "ex": "That's a hard one. Let me think for a second.", "exAr": "هذا سؤال صعب. دعني أفكر لحظة.", "note": "قلها بدل الصمت. هي تعطيك وقتاً ولا تُحسب عليك." },
+    { "en": "I'm ready for a new challenge", "ar": "أنا مستعد لتحدٍّ جديد", "ex": "I like my job, but I'm ready for a new challenge.", "exAr": "أحب عملي، لكني مستعد لتحدٍّ جديد.", "note": "جواب مهذب عن سبب ترك العمل، دون أن تشتكي من مديرك." },
+    { "en": "When can you start?", "ar": "متى يمكنك أن تبدأ؟", "gulf": "متى تقدر تبدأ؟", "egyptian": "تقدر تبدأ إمتى؟", "yemeni": "متى تقدر تبدأ؟", "ex": "We'd like to offer you the job. When can you start?", "exAr": "نريد أن نعرض عليك الوظيفة. متى يمكنك أن تبدأ؟" },
+    { "en": "experience", "ar": "خبرة", "ex": "Do you have any experience in sales?", "exAr": "هل عندك خبرة في المبيعات؟", "note": "بمعنى الخبرة في العمل لا نجمعها، فلا نقول experiences." },
+    { "en": "customer service", "ar": "خدمة العملاء", "ex": "She works in customer service at a bank.", "exAr": "تعمل في خدمة العملاء في بنك." },
+    { "en": "under pressure", "ar": "تحت الضغط", "ex": "Nurses often work under pressure.", "exAr": "الممرضون يعملون تحت الضغط كثيراً." },
+    { "en": "give notice", "ar": "يبلّغ عمله بأنه سيتركه", "ex": "In my company, you have to give notice a month before you leave.", "exAr": "في شركتي يجب أن تبلّغهم قبل أن تترك العمل بشهر.", "note": "كلمة notice هنا إشعار قبل ترك العمل، لا ملاحظة." },
+    { "en": "salary", "ar": "راتب", "egyptian": "مرتّب", "ex": "What's the salary for this job?", "exAr": "ما راتب هذه الوظيفة؟" },
+    { "en": "benefits", "ar": "مزايا الوظيفة", "ex": "The benefits include health insurance and flights home.", "exAr": "تشمل المزايا التأمين الصحي وتذاكر السفر إلى بلدك.", "note": "هي ما تحصل عليه مع الراتب، مثل التأمين والإجازات." },
+    { "en": "position", "ar": "وظيفة، منصب", "ex": "Is the position still open?", "exAr": "هل الوظيفة ما زالت متاحة؟" },
+    { "en": "apply", "ar": "يتقدّم لوظيفة", "gulf": "يقدّم على وظيفة", "egyptian": "يقدّم على وظيفة", "ex": "I want to apply for this job.", "exAr": "أريد أن أتقدّم لهذه الوظيفة.", "note": "نقول apply for a job، لا apply on a job." },
+    { "en": "skill", "ar": "مهارة", "ex": "Listening is an important skill for a manager.", "exAr": "الاستماع مهارة مهمة للمدير." }
+  ],
+  "grammar": {
+    "category": "present-perfect",
+    "title": "I've worked here for… / I worked there",
+    "titleAr": "عمل مستمر أم عمل انتهى",
+    "explain": [
+      "نقول بالعربية «أعمل هنا منذ ثلاث سنوات» بالمضارع. الإنجليزية لا تستعمل المضارع هنا، بل have أو has مع التصريف الثالث: I've worked here for three years.",
+      "كلمة «منذ» لها مقابلان: for مع المدة (for three years)، وsince مع نقطة البداية (since 2022).",
+      "إذا انتهى العمل نستعمل الماضي البسيط: I worked at a hotel for three years. أي أنني لم أعد أعمل هناك.",
+      "لهذا يفهم من يقابلك من الفعل وحده هل ما زلت في عملك أم تركته."
+    ],
+    "examples": [
+      { "en": "I've been a nurse since 2020.", "ar": "أعمل ممرضاً منذ 2020." },
+      { "en": "She's worked here for six months.", "ar": "تعمل هنا منذ ستة أشهر." },
+      { "en": "I worked in a bank from 2018 to 2021.", "ar": "عملت في بنك من 2018 إلى 2021." },
+      { "en": "How long have you lived here?", "ar": "منذ متى تسكن هنا؟" }
+    ],
+    "mistake": {
+      "wrong": "I work here since three years.",
+      "right": "I've worked here for three years.",
+      "why": "خطآن من ترجمة «أعمل هنا منذ ثلاث سنوات»: الفعل يحتاج have، والمدة تأتي بعد for لا since."
+    },
+    "practice": [
+      { "type": "choice", "prompt": "I ___ here since 2022, and I still love it.", "options": ["work", "have worked", "am working"], "answer": 1, "why": "بدأ في 2022 وما زال مستمراً، فنقول have worked." },
+      { "type": "choice", "prompt": "I've lived in this city ___ ten years.", "options": ["for", "since", "from"], "answer": 0, "why": "عبارة ten years مدة، والمدة تأتي بعد for." },
+      { "type": "choice", "prompt": "I ___ in a bank for two years, but I left in 2021.", "options": ["have worked", "work", "worked"], "answer": 2, "why": "ترك العمل في 2021، فهو انتهى، ونستعمل الماضي البسيط." },
+      { "type": "choice", "prompt": "She has been a manager ___ last March.", "options": ["for", "since", "from"], "answer": 1, "why": "عبارة last March نقطة بداية، لا مدة، فنقول since." },
+      { "type": "order", "ar": "منذ متى تعمل هنا؟", "answer": "How long have you worked here?", "why": "بعد How long يأتي have، ثم you، ثم التصريف الثالث." },
+      { "type": "order", "ar": "أنا في هذا العمل منذ سنتين.", "answer": "I've had this job for two years.", "why": "ما زال في العمل، فنقول I've had، ثم for مع المدة." }
+    ]
+  },
+  "sound": {
+    "title": "Stress the words that matter",
+    "titleAr": "النبر على الكلمات المهمة",
+    "explain": "الإنجليزية لا تعطي كل كلمة القوة نفسها. الكلمات التي تحمل المعنى، مثل الأسماء والأفعال والأرقام، تكون أعلى وأطول. أما for وof وa وhave فتمر سريعاً. إذا نطقت كل الكلمات بالقوة نفسها تعب السامع في فهمك.",
+    "examples": [
+      { "en": "I've worked in sales for five years.", "note": "النبر على worked وsales وfive years" },
+      { "en": "I'm responsible for a team of eight.", "note": "النبر على responsible وteam وeight" },
+      { "en": "I stay calm under pressure.", "note": "النبر الأقوى على calm وpressure" },
+      { "en": "I'm ready for a new challenge.", "note": "النبر على ready وnew وchallenge" }
+    ]
+  },
+  "speak": [
+    { "ar": "قالوا لك: حدّثنا عن نفسك. اذكر مجالك ومدة خبرتك.", "en": "I've worked in customer service for five years." },
+    { "ar": "قل عمّ أنت مسؤول في عملك الآن.", "en": "I'm responsible for a team of eight." },
+    { "ar": "سؤال فاجأك. اطلب لحظة لتفكر.", "en": "Good question. Let me think for a second." },
+    { "ar": "سألوك لماذا تترك عملك. أجب بإيجابية.", "en": "I've learned a lot there, but I'm ready for a new challenge." }
+  ],
+  "tryIt": [
+    "سجّل على هاتفك جوابك عن Tell me about yourself في أقل من دقيقة. اسمعه مرة، ثم سجّله من جديد.",
+    "اكتب جملتين عن عملك: واحدة عن عملك الحالي بـ I've worked، وواحدة عن عمل تركته بـ I worked."
+  ]
+}
