@@ -88,6 +88,13 @@ describe("what a learner has unlocked", () => {
     expect(result.current.isUnlocked(1)).toBe(false);
   });
 
+  it("opens the sounds Arabic lacks from the start, and only those", async () => {
+    const { result } = await render();
+
+    const open = ENGLISH_SOUNDS.filter((s) => result.current.isUnlocked(s.order_index)).map((s) => s.code);
+    expect(open).toEqual([FIRST, "p", "v", "ch", "ng", "zh"]);
+  });
+
   it("unlocks the next sound once the current one is mastered", async () => {
     const { result } = await render((backend) => {
       backend.db.seed("user_sound_progress", [aMasteredSound(FIRST)]);

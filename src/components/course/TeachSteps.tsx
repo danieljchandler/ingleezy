@@ -1,8 +1,12 @@
 import { useState } from "react";
 import { Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { DIALECT_LABELS } from "@/config";
+import { useDialect } from "@/contexts/DialectContext";
+import { useExplainIn } from "@/hooks/useExplainIn";
 import type { TopicWithWords } from "@/hooks/useTopic";
 import type { LessonContent } from "@/lib/lessonContent";
+import { cn } from "@/lib/utils";
 import { ArabicText } from "./ArabicText";
 import { SayButton } from "./SayButton";
 import { StepTitle } from "./StepTitle";
@@ -28,14 +32,52 @@ export function IntroStep({ lesson, content }: { lesson: TopicWithWords; content
   );
 }
 
-export function GrammarStep({ grammar }: { grammar: LessonContent["grammar"] }) {
+/** The learner's dialect or simple Arabic, where the lesson has both. */
+function ExplainIn({ value, onChange }: { value: "dialect" | "fusha"; onChange: (value: "dialect" | "fusha") => void }) {
+  const { activeDialect } = useDialect();
+  const option = (id: "dialect" | "fusha", label: string) => (
+    <button
+      type="button"
+      aria-pressed={value === id}
+      onClick={() => onChange(id)}
+      className={cn(
+        "min-h-11 rounded-full px-4 text-sm font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+        value === id ? "bg-primary text-primary-foreground" : "bg-card text-foreground hover:bg-muted",
+      )}
+    >
+      {label}
+    </button>
+  );
+  return (
+    <div role="group" aria-label="لغة الشرح" className="mb-4 flex gap-2">
+      {option("dialect", DIALECT_LABELS[activeDialect])}
+      {option("fusha", "فصحى")}
+    </div>
+  );
+}
+
+/** The dialect's version of this lesson's explanations, or null to show the simple Arabic. */
+function useDialectText(content: LessonContent) {
+  const { activeDialect } = useDialect();
+  const [explainIn, setExplainIn] = useExplainIn();
+  const own = content.dialects?.[activeDialect] ?? null;
+  return {
+    own: explainIn === "dialect" ? own : null,
+    picker: own ? <ExplainIn value={explainIn} onChange={setExplainIn} /> : null,
+  };
+}
+
+export function GrammarStep({ content }: { content: LessonContent }) {
+  const { grammar } = content;
+  const { own, picker } = useDialectText(content);
   return (
     <div>
       <StepTitle title="القاعدة" word="Grammar" />
+      {picker}
       <div data-no-translate>
         <h2 dir="rtl" lang="ar" className="text-xl font-semibold leading-8"><ArabicText>{grammar.titleAr}</ArabicText></h2>
         <div dir="rtl" lang="ar" className="mt-2 space-y-2">
-          {grammar.explain.map((line) => (
+          {(own?.grammar ?? grammar.explain).map((line) => (
             <p key={line} className="text-[16px] leading-8"><ArabicText>{line}</ArabicText></p>
           ))}
         </div>
@@ -62,20 +104,23 @@ export function GrammarStep({ grammar }: { grammar: LessonContent["grammar"] }) 
             <Check className="mt-1 h-5 w-5 shrink-0 text-success" aria-hidden />
             <span>{grammar.mistake.right}</span>
           </p>
-          <p dir="rtl" lang="ar" className="mt-2 text-[15px] leading-7"><ArabicText>{grammar.mistake.why}</ArabicText></p>
+          <p dir="rtl" lang="ar" className="mt-2 text-[15px] leading-7"><ArabicText>{own?.mistake ?? grammar.mistake.why}</ArabicText></p>
         </div>
       </section>
     </div>
   );
 }
 
-export function SoundStep({ sound }: { sound: LessonContent["sound"] }) {
+export function SoundStep({ content }: { content: LessonContent }) {
+  const { sound } = content;
+  const { own, picker } = useDialectText(content);
   return (
     <div>
       <StepTitle title="أذنك ولسانك" word="Sound" />
+      {picker}
       <div data-no-translate>
         <h2 dir="rtl" lang="ar" className="text-xl font-semibold leading-8"><ArabicText>{sound.titleAr}</ArabicText></h2>
-        <p dir="rtl" lang="ar" className="mt-2 text-[16px] leading-8"><ArabicText>{sound.explain}</ArabicText></p>
+        <p dir="rtl" lang="ar" className="mt-2 text-[16px] leading-8"><ArabicText>{own?.sound ?? sound.explain}</ArabicText></p>
         <ul className="mt-4 border-t border-border">
           {sound.examples.map((example) => (
             <li key={example.en} dir="ltr" className="flex items-center gap-2 border-b border-border py-2">

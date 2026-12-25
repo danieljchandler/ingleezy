@@ -68,6 +68,21 @@ describe("a course lesson", () => {
     expect(backend.db.rows("lesson_progress")[0].last_word_index).toBe(at);
   });
 
+  it("explains the grammar in the learner's dialect, with the simple Arabic one tap away", async () => {
+    saveLessonDraft(LESSON, { step: stepAt("grammar"), results: {} });
+    open();
+    const { Gulf } = content.dialects!;
+    // English inside a line is split into its own runs, so match on the whole text.
+    const page = () => document.body.textContent ?? "";
+    await screen.findByRole("button", { name: "خليجي", pressed: true });
+    expect(page()).toContain(Gulf!.mistake);
+    await go("فصحى");
+    expect(page()).toContain(content.grammar.mistake.why);
+    expect(page()).not.toContain(Gulf!.mistake);
+    // Remembered on the next screen that explains something.
+    expect(localStorage.getItem("ingleezy:explainIn")).toBe("fusha");
+  });
+
   it("puts an answered word into the learner's review", async () => {
     saveLessonDraft(LESSON, { step: stepAt("wordQuiz"), results: {} });
     const { backend } = open({ persona: "free", seed: ({ db }) => db.seed("word_reviews", []) });

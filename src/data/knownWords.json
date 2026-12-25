@@ -1,0 +1,75 @@
+[
+  {
+    "id": "tech",
+    "title": "الأجهزة والإنترنت",
+    "word": "Tech",
+    "items": [
+      { "ar": "كمبيوتر", "en": "computer", "note": "الصوت القوي في الوسط: comPUter، والحرف p يخرج معه هواء." },
+      { "ar": "لابتوب", "en": "laptop", "note": "فيها حرفان p. لا تقل labtob." },
+      { "ar": "إنترنت", "en": "internet" },
+      { "ar": "موبايل", "en": "mobile", "note": "في أمريكا يقولون cell phone أو phone فقط." },
+      { "ar": "ريموت", "en": "remote" },
+      { "ar": "باسوورد", "en": "password", "note": "p في أولها، وليست b." },
+      { "ar": "سكرين شوت", "en": "screenshot", "note": "ابدأ بـ s مباشرة. لا تقل iscreen." },
+      { "ar": "فيديو", "en": "video", "note": "v وليست f: الأسنان على الشفة مع صوت من الحلق." },
+      { "ar": "كاميرا", "en": "camera", "note": "الصوت القوي في أولها: CAMera." }
+    ]
+  },
+  {
+    "id": "food",
+    "title": "الأكل والشرب",
+    "word": "Food",
+    "items": [
+      { "ar": "ساندويتش", "en": "sandwich" },
+      { "ar": "برجر", "en": "burger" },
+      { "ar": "بيتزا", "en": "pizza", "note": "p وليست b، وفي وسطها صوت ts." },
+      { "ar": "آيس كريم", "en": "ice cream" },
+      { "ar": "كيك", "en": "cake", "note": "قطعة واحدة هي a piece of cake." },
+      { "ar": "شيبس", "en": "chips", "note": "تبدأ بصوت ch، أي «تش»، لا «ش». في بريطانيا chips هي البطاطس المقلية." },
+      { "ar": "كاتشب", "en": "ketchup" },
+      { "ar": "كوكيز", "en": "cookies", "note": "الواحدة cookie." }
+    ]
+  },
+  {
+    "id": "places",
+    "title": "الشارع والأماكن",
+    "word": "Places",
+    "items": [
+      { "ar": "سوبرماركت", "en": "supermarket", "note": "p في وسطها." },
+      { "ar": "مول", "en": "mall" },
+      { "ar": "تاكسي", "en": "taxi" },
+      { "ar": "باص", "en": "bus", "note": "الحرف u هنا قصير، قريب من فتحة خفيفة." },
+      { "ar": "باركنج", "en": "parking lot", "note": "parking وحدها هي فعل الوقوف. المكان اسمه parking lot، وفي بريطانيا car park." },
+      { "ar": "سكيوريتي", "en": "security guard", "note": "الشخص هو security guard، أما security فهي الأمن." },
+      { "ar": "كاشير", "en": "cashier", "note": "الصوت القوي في آخرها: caSHIER." },
+      { "ar": "بنشر", "en": "flat tire", "note": "أصلها puncture، لكن في أمريكا يقولون: I have a flat tire." }
+    ]
+  },
+  {
+    "id": "home",
+    "title": "البيت واللبس",
+    "word": "Home",
+    "items": [
+      { "ar": "فريزر", "en": "freezer" },
+      { "ar": "جاكيت", "en": "jacket" },
+      { "ar": "تي شيرت", "en": "T-shirt" },
+      { "ar": "جينز", "en": "jeans", "note": "دائماً جمع: These jeans are new." },
+      { "ar": "شامبو", "en": "shampoo", "note": "الصوت القوي في آخرها: shamPOO." },
+      { "ar": "ميكب", "en": "makeup" }
+    ]
+  },
+  {
+    "id": "verbs",
+    "title": "أفعال صرّفناها بالعربية",
+    "word": "Verbs",
+    "items": [
+      { "ar": "يكنسل", "en": "cancel", "note": "نقول: I canceled my appointment." },
+      { "ar": "يشيّك", "en": "check", "note": "تبدأ بصوت ch، أي «تش»." },
+      { "ar": "يسيّف", "en": "save", "note": "آخرها v، لا f. الفرق مهم: safe تعني آمن." },
+      { "ar": "يبلّك", "en": "block" },
+      { "ar": "يشيّر", "en": "share" },
+      { "ar": "يفرمت", "en": "format" },
+      { "ar": "يهنّج", "en": "freeze", "note": "أصلها hang، لكن الناس يقولون: My phone froze." }
+    ]
+  }
+]

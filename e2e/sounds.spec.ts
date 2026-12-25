@@ -68,6 +68,15 @@ test.describe("the trail", () => {
     await expect(page.getByRole("button", { name: "الصوت b (مقفل)" })).toBeDisabled();
   });
 
+  test("opens the sounds Arabic lacks from the start", async ({ page, db }) => {
+    seedProgress(db);
+
+    await page.goto("/sounds");
+    await page.getByRole("region", { name: "أصوات ليست في العربية" }).getByRole("link", { name: "p park" }).click();
+
+    await expect(page).toHaveURL(/\/sounds\/p$/);
+  });
+
   test("unlocks the next stop once the previous is mastered", async ({ page, db }) => {
     seedProgress(db, [aSoundProgress("m")]);
 

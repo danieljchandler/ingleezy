@@ -95,6 +95,8 @@ const ROUTE_HINTS: Array<[prefix: string, hintKey: string]> = [
   ["/souq-news", "souq-news"],
   ["/placement", "placement-quiz"],
   ["/set-phrases", "set-phrases"],
+  ["/everyday-phrases", "everyday-phrases"],
+  ["/words-you-know", "known-words"],
   ["/onboarding", "onboarding"],
   ["/", "feed"],
 ];

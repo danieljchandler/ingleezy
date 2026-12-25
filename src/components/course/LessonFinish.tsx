@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { AppShell } from "@/components/layout/AppShell";
 import { ClipMomentPlayer } from "@/components/clips/ClipMomentPlayer";
 import { ExerciseSummary } from "@/components/practice/ExerciseSummary";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { useLessonClips } from "@/hooks/useLessonClips";
 import type { TopicWithWords } from "@/hooks/useTopic";
 import { lessonScore, type LessonResults } from "@/lib/courseLesson";
+import { JOIN_PATH } from "@/lib/joinLink";
 import type { LessonContent } from "@/lib/lessonContent";
 import { ArabicText } from "./ArabicText";
 import { SayButton } from "./SayButton";
@@ -48,9 +49,11 @@ export function LessonFinish({ lesson, content, results, nextLessonId, isAuthent
         }
       >
         {!isAuthenticated && (
-          <p className="text-[15px] leading-7 text-muted-foreground">
-            <Link to="/auth" className="text-foreground underline underline-offset-4">سجّل دخولك</Link> لنحفظ تقدّمك
-          </p>
+          <section className="rounded-[28px] bg-card p-5">
+            <h2 className="text-lg font-semibold leading-8">احفظ هذا الدرس</h2>
+            <p className="mt-1 text-[15px] leading-7 text-muted-foreground">أنشئ حساباً مجانياً، فتجد درسك مكتملاً وكلماته في مراجعتك.</p>
+            <Button className="mt-4 min-h-12 w-full bg-accent text-accent-foreground hover:bg-accent/90" onClick={() => navigate(JOIN_PATH)}>أنشئ حساباً لتكمل</Button>
+          </section>
         )}
         {missed.length > 0 && (
           <section className="mt-6">

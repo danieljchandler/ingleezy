@@ -20,6 +20,7 @@ is the model: match its length, tone and level of detail.
 - `ar`, notes, explanations and questions: simple modern Arabic that a tired adult reads once. No dialect words, no literary words, no diacritics except where a word is ambiguous. Address the learner in the masculine singular (the app does). Dialogue lines take the gender of the person spoken to.
 - Translate the meaning, not the words. If the Arabic sounds translated, rewrite it.
 - `gulf`, `egyptian`, `yemeni`: give one only where people there really say something else in daily speech. If you are not sure a form is real, leave it out: a missing form shows the simple Arabic, a wrong one teaches nonsense. Yemeni is Sanaani-leaning. Never copy Gulf into Yemeni to fill the gap.
+- `dialects`: the grammar explanation, the mistake's reason and the sound explanation as Gulf, Egyptian and Yemeni speakers would say them. Line for line with the simple Arabic, with the same English in each line. Change the simple Arabic and change all three. `reviewed` stays `false` until a native speaker of that dialect has read it.
 - English inside an Arabic sentence stays in Latin letters: «نقول I am».
 - Arabic punctuation (، ؟ ؛) in Arabic, English punctuation in English. Digits 0-9.
 - Never use em or en dashes. No emoji.

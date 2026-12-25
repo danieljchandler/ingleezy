@@ -40,6 +40,8 @@ export const ACTION_ROUTES: readonly { to: string; about: string }[] = [
   { to: "/sounds", about: "lessons on English sounds Arabic lacks" },
   { to: "/monologue", about: "speak for a minute and see fluency" },
   { to: "/set-phrases", about: "ready-made phrases by situation" },
+  { to: "/everyday-phrases", about: "what to say in English for everyday Arabic phrases like na'iman" },
+  { to: "/words-you-know", about: "English words already used in Arabic, with how they sound" },
   { to: "/write", about: "writing practice with corrections" },
   { to: "/grammar", about: "grammar drills" },
   { to: "/mistakes", about: "their recurring mistakes, with a drill" },

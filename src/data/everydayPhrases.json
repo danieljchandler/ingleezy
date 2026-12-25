@@ -1,0 +1,87 @@
+[
+  {
+    "id": "thanks",
+    "title": "الشكر والمجاملة",
+    "word": "Thanks",
+    "items": [
+      { "ar": "الله يعطيك العافية", "en": "Thanks for all your hard work.", "note": "تقولها لمن تعب في عمل. لمن أنهى خدمة صغيرة لك تكفي Thanks a lot." },
+      { "ar": "تسلم إيدك", "en": "This is delicious!", "note": "لمن طبخ لك. ولمن صنع شيئاً بيده قل: You did a great job!" },
+      { "ar": "ما قصّرت", "en": "Thanks, I really appreciate it.", "note": "كلمة really تعطيها الدفء الموجود في العربية." },
+      { "ar": "تعبتك معي", "en": "Sorry for the trouble.", "note": "الرد المعتاد: No trouble at all." },
+      { "ar": "ولا يهمك", "en": "Don't worry about it.", "note": "لمن اعتذر لك أو شكرك. وأقصر منها: No worries." },
+      { "ar": "من عيوني", "en": "Of course! Happy to help.", "note": "From my eyes لا معنى لها في الإنجليزية." },
+      { "ar": "على راسي", "en": "Anything for you.", "note": "بين الأصدقاء والأهل. في العمل قل: Absolutely, I'll take care of it." },
+      { "ar": "كثّر خيرك", "en": "That's so kind of you.", "note": "لمن عرض عليك شيئاً أو ساعدك دون أن تطلب." },
+      { "ar": "العفو", "en": "You're welcome.", "note": "مع الأصدقاء تسمع أيضاً: No problem." }
+    ]
+  },
+  {
+    "id": "food",
+    "title": "الأكل والضيافة",
+    "word": "Food",
+    "items": [
+      { "ar": "بالعافية، صحتين", "en": "Enjoy your meal!", "note": "تُقال قبل الأكل. بعد الأكل لا يقول الناس بالإنجليزية شيئاً." },
+      { "ar": "تفضّل، كُل معنا", "en": "Would you like some?", "note": "العرض بالإنجليزية يُؤخذ جداً: إذا قال الشخص No, thanks فلا تكرر كثيراً." },
+      { "ar": "والله لازم تأكل", "en": "Are you sure? There's plenty.", "note": "مرة واحدة تكفي. الإلحاح الذي نراه كرماً قد يُحرج الضيف." },
+      { "ar": "الحمد لله، شبعت", "en": "I'm full, thanks. It was great.", "note": "امدح الطعام مع الاعتذار، فهذا ما ينتظره صاحب البيت." },
+      { "ar": "سفرة دايمة", "en": "Thank you for a lovely meal.", "note": "ليس لها مقابل. الشكر على الطعام يؤدي الغرض.", "noMatch": true },
+      { "ar": "البيت بيتك", "en": "Make yourself at home.", "note": "تكاد تكون مطابقة للعربية." },
+      { "ar": "نوّرت البيت", "en": "It's so nice to have you here.", "note": "ترجمتها الحرفية عن الضوء لا تُفهم." },
+      { "ar": "الحساب عليّ", "en": "It's on me.", "note": "في المطعم أو المقهى. وتقول أيضاً: I've got this." }
+    ]
+  },
+  {
+    "id": "occasions",
+    "title": "المناسبات",
+    "word": "Occasions",
+    "items": [
+      { "ar": "نعيماً", "en": "Nice haircut!", "note": "ليس في الإنجليزية كلمة لمن حلق أو استحم. بعد الحلاقة امدح الشكل، وبعد الاستحمام لا تقل شيئاً.", "noMatch": true },
+      { "ar": "مبروك", "en": "Congratulations!", "note": "للنجاح والزواج والمولود والوظيفة. لشراء شيء جديد قل: Nice! I love it." },
+      { "ar": "عقبالك", "en": "You're next!", "note": "تُقال مزاحاً بين الأصدقاء. قد تُحرج من لا يريد الزواج، فانتبه." },
+      { "ar": "ألف مبروك المولود", "en": "Congratulations on the new baby!", "note": "الحرف هو on: congratulations on." },
+      { "ar": "كل عام وأنت بخير", "en": "Happy birthday!", "note": "تتغير مع المناسبة: Happy New Year، وHappy Eid. لا توجد جملة واحدة لكل المناسبات." },
+      { "ar": "عيد مبارك", "en": "Eid Mubarak!", "note": "كثيرون يعرفونها كما هي. ويمكنك أن تقول Happy Eid!" },
+      { "ar": "رمضان كريم", "en": "Happy Ramadan!", "note": "تُقال أيضاً Ramadan Mubarak. وإذا سألك أحد فقل: I'm fasting." },
+      { "ar": "بالتوفيق", "en": "Good luck!", "note": "قبل امتحان أو مقابلة. وأدفأ منها: You've got this!" },
+      { "ar": "مبروك التخرّج", "en": "Congratulations on graduating!", "note": "بعد on يأتي الفعل مع ing." }
+    ]
+  },
+  {
+    "id": "care",
+    "title": "الدعاء والمواساة",
+    "word": "Care",
+    "items": [
+      { "ar": "سلامتك، ما تشوف شر", "en": "Get well soon.", "note": "للمريض. ولمن تعثّر أو آذى نفسه أمامك: Are you OK?" },
+      { "ar": "الحمد لله على السلامة", "en": "Welcome back!", "note": "لمن عاد من سفر. ولمن خرج من المستشفى: I'm so glad you're OK." },
+      { "ar": "عظّم الله أجرك", "en": "I'm so sorry for your loss.", "note": "الجملة المعتادة في العزاء. لا تختصرها إلى Sorry وحدها." },
+      { "ar": "الله يرحمه", "en": "May he rest in peace.", "note": "للمرأة: May she rest in peace." },
+      { "ar": "يرحمك الله", "en": "Bless you!", "note": "لمن عطس، من أي شخص لأي شخص. والرد: Thank you." },
+      { "ar": "الله يعينك", "en": "That sounds tough. Hang in there.", "note": "لمن يشكو من تعب أو ضغط." },
+      { "ar": "بسيطة، بتعدّي", "en": "It'll be OK.", "note": "وتقول أيضاً: This will pass." },
+      { "ar": "في أمان الله", "en": "Take care!", "note": "عند الوداع. ولمن سيقود السيارة: Drive safe!" },
+      { "ar": "توصل بالسلامة", "en": "Have a safe trip!", "note": "Safe travels! صحيحة أيضاً." },
+      { "ar": "الله يخلّيهم لك", "en": "You have a beautiful family.", "note": "عندما يريك أحد صور أولاده. الدعاء هنا غير معتاد بالإنجليزية.", "noMatch": true }
+    ]
+  },
+  {
+    "id": "daily",
+    "title": "كلام كل يوم",
+    "word": "Every day",
+    "items": [
+      { "ar": "إن شاء الله", "en": "Hopefully!", "note": "للأمل. إذا كنت تنوي فعلاً أن تفعل، فقل I will، لأن Hopefully تُفهم على أنها ربما." },
+      { "ar": "الحمد لله، بخير", "en": "I'm good, thanks. You?", "note": "بعد How are you? جواب قصير ثم تسأل. لا ينتظر الناس تفاصيل." },
+      { "ar": "ما شاء الله", "en": "Wow, that's amazing!", "note": "للإعجاب. من يخاف العين يمكنه أن يقولها بالعربية كما هي.", "noMatch": true },
+      { "ar": "يلا", "en": "Let's go!", "note": "للذهاب. ولمن تأخر: Come on! وللبدء: OK, let's start." },
+      { "ar": "خلاص", "en": "That's it.", "note": "إذا انتهى الشيء. لإيقاف أحد: That's enough. وللموافقة: OK, deal." },
+      { "ar": "على مهلك", "en": "Take your time.", "note": "لمن لا داعي أن يستعجل. ولمن يقود بسرعة: Slow down!" },
+      { "ar": "طوّلت علينا", "en": "Long time no see!", "note": "لمن لم تره منذ مدة. ولمن تأخر عن الموعد: What took you so long?" },
+      { "ar": "وحشتني، اشتقت لك", "en": "I missed you!", "note": "بصيغة الماضي إذا كان أمامك. وعن بعد: I miss you." },
+      { "ar": "بالمناسبة", "en": "By the way, …", "note": "في الرسائل تُختصر إلى btw." },
+      { "ar": "بصراحة", "en": "To be honest, …", "note": "في الرسائل تُختصر إلى tbh." },
+      { "ar": "معك حق", "en": "You're right.", "note": "نقول You're right. قول You have right خطأ شائع." },
+      { "ar": "ما فهمت عليك", "en": "Sorry, what do you mean?", "note": "إذا لم تسمع فقط: Sorry, can you say that again?" },
+      { "ar": "خلّيها على الله", "en": "Let's see what happens.", "note": "حين لا يكون الأمر بيدك." },
+      { "ar": "الله كريم", "en": "Things will work out.", "note": "للتفاؤل بعد خبر صعب." }
+    ]
+  }
+]

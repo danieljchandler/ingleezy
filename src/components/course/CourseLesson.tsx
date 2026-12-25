@@ -24,6 +24,7 @@ import {
   type LessonDraft,
   type LessonResults,
 } from "@/lib/courseLesson";
+import { keepGuestLesson } from "@/lib/guestLessons";
 import type { LessonContent } from "@/lib/lessonContent";
 import { stopSaying } from "@/lib/lessonVoice";
 import { ArabicText } from "./ArabicText";
@@ -165,6 +166,14 @@ function Runner({ lesson, content, start }: CourseLessonProps & { start: LessonD
         wordsTotal: steps.length,
         score: lessonScore(results).percent,
       });
+    } else {
+      keepGuestLesson({
+        lessonId: lesson.id,
+        score: lessonScore(results).percent,
+        total: steps.length,
+        words: words.flatMap((w, i) => (`wordQuiz:${i}` in results ? [{ id: w.id, correct: results[`wordQuiz:${i}`] }] : [])),
+        finishedAt: Date.now(),
+      });
     }
   };
 
@@ -241,11 +250,11 @@ function Runner({ lesson, content, start }: CourseLessonProps & { start: LessonD
               onPick={(id) => answered(id === words[step.index].id, id)}
             />
           )}
-          {step.kind === "grammar" && <GrammarStep grammar={content.grammar} />}
+          {step.kind === "grammar" && <GrammarStep content={content} />}
           {step.kind === "practice" && (
             <ExerciseStep exercise={content.grammar.practice[step.index]} correct={answer?.correct ?? null} onAnswer={(ok) => answered(ok)} />
           )}
-          {step.kind === "sound" && <SoundStep sound={content.sound} />}
+          {step.kind === "sound" && <SoundStep content={content} />}
           {step.kind === "speak" && <SpeakStep speak={content.speak} />}
         </div>
       </SessionFrame>

@@ -255,8 +255,8 @@ export function useAddXP() {
  *
  * Both review paths — the curriculum deck (`useSubmitReview`) and the personal
  * deck (`useReviewQueue`) — already called this after every rating, which is
- * why the streak is recorded here rather than at either call site. There is no
- * third place a review can complete.
+ * why the streak is recorded here rather than at either call site. Finishing a
+ * lesson also counts as a day: see `useUpsertLessonProgress`.
  *
  * The streak had no writer at all until now. Six surfaces read `review_streaks`
  * — the header pill on every screen, the Majlis welcome, achievements, social,

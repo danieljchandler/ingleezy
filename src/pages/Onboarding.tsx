@@ -10,8 +10,9 @@ import { markTourPending } from '@/components/onboarding/OnboardingTour';
 import { ChevronOpen } from '@/components/shared/DirectionalIcon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { DIALECT_OPTIONS, type Dialect } from '@/config';
+import { DIALECT_LABELS, DIALECT_OPTIONS, type Dialect } from '@/config';
 import { useDialect } from '@/contexts/DialectContext';
+import { OTHER_DIALECTS } from '@/data/otherDialects';
 import { LEARNING_REASONS, reasonLabel } from '@/data/learningReasons';
 import { getTopicCategories } from '@/data/listenTopics';
 import { useAuth } from '@/hooks/useAuth';
@@ -19,6 +20,11 @@ import { supabase } from '@/integrations/supabase/client';
 import { clearOnboardingDraft, readOnboardingDraft, saveOnboardingDraft } from '@/lib/onboardingDraft';
 import { forgetReferral, readReferral } from '@/lib/joinLink';
 import { clearPendingInvite, readPendingInvite } from '@/lib/pendingInvite';
+import { useAllLessons } from '@/hooks/useLessons';
+import { useLessonProgress } from '@/hooks/useLessonProgress';
+import { keepExplainIn } from '@/lib/explainIn';
+import { firstLessonFor } from '@/lib/firstLesson';
+import { findNextUpLessonId, indexProgress } from '@/lib/lessonPath';
 import { cn } from '@/lib/utils';
 
 type Step = 'welcome' | 'dialect' | 'level' | 'purpose' | 'goal';
@@ -75,6 +81,72 @@ function StepPage({ title, lead, children }: { title: string; lead: string; chil
   );
 }
 
+/**
+ * The end of onboarding: what the answers led to, and the first lesson.
+ *
+ * It opens a lesson and not the feed, because the clips assume words that the
+ * lessons teach. The clips stay one tap away.
+ */
+function Plan({ dialect, otherDialect, level, goal, reason }: { dialect: Dialect; otherDialect: string | null; level: string; goal: string; reason: string | null }) {
+  const navigate = useNavigate();
+  const { data: lessons } = useAllLessons();
+  const { data: rows } = useLessonProgress();
+
+  const first = firstLessonFor(level);
+  const startAt = lessons?.find((l) => l.id === first)?.display_order;
+  // A lesson finished before signing up is already in the account by now
+  // (GuestLessonClaim), so this goes on from it.
+  const nextId = findNextUpLessonId(lessons ?? [], indexProgress(rows ?? []), startAt) ?? first;
+  const from = lessons?.findIndex((l) => l.id === nextId) ?? -1;
+  const coming = from >= 0 ? lessons!.slice(from, from + 3) : [];
+  const finished = (rows ?? []).some((r) => r.status === 'completed');
+
+  const why = LEARNING_REASONS.find((r) => r.id === reason)?.labelAr;
+  const pace = GOALS.find((g) => g.id === goal);
+
+  return (
+    <div>
+      <h1 className="font-heading text-[28px] font-semibold leading-[42px]">خطتك جاهزة</h1>
+      <p className="mb-5 mt-1 text-[15px] leading-7 text-muted-foreground">
+        {finished ? 'درسك الأول محفوظ في حسابك. نكمل من بعده.' : 'نبدأ بدرس واحد الآن، نحو 15 دقيقة.'}
+      </p>
+      <dl className="border-t border-border">
+        <PlanRow name="لهجتك" value={OTHER_DIALECTS.find((d) => d.id === otherDialect)?.labelAr ?? DIALECT_LABELS[dialect]} />
+        {otherDialect && <PlanRow name="الشرح" value="بالعربية البسيطة" />}
+        {why && <PlanRow name="هدفك" value={why} />}
+        {pace && <PlanRow name="وقتك" value={pace.desc} />}
+      </dl>
+      {coming.length > 0 && (
+        <section className="mt-7">
+          <h2 className="font-sans text-base font-semibold leading-7">دروسك الأولى</h2>
+          <ol data-no-translate className="mt-1 border-t border-border">
+            {coming.map((lesson, i) => (
+              <li key={lesson.id} className="flex items-baseline gap-3 border-b border-border py-3">
+                <span className="w-5 shrink-0 text-muted-foreground tabular-nums">{i + 1}</span>
+                <span lang="ar" className="font-semibold leading-7">{lesson.name_arabic}</span>
+                <span lang="en" dir="ltr" className="ms-auto text-end font-english text-[15px] leading-7 text-muted-foreground">{lesson.name}</span>
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+      <Button onClick={() => navigate(`/learn/${nextId}`)} className="mt-7 h-[54px] w-full bg-accent text-base text-accent-foreground hover:bg-accent/90">
+        {finished ? 'ابدأ الدرس التالي' : 'ابدأ الدرس الأول'}
+      </Button>
+      <Button variant="ghost" onClick={() => navigate('/')} className="mt-2 h-12 w-full">شاهد المقاطع أولاً</Button>
+    </div>
+  );
+}
+
+function PlanRow({ name, value }: { name: string; value: string }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 border-b border-border py-3">
+      <dt className="shrink-0 text-[15px] leading-6 text-muted-foreground">{name}</dt>
+      <dd className="text-end font-semibold leading-6">{value}</dd>
+    </div>
+  );
+}
+
 const Onboarding = () => {
   const navigate = useNavigate();
   const { user, isAuthenticated, loading } = useAuth();
@@ -84,20 +156,24 @@ const Onboarding = () => {
   const [step, setStep] = useState<Step>(() => STEPS.find((s) => s === draft?.step) ?? 'welcome');
   const [name, setName] = useState(draft?.name ?? '');
   const [dialect, setDialect] = useState<Dialect>(draft?.dialect ?? activeDialect);
+  const [otherDialect, setOtherDialect] = useState<string | null>(draft?.otherDialect ?? null);
   const [level, setLevel] = useState(draft?.level ?? 'beginner');
   const [goal, setGoal] = useState(draft?.goal ?? 'regular');
   const [reason, setReason] = useState<string | null>(draft?.reason ?? null);
   const [interests, setInterests] = useState<string[]>(draft?.interests ?? []);
   const [saving, setSaving] = useState(false);
+  /** Answers saved: show the plan they led to. */
+  const [saved, setSaved] = useState(false);
 
   useEffect(() => {
-    saveOnboardingDraft({ step, dialect, level, goal, reason, interests, name });
-  }, [step, dialect, level, goal, reason, interests, name]);
+    if (saved) return;
+    saveOnboardingDraft({ step, dialect, otherDialect, level, goal, reason, interests, name });
+  }, [saved, step, dialect, otherDialect, level, goal, reason, interests, name]);
 
   // A new question starts at its top, not where the last list was scrolled to.
   useEffect(() => {
     window.scrollTo?.(0, 0);
-  }, [step]);
+  }, [step, saved]);
 
   // Same taxonomy the Listen catalog uses, scoped to the dialect just picked —
   // no second topic vocabulary to keep in sync.
@@ -179,6 +255,14 @@ const Onboarding = () => {
 
       if (error) throw error;
 
+      // Which dialect to write next. On its own, so it can never cost anyone
+      // the answers above.
+      const { error: wantedError } = await supabase
+        .from('profiles')
+        .update({ wanted_dialect: otherDialect })
+        .eq('user_id', user.id);
+      if (wantedError) console.warn('[onboarding] dialect wish not kept', wantedError.message);
+
       // Set weekly goal based on selection.
       //
       // Through the RPC, not a direct upsert: 20260529150401 dropped the
@@ -199,8 +283,7 @@ const Onboarding = () => {
       if (dialect !== activeDialect) applyDialect(dialect);
       clearOnboardingDraft();
       markTourPending();
-      toast.success('أهلاً بك في إنجليزي!');
-      navigate('/');
+      setSaved(true);
     } catch (e) {
       console.error(e);
       toast.error('تعذّر حفظ التفضيلات');
@@ -213,6 +296,16 @@ const Onboarding = () => {
     return (
       <AppShell>
         <LoadingPanel variant="page" />
+      </AppShell>
+    );
+  }
+
+  if (saved) {
+    return (
+      <AppShell>
+        <div className="mx-auto max-w-lg py-4">
+          <Plan dialect={dialect} otherDialect={otherDialect} level={level} goal={goal} reason={reason} />
+        </div>
       </AppShell>
     );
   }
@@ -262,10 +355,12 @@ const Onboarding = () => {
               {DIALECT_OPTIONS.map((d) => (
                 <Option
                   key={d.id}
-                  selected={dialect === d.id}
+                  selected={!otherDialect && dialect === d.id}
                   title={d.labelAr}
                   desc={d.desc}
                   onClick={() => {
+                    if (otherDialect) keepExplainIn('dialect');
+                    setOtherDialect(null);
                     setDialect(d.id);
                     // At once: the placement test, one step on, explains in it.
                     applyDialect(d.id);
@@ -273,6 +368,33 @@ const Onboarding = () => {
                 />
               ))}
             </div>
+            <h2 className="mt-7 font-sans text-base font-semibold leading-7">لهجتي ليست هنا</h2>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {OTHER_DIALECTS.map((d) => (
+                <button
+                  key={d.id}
+                  type="button"
+                  aria-pressed={otherDialect === d.id}
+                  onClick={() => {
+                    setOtherDialect(d.id);
+                    setDialect(d.closest);
+                    applyDialect(d.closest);
+                    keepExplainIn('fusha');
+                  }}
+                  className={cn(
+                    'min-h-11 rounded-full px-4 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                    otherDialect === d.id ? 'bg-primary text-primary-foreground' : 'bg-card text-foreground hover:bg-muted',
+                  )}
+                >
+                  {d.labelAr}
+                </button>
+              ))}
+            </div>
+            {otherDialect && (
+              <p role="status" className="mt-3 text-[15px] leading-7">
+                {`لا نشرح بلهجتك بعد، فتكون شروح الدروس بالعربية البسيطة. وحيث تحتاج أداة إلى لهجة نستعمل الأقرب إليك (${DIALECT_LABELS[dialect]})، وتغيّرها من الإعدادات. نحفظ اختيارك لنعرف أي لهجة نضيف.`}
+              </p>
+            )}
           </StepPage>
         )}
 
@@ -348,7 +470,7 @@ const Onboarding = () => {
           <div className="mt-6 flex gap-3">
             <Button variant="outline" onClick={prev} className="h-12 px-6">رجوع</Button>
             <Button onClick={last ? () => void finish() : next} disabled={saving} className="h-12 flex-1 text-base">
-              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-label="جارٍ الحفظ" /> : last ? 'ابدأ التعلم' : 'متابعة'}
+              {saving ? <Loader2 className="h-4 w-4 animate-spin" aria-label="جارٍ الحفظ" /> : last ? 'أرني خطتي' : 'متابعة'}
             </Button>
           </div>
         )}

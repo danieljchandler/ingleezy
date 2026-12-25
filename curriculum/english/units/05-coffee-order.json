@@ -93,6 +93,38 @@
       { "en": "For here or to go?", "note": "النبر على here وgo فقط" }
     ]
   },
+  "dialects": {
+    "Gulf": {
+      "reviewed": false,
+      "grammar": [
+        "عشان تطلب بأدب قل I'd like أو Can I have، وبعدها اللي تبيه. وI'd like هي I would like مختصرة.",
+        "بالعربي نقول «أبغى قهوة» و«أبغى حليب» بنفس الطريقة. بالإنجليزي نقول a لشي واحد ينعد: a coffee, a sandwich. ونقول some لشي ما ينعد: some milk, some water.",
+        "نقول the لما تعرف أنت واللي قدامك أي شي نقصد. أول تطلب a coffee، ولما تصير قدامك تقول: The coffee is hot."
+      ],
+      "mistake": "بالعربي نقول «قهوة بالحليب» مع «ال»، بس ما نقصد حليب معيّن، فما نحط the.",
+      "sound": "الكلمات الصغيرة مثل a وof وsome وfor تنقال قصيرة وضعيفة. تسمع «a cup of» كأنها كلمة وحدة، وof تقريباً تختفي. ركّز على الكلمات القوية: cup وcoffee."
+    },
+    "Egyptian": {
+      "reviewed": false,
+      "grammar": [
+        "علشان تطلب بأدب قول I'd like أو Can I have، وبعدها اللي إنت عايزه. وI'd like هي I would like مختصرة.",
+        "بالعربي بنقول «عايز قهوة» و«عايز لبن» بنفس الطريقة. في الإنجليزي بنقول a لحاجة واحدة بتتعد: a coffee, a sandwich. وبنقول some لحاجة ما بتتعدش: some milk, some water.",
+        "بنقول the لما إنت واللي قدامك تبقوا عارفين نقصد أنهي حاجة. الأول بتطلب a coffee، ولما تبقى قدامك تقول: The coffee is hot."
+      ],
+      "mistake": "بالعربي بنقول «قهوة باللبن» مع «ال»، بس مش قصدنا لبن معيّن، فمش بنحط the.",
+      "sound": "الكلمات الصغيرة زي a وof وsome وfor بتتقال قصيرة وضعيفة. بتسمع «a cup of» كأنها كلمة واحدة، وof تقريباً بتختفي. ركّز على الكلمات القوية: cup وcoffee."
+    },
+    "Yemeni": {
+      "reviewed": false,
+      "grammar": [
+        "لما تطلب بأدب قل I'd like أو Can I have، وبعدها اللي تشتيه. وI'd like هي I would like مختصرة.",
+        "بالعربي نقول «أشتي قهوة» و«أشتي حليب» بنفس الطريقة. بالإنجليزي نقول a لشي واحد ينعد: a coffee, a sandwich. ونقول some لشي ما ينعدش: some milk, some water.",
+        "نقول the لما تعرف أنت واللي قدامك أي شي نقصد. أول تطلب a coffee، ولما تكون قدامك تقول: The coffee is hot."
+      ],
+      "mistake": "بالعربي نقول «قهوة بالحليب» مع «ال»، لكن ما نقصدش حليب معيّن، فما نضعش the.",
+      "sound": "الكلمات الصغيرة مثل a وof وsome وfor ننطقها قصيرة وضعيفة. تسمع «a cup of» كأنها كلمة واحدة، وof تقريباً تختفي. ركّز على الكلمات القوية: cup وcoffee."
+    }
+  },
   "speak": [
     { "ar": "اطلب قهوة كبيرة بأدب.", "en": "I'd like a large coffee, please." },
     { "ar": "اطلب ساندويتش جبن بسؤال مهذب.", "en": "Can I have a cheese sandwich, please?" },

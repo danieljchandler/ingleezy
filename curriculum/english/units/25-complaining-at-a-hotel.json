@@ -94,6 +94,41 @@
       { "en": "I'd like a different room, please.", "note": "ينزل الصوت على room، وتبقى please منخفضة" }
     ]
   },
+  "dialects": {
+    "Gulf": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي السؤال يبقى مثل ما هو بعد «ممكن تقول لي»: «وين المصعد؟». بالإنجليزي الترتيب يتغير.",
+        "في السؤال المباشر is تجي أول: Where is the elevator? أما بعد Could you tell me فالترتيب يصير عادي: where the elevator is.",
+        "تختفي do وdoes وdid، ويرجع الفعل لشكله العادي: What time does it open? تصير Do you know what time it opens?",
+        "وإذا الجواب إيه أو لا، نحط if: Do you know if it's open?"
+      ],
+      "mistake": "خلينا ترتيب السؤال المباشر. بعد Could you tell me نحط الاسم أول وبعده is.",
+      "sound": "إذا طلع صوتك في آخر الشكوى، يمكن تبان معصّب أو مو واثق. تكلم على مهلك، ونزّل صوتك عند آخر كلمة مهمة. كذا تبان هادي وجاد."
+    },
+    "Egyptian": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي السؤال بيفضل زي ما هو بعد «ممكن تقول لي»: «فين الأسانسير؟». في الإنجليزي الترتيب بيتغير.",
+        "في السؤال المباشر is بتيجي الأول: Where is the elevator? أما بعد Could you tell me فالترتيب بيبقى عادي: where the elevator is.",
+        "بتختفي do وdoes وdid، والفعل بيرجع لشكله العادي: What time does it open? بتبقى Do you know what time it opens?",
+        "ولو الرد أيوه أو لأ، بنحط if: Do you know if it's open?"
+      ],
+      "mistake": "سبنا ترتيب السؤال المباشر. بعد Could you tell me بنحط الاسم الأول وبعده is.",
+      "sound": "لو صوتك طلع في آخر الشكوى، ممكن تبان متعصب أو مش واثق. اتكلم على مهلك، ونزّل صوتك عند آخر كلمة مهمة. كده تبان هادي وجاد."
+    },
+    "Yemeni": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي السؤال يبقى مثل ما هو بعد «ممكن تقول لي»: «أين المصعد؟». بالإنجليزي الترتيب يتغير.",
+        "في السؤال المباشر is تجي أول: Where is the elevator? أما بعد Could you tell me فالترتيب يقع عادي: where the elevator is.",
+        "تختفي do وdoes وdid، ويرجع الفعل لشكله العادي: What time does it open? تقع Do you know what time it opens?",
+        "ولو الجواب أيوه أو لا، نضع if: Do you know if it's open?"
+      ],
+      "mistake": "تركنا ترتيب السؤال المباشر. بعد Could you tell me نضع الاسم أول وبعده is.",
+      "sound": "لو ارتفع صوتك في آخر الشكوى، يمكن تظهر معصّب أو مش واثق. تكلم على مهلك، ونزّل صوتك عند آخر كلمة مهمة. هكذا تظهر هادئ وجاد."
+    }
+  },
   "speak": [
     { "ar": "قل بأدب إن عندك شكوى.", "en": "I'm afraid I have a complaint." },
     { "ar": "اشرح أن الغرفة مزعجة ولا تستطيع النوم.", "en": "The room is really noisy, and I can't sleep." },

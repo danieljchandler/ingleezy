@@ -95,6 +95,41 @@
       { "en": "My passport, please.", "note": "يجب أن تتحرك الورقة مع passport ومع please" }
     ]
   },
+  "dialects": {
+    "Gulf": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي نحط كلمة السؤال ونخلص: «وين ساكن؟». بالإنجليزي نحتاج كلمة ثانية بعدها: is أو are، أو do أو does.",
+        "إذا السؤال ما فيه فعل، استخدم is أو are: Where is the gate?",
+        "إذا فيه فعل مثل live أو start، استخدم do أو does: Where do you live?",
+        "وإذا الفعل آخره ing، استخدم is أو are: How long are you staying?"
+      ],
+      "mistake": "ترجمنا «وش يعني» كلمة بكلمة. mean فعل، فنحط does قبل الاسم وmean في الآخر.",
+      "sound": "العربي ما فيه صوت p، فننطقه b. الفرق بسيط: مع p يطلع هوا من فمك وحلقك ما يهتز. حط ورقة قدام فمك وقل passport. إذا تحركت الورقة، نطقك صح."
+    },
+    "Egyptian": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي بنحط كلمة السؤال وخلاص: «ساكن فين؟». في الإنجليزي محتاجين كلمة تانية بعدها: is أو are، أو do أو does.",
+        "لو السؤال مفيهوش فعل، استخدم is أو are: Where is the gate?",
+        "لو فيه فعل زي live أو start، استخدم do أو does: Where do you live?",
+        "ولو الفعل آخره ing، استخدم is أو are: How long are you staying?"
+      ],
+      "mistake": "ترجمنا «يعني إيه» كلمة بكلمة. mean فعل، فبنحط does قبل الاسم وmean في الآخر.",
+      "sound": "العربي مفيهوش صوت p، فبننطقه b. الفرق بسيط: مع p بيطلع هوا من بقك وزورك ما بيتهزش. حط ورقة قدام بقك وقول passport. لو الورقة اتحركت، يبقى نطقك صح."
+    },
+    "Yemeni": {
+      "reviewed": false,
+      "grammar": [
+        "بالعربي نضع كلمة السؤال ونكمّل: «أين تسكن؟». بالإنجليزي نحتاج كلمة ثانية بعدها: is أو are، أو do أو does.",
+        "لو السؤال مابش فيه فعل، استخدم is أو are: Where is the gate?",
+        "لو فيه فعل مثل live أو start، استخدم do أو does: Where do you live?",
+        "ولو الفعل آخره ing، استخدم is أو are: How long are you staying?"
+      ],
+      "mistake": "ترجمنا «أيش يعني» كلمة بكلمة. mean فعل، فنضع does قبل الاسم وmean في الآخر.",
+      "sound": "بالعربي مابش صوت p، فننطقه b. الفرق بسيط: مع p يخرج هوا من فمك وحلقك ما يهتزش. ضع ورقة قدام فمك وقل passport. لو تحركت الورقة، نطقك صح."
+    }
+  },
   "speak": [
     { "ar": "اسأل عن رقم البوابة.", "en": "Which gate is it?" },
     { "ar": "اسأل الضابط عن معنى purpose.", "en": "What does \"purpose\" mean?" },

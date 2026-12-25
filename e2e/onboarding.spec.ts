@@ -99,7 +99,7 @@ test.describe("onboarding", () => {
     await expect(page.getByRole("button", { name: /يمني/ })).toBeVisible();
   });
 
-  test("saves every answer to the profile and lands on the home page", async ({ page, db }) => {
+  test("saves every answer to the profile and shows the plan they lead to", async ({ page, db }) => {
     await page.goto("/onboarding");
 
     await advanceTo(page, "dialect");
@@ -113,9 +113,9 @@ test.describe("onboarding", () => {
     await page.getByRole("button", { name: "متابعة", exact: true }).click();
 
     await page.getByRole("button", { name: /جاد/ }).click();
-    await page.getByRole("button", { name: /ابدأ التعلم/ }).click();
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
 
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: "خطتك جاهزة" })).toBeVisible();
 
     const profile = db.rows("profiles")[0];
     expect(profile.onboarding_completed).toBe(true);
@@ -127,13 +127,33 @@ test.describe("onboarding", () => {
     expect(profile.learning_reason).toBe("Family & partner");
   });
 
+  test("takes a dialect that is not one of the three", async ({ page, db }) => {
+    await page.goto("/onboarding");
+    await advanceTo(page, "dialect");
+
+    await page.getByRole("button", { name: "عراقي" }).click();
+    await expect(page.getByRole("status")).toContainText("لا نشرح بلهجتك بعد");
+    await expect(page.getByRole("button", { name: /خليجي/ })).toHaveAttribute("aria-pressed", "false");
+    for (let i = 0; i < 3; i++) await page.getByRole("button", { name: "متابعة", exact: true }).click();
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
+
+    // The plan names their own dialect and says how lessons are explained;
+    // tools that need one of the three get the closest.
+    await expect(page.getByText("عراقي")).toBeVisible();
+    await expect(page.getByText("بالعربية البسيطة")).toBeVisible();
+    const profile = db.rows("profiles")[0];
+    expect(profile.preferred_dialect).toBe("Gulf");
+    expect(profile.wanted_dialect).toBe("Iraqi");
+    expect(await page.evaluate(() => localStorage.getItem("ingleezy:explainIn"))).toBe("fusha");
+  });
+
   test("turns the goal into concrete weekly targets", async ({ page, db }) => {
     await page.goto("/onboarding");
     await advanceTo(page, "goal");
 
     await page.getByRole("button", { name: /خفيف/ }).click();
-    await page.getByRole("button", { name: /ابدأ التعلم/ }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
+    await expect(page.getByRole("heading", { name: "خطتك جاهزة" })).toBeVisible();
 
     // The labels are prose; these numbers are what the goal ring on the home
     // page actually measures against.
@@ -150,8 +170,8 @@ test.describe("onboarding", () => {
   }) => {
     await page.goto("/onboarding");
     await advanceTo(page, "goal");
-    await page.getByRole("button", { name: /ابدأ التعلم/ }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
+    await expect(page.getByRole("heading", { name: "خطتك جاهزة" })).toBeVisible();
 
     // This test used to pin a SUNDAY start, computed the same wrong way the page
     // computed it: `getDate() - getDay()`. It agreed with the code and neither
@@ -181,8 +201,8 @@ test.describe("onboarding", () => {
     await page.getByRole("button", { name: /الرياضة/ }).click();
 
     await page.getByRole("button", { name: "متابعة", exact: true }).click();
-    await page.getByRole("button", { name: /ابدأ التعلم/ }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
+    await expect(page.getByRole("heading", { name: "خطتك جاهزة" })).toBeVisible();
 
     // The ids, not the display labels — the Listen catalogue and the story
     // generators both look topics up by id, so labels here would match nothing.
@@ -200,8 +220,8 @@ test.describe("onboarding", () => {
     await expect(sports).toHaveAttribute("aria-pressed", "false");
 
     await page.getByRole("button", { name: "متابعة", exact: true }).click();
-    await page.getByRole("button", { name: /ابدأ التعلم/ }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
+    await expect(page.getByRole("heading", { name: "خطتك جاهزة" })).toBeVisible();
 
     expect(db.rows("profiles")[0].interests).toEqual([]);
   });
@@ -209,9 +229,9 @@ test.describe("onboarding", () => {
   test("purpose and topics are both optional", async ({ page, db }) => {
     await page.goto("/onboarding");
     await advanceTo(page, "goal");
-    await page.getByRole("button", { name: /ابدأ التعلم/ }).click();
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
 
-    await expect(page).toHaveURL(/\/$/);
+    await expect(page.getByRole("heading", { name: "خطتك جاهزة" })).toBeVisible();
     expect(db.rows("profiles")[0].learning_reason).toBeNull();
     expect(db.rows("profiles")[0].interests).toEqual([]);
   });
@@ -227,7 +247,7 @@ test.describe("onboarding", () => {
     await advanceTo(page, "goal");
 
     db.failWrites("profiles", 500);
-    await page.getByRole("button", { name: /ابدأ التعلم/ }).click();
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
 
     // Navigating away on a failed save would strand the learner with an
     // unfinished profile and no way back to the form.
@@ -239,8 +259,8 @@ test.describe("onboarding", () => {
     await page.goto("/onboarding");
     await page.getByLabel(/بماذا نناديك؟/).fill("  ليلى ");
     await advanceTo(page, "goal");
-    await page.getByRole("button", { name: /ابدأ التعلم/ }).click();
-    await expect(page).toHaveURL(/\/$/);
+    await page.getByRole("button", { name: "أرني خطتي" }).click();
+    await expect(page.getByRole("heading", { name: "خطتك جاهزة" })).toBeVisible();
 
     expect(db.rows("profiles")[0].display_name).toBe("ليلى");
   });

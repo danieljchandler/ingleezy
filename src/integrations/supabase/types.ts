@@ -2914,6 +2914,7 @@ export type Database = {
           show_on_leaderboard: boolean
           updated_at: string
           user_id: string
+          wanted_dialect: string | null
           weekly_goal: string | null
         }
         ComputedFields: never
@@ -2951,6 +2952,7 @@ export type Database = {
           show_on_leaderboard?: boolean
           updated_at?: string
           user_id: string
+          wanted_dialect?: string | null
           weekly_goal?: string | null
         }
         Update: {
@@ -2987,6 +2989,7 @@ export type Database = {
           show_on_leaderboard?: boolean
           updated_at?: string
           user_id?: string
+          wanted_dialect?: string | null
           weekly_goal?: string | null
         }
         Relationships: [

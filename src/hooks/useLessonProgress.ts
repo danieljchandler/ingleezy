@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
 import { modulesFor } from "@/lib/glosses";
+import { localDateKey } from "@/lib/localDate";
 import { mergeBestScore, type LessonProgressRow } from "@/lib/lessonPath";
 
 /**
@@ -194,10 +195,19 @@ export const useUpsertLessonProgress = () => {
         .from("lesson_progress" as never)
         .upsert(row as never, { onConflict: "user_id,lesson_id" });
       if (error) throw error;
+
+      // A finished lesson is a day of learning, even one whose word questions
+      // were answered yesterday. The lesson is saved either way, so a streak
+      // that could not be written does not fail it.
+      if (update.completed) {
+        const { error: streakError } = await supabase.rpc("record_review_day", { _local_date: localDateKey() });
+        if (streakError) console.warn("Couldn't record the day's lesson:", streakError.message);
+      }
       return update.lessonId;
     },
-    onSuccess: () => {
+    onSuccess: (_, update) => {
       void queryClient.invalidateQueries({ queryKey: [KEY] });
+      if (update.completed) void queryClient.invalidateQueries({ queryKey: ["review-streak"] });
     },
     onError: (err) => {
       // Bookkeeping must never interrupt the lesson in progress.

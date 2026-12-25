@@ -2,7 +2,7 @@ import { useCallback } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/hooks/useAuth";
-import { ENGLISH_SOUNDS, SOUND_STEPS, type SoundStepId } from "@/data/englishSounds";
+import { ENGLISH_SOUNDS, SOUND_STEPS, SOUNDS_NOT_IN_ARABIC, type SoundStepId } from "@/data/englishSounds";
 
 /**
  * Progress through the English Sounds journey, formerly the Arabic Alphabet
@@ -111,9 +111,10 @@ export function useSoundProgress() {
   /** Total mastered count. */
   const masteredCount = Object.values(query.data ?? {}).filter((r) => r.mastered_at).length;
 
-  /** Whether a given sound is unlocked (sequential progression). */
+  /** Whether a given sound is open: in order, but for the ones Arabic lacks, which always are. */
   const isUnlocked = useCallback(
-    (orderIndex: number) => orderIndex <= currentIndex(),
+    (orderIndex: number) =>
+      orderIndex <= currentIndex() || SOUNDS_NOT_IN_ARABIC.includes(ENGLISH_SOUNDS[orderIndex]?.code),
     [currentIndex],
   );
 

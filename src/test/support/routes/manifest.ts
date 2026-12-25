@@ -116,6 +116,8 @@ export const ROUTES: RouteSpec[] = [
   { path: "/analytics", gate: "auth", boundary: "AnalyticsRoute" },
 
   // ── Set phrases ────────────────────────────────────────────────────────────
+  { path: "/everyday-phrases", gate: "public", boundary: "EverydayPhrasesRoute" },
+  { path: "/words-you-know", gate: "public", boundary: "KnownWordsRoute" },
   { path: "/set-phrases", gate: "public", boundary: "SetPhrasesRoute" },
   { path: "/set-phrases/practice", gate: "public", boundary: "SetPhrasesPracticeRoute" },
   { path: "/set-phrases/review", gate: "public", boundary: "SetPhrasesReviewRoute" },

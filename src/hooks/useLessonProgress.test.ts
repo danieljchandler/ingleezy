@@ -262,6 +262,20 @@ describe("recording progress", () => {
     expect(row.completed_at).toBeTruthy();
   });
 
+  it("counts a finished lesson as a day on the streak, and an unfinished one not", async () => {
+    const streakAfter = async (update: Parameters<typeof upsert>[0]) => {
+      let db: Parameters<NonNullable<Parameters<typeof upsert>[1]>>[0]["db"] | undefined;
+      await upsert(update, (backend) => {
+        db = backend.db;
+        db.seed("review_streaks", []);
+      });
+      return db!.rows("review_streaks").map((r) => r.current_streak);
+    };
+
+    expect(await streakAfter({ lessonId: LESSON, lastWordIndex: 3 })).toEqual([]);
+    expect(await streakAfter({ lessonId: LESSON, completed: true, score: 80 })).toEqual([1]);
+  });
+
   it("resets a finished lesson to its first word", async () => {
     const row = await upsert({ lessonId: LESSON, completed: true, score: 80 }, (backend) => {
       backend.db.seed("lesson_progress", [
