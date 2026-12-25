@@ -74,6 +74,8 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         with:
           version: latest
+          # Without it "latest" is looked up anonymously, and GitHub rate limits that.
+          github-token: ${{ github.token }}
 
       - name: Link
         if: steps.gate.outputs.ready == 'true'
@@ -176,6 +178,8 @@ jobs:
         if: steps.gate.outputs.ready == 'true'
         with:
           version: latest
+          # Without it "latest" is looked up anonymously, and GitHub rate limits that.
+          github-token: ${{ github.token }}
 
       # Uses supabase/config.toml's verify_jwt settings, same as a local deploy.
       - name: Deploy
