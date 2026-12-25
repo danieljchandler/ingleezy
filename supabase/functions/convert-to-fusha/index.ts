@@ -12,7 +12,7 @@ import { getCorsHeaders } from "../_shared/cors.ts";
 import { enforceDailyCap } from "../_shared/usageCap.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
 import { alignFushaLines, buildFushaSystemPrompt } from "../_shared/fushaBridge.ts";
-import { chatTarget } from "../_shared/aiGateway.ts";
+import { chatTarget, outputLimit } from "../_shared/aiGateway.ts";
 
 /** Kept in step with the analyzer's own batching: long enough to be worth a call, short enough to finish. */
 const MAX_LINES = 40;
@@ -39,7 +39,7 @@ async function convert(model: string, systemPrompt: string, numbered: string): P
           { role: "system", content: systemPrompt },
           { role: "user", content: numbered },
         ],
-        max_tokens: 8192,
+        ...outputLimit(ai, 8192),
         temperature: 0.1,
       }),
     });

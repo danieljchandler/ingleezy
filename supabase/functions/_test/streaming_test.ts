@@ -188,6 +188,24 @@ Deno.test("free-chat asks for a warm opener when there is no topic", async () =>
   assertStringIncludes(sent, "Start with a warm friendly greeting");
 });
 
+Deno.test("free-chat gives the model a user turn to answer when the tutor speaks first", async () => {
+  // Gemini refuses a conversation with nothing in it, or one the assistant
+  // opened, so choosing a topic failed every time on the live site.
+  const rolesFor = async (messages: unknown[]) => {
+    const { bodies } = await call(
+      "free-chat",
+      { messages, dialect: "Gulf" },
+      subscriber({ "ai.gateway.lovable.dev": () => sseCompletion("Hello!") }),
+    );
+    const sent = JSON.parse(bodies.find((b) => b?.includes('"system"')) ?? "{}");
+    return sent.messages.map((m: { role: string }) => m.role);
+  };
+
+  assertEquals(await rolesFor([]), ["system", "user"]);
+  assertEquals(await rolesFor([{ role: "assistant", content: "Hi" }, { role: "user", content: "Hello" }]), ["system", "user", "assistant", "user"]);
+  assertEquals(await rolesFor([{ role: "user", content: "Hello" }]), ["system", "user"]);
+});
+
 Deno.test("free-chat names the learner's transfer errors for correction", async () => {
   const { bodies } = await call(
     "free-chat",

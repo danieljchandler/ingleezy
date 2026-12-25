@@ -3,13 +3,15 @@
 // - Egyptian episodes → ElevenLabs native Egyptian voices, else Azure Neural TTS (MP3).
 // - Yemeni episodes → Azure Neural TTS using real ar-YE-* Yemeni voices (MP3).
 
+import { DEEPGRAM_ENGLISH_VOICES, deepgramSpeechAvailable, synthesizeDeepgram } from "./deepgramSpeech.ts";
+
 const MUNSIT_BASE = "https://api.munsit.com/api/v1";
 const GULF_DIALECTS = new Set([
   "najdi", "emirati", "khaleeji", "gulf",
   "saudi", "kuwaiti", "qatari", "bahraini", "omani",
 ]);
 
-export type Provider = "munsit" | "azure" | "elevenlabs";
+export type Provider = "munsit" | "azure" | "elevenlabs" | "deepgram";
 
 export interface ProviderPlan {
   provider: Provider;
@@ -20,6 +22,8 @@ export interface ProviderPlan {
   munsitModelId?: string;
   // For Azure: full neural voice list.
   azureVoices?: string[];
+  // For Deepgram: English voices, alternated by speaker slot.
+  deepgramVoices?: string[];
   // For ElevenLabs: ordered list of voice IDs (alternated by speaker slot).
   elevenLabsVoices?: string[];
   elevenLabsModelId?: string;
@@ -125,6 +129,9 @@ export function planEnglishProvider(): ProviderPlan {
       elevenLabsVoices: ELEVENLABS_ENGLISH_VOICES,
       elevenLabsModelId: elevenLabsModel(),
     };
+  }
+  if (!Deno.env.get("AZURE_SPEECH_KEY") && deepgramSpeechAvailable()) {
+    return { provider: "deepgram", ext: "mp3", contentType: "audio/mpeg", deepgramVoices: DEEPGRAM_ENGLISH_VOICES };
   }
   return {
     provider: "azure",
@@ -312,6 +319,10 @@ export async function synthesizeLine(
     const slot = pickVoiceSlot(role, index) % voices.length;
     return synthesizeElevenLabs(text, voices[slot], plan.elevenLabsModelId ?? elevenLabsModel(), neighbors);
   }
+  if (plan.provider === "deepgram") {
+    const voices = plan.deepgramVoices!;
+    return synthesizeDeepgram(text, voices[pickVoiceSlot(role, index) % voices.length], "listen-audio");
+  }
   const voices = plan.azureVoices!;
   const slot = pickVoiceSlot(role, index) % voices.length;
   return synthesizeAzure(text, voices[slot]);
@@ -418,6 +429,6 @@ export function estimateSeconds(bytes: number, plan: ProviderPlan): number {
     // ElevenLabs MP3 at 128 kbps CBR.
     return Math.round((bytes * 8) / 128000);
   }
-  // Azure 48 kbps CBR MP3
+  // Azure and Deepgram: 48 kbps CBR MP3
   return Math.round((bytes * 8) / 48000);
 }

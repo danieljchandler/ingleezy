@@ -34,6 +34,40 @@ interface RunRenderers {
   english?: RenderEnglishRun;
 }
 
+/** What one node of a line is, so English split by **bold** can be kept in one piece. */
+interface Piece {
+  node: ReactNode;
+  kind: "english" | "gap" | "other";
+}
+
+const plain = (text: string): Piece => ({ node: text, kind: /^[\s.,!?;:'"“”()/&-]*$/.test(text) ? "gap" : "other" });
+
+/** All English, whatever formatting is inside. */
+const isEnglish = (pieces: Piece[]) =>
+  pieces.some((p) => p.kind === "english") && pieces.every((p) => p.kind !== "other");
+
+/**
+ * English on both sides of a bold word is one sentence. Left as separate
+ * isolated runs in an Arabic line, its parts would be laid out right to left:
+ * "your pen? borrow Can I".
+ */
+function joinEnglish(pieces: Piece[]): ReactNode[] {
+  const nodes: ReactNode[] = [];
+  let i = 0;
+  while (i < pieces.length) {
+    let last = i;
+    if (pieces[i].kind === "english") {
+      for (let j = i + 1; j < pieces.length && pieces[j].kind !== "other"; j++) {
+        if (pieces[j].kind === "english") last = j;
+      }
+    }
+    if (last > i) nodes.push(<bdi key={`en${i}`} dir="ltr">{pieces.slice(i, last + 1).map((p) => p.node)}</bdi>);
+    else nodes.push(pieces[i].node);
+    i = last + 1;
+  }
+  return nodes;
+}
+
 // A run of Arabic script plus the punctuation/spaces that join it.
 const ARABIC_RUN = /[؀-ۿ][؀-ۿ\s،؟ـ]*/g;
 
@@ -42,28 +76,26 @@ function renderText(
   block: string,
   { arabic: renderArabicRun, english: renderEnglishRun }: RunRenderers,
   keyStart: number,
-): { nodes: ReactNode[]; key: number } {
+): { pieces: Piece[]; key: number } {
   let key = keyStart;
-  if (!renderArabicRun && !renderEnglishRun) return { nodes: [text], key };
-  const nodes: ReactNode[] = [];
+  if (!renderArabicRun && !renderEnglishRun) return { pieces: [{ node: text, kind: "other" }], key };
+  const pieces: Piece[] = [];
   let last = 0;
   const runs = renderEnglishRun
     ? englishRuns(text)
     : [...text.matchAll(ARABIC_RUN)].map((match) => ({ index: match.index, run: match[0] }));
   for (const { index, run } of runs) {
-    if (index > last) nodes.push(text.slice(last, index));
-    nodes.push(
-      renderEnglishRun ? (
-        // Isolated, so the Arabic around it cannot reorder it.
-        <bdi key={key++}>{renderEnglishRun(run)}</bdi>
-      ) : (
-        <span key={key++}>{renderArabicRun?.(run, { block })}</span>
-      ),
+    if (index > last) pieces.push(plain(text.slice(last, index)));
+    pieces.push(
+      renderEnglishRun
+        ? // Isolated, so the Arabic around it cannot reorder it.
+          { node: <bdi key={key++}>{renderEnglishRun(run)}</bdi>, kind: "english" }
+        : { node: <span key={key++}>{renderArabicRun?.(run, { block })}</span>, kind: "other" },
     );
     last = index + run.length;
   }
-  if (last < text.length) nodes.push(text.slice(last));
-  return { nodes, key };
+  if (last < text.length) pieces.push(plain(text.slice(last)));
+  return { pieces, key };
 }
 
 export function renderInline(
@@ -72,7 +104,7 @@ export function renderInline(
   renderEnglishRun?: RenderEnglishRun,
 ): ReactNode[] {
   const runs: RunRenderers = { arabic: renderArabicRun, english: renderEnglishRun };
-  const nodes: ReactNode[] = [];
+  const pieces: Piece[] = [];
   const regex = /(\*\*[^*]+\*\*|\*[^*\n]+\*|`[^`]+`)/g;
   let last = 0;
   let match: RegExpExecArray | null;
@@ -80,28 +112,34 @@ export function renderInline(
   const pushText = (t: string) => {
     const r = renderText(t, text, runs, key);
     key = r.key;
-    nodes.push(...r.nodes);
+    pieces.push(...r.pieces);
   };
   while ((match = regex.exec(text)) !== null) {
     if (match.index > last) pushText(text.slice(last, match.index));
     const tok = match[0];
     if (tok.startsWith("**")) {
       const r = renderText(tok.slice(2, -2), text, runs, 0);
-      nodes.push(<strong key={key++}>{r.nodes}</strong>);
+      pieces.push({
+        node: <strong key={key++}>{joinEnglish(r.pieces)}</strong>,
+        kind: isEnglish(r.pieces) ? "english" : "other",
+      });
     } else if (tok.startsWith("`")) {
-      nodes.push(
-        <code key={key++} className="rounded bg-muted px-1 py-0.5 text-[0.85em]">
-          {tok.slice(1, -1)}
-        </code>,
-      );
+      pieces.push({
+        node: (
+          <code key={key++} className="rounded bg-muted px-1 py-0.5 text-[0.85em]">
+            {tok.slice(1, -1)}
+          </code>
+        ),
+        kind: "other",
+      });
     } else {
       const r = renderText(tok.slice(1, -1), text, runs, 0);
-      nodes.push(<em key={key++}>{r.nodes}</em>);
+      pieces.push({ node: <em key={key++}>{joinEnglish(r.pieces)}</em>, kind: isEnglish(r.pieces) ? "english" : "other" });
     }
     last = regex.lastIndex;
   }
   if (last < text.length) pushText(text.slice(last));
-  return nodes;
+  return joinEnglish(pieces);
 }
 
 export function TinyMarkdown({

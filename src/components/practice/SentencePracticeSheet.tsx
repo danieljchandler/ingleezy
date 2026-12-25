@@ -12,6 +12,7 @@ import { useShadowRecorder } from "@/hooks/useShadowRecorder";
 import { useDialect } from "@/contexts/DialectContext";
 import { supabase } from "@/integrations/supabase/client";
 import { blobToBase64 } from "@/lib/blobToBase64";
+import { describeInvokeFailure } from "@/lib/invokeError";
 import { labelForKind } from "@/lib/mistakes";
 import { toast } from "sonner";
 
@@ -99,10 +100,10 @@ export function SentencePracticeSheet({ open, onOpenChange, targetEnglish, targe
         }
         setFeedback(data as Feedback);
       } catch (err) {
-        const msg = err instanceof Error ? err.message : String(err);
         console.error("[SentencePractice] failed:", err);
-        setError(msg);
-        toast.error("تعذّر جلب الملاحظات — حاول مرة أخرى");
+        const failure = await describeInvokeFailure(err, undefined, "تعذّر جلب الملاحظات — حاول مرة أخرى");
+        setError(failure.message);
+        if (!failure.capped) toast.error(failure.message);
       } finally {
         setLoading(false);
       }

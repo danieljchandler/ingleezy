@@ -8,16 +8,17 @@
  * Wrapping each English run in its own isolate (`<bdi>`) pins its order and
  * lets it carry the English font and the gold highlight.
  *
- * A run starts and ends on a Latin letter and may span spaces, apostrophes
- * and hyphens, so "I went to the market" is one run and the guillemets or
- * quotes around it stay with the Arabic.
+ * A run starts on a Latin letter and may span spaces, digits and the
+ * punctuation inside a sentence, so "Hi! How are you?" is one run and is not
+ * laid out back to front. A full stop, guillemets or quotes after it stay with
+ * the Arabic.
  */
 export interface TextRun {
   text: string;
   latin: boolean;
 }
 
-const LATIN_RUN = /[A-Za-z](?:[A-Za-z'’\- ]*[A-Za-z])?/g;
+const LATIN_RUN = /[A-Za-z](?:[A-Za-z0-9'’\- ,.!?;:]*[A-Za-z0-9])?[!?]*/g;
 
 export function splitLatinRuns(text: string): TextRun[] {
   const runs: TextRun[] = [];

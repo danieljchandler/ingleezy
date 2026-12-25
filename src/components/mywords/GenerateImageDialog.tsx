@@ -8,6 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { useImageStyleLock, composeStyledInstructions } from "@/hooks/useImageStyleLock";
 import { showCapToastIfLimited } from "@/lib/handleCapResponse";
+import { describeInvokeFailure } from "@/lib/invokeError";
 
 export interface GenerateImageWord {
   id: string;
@@ -63,7 +64,7 @@ export const GenerateImageDialog = ({ word, open, onOpenChange, onImageSaved }: 
       toast.success("الصورة جاهزة!");
     } catch (err: any) {
       console.error("Image generation failed:", err);
-      toast.error(err.message || "تعذّر توليد الصورة");
+      toast.error((await describeInvokeFailure(err, undefined, "تعذّر توليد الصورة")).message);
     } finally {
       setIsGenerating(false);
     }

@@ -157,7 +157,7 @@ describe("generating", () => {
     expect(toasts.success).toHaveBeenCalledWith("الصورة جاهزة!");
   });
 
-  it("says so when the generator declined", async () => {
+  it("says so in Arabic when the generator declined", async () => {
     render({
       seed: (b) =>
         b.stubFunction("generate-flashcard-image", {
@@ -169,7 +169,7 @@ describe("generating", () => {
     await generate();
 
     await waitFor(() =>
-      expect(toasts.error).toHaveBeenCalledWith("Image generation is resting."),
+      expect(toasts.error).toHaveBeenCalledWith("تعذّر توليد الصورة"),
     );
   });
 

@@ -7,7 +7,7 @@ import { detectMsaLeaks } from "../_shared/msaLeakDetector.ts";
 import type { Dialect } from "../_shared/dialectHelpers.ts";
 import { getCorsHeaders } from "../_shared/cors.ts";
 import { MODEL_IDS } from "../_shared/modelRegistry.ts";
-import { chatTarget, ROUTE_KEY } from "../_shared/aiGateway.ts";
+import { chatTarget, outputLimit, ROUTE_KEY } from "../_shared/aiGateway.ts";
 
 
 // Marks a model served by whichever gateway aiGateway.ts picks (Lovable,
@@ -372,9 +372,11 @@ async function callLLM(
 ): Promise<string> {
   // Gateway models and OpenRouter models both resolve per call, so a missing
   // OPENROUTER_API_KEY falls back to Gemini instead of failing (aiGateway.ts).
+  let limit: ReturnType<typeof outputLimit> = { max_tokens: maxTokens };
   if (config.endpoint === GATEWAY || config.endpoint === OPENROUTER_ENDPOINT) {
     const target = chatTarget(config.model);
     config = { endpoint: target.url, model: target.model, keyEnv: ROUTE_KEY[target.route] };
+    limit = outputLimit(target, maxTokens);
   }
   const apiKey = Deno.env.get(config.keyEnv)?.trim();
   if (!apiKey) {
@@ -388,7 +390,7 @@ async function callLLM(
     const body = JSON.stringify({
       model: config.model,
       messages,
-      max_tokens: maxTokens,
+      ...limit,
       temperature: 0.4,
     });
 
@@ -639,7 +641,7 @@ serve(async (req) => {
                   { role: "user", content: responseContent },
                 ],
                 temperature: 0.2,
-                max_tokens: 4096,
+                ...outputLimit(repair, 4096),
               }),
             });
             if (repairResp.ok) {

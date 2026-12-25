@@ -33,7 +33,12 @@ describe("callLearnerTool", () => {
 
   it("falls back to a plain message when the failure says nothing", async () => {
     invoke.mockResolvedValue({ data: null, error: new Error("Failed to fetch") });
-    await expect(callLearnerTool("chunk_coach", {})).rejects.toMatchObject({ code: "tool_failed" });
+    await expect(callLearnerTool("chunk_coach", {})).rejects.toMatchObject({ code: "tool_failed", message: expect.stringContaining("الإنترنت") });
+  });
+
+  it("does not blame the learner's connection when the server answered that it failed", async () => {
+    invoke.mockResolvedValue(httpError(502, { error: "tool_failed" }));
+    await expect(callLearnerTool("mnemonic_image", {})).rejects.toMatchObject({ message: "المشكلة عندنا. حاول مرة أخرى بعد قليل." });
   });
 
   it("raises the upgrade toast at the daily limit", async () => {

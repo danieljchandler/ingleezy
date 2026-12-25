@@ -33,6 +33,22 @@ describe("TinyMarkdown with renderEnglishRun", () => {
     expect(english("الماضي go (went) وليس goed").runs).toEqual(["go (went)", "goed"]);
   });
 
+  it("keeps an English sentence with a bold word in one left-to-right piece", () => {
+    // Seen live on 2026-12-25 as "your pen? borrow Can I".
+    const { container } = english("مثال: Can I **borrow** your pen? (ممكن أستعير قلمك؟)");
+
+    const outer = container.querySelectorAll("bdi[dir='ltr']");
+    expect(outer).toHaveLength(1);
+    expect(outer[0]).toHaveTextContent("Can I borrow your pen?");
+    expect(outer[0].querySelector("strong")).toHaveTextContent("borrow");
+  });
+
+  it("does not join English words with Arabic between them", () => {
+    const { container } = english("قل **make** وليس **do** هنا");
+    expect(container.querySelector("bdi[dir='ltr']")).toBeNull();
+    expect(container.querySelectorAll("bdi")).toHaveLength(2);
+  });
+
   it("lets each paragraph and list item choose its own direction", () => {
     const { container } = english("هذه جملة\n\n- It's raining.\n- الجو ممطر");
 
