@@ -43,5 +43,10 @@ node styles/render.cjs clay                    # build/styles/clay.mp4
 node styles/render.cjs clay --stills 2.6,4.9   # a contact sheet
 ```
 
+Four more styles are built on photographs (`collage`, `pop`, `poster`, `oldfilm`; `styles/photo.js` prints the
+cut-outs). They read `build/photos/` (`car-big.png`, `dog2-big.png` with transparent backgrounds, `dog1-full.jpg`,
+`dog2-full.jpg`, `paper.jpg`), which is not in the repo: the dog photographs are stand-ins whose licence is not
+confirmed, so replace them before anything is published.
+
 `clay` needs three.js outside this repo: `THREE=/path/to/node_modules/three node styles/render.cjs clay`.
 The fonts in `styles/fonts/` carry their licences beside them.

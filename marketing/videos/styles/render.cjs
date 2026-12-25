@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), { spawn, execSync } = require('child_process');
 const [name, mode, arg] = process.argv.slice(2), root = path.resolve(__dirname, '../../..'), three = process.env.THREE || '/home/claude/work/t/node_modules/three', out = path.resolve(__dirname, '../build/styles'), LEN = 13.4, FPS = 30;
 const N = name == 'clay' ? 3 : 4, HOLD = { clay: 2, paper: 3, sketch: 3 }[name] || 1; // stop-motion styles hold each drawing for a few frames
-const type = { '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2' };
+const type = { '.png': 'image/png', '.jpg': 'image/jpeg', '.html': 'text/html', '.js': 'text/javascript', '.woff2': 'font/woff2' };
 (async () => { fs.mkdirSync(out, { recursive: true });
   const srv = http.createServer((q, r) => { let u = decodeURIComponent(q.url.split('?')[0]); const f = u.startsWith('/three/') ? three + u.slice(6) : root + u; try { const b = fs.readFileSync(f); r.writeHead(200, { 'content-type': type[path.extname(f)] || 'application/octet-stream' }); r.end(b); } catch { r.writeHead(404); r.end(); } }).listen(0); const port = srv.address().port;
   const b = await chromium.launch({ args: ['--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] }), d = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../build/can-i-bark-here/cues.json')));
