@@ -54,7 +54,7 @@ project files, `videos/parts/video-parts.tgz`; unpack it here.
   cake: Quaternius and Kenney (CC0). Toy car, teacup, lantern and old camera: Khronos
   sample models (CC0).
 - Cat and coffee cup: the scikit-image sample photographs (CC0 / public domain).
-- Camel and coffee pot: Hikaya's own drawings.
+- Camel, coffee pot and suitcase: Hikaya's own drawings.
 - The map in `looks/map.js`: Natural Earth (public domain).
 
 `THREE_DIR=<folder with three and esbuild installed> ./build-world.sh` builds the 3D room for the `camera` look.
