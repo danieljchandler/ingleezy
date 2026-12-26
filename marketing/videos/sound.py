@@ -50,31 +50,44 @@ def music(key,bpm,dur):
             for q in range(8): add(t+q*b/2,hat,.035,-.4)
         t+=4*b; bar+=1
     return L
+# one sound for "a word lands" and one for "the scene changes", per look
+def spark(): t=tt(.26); return (band(rng.normal(size=len(t)),2500,9000)*.8+.35*np.sign(np.sin(2*np.pi*120*t)))*np.exp(-t*13)*(rng.random(len(t)//400+1).repeat(400)[:len(t)]>.35)
+def hum(): t=tt(.7); return .3*np.tanh(2*np.sin(2*np.pi*120*t))*np.minimum(1,t*60)*np.exp(-t*5)+spark_pad(.7)
+def spark_pad(d): x=np.zeros(int(d*SR)); s=spark(); x[:len(s)]=s; return x
+def paper(): t=tt(.3); return band(rng.normal(size=len(t)),1200,7500)*(np.exp(-t*20)+.5*np.exp(-((t-.13)/.03)**2))*1.5
+def slap(): t=tt(.12); return band(rng.normal(size=len(t)),500,4500)*np.exp(-t*60)*1.7+.5*np.sin(2*np.pi*170*t)*np.exp(-t*45)
+def thump(): t=tt(.4); return np.sin(2*np.pi*(62*t+5*(1-np.exp(-t*40))))*np.exp(-t*11)*1.1+band(rng.normal(size=len(t)),700,3500)*np.exp(-t*70)
+def tick(): t=tt(.06); return band(rng.normal(size=len(t)),1800,6500)*np.exp(-t*110)*1.8
+def static(): t=tt(.24); return band(rng.normal(size=len(t)),900,8000)*np.minimum(1,(.24-t)*20)*.8
+LOOK={'camera':(pop,static,.4,.2),'neon':(spark,hum,.3,.4),'titles':(tick,thump,.5,.5),'collage':(slap,paper,.45,.4)}
+SCENES={'can-i-bark-here':('camera','b1 c1 f1'),'how-are-you':('camera','a1 c2 c3 e1'),
+ 'houston':('neon','h2 a1 a2 a4 b1 c1 d1 d2'),'may-the-force':('neon','a1 b1 c1 c3 c5 d1 e1 e2'),'how-you-doin':('neon','a1 b1 b2 b5 c1 d1'),
+ 'already-taken':('titles','h2 a1 b1 c1 c3 d1'),'fear-itself':('titles','a1 b1 b2 c1 c2 d1'),
+ 'break-a-leg':('collage','h2 a1 b1 b2 b4 c1 d1 d2 d3 e1'),'nine-lives':('collage','h2 a1 b1 b2 b3 b4 c1 c2 d1'),'coffee':('collage','a1 a2 a3 a4 b1 c1 c2 c3 d1 d2')}
 def effects(name,d):
-    C={c['id']:c for c in d['cues']}; E=[]; a=lambda i:C[i]['t0']; z=lambda i:C[i]['t1']
-    e=lambda t,x,g=.5:E.append((t,x,g))
+    """Every sound sits on something that moves: times are the same beats the film's drawing uses."""
+    C={c['id']:c for c in d['cues']}; E=[]; a=lambda i:C[i]['t0']; z=lambda i:C[i]['t1']; b=lambda i,f:a(i)+(z(i)-a(i))*f
+    e=lambda t,x,g=.5:E.append((t,x,g)); look,sc=SCENES[name]; word,cut,gw,gc=LOOK[look]
+    for i in sc.split(): e(a(i)-.16,cut(),gc)
     for c in d['cues']:
-        if c['who']!='n': e(c['t0']-.09,pop(),.45)
-        else:
-            for k,p in enumerate(c['parts']):
-                if p[2]!='n': e(p[0]-.07,pop(k),.4)
-    W=SWIPES[name].split()
-    for i in W: e(a(i)-.36,whoosh(),.22)
-    if name=='how-are-you': e(a('b1')+3.2,pop(3),.5); e(a('d4')+.2,beep(),.45); e(a('h3')+.5,scratch(),.35)
+        if c['who']!='n':
+            if c['id'] not in sc.split(): e(c['t0']-.07,word(),gw)
+        else: [e(p[0]-.07,word(),gw) for p in c['parts'] if p[2]!='n']
+    w=lambda i,*fs:[e(b(i,f),word(),gw) for f in fs]
     if name=='can-i-bark-here':
-        e(z('a2')+.2,bark(),.5); e(z('a2')+.42,bark(),.45); p=C['b1']['parts'][4][0]; e(p-.18,bark(),.22); e(a('d4')+.1,puff(),.45); e(a('f2')+.35,puff(),.35)
-        e(z('f4')-.1,bark(),.5); e(z('f4')+.14,bark(),.45)
-    if name=='houston': e(z('a2')+.12,boom(),.75); e(a('a5')-.2,beep(),.25); e(a('d1')+3.2,whoosh(),.2); e(a('d2')+2.2,scratch(),.35); e(a('d2')+2.9,pop(4),.5)
-    if name=='break-a-leg': e(a('b2')+(z('b2')-a('b2'))*.5+.9,scratch(),.35); e(a('b2')+(z('b2')-a('b2'))*.5+1.5,boom()[:SR],.16); e(a('d3')+.6,buzz(),.4); e(a('e1')+1.6,clap(),.55)
-    if name=='may-the-force': e(a('d1')+C['d1']['parts'][3][0]-a('d1')+.25,buzz(),.3); e(a('e1')+.3,pop(2),.4)
-    if name=='already-taken': e(a('h3')+1.6,scratch(),.4); [e(a('c1')+3.1+i*.95,buzz(),.22) for i in range(3)]; e(z('d1')-.75,pop(4),.5)
-    if name=='fear-itself': e(a('h1')+.1,boom()[:SR],.2); e(a('b2')+1.3,whoosh(),.25); e(a('d1')+2.2,clap(),.3)
-    if name=='how-you-doin': e(z('h2')-.05,ding(),.3); e(z('a2')-.05,ding(),.3); [e(z('a2')+.5+i*.28,pop(-3),.35) for i in range(3)]; e(C['b3']['parts'][1][0]+.6,pop(-4),.5); e(a('b5')+3.7,ding(),.3); e(a('d1')+.7,ding(),.3); e(a('d1')+1.7,whoosh(),.3)
-    if name=='nine-lives': e(a('h1')+1.9,pop(5),.6); e(a('a1')+1.1,whoosh(),.35); e(a('a1')+2.1,boom()[:SR//2],.25); e(a('b2')+2,whoosh(),.3); e(a('b4')-.3,buzz(),.25); e(a('c2')+1.7,boom()[:SR],.4); e(a('d1')+3.6,pop(-4),.5)
-    if name=='coffee': [e(a(i)+.1,whoosh(),.2) for i in('a2','a3','a4')]; [e(a('b1')+q,pop(k),.45) for k,q in enumerate((1.2,2.4,3.7))]; e(C['d1']['parts'][1][0]-.1,scratch(),.3); e(a('d2')+1.9,whoosh(),.3)
+        e(z('a2')+.2,bark(),.5); e(z('a2')+.42,bark(),.45); e(C['b1']['parts'][3][0]-.2 if len(C['b1']['parts'])>3 else b('b1',.7),bark(),.18); e(z('f4')-.1,bark(),.5); e(z('f4')+.14,bark(),.45)
+        for i,f in(('d4',0),('e2',.6),('e3',.6)): e(b(i,f)+.08,puff(),.35)
+    if name=='how-are-you': e(a('h3')+.45,scratch(),.35); w('b2',.16,.5,.74); w('c1',.55); w('c2',.1,.5,.63,.82); w('c3',.72); e(b('d4',.3),ding(),.3); e(a('d2'),beep(),.3); e(b('e3',.75),pop(2),.4)
+    if name=='houston': e(b('h2',.62),buzz(),.3); e(z('a2')+.12,boom(),.75); e(a('a5')-.2,beep(),.25); e(b('c1',.42),spark(),.4); e(b('d1',.27),buzz(),.25); [e(b('d1',.62)+.3+i*.2,ding(),.12) for i in range(3)]; e(b('d2',.4),scratch(),.35); e(b('d2',.4)+.5,spark(),.35); e(b('d2',.78),slap(),.5)
+    if name=='may-the-force': e(a('h1')+.8,hum(),.45); e(b('h1',.68),spark(),.3); e(b('a1',.78),spark(),.3); e(a('b1')+.7,whoosh(),.25); e(C['d1']['parts'][3][0]+.25,buzz(),.3)
+    if name=='how-you-doin': e(z('h2')-.25,ding(),.25); e(a('a3')-.05,spark(),.4); w('b1',.56); e(b('b1',.56)+.3,ding(),.2); e(C['b3']['parts'][1][1]+.1,spark(),.4); e(C['b3']['parts'][1][1]+.75,thump(),.45); w('b3',.62); [e(b('b5',.4)+.3+i*.55,spark(),.35) for i in range(3)]; e(a('b5')+3.7,ding(),.25); w('c1',.7); e(a('d1')+.7,ding(),.25); e(a('d1')+1.7,hum(),.5); e(a('d1')+1.9,whoosh(),.3)
+    if name=='already-taken': w('h1',.25); h=lambda t,g=.4:e(t-.03,thump(),g); h(b('h1',.55)); h(b('h1',.62)); h(a('h2')+(z('h2')-a('h2'))*.7,.4); h(b('h3',.45)+.1); w('h3',.75); h(b('a1',.2)-.2); w('a1',.45); [e(b('a1',.62)+.3+i*.14,tick(),.3) for i in range(20)]; e(b('a1',.9),ding(),.25); h(a('b1')+1.6,.3); h(b('b1',.55)); w('b1',.75); h(a('b3')+(z('b3')-a('b3'))*.55); w('c1',.22); [e(a('c1')+3.55+i*.95,buzz(),.2) for i in range(3)]; [e(a('d1')+i*.07,tick(),.25) for i in range(15)]; h(b('d1',.28)); h(b('d1',.5)); h(z('d1')-1.25); w('d1',(z('d1')-.75-a('d1'))/(z('d1')-a('d1')))
+    if name=='fear-itself': h=lambda t,g=.4:e(t-.03,thump(),g); h(.18); h(.43); h(b('h1',.44)); h(b('h1',.44)+1,.5); [e(b('h1',.72)+.2+i*.17,ding()[:SR//3]*np.linspace(1,0,SR//3),.09) for i in range(8)]; h(b('a1',.3)); h(b('a1',.3)+.3); w('a1',.6); [h(a('a2')+(z('a2')-a('a2'))*f,.35) for f in(.55,.68)]; h(b('b1',.4)-.3,.3); w('b1',.4); e(a('b2')+1.25,whoosh(),.3); [h(b('c1',.32)+i*.5,.3) for i in range(3)]; [h(b('c1',.62)+i*.35,.3) for i in range(3)]; h(a('d1')+1.3); [e(b('d1',.46)+.2+i*.17,ding()[:SR//3]*np.linspace(1,0,SR//3),.08) for i in range(8)]; w('d1',.72); e(b('d1',.8),scratch(),.35)
+    if name=='break-a-leg': w('h1',.28); [e(b('a1',.42+i*.16)+.3,thump(),.28) for i in range(4)]; w('b1',.5); e(a('b2')+.7,slap(),.45); w('b2',.5); e(b('b2',.8),scratch(),.4); w('b2',.92); e(b('b4',.3),scratch(),.2); [e(b('b4',.5)+i*.23,pop(i),.35) for i in range(3)]; w('c1',.22,.42,.74); w('d1',.3); e(b('d1',.6),ding(),.25); w('d3',.15,.3); e(b('d3',.55),buzz(),.35); e(b('e1',.62),ding(),.3); e(a('e1')+.9,clap(),.45)
+    if name=='nine-lives': e(b('h1',.62),scratch(),.35); e(b('h1',.62)+.15,slap(),.5); e(b('a1',.2),whoosh(),.4); e(b('a1',.4),thump(),.5); w('a1',.72); e(b('a1',.72)+.5,slap(),.45); e(b('b1',.72),scratch(),.2); e(b('b1',.72)+.2,slap(),.45); w('b2',.28); e(b('b2',.58),whoosh(),.4); e(b('b3',.62),buzz(),.3); w('b5',.4); e(b('b5',.55),ding(),.2); w('c1',.5); e(b('c2',.8),thump(),.6); w('d1',.2,.58)
+    if name=='coffee': w('h1',.5); e(b('h1',.66),whoosh(),.25); [e(a(i)+.05,whoosh(),.22) for i in('a2','a3','a4')]; w('a1',.12,.5,.62); [e(a('b1')+q+.3,slap(),.45) for q in(1.15,2.35)]; e(a('b1')+3.65,scratch(),.35); w('c1',.2); e(a('c4')+.05,scratch(),.2); e(C['d1']['parts'][1][0]+.05,scratch(),.25); e(a('d2')+.4,whoosh(),.3); e(a('d2')+1.8,slap(),.4)
     e(d['speech_end']+.2,ding(),.35)
     return E
-SWIPES={'how-are-you':'a1 c1 c2 c3 d1 e1','can-i-bark-here':'b1 c1 d1 e1 f1','houston':'a1 a3 a4 b1 c1 d1 d2','break-a-leg':'a1 b1 b2 b4 c1 d1 d3 e1','already-taken':'a1 b1 c1 c3 d1','fear-itself':'a1 b1 c1 c2 d1','how-you-doin':'a1 b1 b2 b5 c1','nine-lives':'a1 b1 b3 c1 d1','coffee':'a1 b1 c1 d1','may-the-force':'a1 b1 c1 c3 c5 d1 e1 e2'}
 def main(name):
     B=f'build/{name}'; d=json.load(open(B+'/cues.json')); v,_=sf.read(B+'/voice.wav',dtype='float32'); n=int(d['dur']*SR); V=np.zeros(n); V[:min(n,len(v))]=v[:n]
     m=music(*FILMS[name]['music'],d['dur'])[:n]

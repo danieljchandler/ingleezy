@@ -6,10 +6,23 @@ Short vertical films (1080 x 1920) that teach one piece of English through a sma
 | --- | --- |
 | `scripts/films.py` | the words of every film, line by line |
 | `voice.py` | records the lines, checks each one with Whisper, writes the timings |
-| `kit.js` | people, captions, transitions, end card |
-| `films/<name>.js` | the scenes of one film |
+| `kit.js` | shapes, text, timing, the end card |
+| `looks/<look>.js` | how one look draws photographs, English words and Arabic captions |
+| `films/<name>.js` | the scenes of one film; its `look:` line says which look it uses |
 | `render.cjs` | draws the frames |
 | `sound.py` | makes the music and effects, joins sound and picture |
+
+## Four looks, one per topic
+
+| Topic | Look | Films |
+| --- | --- | --- |
+| Culture | `collage`: torn photographs, tape and a highlighter on crumpled paper | break-a-leg, nine-lives, coffee |
+| Famous quotes | `titles`: huge slanted type on red, black and cream | already-taken, fear-itself |
+| Funny mix-ups | `camera`: a 3D room seen by a security camera | can-i-bark-here, how-are-you |
+| Film and TV lines | `neon`: glowing signs on a dark wall | houston, may-the-force, how-you-doin |
+
+What ties them together: the English word being taught is always red, the Arabic captions sit at the same
+height, and every film ends on the same card.
 
 ## Make a film
 
@@ -27,28 +40,27 @@ The finished film is `build/houston/houston.mp4`. To redo single lines: `python3
 
 ## House rules
 
-- One idea per film, told as a story by one narrator. The English is the only thing in red.
+- One idea per film, told as a story by one narrator. Red marks the English word being taught.
 - No clips from studio films or TV. Quote the line and draw the scene.
 - The post text ends by saying that the voiceover is AI.
 - A native speaker has to read the Arabic. Nobody has yet, for any of these films.
 
-## Style samples
+## Pictures and 3D models
 
-`styles/` holds five other ways of drawing the films (clay, paper, words, cinema, sketch), each over the first
-13 seconds of `can-i-bark-here`. They exist so one can be picked for all the films.
+The looks read `build/photos/` and `build/world.js`, which are not in the repo.
 
-```sh
-python3 styles/sound.py                        # once, after can-i-bark-here has a voice
-node styles/render.cjs clay                    # build/styles/clay.mp4
-node styles/render.cjs clay --stills 2.6,4.9   # a contact sheet
-```
+- Furniture and room textures: Poly Haven (CC0), rendered to cut-outs. People, dog, column, skeleton and
+  cake: Quaternius and Kenney (CC0). Toy car, teacup, lantern and old camera: Khronos
+  sample models (CC0).
+- Cat and coffee cup: the scikit-image sample photographs (CC0 / public domain).
+- Camel and coffee pot: Hikaya's own drawings.
+- The map in `looks/map.js`: Natural Earth (public domain).
 
-`neon`, `pixel`, `camera` and `sunset` are drawn in code; the last two also use the photographs below.
+`THREE_DIR=<folder with three and esbuild installed> ./build-world.sh` builds the 3D room for the `camera` look.
 
-Four more styles are built on photographs (`collage`, `pop`, `poster`, `oldfilm`; `styles/photo.js` prints the
-cut-outs). They read `build/photos/` (`car-big.png`, `dog2-big.png` with transparent backgrounds, `dog1-full.jpg`,
-`dog2-full.jpg`, `paper.jpg`), which is not in the repo: the dog photographs are stand-ins whose licence is not
-confirmed, so replace them before anything is published.
+## Older style samples
 
-`clay` needs three.js outside this repo: `THREE=/path/to/node_modules/three node styles/render.cjs clay`.
+`styles/` holds the samples the four looks were picked from, each over the first 13 seconds of
+`can-i-bark-here`. `node styles/render.cjs neon` draws one. The dog photographs some of them used have no
+confirmed licence, so those samples are not for publishing.
 The fonts in `styles/fonts/` carry their licences beside them.

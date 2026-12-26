@@ -1,7 +1,9 @@
 <!doctype html><meta charset="utf-8"><style>
-@font-face{font-family:'Inter Tight';font-weight:400 900;src:url(../../public/fonts/v2/inter-tight-400-900-latin.woff2)}
-@font-face{font-family:'Readex Pro';font-weight:160 700;src:url(../../public/fonts/v2/readex-pro-160-700-arabic.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
-body{margin:0}</style><canvas id=c width=1080 height=1920></canvas><script src="kit.js"></script><script>let FILM;
-window.boot=async(d)=>{await Promise.all(['800 40px "Inter Tight"','700 40px "Inter Tight"','700 40px "Readex Pro"','500 40px "Readex Pro"'].map((f,i)=>document.fonts.load(f,i<2?'abc':'سلام')));
- g=document.getElementById('c').getContext('2d',{willReadFrequently:true});F=d;d.cues.forEach(c=>CUE[c.id]=c);F.enY=FILM.enY;};
-window.frame=(t,q=.93)=>{T=t;g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;bg(INK);if(T<F.speech_end+.3)FILM.draw();captions();endcard();return document.getElementById('c').toDataURL('image/jpeg',q)};</script>
+@font-face{font-family:'Inter Tight';font-weight:400 900;src:url(/public/fonts/v2/inter-tight-400-900-latin.woff2)}
+@font-face{font-family:'Readex Pro';font-weight:160 700;src:url(/public/fonts/v2/readex-pro-160-700-arabic.woff2);unicode-range:U+0600-06FF,U+0750-077F,U+200C-200E,U+FB50-FDFF,U+FE70-FEFC}
+body{margin:0}</style><canvas id=c width=1080 height=1920></canvas><script src="kit.js"></script><script src="looks/base.js"></script><script>
+// A film sets window.FILM = { look, init(), draw() }. Its look (looks/<look>.js) sets window.LOOK = { init(), frame(film) } and draws the film inside it.
+const js = u => new Promise((ok, no) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => no(Error('missing ' + u)); document.body.append(s); });
+window.boot = async (d, name) => { await Promise.all([['800 40px "Inter Tight"', 'a'], ['900 40px "Inter Tight"', 'a'], ['700 40px "Readex Pro"', 'س'], ['500 40px "Readex Pro"', 'س']].map(f => document.fonts.load(...f)));
+  g = document.getElementById('c').getContext('2d', { willReadFrequently: true }); F = d; d.cues.forEach(c => CUE[c.id] = c); await js(`films/${name}.js`); if (FILM.look == 'camera') await js('build/world.js'); await js(`looks/${FILM.look}.js`); await LOOK.init(FILM); if (FILM.init) await FILM.init(); };
+window.frame = (t, q = .93) => { T = t; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; g.filter = 'none'; if (T < F.speech_end + .3) LOOK.frame(FILM); endcard(); return document.getElementById('c').toDataURL('image/jpeg', q); };</script>

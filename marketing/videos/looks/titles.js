@@ -1,0 +1,23 @@
+// Look: a film's opening titles. Black, off-white and red, big black-and-white photographs, slabs of type on a slant, hard cuts.
+window.LOOK = (() => {
+  let grain; const INK2 = '#121212', WH = '#F4F1EA', A = -.13, lo = [18, 18, 18], hi = [244, 241, 234], red = [255, 45, 61], lean = y => (960 - y) * .13; // on the slant, a row above the middle drifts left; this puts it back
+  const TI = { INK: INK2, WH, A, pics: {},
+    // n: photo name, kept in three printings: black on white, black on red, and white on black
+    async photos(names) { await loadPhotos(names); for (const n of names) { const k = n.replace(/\..*/, '').replace(/-big$/, ''), im = PH[k] || PH[n.replace(/\..*/, '')], w = Math.min(1100, im.width * 1.2); TI.pics[k] = { bw: duotone(im, w, lo, hi, 1.6), red: duotone(im, w, lo, red, 1.6), hot: duotone(im, w, [120, 0, 12], [255, 90, 100], 1.4) }; } },
+    pic(n, x, y, w, { r = 0, k = 1, ink = 'bw' } = {}) { if (k > 0) pic(TI.pics[n][ink], x, y, w, r, k); },
+    tilt(f, a = A) { save(() => { g.translate(540, 960); g.rotate(a); g.translate(-540, -960); f(); }); },
+    slab(x, y, w, h, c, k = 1) { if (k > 0) { g.fillStyle = c; g.fillRect(x, y, w * k, h); } },
+    fit: (s, w, f = LF, wt = 900) => { g.font = `${wt} 100px ${f}`; return 100 * w / g.measureText(s).width; },
+    // one line of type, w wide, sliding in from a side; from = -1 left, 1 right, 0 punched in
+    hit(s, x, y, w, t, c, from = 1, { max = 420, f } = {}) { const k = ramp(t, .16); if (k <= 0) return 0; x += lean(y); const ar = /[\u0600-\u06ff]/.test(s), z = Math.min(max, TI.fit(s, w, ar ? MF : LF, ar ? 700 : 900)); put(x + (1 - out(k)) * 760 * from, y, from ? 1 : lerp(1.5, 1, out(k)), () => put2(s, 0, 0, z, ar ? MF : LF, c, { weight: ar ? 700 : 900 })); return z; },
+    // a word on a block of colour
+    block(s, x, y, z, t, bgc, c, { r = 0 } = {}) { const k = ramp(t, .16); if (k <= 0) return; if (!r) x += lean(y); const ar = /[\u0600-\u06ff]/.test(s), n = measure(s, z, ar ? MF : LF, ar ? 700 : 900); put(x, y, lerp(1.35, 1, out(k)), () => { g.fillStyle = bgc; g.fillRect(-n / 2 - z * .25, -z * .68, n + z * .5, z * 1.36); put2(s, 0, ar ? 0 : z * .02, z, ar ? MF : LF, c, { weight: ar ? 700 : 900 }); }, r); },
+    // the spoken English line: each row fills the width, the lesson words in the hot colour. rows: '|' in the script splits them
+    quote(c, y, { col = WH, hot = RED, w = 940, gap = 1.02, max = 330, x = 540, h = 900 } = {}) { const ws = words(c.text), n = ws.length; ws.forEach((q, i) => q.t = c.t0 + (c.t1 - c.t0) * .82 * i / n); const rows = [[]]; for (const q of ws) { if (q.br && rows.at(-1).length) rows.push([]); rows.at(-1).push(q); } const out2 = []; for (const r of rows) { if (r.map(q => q.w).join(' ').length > 12 && r.length > 2) { const m = Math.ceil(r.length / 2); out2.push(r.slice(0, m), r.slice(m)); } else out2.push(r); }
+      const zs = out2.map(r => Math.min(max, TI.fit(r.map(q => q.w).join(' '), w))), tot = zs.reduce((a, z) => a + z * gap, 0), sc = Math.min(1, h / tot); let yy = y - tot * sc / 2; out2.forEach((r, i) => { const z = zs[i] * sc, s = r.map(q => q.w).join(' '), full = measure(s, z, LF, 900); const cy = yy + z * gap / 2; let cx = x + lean(cy) - full / 2; yy += z * gap; const sp = measure(' ', z, LF, 900); for (const q of r) { const m = measure(q.w, z, LF, 900), k = ramp(q.t - .04, .13); if (k > 0) put(cx + m / 2 + (1 - out(k)) * 500 * (i % 2 ? 1 : -1), cy, 1, () => put2(q.w, 0, 0, z, LF, q.hit ? hot : col, { weight: 900 })); cx += m + sp; } }); },
+    sub: null, }; window.TI = TI;
+  // Arabic on slabs, one or two lines, low on the slant
+  function sub(s, t, [c1, c2]) { let z = 78; const L = []; let cur = ''; for (const w of s.split(' ')) { if (cur && measure(cur + ' ' + w, z, MF, 700) > 900) { L.push(cur); cur = w; } else cur += (cur ? ' ' : '') + w; } L.push(cur); TI.tilt(() => L.forEach((l, i) => { const k = out(ramp(t + i * .06, .16)); if (k <= 0) return; const n = measure(l, z, MF, 700), y = 1660 + (i - (L.length - 1) / 2) * z * 1.62; g.fillStyle = c1; g.fillRect(940 - (n + 60) * k, y - z * .76, (n + 60) * k, z * 1.5); if (k > .5) put2(l, 910, y, z, MF, c2, { weight: 700, align: 'right' }); })); }
+  return { init() { grain = canvas(540, 960); const x = grain.getContext('2d'), I = x.createImageData(540, 960); for (let i = 0; i < I.data.length; i += 4) { const v = rnd(i * .731) * 255; I.data[i] = I.data[i + 1] = I.data[i + 2] = v; I.data[i + 3] = 18; } x.putImageData(I, 0, 0); },
+    frame(film) { TI.sub = [WH, INK2]; const c = now(); film.draw(c); if (c) sub(c.ar, c.ws ? c.t + .2 : c.t, TI.sub); g.drawImage(grain, -Math.floor(rnd(Math.floor(T * 12)) * 60), -Math.floor(rnd(Math.floor(T * 12) + 5) * 60), 1160, 2060); } };
+})();
