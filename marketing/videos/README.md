@@ -43,6 +43,8 @@ node styles/render.cjs clay                    # build/styles/clay.mp4
 node styles/render.cjs clay --stills 2.6,4.9   # a contact sheet
 ```
 
+`neon`, `pixel`, `camera` and `sunset` are drawn in code; the last two also use the photographs below.
+
 Four more styles are built on photographs (`collage`, `pop`, `poster`, `oldfilm`; `styles/photo.js` prints the
 cut-outs). They read `build/photos/` (`car-big.png`, `dog2-big.png` with transparent backgrounds, `dog1-full.jpg`,
 `dog2-full.jpg`, `paper.jpg`), which is not in the repo: the dog photographs are stand-ins whose licence is not
