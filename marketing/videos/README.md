@@ -47,7 +47,8 @@ The finished film is `build/houston/houston.mp4`. To redo single lines: `python3
 
 ## Pictures and 3D models
 
-The looks read `build/photos/` and `build/world.js`, which are not in the repo.
+The looks read `build/photos/` and `build/world.js`, which are not in the repo. A copy with the voices is in the
+project files, `videos/parts/video-parts.tgz`; unpack it here.
 
 - Furniture and room textures: Poly Haven (CC0), rendered to cut-outs. People, dog, column, skeleton and
   cake: Quaternius and Kenney (CC0). Toy car, teacup, lantern and old camera: Khronos
@@ -57,10 +58,3 @@ The looks read `build/photos/` and `build/world.js`, which are not in the repo.
 - The map in `looks/map.js`: Natural Earth (public domain).
 
 `THREE_DIR=<folder with three and esbuild installed> ./build-world.sh` builds the 3D room for the `camera` look.
-
-## Older style samples
-
-`styles/` holds the samples the four looks were picked from, each over the first 13 seconds of
-`can-i-bark-here`. `node styles/render.cjs neon` draws one. The dog photographs some of them used have no
-confirmed licence, so those samples are not for publishing.
-The fonts in `styles/fonts/` carry their licences beside them.
