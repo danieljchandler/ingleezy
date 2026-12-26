@@ -1,7 +1,7 @@
 // Security camera. The shop's screen: Sami is asked how he is, and tells the whole queue.
 window.FILM = (() => {
   let A, B, C, w; const milk = []; const P = {};
-  const V = { shop: [2.9, 3.5, 4.6, .1, .75, -.7, 50], two: [1.5, 2.15, 2.9, -.1, 1.15, -.35, 40], mia: [.95, 1.75, 1.5, -.45, 1.42, -1.25, 36], sami: [-1.25, 1.9, -1.35, .5, 1.4, .3, 40], queue: [-2.6, 2.6, 1.6, 1.2, .9, 1.35, 48], milk: [-.2, 2.0, .9, .1, .95, -.75, 34], sofa: [0, 2.3, 3.5, 0, .75, -.3, 42], cafe: [2.3, 2.7, 4.3, 0, .95, 0, 44], ben: [-1.5, 1.75, 1.15, .6, 1.3, 0, 44] };
+  const V = { shop: [2.9, 3.5, 4.6, .1, .75, -.7, 50], two: [1.5, 2.15, 2.9, -.1, 1.15, -.35, 40], mia: [.95, 1.75, 1.5, -.45, 1.42, -1.25, 36], sami: [-1.25, 1.9, -1.35, .5, 1.4, .3, 40], queue: [-2.6, 2.6, 1.6, 1.2, .9, 1.35, 48], milk: [-.2, 2.0, .9, .1, .95, -.75, 34], sofa: [0, 2.3, 3.6, 0, 1.12, -.3, 44], cafe: [2.3, 2.7, 4.3, 0, .95, 0, 44], ben: [-1.5, 1.75, 1.15, .6, 1.3, 0, 44] };
   const see = list => { let v = V[list[0][1]]; for (const [t0, n] of list.slice(1)) { const k = io(clamp((T - t0) / .55)); v = v.map((q, i) => lerp(q, V[n][i], k)); } v = v.slice(); v[0] += Math.sin(T * .5) * .03; v[4] += Math.sin(T * .7) * .012; return v; };
   const HAIRS = { bun: c => [[0, .16, -.02, .135, .13, .15, c], [0, .02, -.1, .13, .2, .06, c], [0, .24, -.13, .075, .075, .075, c]] };
   const label = (a, b, z, bg = '#e8e8e2', fg = '#222') => { const k = canvas(512, 128), x = k.getContext('2d'); x.fillStyle = bg; x.fillRect(0, 0, 512, 128); x.fillStyle = fg; x.font = `800 ${z}px ${LF}`; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(a, 256, 68); return k; };
